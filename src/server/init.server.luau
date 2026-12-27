@@ -26,6 +26,8 @@ local Saves = require(script.Saves)
 local Sessions = require(script.Sessions)
 local Store = require(script.Store)
 local TestMenu = require(script.TestMenu)
+local Season = require(script.Season)
+local Trades = require(script.Trades)
 local Training = require(script.Training)
 require(script.Tower)
 
@@ -33,6 +35,7 @@ local rebirthRemote = Sessions.remote("Rebirth")
 local sparkRemote = Sessions.remote("Spark") -- the first aura, from Kairo
 local tutorialRemote = Sessions.remote("Tutorial") -- true if finished, false if skipped
 local savesInProgress = 0
+local TOUR_SECONDS = 45 -- nobody can really finish the tour faster than this
 local FRIENDS_SECONDS = 600 -- how long an answer about two friends is kept
 
 local function onCharacter(player: Player, character: Model)
@@ -172,6 +175,8 @@ local function closeSession(player: Player)
 	end
 	Matches.leaveQueue(player)
 	Duels.forget(player)
+	Trades.forget(player)
+	Season.forget(player)
 	Islets.forget(player)
 	local fighter = Combat.fighterOf(player)
 	if fighter then
@@ -194,6 +199,7 @@ Forms.start()
 Matches.start()
 Rewards.start()
 Boards.start()
+Trades.start()
 
 Players.PlayerAdded:Connect(onPlayer)
 for _, player in Players:GetPlayers() do
@@ -270,7 +276,7 @@ tutorialRemote.OnServerEvent:Connect(function(player: Player, finished: unknown)
 	end
 	session.data.tutorial = 1
 	spark(session)
-	if finished == true then
+	if finished == true and session.data.timePlayed >= TOUR_SECONDS then
 		session.data.cash += Tour.Cash
 		Sessions.notify(player, `Tutorial complete! +{Tour.Cash} Ryo`, Color3.fromRGB(255, 200, 70))
 	end

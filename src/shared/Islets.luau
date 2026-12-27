@@ -10,6 +10,37 @@ Islets.Shrine = Vector3.new(-66, 26, -38)
 Islets.RingCount = 8
 Islets.RingRadius = 6
 
+-- The small islands far out in the sky, where only flyers go
+Islets.Sky = {
+	Vector3.new(-305, 22, 86),
+	Vector3.new(-175, 62, 40),
+	Vector3.new(300, 40, 110),
+	Vector3.new(240, 66, -60),
+	Vector3.new(128, 74, -290),
+	Vector3.new(-122, 38, -292),
+	Vector3.new(-230, 12, 190),
+	Vector3.new(215, 14, 215),
+	Vector3.new(-262, 30, -184),
+	Vector3.new(262, 34, -196),
+	Vector3.new(-60, 18, -330),
+}
+Islets.SkyReach = 22 -- close enough to an island's middle to be on it
+
+-- What each island's lost scroll says
+Islets.Scrolls = {
+	"Before the sky, there was one land, and one tree. Nobody was ever far from home.",
+	"The tree's roots held the ground. Its light held the dark. We called that light aura.",
+	"One night the birds stopped singing. Then the rivers went quiet. That was the Hush.",
+	"The Hush isn't a monster. It's an emptiness. It only knows how to drink.",
+	"The tree broke the land into islands, to carry us out of its reach.",
+	"It hid its light in four Heartseeds: fire, water, wind and lightning.",
+	"The Hush sent four sleepers to swallow them. They still wake up hungry.",
+	"A champion climbed the tower to end it. They were brave, and all alone.",
+	"The champion lost. The tree gave its last petal to bring them home.",
+	"That champion wears a teal scarf now, and teaches others so they won't be alone.",
+	"If you can read this, you flew here by yourself. The tree was right about you.",
+}
+
 local COURSE_RADIUS = 38
 local COURSE_HEIGHT = 25
 local TARGET_COUNT = 9

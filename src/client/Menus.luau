@@ -15,6 +15,7 @@ local Items = require(Shared:WaitForChild("Items"))
 local Missions = require(Shared:WaitForChild("Missions"))
 local Skills = require(Shared:WaitForChild("Skills"))
 local Stats = require(Shared:WaitForChild("Stats"))
+local Story = require(Shared:WaitForChild("Story"))
 local Lettering = require(Shared:WaitForChild("Lettering"))
 local Crates = require(script.Parent.Crates)
 local Duels = require(script.Parent.Duels)
@@ -24,6 +25,12 @@ local Chrome = require(script.Parent.Chrome)
 local Lanterns = require(script.Parent.Lanterns)
 local Reborn = require(script.Parent.Reborn)
 local Panels = require(script.Parent.Panels)
+local Trades = require(script.Parent.Trades)
+local Sounds = require(script.Parent.Sounds)
+local Season = require(script.Parent.Season)
+local Ranks = require(script.Parent.Ranks)
+local Nature = require(script.Parent.Nature)
+local Glow = require(script.Parent.Glow)
 local Treats = require(script.Parent.Treats)
 local Ui = require(script.Parent.Ui)
 
@@ -146,7 +153,7 @@ local function buildBattle(gui: Instance)
 	end)
 	Panels.onRefresh(function()
 		local best = stat("TowerBest")
-		tower.Text = if best == 0 then "ENDLESS TOWER\nHow high can you go?" else `ENDLESS TOWER\nBest floor: {best}`
+		tower.Text = if stat("Chapter") == Story.Last - 1 then "FACE THE HUSH\nTop of the tower" elseif best == 0 then "ENDLESS TOWER\nHow high can you go?" else `ENDLESS TOWER\nBest floor: {best}`
 		local boss = Bosses.find(Workspace:GetAttribute("Boss") :: string?)
 		local awake = Workspace:GetAttribute("GuardianUntil") ~= nil
 		local wait = math.max(0, math.ceil((Workspace:GetAttribute("GuardianAt") :: number? or 0) - Workspace:GetServerTimeNow()))
@@ -205,15 +212,15 @@ local function buildItems(page: Frame)
 end
 
 -- Robux items stay hidden until their ids are set, except in Studio.
-type RobuxItem = { key: string, name: string, about: string, pass: boolean, robux: number, line: Items.Line? }
-local ICONS = { Vip = "Crown", DoubleStrength = "Dumbbell", DoubleStamina = "Shoe", DoubleAura = "Spark", DoubleRyo = "Coins", DoubleKeys = "Key", AutoTrain = "Target", PetNova = "Star", Boost = "Rocket", CashSmall = "Coins", CashBig = "Pile" }
+type RobuxItem = { key: string, name: string, about: string, pass: boolean, robux: number, line: Items.Line?, gives: { string }? }
+local ICONS = { StarterBundle = "Gift", HeroBundle = "Crown", Vip = "Crown", DoubleStrength = "Dumbbell", DoubleStamina = "Shoe", DoubleAura = "Spark", DoubleRyo = "Coins", DoubleKeys = "Key", AutoTrain = "Target", PetNova = "Star", Boost = "Rocket", CashSmall = "Coins", CashBig = "Pile" }
 
 -- The cheapest come first.
 local function robuxItems(): { RobuxItem }
 	local list: { RobuxItem } = {}
 	for _, pass in Items.Passes do
 		if (pass.id ~= 0 or RunService:IsStudio()) and (not pass.line or pass.times == 2) then -- one card for all the steps
-			table.insert(list, { key = pass.key, name = pass.name, about = pass.about, pass = true, robux = pass.robux, line = pass.line })
+			table.insert(list, { key = pass.key, name = pass.name, about = pass.about, pass = true, robux = pass.robux, line = pass.line, gives = pass.gives })
 		end
 	end
 	for _, product in Items.Products do
@@ -264,6 +271,8 @@ local function buildRobux(whole: Frame, robux: { RobuxItem })
 			elseif step then
 				name.Text, about.Text = step.name, step.about
 				setTag(tag, `R$ {step.robux}`, ROBUX)
+			elseif item.gives and not Items.bundleOpen(item.gives :: { string }, Panels.pass) and player:GetAttribute(item.key) ~= true then
+				setTag(tag, "YOU HAVE PART OF IT", Ui.Panel)
 			elseif item.line or (item.pass and player:GetAttribute(item.key) == true) then
 				setTag(tag, "OWNED ✓", Ui.Green)
 			else
@@ -486,9 +495,25 @@ end
 
 -- Kairo's three missions for today
 local function buildMissions(gui: Instance, tour: () -> ())
-	local frame = panel("Missions", "MISSIONS", 446, gui)
+	local frame = panel("Missions", "MISSIONS", 516, gui)
+	local story = Ui.frame("Story", UDim2.fromOffset(20, 60), UDim2.fromOffset(580, 62), Vector2.zero, frame)
+	story.BackgroundTransparency = 0
+	story.BackgroundColor3 = Color3.fromRGB(78, 46, 104)
+	Ui.round(story, 12)
+	Ui.outline(story, Ui.Rim)
+	local chapterName = Ui.label("Title", UDim2.fromOffset(16, 7), UDim2.fromOffset(548, 24), 17, story)
+	chapterName.TextXAlignment = Enum.TextXAlignment.Left
+	chapterName.TextColor3 = Ui.Gold
+	local chapterGoal = Ui.label("Goal", UDim2.fromOffset(16, 31), UDim2.fromOffset(548, 24), 17, story)
+	chapterGoal.TextXAlignment = Enum.TextXAlignment.Left
+	Panels.onRefresh(function()
+		local number = stat("Chapter") + 1
+		local chapter = Story.Chapters[number]
+		chapterName.Text = if chapter then `STORY {number}/{Story.Last}: {chapter.title}` else "STORY: THE TREE IN BLOOM"
+		chapterGoal.Text = if chapter then `{chapter.goal}   +{chapter.cash} Ryo, 1 key` else "You beat the Hush. How high does the echo go?"
+	end)
 	for i = 1, Missions.Count do
-		local y = 62 + (i - 1) * 76
+		local y = 132 + (i - 1) * 76
 		local row = Ui.frame("Mission" .. i, UDim2.fromOffset(20, y), UDim2.fromOffset(580, 66), Vector2.zero, frame)
 		row.BackgroundColor3 = Color3.fromRGB(34, 46, 92)
 		local text = Ui.label("Text", UDim2.fromOffset(16, 8), UDim2.fromOffset(420, 26), 18, row)
@@ -511,7 +536,7 @@ local function buildMissions(gui: Instance, tour: () -> ())
 			prize.TextColor3 = if done then Ui.Green else Ui.Gold
 		end)
 	end
-	local all = Ui.label("All", UDim2.fromOffset(20, 292), UDim2.new(1, -40, 0, 82), 16, frame)
+	local all = Ui.label("All", UDim2.fromOffset(20, 362), UDim2.new(1, -40, 0, 82), 16, frame)
 	all.TextColor3 = Ui.Gold
 	all.TextWrapped = true
 	Panels.onRefresh(function()
@@ -703,7 +728,7 @@ end
 
 -- Things you set once and forget. toggles turn sound on and off, and say which it is now.
 local function buildSettings(gui: Instance, music: () -> boolean, voice: () -> boolean)
-	local frame = panel("Settings", "SETTINGS", 330, gui)
+	local frame = panel("Settings", "SETTINGS", 454, gui)
 	local function row(name: string, i: number, press: () -> ()): TextButton
 		local button = Ui.button(name, UDim2.fromOffset(20 + (i - 1) % 2 * 296, 62 + (i - 1) // 2 * 62), UDim2.fromOffset(284, 52), Vector2.zero, Ui.Panel, frame)
 		button.TextSize = 17
@@ -716,9 +741,19 @@ local function buildSettings(gui: Instance, music: () -> boolean, voice: () -> b
 		button.Text = `{text}: {if on then "ON" else "OFF"}`
 		button.BackgroundColor3 = if on then Ui.Green:Lerp(Ui.Panel, 0.35) else Ui.Panel
 	end
-	for i, sound in { { name = "Music", text = "Music", toggle = music }, { name = "Voice", text = "Voices", toggle = voice } } do
+	local function soft(): boolean
+		Glow.soft = not Glow.soft
+		return not Glow.soft
+	end
+	for _, sound in {
+		{ name = "Music", text = "Music", toggle = music, at = 1 },
+		{ name = "Voice", text = "Voices", toggle = voice, at = 2 },
+		{ name = "Effects", text = "Sound effects", toggle = Sounds.toggle, at = 9 },
+		{ name = "Nature", text = "Nature sounds", toggle = Nature.toggle, at = 10 },
+		{ name = "Lights", text = "Full effects", toggle = soft, at = 11 },
+	} do
 		local button: TextButton
-		button = row(sound.name, i, function()
+		button = row(sound.name, sound.at, function()
 			show(button, sound.text, sound.toggle())
 		end)
 		show(button, sound.text, true)
@@ -740,6 +775,9 @@ local function buildSettings(gui: Instance, music: () -> boolean, voice: () -> b
 	row("Missions", 7, function()
 		Panels.open("Missions")
 	end).Text = "KAIRO'S MISSIONS"
+	row("Ranks", 12, function()
+		Panels.open("Ranks")
+	end).Text = "LEADERBOARD"
 	local duels = row("Duels", 8, function()
 		hushRemote:FireServer("Duels")
 	end)
@@ -754,7 +792,10 @@ function Menus.build(gui: Instance, tour: () -> (), music: () -> boolean, voice:
 	buildSettings(gui, music, voice)
 	Index.build(gui)
 	Crates.build(gui)
+	Season.build(gui)
 	Treats.build(gui)
+	Trades.build(gui)
+	Ranks.build(gui)
 	buildTest(gui)
 	Duels.build(gui)
 	buildWarp(gui)

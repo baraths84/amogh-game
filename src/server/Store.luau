@@ -71,6 +71,23 @@ itemRemote.OnServerEvent:Connect(function(player: Player, id: unknown)
 	Sessions.publish(player)
 end)
 
+-- Turns on a pass, and everything in it if it's a bundle
+local function own(session: Sessions.Session, pass: Items.Pass)
+	session.passes[pass.key] = true
+	for _, key in pass.gives or {} do
+		session.passes[key] = true
+	end
+	if session.passes.PetNova then
+		session.data.found.nova = true
+		session.data.owned.pet_nova = true
+	end
+	local once = "bundle_" .. pass.key
+	if pass.cash and not session.data.owned[once] then
+		session.data.owned[once] = true
+		session.data.cash += pass.cash
+	end
+end
+
 -- Robux: ask Roblox to show its own purchase window
 buyRemote.OnServerEvent:Connect(function(player: Player, key: unknown)
 	local session = Sessions.all[player]
@@ -85,6 +102,7 @@ buyRemote.OnServerEvent:Connect(function(player: Player, key: unknown)
 			pass.key == key
 			and pass.id ~= 0
 			and (not pass.line or pass == Items.next(pass.line, owns))
+			and (not pass.gives or Items.bundleOpen(pass.gives, owns))
 			and (pass.line ~= "Keys" or Rewards.mayBuyRandom(player)) -- more keys means more crates
 		then
 			MarketplaceService:PromptGamePassPurchase(player, pass.id)
@@ -104,12 +122,9 @@ MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Playe
 	end
 	for _, pass in Items.Passes do
 		if pass.id == id and not session.passes[pass.key] then
-			session.passes[pass.key] = true
+			own(session, pass)
 			session.data.robuxSpent += pass.robux
 			Sessions.notify(player, `Thank you! {pass.name} is yours`, GOLD)
-			if pass.key == "PetNova" then
-				Rewards.givePet(player, session, "nova")
-			end
 			Rewards.announce(player, `{player.DisplayName} got {pass.name}. Thank you!`)
 			Sessions.publish(player)
 		end
@@ -246,11 +261,7 @@ function Store.welcome(player: Player, session: Sessions.Session)
 					return MarketplaceService:UserOwnsGamePassAsync(player.UserId, pass.id)
 				end)
 				if ok and owns then
-					session.passes[pass.key] = true
-					if pass.key == "PetNova" then
-						session.data.found.nova = true
-						session.data.owned.pet_nova = true
-					end
+					own(session, pass)
 					Sessions.publish(player)
 				end
 			end)

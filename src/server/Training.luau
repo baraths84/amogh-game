@@ -11,6 +11,8 @@ local Track = require(Shared:WaitForChild("Track"))
 local Zones = require(Shared:WaitForChild("Zones"))
 local Combat = require(script.Parent.Combat)
 local Missions = require(script.Parent.Missions)
+local Season = require(script.Parent.Season)
+local Story = require(script.Parent.Story)
 local Sessions = require(script.Parent.Sessions)
 
 type Session = Sessions.Session
@@ -52,6 +54,8 @@ end
 local function train(player: Player, session: Session, elapsed: number)
 	session.data.timePlayed += elapsed
 	Missions.update(player, session)
+	Story.update(player, session)
+	Season.update(player, session)
 	local root = Sessions.rootOf(player)
 	if not root then
 		session.lastPosition = nil

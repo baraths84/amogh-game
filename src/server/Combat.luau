@@ -34,6 +34,7 @@ export type BotSetup = {
 	skill: number,
 	sight: number?,
 	big: boolean?,
+	hush: boolean?, -- the end of the story
 	frozen: boolean?,
 	kind: string?, -- "Guardian", or nil for a person
 }
@@ -151,6 +152,7 @@ function Combat.addBot(setup: BotSetup, onDown: (Fighter, Fighter?) -> ()): Figh
 	folder:SetAttribute("Position", setup.home)
 	folder:SetAttribute("Facing", (setup.minimum + setup.maximum) * 0.5)
 	folder:SetAttribute("Big", setup.big or false)
+	folder:SetAttribute("Hush", setup.hush)
 	folder:SetAttribute("Shots", 0)
 	folder:SetAttribute("Kind", setup.kind)
 	local fighter: Fighter = {

@@ -39,6 +39,7 @@ type Fighter = {
 type Fallen = { person: People.Person, base: CFrame, pose: People.Pose, since: number }
 
 local ENEMY, ALLY = Color3.fromRGB(255, 70, 70), Color3.fromRGB(80, 200, 255)
+local NIGHT, HUSH = Color3.fromRGB(20, 16, 34), Color3.fromRGB(150, 128, 214)
 local BACK = Color3.fromRGB(45, 48, 62)
 local FEET = 2.9 -- how far a bot's feet are below its position
 local GROUND = 0.5
@@ -146,7 +147,14 @@ local function dress(folder: Instance, place: string): (People.Person, Friends.F
 	local color = if rival then ENEMY else ALLY
 	local seed = folder:GetAttribute("Look") :: number? or 1
 	local look = People.look(seed, if folder:GetAttribute("Big") then 1.35 else 1, color)
-	local friend = Friends.borrow(place)
+	local hush = folder:GetAttribute("Hush") == true
+	if hush then -- a shape cut out of the dark, with nothing but eyes
+		look.skin, look.hair, look.top, look.legs, look.shoes = NIGHT, NIGHT, NIGHT, NIGHT, NIGHT
+		look.eyes, look.trim, look.band = Color3.fromRGB(236, 232, 255), HUSH, nil
+		look.style, look.outfit, look.shorts = "Long", "Ninja", false
+		look.scale = 1.7
+	end
+	local friend = if hush then nil else Friends.borrow(place)
 	local person = friend and People.wear("Bot", friend.model, look.scale)
 	if friend and not person then
 		Friends.giveBack(friend, place)
@@ -156,8 +164,12 @@ local function dress(folder: Instance, place: string): (People.Person, Friends.F
 	if not person then
 		People.ink(body)
 	end
+	if hush then
+		Glow.mist(body.head, HUSH, 10, 5)
+		Glow.motes(body.head, HUSH, 12)
+	end
 	local name = if friend then friend.name else folder:GetAttribute("Name") :: string? or ""
-	local tag, fill = healthBar(name, color, body.head, true)
+	local tag, fill = healthBar(name, if hush then HUSH else color, body.head, not hush)
 	return body, friend, tag, fill
 end
 

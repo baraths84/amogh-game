@@ -1,6 +1,6 @@
 --!strict
 -- How the small islands look to you: the chest's lid, a glow on the next sky
--- ring, and the targets. What they pay is in src/server/Islets.luau.
+-- ring, the targets, and the scrolls, blossoms and bells far out. What they pay is in src/server/Islets.luau.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -10,10 +10,11 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Places = require(Shared:WaitForChild("Islets"))
 local Glow = require(script.Parent.Glow)
+local Kairo = require(script.Parent.Kairo)
+local Panels = require(script.Parent.Panels)
 local Sounds = require(script.Parent.Sounds)
 
 local GOLD = Color3.fromRGB(255, 206, 110)
-local TARGET = Color3.fromRGB(255, 150, 110)
 local SEEN = 220 -- from farther off, nothing is drawn
 local PULSE = 1.1
 
@@ -39,6 +40,11 @@ function Islets.status(): string?
 		return `TARGETS {player:GetAttribute("Hits") or 0}   {math.max(0, math.ceil(rangeUntil - now))}s`
 	elseif shrineUntil > now then
 		return `SHRINE {Config.ShrineBoost}x {math.ceil(shrineUntil - now)}s`
+	end
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") and (root.Position - Places.Range).Magnitude < 15 then
+		return "TAP ANY TARGET TO START"
 	end
 	return nil
 end
@@ -70,45 +76,112 @@ local function chest()
 	end
 end
 
+local function islands(): Instance
+	return Workspace:WaitForChild("Map"):WaitForChild("Islets")
+end
+
+-- Every target can be tapped to start a round. The lit one glows gold.
 local function targets()
-	local shown: BasePart? = nil
-	return function()
-		if shown then
-			shown:Destroy()
-			shown = nil
-		end
-		local number = player:GetAttribute("Target") :: number?
-		if not number then
-			return
-		end
-		local at = Places.target(number)
-		local ball = Glow.solid("Target", Vector3.new(3, 3, 3), TARGET, Workspace, true)
-		ball.CFrame = CFrame.new(at)
-		ball.CanQuery = true
-		local band = Glow.solid("TargetBand", Vector3.new(3.2, 0.5, 3.2), Color3.fromRGB(255, 244, 224), ball, true)
-		band.CFrame = ball.CFrame
+	local boards: { Model } = {}
+	for number = 1, Places.TargetCount do
+		local board = islands():WaitForChild("Target" .. number) :: Model
+		boards[number] = board
 		local click = Instance.new("ClickDetector")
 		click.MaxActivationDistance = 60
-		click.Parent = ball
+		click.Parent = board
 		click.MouseClick:Connect(function()
+			local lit = player:GetAttribute("Target")
 			popRemote:FireServer(number)
-			Glow.sparks(at, TARGET, 16, 16)
-			if hit then
-				hit()
+			if lit == number then
+				Glow.sparks(Places.target(number), GOLD, 22, 18)
+				if hit then
+					hit()
+				end
 			end
 		end)
-		shown = ball
 	end
+	local glow = Instance.new("Highlight")
+	glow.FillColor = GOLD
+	glow.FillTransparency = 0.25
+	glow.OutlineColor = Color3.new(1, 1, 1)
+	glow.DepthMode = Enum.HighlightDepthMode.Occluded
+	glow.Enabled = false
+	glow.Parent = islands()
+	return function()
+		local number = player:GetAttribute("Target") :: number?
+		glow.Adornee = if number then boards[number] else nil
+		glow.Enabled = number ~= nil
+	end
+end
+
+-- The scrolls you've found and the blossoms you've picked today are gone for you.
+local function finds()
+	local pieces: { [string]: { { part: BasePart, faint: number } } } = {}
+	for _, part in islands():GetChildren() do
+		local kind = string.match(part.Name, "^(%a+)%d+$")
+		if part:IsA("BasePart") and (kind == "Scroll" or kind == "Blossom") then
+			pieces[part.Name] = pieces[part.Name] or {}
+			table.insert(pieces[part.Name], { part = part, faint = part.Transparency })
+		end
+	end
+	local function show(name: string, seen: boolean)
+		for _, piece in pieces[name] or {} do
+			piece.part.Transparency = if seen then piece.faint else 1
+		end
+	end
+	local known: { [number]: boolean }? = nil
+	return function()
+		if not player:GetAttribute("Loaded") then
+			return
+		end
+		local today = os.time() // 86400
+		local before = known
+		local now: { [number]: boolean } = {}
+		for number, place in Places.Sky do
+			now[number] = Panels.has("Scrolls", tostring(number))
+			show("Scroll" .. number, not now[number])
+			show("Blossom" .. number, Panels.count("Blossoms", tostring(number)) < today)
+			if before and now[number] and not before[number] then
+				Glow.sparks(place + Vector3.new(0, 4, 0), GOLD, 30, 18)
+				Kairo.say(`The scroll says: "{Places.Scrolls[number]}"`)
+			end
+		end
+		known = now
+	end
+end
+
+local function bells()
+	local ring = Sounds.phonkHit(Workspace)
+	player:GetAttributeChangedSignal("BellAt"):Connect(function()
+		local number = player:GetAttribute("Bell") :: number?
+		local bell = number and islands():FindFirstChild("Bell" .. number)
+		if bell and bell:IsA("BasePart") then
+			ring()
+			Glow.ripple(bell.Position, GOLD, 12, 1.2, nil, 0.5)
+			Glow.ripple(bell.Position, GOLD, 7, 0.8, nil, 0.4)
+		end
+	end)
 end
 
 function Islets.start()
 	hit = Sounds.phonkHit(Workspace)
 	local lid, draw = chest(), targets()
 	player:GetAttributeChangedSignal("Target"):Connect(draw)
+	local look = finds()
+	for _, attribute in { "Loaded", "Scrolls", "Blossoms" } do
+		player:GetAttributeChangedSignal(attribute):Connect(look)
+	end
+	look()
+	bells()
 	task.spawn(function()
 		while true do
 			task.wait(PULSE)
 			lid()
+			local lit = player:GetAttribute("Target") :: number?
+			if lit and near(Places.target(lit)) then
+				local at = Places.target(lit)
+				Glow.ripple(at, GOLD, 3.4, 0.9, (at - Places.Range - Vector3.new(0, at.Y - Places.Range.Y, 0)).Unit, 0.35)
+			end
 			local next = (player:GetAttribute("Ring") :: number? or 0) + 1
 			if next <= Places.RingCount and player:GetAttribute("Flying") and near(Places.ring(next)) then
 				Glow.ripple(Places.ring(next), GOLD, Places.RingRadius, PULSE, Places.ringFacing(next), 0.55)

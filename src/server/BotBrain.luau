@@ -56,6 +56,7 @@ export type Brain = {
 
 local WALK, DODGE, RUN = 14, 26, 21
 local BLAST_SPEED = 55
+local BURST_SKILL = 0.2 -- beginners don't know how to burst yet
 local NAMES = {
 	"Kai", "Maya", "Leo", "Zara", "Finn", "Nova", "Omar", "Ivy", "Theo", "Luna", "Dex", "Rosa",
 	"Milo", "Suki", "Ravi", "Jade", "Hugo", "Nia", "Axel", "Wren", "Tariq", "Esme", "Bo", "Yuki",
@@ -201,7 +202,7 @@ function BotBrain.think(brain: Brain, senses: Senses, elapsed: number): Action
 			action.hop = action.hop or math.random() < 0.08
 		end
 
-		local full = senses.charge >= 100
+		local full = senses.charge >= 100 and brain.skill > BURST_SKILL
 		local range = if full then 6 else brain.range
 		local hideAt = brain.hideAt
 		if brain.burstAt then
@@ -234,7 +235,7 @@ function BotBrain.think(brain: Brain, senses: Senses, elapsed: number): Action
 				brain.volley = math.random(1, 3)
 			end
 			brain.volley -= 1
-			brain.readyAt = now + (if brain.volley > 0 then between(0.4, 0.65) else between(1.5, 2.8) * (1.3 - 0.6 * brain.skill))
+			brain.readyAt = now + (if brain.volley > 0 then between(0.4, 0.65) else between(1.5, 2.8) * (1.7 - 1.1 * brain.skill))
 			-- Better bots aim where you're going. Everyone's aim is a bit off.
 			local lead = math.clamp(math.random() * brain.skill * 1.4, 0, 1)
 			local off = distance * 0.08 * (1.25 - brain.skill) * (if math.random() < 0.1 then 3 else 1)

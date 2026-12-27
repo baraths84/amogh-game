@@ -6,7 +6,7 @@
 export type Item = { id: string, kind: "Style" | "Title", name: string, price: number, color: Color3 }
 -- Upgrades you can only take one step at a time
 export type Line = "Aura" | "Ryo" | "Keys"
-export type Pass = { key: string, name: string, about: string, robux: number, id: number, line: Line?, times: number? }
+export type Pass = { key: string, name: string, about: string, robux: number, id: number, line: Line?, times: number?, gives: { string }?, cash: number? }
 export type Product = { key: string, name: string, about: string, robux: number, id: number, cash: number, boostMinutes: number, crate: string? }
 
 local Items = {
@@ -24,6 +24,9 @@ local Items = {
 
 	Passes = {
 		{ key = "Vip", name = "VIP", about = "Gold VIP tag and +25% battle Ryo", robux = 149, id = 0 },
+		-- Bundles hold other passes, for less than they cost one by one. Nothing in them is random.
+		{ key = "StarterBundle", name = "Starter Bundle", about = "2x Strength, 2x Stamina and 3,000 Ryo", robux = 15, id = 0, gives = { "DoubleStrength", "DoubleStamina" }, cash = 3000 },
+		{ key = "HeroBundle", name = "Hero Bundle", about = "VIP, Auto Train and the Nova Spirit", robux = 249, id = 0, gives = { "Vip", "AutoTrain", "PetNova" } },
 		{ key = "DoubleStrength", name = "2x Strength", about = "Double strength forever", robux = 10, id = 0 },
 		{ key = "DoubleStamina", name = "2x Stamina", about = "Double stamina forever", robux = 10, id = 0 },
 		-- Upgrades in steps. Each one replaces the one before it, and only the next is offered.
@@ -50,6 +53,16 @@ local Items = {
 		{ key = "MythicCrate", name = "Mythic Crate", about = "A rare spirit or better", robux = 49, id = 0, cash = 0, boostMinutes = 0, crate = "Mythic" },
 	} :: { Product },
 }
+
+-- A bundle is only for people who have nothing in it yet, so nobody pays twice.
+function Items.bundleOpen(gives: { string }, owns: (string) -> boolean): boolean
+	for _, key in gives do
+		if owns(key) then
+			return false
+		end
+	end
+	return true
+end
 
 -- How much an upgrade line multiplies by, from a way to check for a pass. 1 is none.
 function Items.times(line: Line, owns: (string) -> boolean): number

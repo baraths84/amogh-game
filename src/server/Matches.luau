@@ -88,6 +88,7 @@ local function play(mode: string, court: number, players: { Player }, payDuel: (
 	local counts = { 0, 0 }
 	local knockouts: { [Player]: number } = {}
 	local total = 0
+	local auras = 0
 
 	local function onDown(fighter: Combat.Fighter, by: Combat.Fighter?)
 		Combat.remove(fighter)
@@ -121,6 +122,8 @@ local function play(mode: string, court: number, players: { Player }, payDuel: (
 			local team = if counts[1] == counts[2] then (if i % 4 < 2 then 1 else 2) elseif counts[1] < counts[2] then 1 else 2
 			counts[team] += 1
 			total += levelOf(player)
+			local session = Sessions.all[player]
+			auras += if session then session.data.aura else 0
 			homes[player] = CFrame.new(root.Position)
 			teamOf[player] = team
 			local position = spot(team, counts[team])
@@ -134,9 +137,10 @@ local function play(mode: string, court: number, players: { Player }, payDuel: (
 		return
 	end
 
-	-- Bots are as strong as the average player here.
+	-- Bots fight at the players' level, and as well as their average aura calls for.
 	local level = total / people
 	local statEach = 5 * (level - 1) ^ 2
+	local skill, tough, power = Stats.rival(auras / people)
 	local realRivals = counts[1] > 0 and counts[2] > 0
 	for team = 1, 2 do
 		while counts[team] < size do
@@ -149,9 +153,9 @@ local function play(mode: string, court: number, players: { Player }, payDuel: (
 				home = Vector3.new(home.X, 3.3, home.Z),
 				minimum = Vector3.new(where.x - 30, 0, where.z - 33),
 				maximum = Vector3.new(where.x + 30, 0, where.z + 33),
-				health = Stats.maxHealth(statEach, 0) * 2, -- they miss more than people do
-				damage = Stats.damage(statEach, 0),
-				skill = math.min(0.9, 0.25 + 0.025 * level + math.random() * 0.15),
+				health = Stats.maxHealth(statEach, 0) * tough,
+				damage = Stats.damage(statEach, 0) * power,
+				skill = skill + math.random() * 0.1,
 				frozen = true,
 			}, onDown)
 		end

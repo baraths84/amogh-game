@@ -15,6 +15,7 @@ local Stats = require(Shared:WaitForChild("Stats"))
 local Icons = require(script.Parent.Icons)
 local Lanterns = require(script.Parent.Lanterns)
 local Panels = require(script.Parent.Panels)
+local Season = require(script.Parent.Season)
 local Sounds = require(script.Parent.Sounds)
 local Ui = require(script.Parent.Ui)
 
@@ -60,7 +61,7 @@ end
 
 -- How many things are waiting for you
 function Treats.waiting(): number
-	return (if Treats.dayReady() then 1 else 0) + (if Treats.spinReady() then 1 else 0) + (if Treats.eggReady() then 1 else 0) + (if stat("JarSeconds") > 0 then 1 else 0)
+	return (if Treats.dayReady() then 1 else 0) + (if Treats.spinReady() then 1 else 0) + (if Treats.eggReady() then 1 else 0) + (if stat("JarSeconds") > 0 then 1 else 0) + (if Season.ready() then 1 else 0)
 end
 
 local function icon(prize: Prizes.Day | Prizes.Prize): string
@@ -70,6 +71,7 @@ end
 
 local function buildRewards(gui: Instance)
 	local frame = Panels.new("Rewards", "REWARDS", 640, 456, gui)
+	Panels.corner("Season", "SEASON", "Season", frame)
 	local intro = Ui.label("Intro", UDim2.fromOffset(20, 50), UDim2.new(1, -40, 0, 20), 14, frame)
 	intro.TextColor3 = Panels.Soft
 	-- The lanterns hang along a path that climbs to the seventh

@@ -7,11 +7,24 @@ local Config = require(Shared:WaitForChild("Config"))
 
 local Sounds = {}
 
+-- Every effect goes through here, so one setting covers them all.
+local effects = Instance.new("SoundGroup")
+effects.Name = "Effects"
+effects.Volume = 1
+effects.Parent = game:GetService("SoundService")
+
+-- Turns sound effects on or off, and says which
+function Sounds.toggle(): boolean
+	effects.Volume = if effects.Volume > 0 then 0 else 1
+	return effects.Volume > 0
+end
+
 function Sounds.new(name: string, volume: number, parent: Instance): Sound
 	local sound = Instance.new("Sound")
 	sound.Name = name
 	sound.SoundId = `rbxasset://sounds/{name}.mp3`
 	sound.Volume = volume
+	sound.SoundGroup = effects
 	sound.Parent = parent
 	-- Some versions of Roblox use the other file type.
 	task.spawn(function()

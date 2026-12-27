@@ -66,11 +66,16 @@ export type Data = {
 	quiet: number, -- 1 if Kairo shouldn't send reminders
 	noDuels: number, -- 1 if nobody may challenge you
 	chapter: number, -- how many chapters of the story are done
+	season: number, -- the month the points below are for
+	seasonPoints: number,
+	seasonPaid: number, -- prizes taken so far
 	chestAt: number, -- when the treasure chest was last opened
 	ringsBest: number, -- fastest flight through the sky rings, in tenths of a second
 	ringsDay: number, -- the last day the rings paid their big prize
 	rangeBest: number, -- most targets hit in one go
 	rangeDay: number,
+	scrolls: { [string]: boolean }, -- lost scrolls found on the sky islands
+	blossoms: { [string]: number }, -- the day each island's blossom was last picked
 	receipts: { [string]: number }, -- Robux purchases already handed out, and when
 }
 
@@ -140,11 +145,16 @@ function Stats.new(): Data
 		quiet = 0,
 		noDuels = 0,
 		chapter = 0,
+		season = 0,
+		seasonPoints = 0,
+		seasonPaid = 0,
 		chestAt = 0,
 		ringsBest = 0,
 		ringsDay = 0,
 		rangeBest = 0,
 		rangeDay = 0,
+		scrolls = {},
+		blossoms = {},
 		receipts = {},
 	}
 end
@@ -196,6 +206,15 @@ end
 -- Fighting: strength hits harder, stamina takes more hits, aura powers the burst.
 function Stats.damage(strength: number, rebirths: number): number
 	return (10 + 0.5 * math.sqrt(strength)) * (1 + 0.1 * rebirths)
+end
+
+-- How good the fighters you meet in battles are. New players get slow, gentle
+-- ones. They improve a little each time your aura grows tenfold, and the best of
+-- them can still be beaten. Returns skill, and their share of a person's health
+-- and damage.
+function Stats.rival(aura: number): (number, number, number)
+	local grown = math.clamp(math.log10(1 + math.max(0, aura) / 50) / 5, 0, 1)
+	return 0.05 + 0.75 * grown, 0.6 + 1.2 * grown, 0.4 + 0.5 * grown
 end
 
 function Stats.maxHealth(stamina: number, rebirths: number): number

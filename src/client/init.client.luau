@@ -41,7 +41,9 @@ local Powers = require(script.Powers)
 local Rise = require(script.Rise)
 local Speech = require(script.Speech)
 local Islets = require(script.Islets)
+local Nature = require(script.Nature)
 local Reborn = require(script.Reborn)
+local Story = require(script.Story)
 local Signs = require(script.Signs)
 local Spirits = require(script.Spirits)
 local Ui = require(script.Ui)
@@ -128,7 +130,9 @@ Meadow.start()
 Guardian.start()
 Islets.start()
 Signs.start()
+Nature.start()
 Reborn.start(hud.gui)
+Story.start(hud.gui)
 Spirits.start()
 Powers.start()
 Speech.start(hud.gui)
@@ -463,10 +467,11 @@ while true do
 		hud.bossText.Text = Bosses.find(Workspace:GetAttribute("Boss") :: string?).name
 		hud.hint.Text = if bossHealth
 			then "Get out of the red circles, and jump over the shockwave"
+			elseif player:GetAttribute("FacingHush") then "THE HUSH   •   keep moving, and don't give up"
 			elseif floor then `FLOOR {floor}   •   best {stat("TowerBest")}`
 			elseif fighting or gym then ""
 			else hintFor(zone)
-		local goal = guide or Lessons.status()
+		local goal = guide or Lessons.status() or Story.status()
 		local round = Islets.status() -- a round has a clock, so it goes first
 		hud.status.Text = if gym then "" else round or goal or ""
 		hud.news.Text = if gym then "" else statusText()

@@ -10,6 +10,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Missions = require(Shared:WaitForChild("Missions"))
 local Pets = require(Shared:WaitForChild("Pets"))
 local Skills = require(Shared:WaitForChild("Skills"))
+local Story = require(Shared:WaitForChild("Story"))
 local Arrows = require(script.Parent.Arrows)
 local Panels = require(script.Parent.Panels)
 
@@ -46,6 +47,11 @@ topics.Boss = function(): string?
 		return `{boss.name} wakes in about {math.ceil(wait / 10) * 10} seconds. Get ready!`
 	end
 	return nil
+end
+
+topics.Story = function(): string?
+	local now = Story.Chapters[stat("Chapter") + 1]
+	return now and `{now.goal}. The Spirit Tree is waiting for us.`
 end
 
 topics.Chest = function(): string?
@@ -141,7 +147,7 @@ end
 
 -- Doing something counts too, so you aren't told about what you just did.
 function Reminders.start()
-	local signs: { [string]: string } = { Matches = "Battle", Found = "Pets", BossWins = "Boss", MissionsDone = "Missions" }
+	local signs: { [string]: string } = { Matches = "Battle", Found = "Pets", BossWins = "Boss", Chapter = "Story", MissionsDone = "Missions" }
 	for attribute, topic in signs do
 		player:GetAttributeChangedSignal(attribute):Connect(function()
 			last[topic] = os.clock()

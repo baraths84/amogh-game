@@ -7,6 +7,8 @@ export type Ring = { anchor: BasePart, radius: number }
 
 local Glow = {}
 
+Glow.soft = false -- "fewer effects" in settings
+
 function Glow.hidden(name: string, parent: Instance): Part
 	local part = Instance.new("Part")
 	part.Name = name
@@ -146,7 +148,7 @@ function Glow.ripple(at: Vector3, color: Color3, radius: number, seconds: number
 	disc.Shape = Enum.PartType.Cylinder
 	disc.Material = Enum.Material.Neon
 	disc.Color = color
-	disc.Transparency = faint or 0.35
+	disc.Transparency = if Glow.soft then 0.8 else faint or 0.35
 	disc.Size = Vector3.new(0.12, 1, 1)
 	disc.CFrame = if axis and axis.Magnitude > 0.01
 		then CFrame.lookAt(at, at + axis) * CFrame.Angles(0, math.pi / 2, 0)
@@ -201,7 +203,7 @@ function Glow.motes(part: Instance, color: Color3, rate: number): ParticleEmitte
 	new.Lifetime = NumberRange.new(1.2, 2.4)
 	new.Speed = NumberRange.new(1.5, 4)
 	new.SpreadAngle = Vector2.new(12, 12)
-	new.Rate = rate
+	new.Rate = if Glow.soft then rate * 0.4 else rate
 	return new
 end
 
@@ -236,7 +238,7 @@ function Glow.mist(part: Instance, color: Color3, rate: number, size: number): P
 	new.Lifetime = NumberRange.new(0.9, 1.7)
 	new.Speed = NumberRange.new(0.6, 2)
 	new.SpreadAngle = Vector2.new(35, 35)
-	new.Rate = rate
+	new.Rate = if Glow.soft then rate * 0.4 else rate
 	return new
 end
 
@@ -303,7 +305,7 @@ function Glow.sparks(at: Vector3, color: Color3, count: number, speed: number)
 	new.Drag = 3
 	new.SpreadAngle = Vector2.new(180, 180)
 	new.Rate = 0
-	new:Emit(count)
+	new:Emit(if Glow.soft then math.ceil(count * 0.3) else count)
 	task.delay(0.8, function()
 		anchor:Destroy()
 	end)

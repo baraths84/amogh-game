@@ -116,6 +116,17 @@ function Panels.new(name: string, title: string, width: number, height: number, 
 	return new
 end
 
+-- A small button in a panel's top left corner that opens another panel
+function Panels.corner(name: string, text: string, opens: string, frame: Frame): TextButton
+	local new = Ui.button(name, UDim2.fromOffset(14, 12), UDim2.fromOffset(112, 34), Vector2.zero, Ui.Orange, frame)
+	new.Text = text
+	new.TextSize = 16
+	new.Activated:Connect(function()
+		Panels.open(opens)
+	end)
+	return new
+end
+
 -- Runs while the panel made last is open, a few times a second
 function Panels.onRefresh(refresh: () -> ())
 	table.insert(refreshers[building], refresh)

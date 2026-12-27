@@ -126,5 +126,10 @@ for walk in walks:
             if held:
                 bad.append((round(x), round(z), held))
 check("you can walk to every boss's island", not bad, bad[:12])
+lua = open(os.path.join(HERE, "..", "src", "shared", "Islets.luau")).read()
+sky = [tuple(map(float, m)) for m in re.findall(r"Vector3\.new\((-?\d+), (-?\d+), (-?\d+)\),", lua.split("Islets.Sky = {")[1].split("}")[0])]
+off = [n + 1 for n, (x, y, z) in enumerate(sky)
+       if any(f"{kind}{n + 1}" not in named or math.dist((x, z), named[f"{kind}{n + 1}"][0][1][::2]) > 22 for kind in ("Scroll", "Blossom", "Bell"))]
+check("every sky island has its scroll, blossom and bell", len(sky) == 11 and not off, off)
 print(f"{len(solids)} solid parts")
 sys.exit(1 if failed else 0)

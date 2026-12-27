@@ -82,6 +82,11 @@ local Config = {
 	RangeGoal = 12, -- targets for the prize
 	RangeCash = 200,
 	RangeAgain = 4,
+	ScrollCash = 100, -- for each lost scroll, once
+	ScrollsCash = 1000, -- for finding them all
+	ScrollsKeys = 3,
+	BlossomCash = 50, -- for each spirit blossom, once a day
+	BellAgain = 6,
 	ShrineRest = 3,
 	ShrineSeconds = 60,
 	ShrineBoost = 1.5,
@@ -93,7 +98,7 @@ local Config = {
 	FlyCooldown = 10,
 	FlySpeed = 52,
 	FlyTop = 125, -- the highest you can go
-	FlyReach = 330, -- the farthest from the start
+	FlyReach = 360, -- the farthest from the start
 
 	DoubleJumpAura = 250,
 

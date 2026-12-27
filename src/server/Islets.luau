@@ -8,6 +8,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Places = require(Shared:WaitForChild("Islets"))
+local Stats = require(Shared:WaitForChild("Stats"))
 local Combat = require(script.Parent.Combat)
 local Rewards = require(script.Parent.Rewards)
 local Sessions = require(script.Parent.Sessions)
@@ -33,6 +34,8 @@ type Play = {
 	lastHit: number,
 	shrineSince: number?,
 	shrineAgain: number,
+	onMat: boolean, -- so a round doesn't start over while you stand there
+	bellAgain: { [number]: number },
 }
 local plays: { [Player]: Play } = {}
 local Islets = {}
@@ -42,7 +45,7 @@ local function playOf(player: Player, session: Sessions.Session): Play
 	if old then
 		return old
 	end
-	local new: Play = { ring = 0, ringStart = 0, target = 0, hits = 0, rangeUntil = 0, rangeAgain = 0, lastHit = 0, shrineSince = nil, shrineAgain = 0 }
+	local new: Play = { ring = 0, ringStart = 0, target = 0, hits = 0, rangeUntil = 0, rangeAgain = 0, lastHit = 0, shrineSince = nil, shrineAgain = 0, onMat = false, bellAgain = {} }
 	plays[player] = new
 	player:SetAttribute("ChestAt", session.data.chestAt)
 	return new
@@ -131,25 +134,40 @@ local function endRange(player: Player, session: Sessions.Session, play: Play)
 	end
 end
 
+local function startRange(player: Player, play: Play)
+	local now = os.clock()
+	if play.rangeUntil > 0 or now < play.rangeAgain then
+		return
+	end
+	play.rangeUntil = now + Config.RangeSeconds
+	play.hits = 0
+	play.lastHit = now
+	player:SetAttribute("Hits", 0)
+	player:SetAttribute("RangeUntil", Workspace:GetServerTimeNow() + Config.RangeSeconds)
+	light(player, play)
+end
+
 local function shoot(player: Player, session: Sessions.Session, play: Play, root: BasePart)
 	local now = os.clock()
 	if play.rangeUntil > 0 then
 		if now > play.rangeUntil or not near(root, Places.Range, RANGE_LEAVE) then
 			endRange(player, session, play)
 		end
-	elseif now > play.rangeAgain and near(root, Places.Range, RANGE_DISTANCE) then
-		play.rangeUntil = now + Config.RangeSeconds
-		play.hits = 0
-		player:SetAttribute("Hits", 0)
-		player:SetAttribute("RangeUntil", Workspace:GetServerTimeNow() + Config.RangeSeconds)
-		light(player, play)
 	end
+	local onMat = near(root, Places.Range, RANGE_DISTANCE)
+	if onMat and not play.onMat then
+		startRange(player, play)
+	end
+	play.onMat = onMat
 end
 
 popRemote.OnServerEvent:Connect(function(player: Player, number: unknown)
 	local play = plays[player]
+	local root = Sessions.rootOf(player)
 	local now = os.clock()
-	if play and play.target > 0 and number == play.target and now <= play.rangeUntil and now - play.lastHit >= QUICKEST then
+	if play and play.rangeUntil == 0 and root and near(root, Places.Range, RANGE_LEAVE) and not Combat.fighterOf(player) then
+		startRange(player, play) -- tapping any target starts a round
+	elseif play and play.target > 0 and number == play.target and now <= play.rangeUntil and now - play.lastHit >= QUICKEST then
 		play.lastHit = now
 		play.hits += 1
 		player:SetAttribute("Hits", play.hits)
@@ -171,6 +189,57 @@ local function rest(player: Player, session: Sessions.Session, play: Play, root:
 		session.shrineUntil = now + Config.ShrineSeconds
 		player:SetAttribute("ShrineUntil", Workspace:GetServerTimeNow() + Config.ShrineSeconds)
 		Sessions.notify(player, `The shrine calms you. {Config.ShrineBoost}x training for {Config.ShrineSeconds} seconds!`, CALM)
+	end
+end
+
+-- The islands far out: a scroll to find once, a blossom once a day, and a bell
+-- that gives you a fresh flight, so you can go from one to the next.
+local function explore(player: Player, session: Sessions.Session, play: Play, root: BasePart)
+	local data = session.data
+	for number, place in Places.Sky do
+		local gap = root.Position - place
+		if math.abs(gap.Y - 4) > 9 or Vector3.new(gap.X, 0, gap.Z).Magnitude > Places.SkyReach then
+			continue
+		end
+		local key = tostring(number)
+		local found = false
+		if not data.scrolls[key] then
+			data.scrolls[key] = true
+			found = true
+			local count = 0
+			for _ in data.scrolls do
+				count += 1
+			end
+			local cash = Sessions.earnCash(player, Config.ScrollCash)
+			Sessions.notify(player, `LOST SCROLL {count}/{#Places.Sky}! +{cash} Ryo`, GOLD)
+			if count == #Places.Sky then
+				cash = Sessions.earnCash(player, Config.ScrollsCash)
+				local keys = Sessions.earnKeys(player, Config.ScrollsKeys)
+				Sessions.notify(player, `EVERY SCROLL FOUND! +{cash} Ryo and {keys} keys`, GOLD)
+			end
+		end
+		if (data.blossoms[key] or 0) < today() then
+			data.blossoms[key] = today()
+			found = true
+			local cash = Sessions.earnCash(player, Config.BlossomCash)
+			Sessions.notify(player, `Spirit blossom: +{cash} Ryo. It grows back tomorrow`, CALM)
+		end
+		local now = os.clock()
+		if now >= (play.bellAgain[number] or 0) and Stats.flySeconds(data.aura) > 0 then
+			play.bellAgain[number] = now + Config.BellAgain
+			session.flyReady = 0
+			player:SetAttribute("FlyReadyAt", 0)
+			if session.flyUntil > 0 then
+				local seconds = Stats.flySeconds(data.aura)
+				session.flyUntil = now + seconds
+				player:SetAttribute("Flying", Workspace:GetServerTimeNow() + seconds)
+			end
+			player:SetAttribute("Bell", number)
+			player:SetAttribute("BellAt", Workspace:GetServerTimeNow())
+		end
+		if found then
+			Sessions.publish(player)
+		end
 	end
 end
 
@@ -196,6 +265,7 @@ function Islets.start()
 				end
 				shoot(player, session, play, root)
 				rest(player, session, play, root)
+				explore(player, session, play, root)
 			end
 		end
 	end)

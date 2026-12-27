@@ -80,6 +80,7 @@ end
 
 function Index.build(gui: Instance)
 	local frame = Panels.new("Spirits", "SPIRITS", 660, 474, gui)
+	Panels.corner("Trade", "TRADE", "TradeList", frame).BackgroundColor3 = Ui.Blue
 	local page = Pets.Groups[1]
 	local chosen = Pets.List[1]
 	local sure = 0 -- fusing takes two taps

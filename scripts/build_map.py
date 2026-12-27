@@ -895,12 +895,25 @@ for n in range(9):
 trees += tree(CHEST_X + 5, CHEST_Z - 7, 7, LEAF_TEAL) + bush(CHEST_X + 7, CHEST_Z + 5, LEAF_PINK) + bush(CHEST_X - 3, CHEST_Z - 9, LEAF_GOLD)
 
 islets += [disc("RangeMat", RANGE_X, RANGE_Z, HIGH + 0.25, 4.5, 0.5, RED, "Fabric"), disc("RangeMatMiddle", RANGE_X, RANGE_Z, HIGH + 0.3, 3, 0.5, PALE, "Fabric"),
-           disc("RangeDot", RANGE_X, RANGE_Z, HIGH + 0.35, 1.4, 0.5, RED, "Fabric"), sign(RANGE_X, HIGH + 13, RANGE_Z, "TARGET RANGE", "Tap the glowing targets", RED, "🎯")]
+           disc("RangeDot", RANGE_X, RANGE_Z, HIGH + 0.35, 1.4, 0.5, RED, "Fabric"), sign(RANGE_X, HIGH + 13, RANGE_Z, "TARGET RANGE", "Tap one to start. Hit 12!", RED, "🎯")]
 frame = Spot(islets, RANGE_X, RANGE_Z, 45)
 for side in (-1, 1):
     frame.post("RangePost", side * 9, 6, HIGH, 9, 0.45, RED, "Wood", solid=True)
     frame.add("RangeFlag", side * 9, HIGH + 7.5, 6.6, 1.8, 3, 0.15, PALE, "Fabric")
 frame.add("RangeBeam", 0, HIGH + 9.2, 6, 20, 0.7, 0.9, NAVY, "Wood")
+for n in range(9):  # nine painted targets, hung in three rows from paper lanterns
+    column_, row = n % 3, n // 3
+    a = 45 + (column_ - 1) * 32
+    tx, tz = Spot([], RANGE_X, RANGE_Z, a).where(0, 17)
+    ty = HIGH + 4 + row * 4
+    rings = []
+    for m, (wide, tint) in enumerate(((1.7, RED), (1.3, PALE), (0.9, RED), (0.45, rgb(255, 214, 120)))):
+        rings.append(part("TargetRing" if m else "TargetBoard", (tx, ty, tz), (0.4 + m * 0.16, wide * 2, wide * 2), tint, "SmoothPlastic", "Cylinder", yaw(a - 90), CanCollide=False, CastShadow=False))
+    islets.append({"name": f"Target{n + 1}", "className": "Model", "properties": {}, "children": rings})
+    islets.append(column("TargetString", tx, tz, ty + 1.6, 1 if row < 2 else 1.6, 0.06, DARK, "Fabric", CanCollide=False, CanQuery=False, CastShadow=False))
+    if row == 2:
+        islets.append(part("PaperLantern", (tx, ty + 4, tz), (2.2, 2.6, 2.2), rgb(255, 214, 150), "Neon", "Ball", CanCollide=False, CanQuery=False, CastShadow=False))
+        islets.append(column("LanternCap", tx, tz, ty + 5.1, 0.3, 0.7, DARK, "Wood", CanCollide=False, CanQuery=False, CastShadow=False))
 trees += bush(RANGE_X - 8, RANGE_Z - 3, LEAF, HIGH) + bush(RANGE_X - 2, RANGE_Z - 9, LEAF_PINK, HIGH)
 
 islets += [disc("ShrineFloor", SHRINE_X, SHRINE_Z, HIGH + 0.25, 6.5, 0.5, ASH, "Slate"), disc("ShrineRing", SHRINE_X, SHRINE_Z, HIGH + 0.3, 4.6, 0.5, TEAL, "Neon", Transparency=0.4),
@@ -1318,12 +1331,58 @@ def cumulus(x, y, z, size):
 for n in range(11):
     a, far = math.tau * n / 11 + rng.uniform(-0.15, 0.15), rng.uniform(560, 680)
     sky += cumulus(far * math.cos(a), rng.uniform(-60, 10), far * math.sin(a), rng.uniform(110, 170))
-sky += round_island(0, -345, 27, 18) + pagoda(0, -345, 18) + tree(20, -334, 12, LEAF_PINK, 18) + tree(-20, -336, 11, LEAF, 18)
-for x, y, z, r in [(-330, 22, 90, 15), (-175, 62, 40, 11), (300, 40, 110, 18), (240, 66, -60, 12), (150, 74, -350, 20), (-150, 38, -360, 12),
-                   (-230, -30, 190, 20), (240, -34, 220, 22), (-300, 10, -200, 16), (330, 6, -230, 18)]:
-    sky += round_island(x, z, r, y) + tree(x + r * 0.2, z, r * 0.6, [LEAF, LEAF_TEAL][r % 2], y)
+# Small islands far out, for flyers. Each has a bell that refills your flight, a
+# lost scroll and a spirit blossom. src/shared/Islets.luau knows where they are.
+SKY = [(-305, 22, 86, 15), (-175, 62, 40, 11), (300, 40, 110, 18), (240, 66, -60, 12), (128, 74, -290, 20), (-122, 38, -292, 12),
+       (-230, 12, 190, 20), (215, 14, 215, 22), (-262, 30, -184, 16), (262, 34, -196, 18), (-60, 18, -330, 27)]
+
+
+def wonders(n, x, z, r, y):
+    items = []
+    here = Spot(items, x, z, math.degrees(math.atan2(-x, -z)))  # facing the start island
+    front = r * 0.52
+    here.add("PedestalFoot", 0, y + 0.3, front, 3.2, 0.6, 3.2, ASH, "Slate", solid=True)
+    here.add("Pedestal", 0, y + 1.5, front, 1.8, 2, 1.8, STONE, "Slate", solid=True)
+    here.add("PedestalTop", 0, y + 2.65, front, 2.6, 0.4, 2.6, ASH, "Slate", solid=True)
+    turn = tilt(0, here.degrees)
+    sx, sz = here.where(0, front)
+    items.append(part(f"Scroll{n}", (sx, y + 3.7, sz), (2, 0.8, 0.8), rgb(250, 232, 196), "Fabric", "Cylinder", turn, CanCollide=False, CanQuery=False, CastShadow=False))
+    items.append(part(f"Scroll{n}", (sx, y + 3.7, sz), (0.35, 0.9, 0.9), RED, "Fabric", "Cylinder", turn, CanCollide=False, CanQuery=False, CastShadow=False))
+    for end in (-1.1, 1.1):
+        ex, ez = here.where(end, front)
+        items.append(part(f"Scroll{n}", (ex, y + 3.7, ez), (0.3, 0.55, 0.55), AMBER, "Metal", "Cylinder", turn, CanCollide=False, CanQuery=False, CastShadow=False))
+    # The bell, in a red wooden frame
+    side = -r * 0.5
+    for dx in (-2, 2):
+        here.post("BellPost", side + dx, front * 0.4, y, 7, 0.32, RED, "Wood", solid=True)
+    here.add("BellBeam", side, y + 6.9, front * 0.4, 6, 0.6, 0.8, NAVY, "Wood")
+    here.add("BellBeam", side, y + 5.9, front * 0.4, 4.4, 0.35, 0.4, RED, "Wood")
+    here.post("BellCord", side, front * 0.4, y + 5.1, 0.8, 0.08, DARK, "Fabric")
+    bx, bz = here.where(side, front * 0.4)
+    for top, wide, tall in ((5.2, 0.7, 0.5), (4.8, 1.05, 1.3), (3.6, 1.3, 0.5)):
+        items.append(column(f"Bell{n}", bx, bz, y + top - tall, tall, wide, tone(AMBER, -0.1 if tall > 1 else 0.1), "Metal", CanCollide=False, CanQuery=False, CastShadow=False))
+    # The blossom: petals round a glowing heart
+    fx, fz = here.where(r * 0.5, front * 0.9)
+    items.append(column("BlossomStem", fx, fz, y, 1.6, 0.12, LEAF_TEAL, "Grass", CanCollide=False, CanQuery=False, CastShadow=False))
+    items.append(part(f"Blossom{n}", (fx, y + 1.9, fz), (0.9, 0.9, 0.9), rgb(255, 226, 150), "Neon", "Ball", CanCollide=False, CanQuery=False, CastShadow=False))
+    for m in range(6):
+        a = math.tau * m / 6
+        items.append(puff(f"Blossom{n}", fx + math.cos(a) * 0.85, y + 1.75, fz + math.sin(a) * 0.85, 1.1, 0.45, 1.1, rgb(255, 168, 206)))
+    return items
+
+
+sky += pagoda(-60, -330, 18) + tree(-40, -319, 12, LEAF_PINK, 18) + tree(-80, -321, 11, LEAF, 18)
+for n, (x, y, z, r) in enumerate(SKY):
+    sky += round_island(x, z, r, y)
+    islets += wonders(n + 1, x, z, r, y)
+    if r == 27:
+        continue  # the pagoda's
+    face = Spot([], x, z, math.degrees(math.atan2(-x, -z)))
+    sky += bush(*face.where(-r * 0.75, r * 0.2), [LEAF_PINK, LEAF_GOLD, LEAF][n % 3], y) + bush(*face.where(r * 0.72, -r * 0.05), [LEAF, LEAF_PINK, LEAF_TEAL][n % 3], y)
+    sky += moved(stone_lantern(*face.where(r * 0.3, r * 0.78), face.degrees), 0, y, 0)
+    sky += tree(*face.where(r * 0.25, -r * 0.4), r * 0.6, [LEAF, LEAF_TEAL][r % 2], y)
     if r >= 17:
-        sky += cottage(x - r * 0.35, z, math.degrees(math.atan2(-x, -z)), [PALE, ASH][r % 2], [RED, NAVY, GREEN][r % 3], y)
+        sky += cottage(*face.where(-r * 0.3, -r * 0.35), face.degrees, [PALE, ASH][r % 2], [RED, NAVY, GREEN][r % 3], y)
 
 # Iron Gym (west): a building you walk into. The door faces spawn, and the
 # middle of the room stays clear so the tutorial line leads straight in.

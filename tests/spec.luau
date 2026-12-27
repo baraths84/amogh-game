@@ -1326,6 +1326,7 @@ do
 			check(`{mission.stat} is counted`, type(session.data[mission.stat]) == "number")
 		end
 	end
+	session.data.chapter = 6 -- so the story doesn't pay as well
 	local today = Missions.today(session.data.missionDay)
 	local cash = session.data.cash
 	session.data[today[1].stat] += today[1].need - 1
@@ -1621,8 +1622,74 @@ do
 	advance(20)
 	check("twelve targets win the daily prize", data.rangeBest == 12 and data.cash == cash + 500)
 
+	advance(5)
+	check("a round doesn't start again while you stand there", player:GetAttribute("Target") == nil)
+	go(Islets.Range + Vector3.new(8, 0, 0))
+	server.fire(player, "PopTarget", 4)
+	check("tapping any target starts a round", player:GetAttribute("Target") ~= nil)
+	advance(21)
+
+	cash, keys = data.cash, data.keys
+	data.aura = 1000
+	session.flyReady = os.clock() + 100
+	go(Islets.Sky[1])
+	check("a sky island gives a scroll and a blossom", data.cash == cash + 150 and player:GetAttribute("Scrolls") ~= "")
+	check("and its bell refills your flight", session.flyReady == 0)
+	advance(3)
+	check("only once", data.cash == cash + 150)
+	for number = 2, #Islets.Sky do
+		go(Islets.Sky[number])
+	end
+	check("every scroll wins the big prize", data.cash == cash + 11 * 150 + 1000 and data.keys == keys + 3 and #Islets.Scrolls == #Islets.Sky)
+
 	go(Islets.Shrine, 4)
 	check("resting at the shrine gives a boost", player:GetAttribute("ShrineUntil") ~= nil and session.shrineUntil > os.clock())
+end
+
+-- The story, from the first boss to the Hush
+do
+	local server = newServer({})
+	local player = server.join(71, 0, 0, { tour = true })
+	local hud = server.client(player)
+	local Story, Stats = server.shared("Story"), server.shared("Stats")
+	local session = server.server("Sessions").all[player]
+	local data = session.data
+	data.guardians = 1
+	advance(2)
+	check("the story waits for the tour", data.chapter == 0)
+	server.fire(player, "Tutorial", false)
+	advance(2)
+	check("beating a boss ends chapter 1", data.chapter == 1)
+	for n, element in { "fire", "water", "wind", "lightning" } do
+		data.bossWins[element] = 1
+		advance(1.5)
+		check("Heartseed " .. n .. " ends a chapter", data.chapter == n + 1)
+	end
+	advance(2)
+	check("the Hush doesn't fall by itself", data.chapter == Story.Last - 1)
+	data.strength, data.stamina = 4000, 4000
+	server.fire(player, "Tower", true)
+	advance(1)
+	check("the Hush waits in the tower", player:GetAttribute("FacingHush") == true)
+	local Combat = server.server("Combat")
+	local me = Combat.fighterOf(player)
+	for _, fighter in Combat.inArena(me.arena) do
+		if fighter.bot then
+			check("it takes a good fight, but not an endless one", fighter.maxHealth / me.damage > 30 and fighter.maxHealth / me.damage < 60 and fighter.damage < me.maxHealth * 0.12)
+			advance(3)
+			Combat.hurt(fighter, me, 1e9)
+		end
+	end
+	advance(3)
+	check("beating it ends the story", data.chapter == Story.Last and player:GetAttribute("FacingHush") == nil and player:GetAttribute("TowerFloor") == nil)
+	server.frames(30)
+
+	local skill, health, damage = Stats.rival(0)
+	local better, tougher, stronger = Stats.rival(5000)
+	local best, toughest, strongest = Stats.rival(1e15)
+	check("opponents start easy", skill < 0.1 and health < 0.7 and damage < 0.5)
+	check("and grow with your aura", better > skill and tougher > health and stronger > damage)
+	check("but can always be beaten", best <= 0.8 and toughest <= 1.8 and strongest <= 0.9)
 end
 
 -- The lookout at the top of the Spirit Tree
