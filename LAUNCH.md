@@ -15,6 +15,8 @@ In the [Creator Dashboard](https://create.roblox.com/dashboard/creations), open 
 | Type | Name | Suggested price |
 | --- | --- | --- |
 | Pass | VIP | 149 |
+| Pass | Starter Bundle | 15 |
+| Pass | Hero Bundle | 249 |
 | Pass | 2x Strength | 10 |
 | Pass | 2x Stamina | 10 |
 | Pass | 2x Aura | 5 |
@@ -31,26 +33,51 @@ In the [Creator Dashboard](https://create.roblox.com/dashboard/creations), open 
 | Pass | 16x Keys | 40 |
 | Pass | Auto Train | 79 |
 | Pass | Nova Spirit | 79 |
+| Pass | Bigger Jar | 25 |
 | Developer product | 2x Everything (15 min) | 19 |
 | Developer product | 500 Ryo | 9 |
 | Developer product | 2,500 Ryo | 39 |
 | Developer product | Mythic Crate | 49 |
+| Developer product | 1 Extra Spin | 9 |
+| Developer product | 5 Extra Spins | 35 |
 
 Each Aura, Ryo and Keys pass replaces the one before it, and the game only offers the next one. Ryo and Keys are offered on the main screen once a player owns 2x Aura.
 
-Spirit Crates (Ryo, which Robux can buy) and Mythic Crates (Robux) are [paid random items](https://create.roblox.com/docs/production/monetization/paid-random-items). The game shows every prize and its chance before you open one, and turns both off for players Roblox says can't buy them. The Keys passes are hidden from those players too, because keys open crates. Say yes to paid random items in the content questionnaire.
+Spirit Crates (Ryo, which Robux can buy), Mythic Crates and extra wheel spins (Robux) are [paid random items](https://create.roblox.com/docs/production/monetization/paid-random-items). The game shows every prize and its chance before you open one, and turns them off for players Roblox says can't buy them. The Keys passes are hidden from those players too, because keys open crates. Say yes to paid random items in the content questionnaire.
 
 Ryo bought with Robux, and the extra from the Ryo passes, doesn't count on the Ryo leaderboard.
 
-## 4. Who can play
+**The easy way:** send the id numbers to Claude in the project. They get saved in the code, so every new file has them.
+
+If you have a Roblox group (community), its number goes in `GroupId` at the top of the same file. Members then get 10% more Ryo. Until it's set, players don't see anything about it. Check Roblox's current rules on group rewards before you advertise it.
+
+## 4. Update a published game
+Players keep all their progress. It's saved by Roblox under your game, not inside the file.
+1. Open the new `.rbxl` file in Studio.
+2. **File > Publish to Roblox As...**, then pick your existing game and its start place. Don't make a new game, because a new one starts everybody from zero.
+3. In the Creator Dashboard, restart the servers for updates, so players move to the new version.
+
+Two things to know:
+- A new file replaces everything in the game. If you change something by hand in Studio, tell Claude, or the next file won't have it.
+- Pass and product ids must be in `src/shared/Items.luau`, or the next file hides those items again.
+
+Try a new file with a friend or a second account before a busy time. The Creator Dashboard keeps older versions of your place, so you can go back.
+
+Some numbers can change without a new file. In the Creator Dashboard, under **Configs**, add `AuraTimes`, `StrengthTimes`, `StaminaTimes` or `RyoTimes`. For example, `AuraTimes` at 2 makes all aura count double for a weekend. Set it back to 1 afterwards.
+
+## 5. Who can play
 Roblox's rules as of December 2026, from [Roblox Kids and Select](https://create.roblox.com/docs/production/publishing/kids-and-select). Check the page, because they change.
 - The account owner needs an age check, and the game needs its content questionnaire filled in. The game then opens to age-checked players 16 and over.
 - Reaching players under 16 also needs 2-step verification, a refundable fee or an active Roblox Plus or Premium subscription for two months in a row, and enough engaged players in a trial period.
 
-## 5. Get players
-- Make a bright icon and thumbnails. Roblox recommends games partly by how many people play after seeing them.
+## 6. Get players
+- Upload an icon and thumbnails from the `art` folder. There are three icons and four thumbnails. Roblox recommends games partly by how many people play after seeing them.
 - Put the codes in the description: `RELEASE`, `AURA`, `SKY`.
-- Update often. Return visits and time played also count toward [recommendations](https://create.roblox.com/docs/production/promotion/discovery).
+- Set the genre in the game's settings, so the right players find it.
+- Look at **Analytics** once a week. The first steps of new players are counted there (joined, first power, end of the tour, first rebirth). If many stop at one step, tell Claude which.
+- The number to watch is how many new players come back the next day (D1 retention).
+- Ads work best once players stay. Start small.
+- Update every week or two. Return visits and time played also count toward [recommendations](https://create.roblox.com/docs/production/promotion/discovery).
 
 ## Sounds
 
