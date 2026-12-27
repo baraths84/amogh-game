@@ -13,6 +13,7 @@ local Arts = require(script.Arts)
 local Boards = require(script.Boards)
 local Brawl = require(script.Brawl)
 local Combat = require(script.Combat)
+local Duels = require(script.Duels)
 local Flight = require(script.Flight)
 local Forms = require(script.Forms)
 local Guardian = require(script.Guardian)
@@ -107,6 +108,7 @@ local function closeSession(player: Player)
 	end
 	Sessions.all[player] = nil -- so this only ever runs once per player
 	Matches.leaveQueue(player)
+	Duels.forget(player)
 	local fighter = Combat.fighterOf(player)
 	if fighter then
 		Combat.remove(fighter)

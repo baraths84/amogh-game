@@ -356,12 +356,14 @@ function Rewards.drop(player: Player, session: Sessions.Session, element: string
 	Sessions.publish(player)
 end
 
--- Two settings: messages about you in chat, and Kairo's reminders
+-- Settings: messages about you in chat, Kairo's reminders, and being challenged
 hushRemote.OnServerEvent:Connect(function(player: Player, what: unknown)
 	local session = Sessions.all[player]
 	if session then
 		if what == "Tips" then
 			session.data.quiet = 1 - session.data.quiet
+		elseif what == "Duels" then
+			session.data.noDuels = 1 - session.data.noDuels
 		else
 			session.data.hushed = 1 - session.data.hushed
 		end

@@ -17,6 +17,7 @@ local Skills = require(Shared:WaitForChild("Skills"))
 local Stats = require(Shared:WaitForChild("Stats"))
 local Lettering = require(Shared:WaitForChild("Lettering"))
 local Crates = require(script.Parent.Crates)
+local Duels = require(script.Parent.Duels)
 local Icons = require(script.Parent.Icons)
 local Index = require(script.Parent.Index)
 local Panels = require(script.Parent.Panels)
@@ -78,6 +79,13 @@ local function buildBattle(gui: Instance)
 	local about = Ui.label("About", UDim2.fromOffset(20, 50), UDim2.new(1, -40, 0, 44), 16, frame)
 	about.TextWrapped = true
 	about.Text = "Beat the other team with your aura powers and win Ryo."
+	local duel = Ui.button("DuelList", UDim2.new(1, -60, 0, 11), UDim2.fromOffset(106, 38), Vector2.new(1, 0), Ui.Purple, frame)
+	duel.Text = "     DUEL"
+	duel.TextSize = 16
+	Icons.draw("Slam", UDim2.new(0, 23, 0.5, 0), 26, duel)
+	duel.Activated:Connect(function()
+		Panels.open("Duel")
+	end)
 	local buttons: { [string]: TextButton } = {}
 	for i, mode in { "1v1", "2v2", "3v3" } do
 		local button =
@@ -91,7 +99,7 @@ local function buildBattle(gui: Instance)
 	end
 	local prize = Ui.label("Prize", UDim2.fromOffset(20, 212), UDim2.new(1, -40, 0, 40), 16, frame)
 	prize.TextColor3 = Ui.Gold
-	prize.Text = `Win {Config.WinCash} Ryo, lose {Config.LoseCash} Ryo, +{Config.KnockoutCash} Ryo per knockout.\nMatches with no other players pay less.`
+	prize.Text = `Win: +{Config.WinCash} Ryo.  Lose: still +{Config.LoseCash} Ryo.  Each knockout: +{Config.KnockoutCash} Ryo.\nMatches with no other players pay less.`
 	Panels.onRefresh(function()
 		for mode, button in buttons do
 			button.Text = if player:GetAttribute("Queue") == mode then "LEAVE" else mode
@@ -515,6 +523,7 @@ local TIPS = {
 	{ "Stamina", "Stamina Track. Dodge runners for up to 3x. You sprint longer and take more hits." },
 	{ "Aura", "Stand still to meditate. The Aura Plaza and rebirth islands pay more." },
 	{ "Fights", "The Brawl Yard trains all three stats. BATTLE has aura battles, the tower and the boss." },
+	{ "Duels", "Stand near a player and press DUEL, or pick one from the BATTLE menu." },
 	{ "Rebirth", "Resets strength and stamina for faster training. There's always another one." },
 	{ "Bosses", "Five of them take turns waking up. The element bosses drop their own spirits." },
 	{ "Spirits", "Find, win, hatch or fuse them. Wild ones turn up on the islands every 5 minutes." },
@@ -574,7 +583,7 @@ local function buildGuide(gui: Instance)
 		end)
 	end
 	for i, tip in TIPS do
-		local y = 4 + (i - 1) * 38
+		local y = 2 + (i - 1) * 35
 		local name = Ui.label("Name" .. i, UDim2.fromOffset(20, y), UDim2.fromOffset(110, 36), 16, pages["How to play"])
 		name.Text = tip[1]
 		name.TextColor3 = Ui.Orange
@@ -661,7 +670,11 @@ local function buildSettings(gui: Instance, music: () -> boolean, voice: () -> b
 	row("Missions", 7, function()
 		Panels.open("Missions")
 	end).Text = "KAIRO'S MISSIONS"
+	local duels = row("Duels", 8, function()
+		hushRemote:FireServer("Duels")
+	end)
 	Panels.onRefresh(function()
+		show(duels, "Duel challenges", stat("NoDuels") == 0)
 		show(tips, "Reminders", stat("Quiet") == 0)
 		show(chat, "My news in chat", stat("Hushed") == 0)
 	end)
@@ -673,6 +686,7 @@ function Menus.build(gui: Instance, tour: () -> (), music: () -> boolean, voice:
 	Crates.build(gui)
 	Treats.build(gui)
 	buildTest(gui)
+	Duels.build(gui)
 	buildWarp(gui)
 	buildGuide(gui)
 	buildMissions(gui, tour)

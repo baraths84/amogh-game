@@ -15,6 +15,7 @@ local Stats = require(Shared:WaitForChild("Stats"))
 local Zones = require(Shared:WaitForChild("Zones"))
 local Arts = require(script.Arts)
 local Bots = require(script.Bots)
+local Duels = require(script.Duels)
 local Fight = require(script.Fight)
 local Flight = require(script.Flight)
 local Forms = require(script.Forms)
@@ -488,6 +489,7 @@ while true do
 		hud.friends.Text = `+{bonus}%`
 		hud.friends.TextColor3 = Ui.Green
 		local free = not fighting and not gym and not Guide.touring() and not Speech.busy() and player:GetAttribute("Queue") == nil
+		Duels.update(free)
 		if free then
 			Treats.greet()
 		end

@@ -78,7 +78,8 @@ local function sendHome(player: Player, home: CFrame)
 	end
 end
 
-local function play(mode: string, court: number, players: { Player })
+-- payDuel says what a duel's winner earns, and is nil for ordinary matches.
+local function play(mode: string, court: number, players: { Player }, payDuel: ((winner: Player, loser: Player) -> number)?)
 	local arena = "Court" .. court
 	local where = Config.Courts[court]
 	local size = Config.Modes[mode]
@@ -196,6 +197,19 @@ local function play(mode: string, court: number, players: { Player })
 			if won then
 				session.data.wins += 1
 			end
+			if payDuel then
+				local other = if players[1] == player then players[2] else players[1]
+				local cash = if won and other then Sessions.winCash(player, payDuel(player, other)) else 0
+				Sessions.notify(
+					player,
+					if won
+						then `DUEL WON!{if cash > 0 then ` +{cash} Ryo` else ""}`
+						elseif winner == 0 then "The duel is a draw"
+						else "Good duel! You lose nothing",
+					if won then Color3.fromRGB(255, 215, 70) else nil
+				)
+				continue
+			end
 			local prize = (if won then Config.WinCash else Config.LoseCash) * (if realRivals then 1 else Config.BotMatchCash)
 			local cash = Sessions.winCash(player, prize + (knockouts[player] or 0) * Config.KnockoutCash)
 			Sessions.notify(
@@ -207,34 +221,51 @@ local function play(mode: string, court: number, players: { Player })
 	end
 end
 
+local function freeCourt(): number?
+	for i in Config.Courts do
+		if not busy[i] then
+			return i
+		end
+	end
+	return nil
+end
+
+local function open(mode: string, court: number, players: { Player }, payDuel: ((winner: Player, loser: Player) -> number)?)
+	busy[court] = true
+	for _, player in players do
+		Matches.leaveQueue(player)
+	end
+	task.spawn(function()
+		local ok, err = pcall(play, mode, court, players, payDuel)
+		if not ok then
+			warn("Match stopped:", err)
+			for _, fighter in Combat.inArena("Court" .. court) do
+				Combat.remove(fighter)
+			end
+		end
+		busy[court] = nil
+	end)
+end
+
+-- Two players against each other, right away. False if every court is taken.
+function Matches.duel(a: Player, b: Player, pay: (winner: Player, loser: Player) -> number): boolean
+	local court = freeCourt()
+	if not court then
+		return false
+	end
+	open("1v1", court, { a, b }, pay)
+	return true
+end
+
 function Matches.start()
 	task.spawn(function()
 		while true do
 			task.wait(0.5)
 			for mode in Config.Modes do
-				local court: number? = nil
-				for i in Config.Courts do
-					if not busy[i] then
-						court = i
-						break
-					end
-				end
+				local court = freeCourt()
 				local players = if court then pick(mode) else nil
 				if court and players then
-					busy[court] = true
-					for _, player in players do
-						Matches.leaveQueue(player)
-					end
-					task.spawn(function()
-						local ok, err = pcall(play, mode, court, players)
-						if not ok then
-							warn("Match stopped:", err)
-							for _, fighter in Combat.inArena("Court" .. court) do
-								Combat.remove(fighter)
-							end
-						end
-						busy[court] = nil
-					end)
+					open(mode, court, players)
 				end
 			end
 		end

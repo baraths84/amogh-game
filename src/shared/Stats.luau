@@ -64,6 +64,13 @@ export type Data = {
 	extraBase: number,
 	hushed: number, -- 1 if chat shouldn't mention you
 	quiet: number, -- 1 if Kairo shouldn't send reminders
+	noDuels: number, -- 1 if nobody may challenge you
+	chapter: number, -- how many chapters of the story are done
+	chestAt: number, -- when the treasure chest was last opened
+	ringsBest: number, -- fastest flight through the sky rings, in tenths of a second
+	ringsDay: number, -- the last day the rings paid their big prize
+	rangeBest: number, -- most targets hit in one go
+	rangeDay: number,
 	receipts: { string }, -- Robux purchases already handed out
 }
 
@@ -131,6 +138,13 @@ function Stats.new(): Data
 		extraBase = 0,
 		hushed = 0,
 		quiet = 0,
+		noDuels = 0,
+		chapter = 0,
+		chestAt = 0,
+		ringsBest = 0,
+		ringsDay = 0,
+		rangeBest = 0,
+		rangeDay = 0,
 		receipts = {},
 	}
 end

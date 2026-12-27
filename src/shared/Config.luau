@@ -172,6 +172,10 @@ local Config = {
 	WinCash = 100,
 	LoseCash = 30,
 	KnockoutCash = 15,
+	DuelSeconds = 12, -- to answer a challenge
+	DuelAgain = 30, -- before you can challenge the same player again
+	DuelPaid = 3, -- wins against the same player that pay Ryo, in one server
+	DuelReach = 14, -- how near you stand to be offered a duel
 	BotMatchCash = 0.6, -- share of the prize when no real players were against you
 	Courts = { { x = 37, z = -168 }, { x = 110, z = -168 }, { x = 183, z = -168 } },
 

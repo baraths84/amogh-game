@@ -1,7 +1,7 @@
 --!strict
--- The opening. A short legend told over slow shots of the islands, then AURA
--- BATTLES slams in as the music drops. The music
--- and the storyteller are the only sounds.
+-- The opening. A short legend told over slow shots of the islands, then
+-- ANIME AURA TRAINER slams in as the music drops. The music and the storyteller
+-- are the only sounds.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -13,10 +13,10 @@ local Music = require(script.Parent.Music)
 local Ui = require(script.Parent.Ui)
 local Voice = require(script.Parent.Voice)
 
-local LINES = { { text = "AURA", y = 0.3 }, { text = "BATTLES", y = 0.55 } }
+local LINES = { { text = "ANIME", y = 0.17 }, { text = "AURA", y = 0.42 }, { text = "TRAINER", y = 0.67 } }
 local TAGS = { "TRAIN", "REBIRTH", "FIGHT" }
 local BEAT = 0.23 -- half a beat at 130 beats a minute
-local LETTER_WIDTH = 0.105
+local LETTER_WIDTH = 0.098
 local BLUE = Color3.fromRGB(110, 170, 255)
 
 local Intro = {}
@@ -30,7 +30,7 @@ local TREE = Vector3.new(0, 26, 128)
 local STORY: { Shot } = {
 	{ text = "Far, far ago...", from = Vector3.new(150, 120, 250), to = Vector3.new(120, 100, 215), at = TREE },
 	{ text = "one great Spirit Tree held the whole world together.", from = Vector3.new(-10, 5, 84), to = Vector3.new(-22, 14, 74), at = TREE },
-	{ text = "Then warriors came... and fought to steal its power!", from = Vector3.new(-40, 34, -70), to = Vector3.new(-62, 26, -112), at = Vector3.new(-110, 6, -200) },
+	{ text = "Then came the Hush... a silence that drinks aura.", from = Vector3.new(-40, 34, -70), to = Vector3.new(-62, 26, -112), at = Vector3.new(-110, 6, -200) },
 	{ text = "The world shattered! Its pieces drifted into the sky...", from = Vector3.new(-70, -26, 40), to = Vector3.new(-120, -8, 110), at = Vector3.new(20, 4, 10) },
 	{ text = "Now, the tree is waking. It needs a champion.", from = Vector3.new(46, 20, 78), to = Vector3.new(26, 12, 88), at = TREE },
 	{ text = "And it chose... you.", from = Vector3.new(0, 14, 34), to = Vector3.new(0, 9, 18), at = Vector3.new(0, 6, -20) },
@@ -233,12 +233,12 @@ function Intro.play(stillWanted: () -> boolean, guide: () -> string)
 			letter.Rotation = side * 50
 			tween(letter, BEAT * 0.9, Enum.EasingStyle.Back, {
 				Position = UDim2.fromScale(x, line.y),
-				Size = UDim2.fromScale(0.13, 0.3),
+				Size = UDim2.fromScale(0.12, 0.27),
 				Rotation = (i - (#line.text + 1) / 2) * 1.5,
 			})
 			streak(back, count * 2)
 			streak(back, count * 2 + 1)
-			task.wait(BEAT)
+			task.wait(BEAT / 2)
 		end
 	end
 	task.wait(BEAT * 2) -- a breath before the drop
@@ -268,8 +268,8 @@ function Intro.play(stillWanted: () -> boolean, guide: () -> string)
 		if not stillWanted() then
 			return
 		end
-		local tag = lettering("Tagline", word, 0.5 + (i - 2) * 0.24, 0.95, 0.2, 0.09, front)
-		tween(tag, BEAT, Enum.EasingStyle.Back, { Position = UDim2.fromScale(0.5 + (i - 2) * 0.24, 0.78) })
+		local tag = lettering("Tagline", word, 0.5 + (i - 2) * 0.24, 1.05, 0.2, 0.09, front)
+		tween(tag, BEAT, Enum.EasingStyle.Back, { Position = UDim2.fromScale(0.5 + (i - 2) * 0.24, 0.9) })
 		streak(back, i * 5)
 	end
 	task.wait(1.4)

@@ -1,5 +1,5 @@
 {
-  "name": "Aura Battles",
+  "name": "Anime Aura Trainer",
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {

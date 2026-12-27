@@ -228,6 +228,7 @@ function Sessions.publish(player: Player)
 	player:SetAttribute("TowerBest", data.towerBest)
 	player:SetAttribute("Hushed", data.hushed)
 	player:SetAttribute("Quiet", data.quiet)
+	player:SetAttribute("NoDuels", data.noDuels)
 	for key in session.passes do
 		player:SetAttribute(key, true)
 	end

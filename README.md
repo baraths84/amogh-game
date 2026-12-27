@@ -1,6 +1,6 @@
-# Aura Battles
+# Anime Aura Trainer
 
-A Roblox game called Aura Battles: train strength, stamina and aura on floating sky islands, rebirth for new powers, and fight aura battles for Ryo.
+A Roblox game called Anime Aura Trainer: train strength, stamina and aura on floating sky islands, rebirth for new powers, and fight aura battles for Ryo.
 
 Ready to publish? See [LAUNCH.md](LAUNCH.md).
 

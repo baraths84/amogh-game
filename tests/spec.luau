@@ -486,7 +486,7 @@ do
 	check("nothing but music plays", gui.Intro:FindFirstChildOfClass("Sound") == nil)
 	local title = ""
 	for _, item in gui.Intro.Title:GetChildren() do if item.Name == "Letter" then title ..= item.Face.Text end end
-	check("the opening spells the title", title == "AURABATTLES")
+	check("the opening spells the title", title == "ANIMEAURATRAINER")
 	check("the opening has its own skip button", gui.TutorialGui.SkipIntro.Visible and not gui.TutorialGui.Skip.Visible and gui.TutorialGui.DisplayOrder > gui.Intro.DisplayOrder)
 	check("then it sends you to Kairo", until_(function() return gui.Intro:FindFirstChild("Talk", true) ~= nil end, 8) and gui.Intro.Last.Trainee.Face.Text == "A NEW TRAINEE...")
 	check("an arrow points to Kairo", until_(function() return hud.Status.Text == "Talk to Kairo" end, 5) and gui.TutorialGui.Skip.Visible and not gui.TutorialGui.SkipIntro.Visible and gui:FindFirstChild("Intro") == nil and hud.Enabled and server.workspace.CurrentCamera.CameraType == "CameraType.Custom"
@@ -1064,6 +1064,66 @@ do
 	check("the match ends and pays cash", player:GetAttribute("Matches") == start + 1 and player:GetAttribute("Cash") > cash)
 	advance(1)
 	check("you go back to where you were", player:GetAttribute("Arena") == nil and near(root.Position.X, 0, 1) and near(root.Position.Z, 0, 1))
+end
+
+-- Duels between two players
+do
+	local server = newServer({})
+	local a, aRoot = server.join(60, 0, 0)
+	local b, bRoot = server.join(61, 6, 0)
+	b.DisplayName = "Rival"
+	b:SetAttribute("Loaded", true)
+	local hud = server.client(a)
+	server.frames(40)
+	check("a duel button shows near someone", hud.NearDuel.Visible and string.find(hud.NearDuel.Text, "RIVAL") ~= nil)
+	bRoot.Position = Vector3.new(80, 3, 0)
+	server.frames(40)
+	check("and hides when they walk off", not hud.NearDuel.Visible)
+	hud.Battle.DuelList.Activated:Fire()
+	server.frames(20)
+	check("they are in the list too", hud.Duel.Player1.Visible and string.find(hud.Duel.Player1.Text, "Rival") ~= nil and not hud.Duel.Player2.Visible)
+	server.fire(a, "Hush", "Duels")
+	server.fire(b, "Duel", "Ask", 60)
+	server.fire(a, "Duel", "Yes")
+	advance(1)
+	check("you can turn challenges off", a:GetAttribute("NoDuels") == 1 and a:GetAttribute("Arena") == nil)
+	server.fire(a, "Hush", "Duels")
+	server.fire(a, "Duel", "Ask", 61)
+	server.fire(b, "Duel", "No")
+	advance(1)
+	check("no means no", a:GetAttribute("Arena") == nil)
+	server.fire(a, "Duel", "Ask", 61)
+	server.fire(b, "Duel", "Yes")
+	advance(1)
+	check("you can't ask again straight away", a:GetAttribute("Arena") == nil)
+	local sessions = server.server("Sessions")
+	local combat = server.server("Combat")
+	local function duel()
+		advance(31)
+		server.fire(a, "Duel", "Ask", 61)
+		server.fire(b, "Duel", "Yes")
+		advance(1)
+		local arena = a:GetAttribute("Arena")
+		local both = arena and arena == b:GetAttribute("Arena")
+		advance(3)
+		if both then combat.fighterOf(b).health = 0 combat.remove(combat.fighterOf(b)) end
+		advance(2)
+		return both
+	end
+	local had, theirs = a:GetAttribute("Cash"), b:GetAttribute("Cash")
+	check("accepting starts a 1v1", duel())
+	check("the winner is paid, and the loser loses nothing", a:GetAttribute("Cash") == had + 100 and b:GetAttribute("Cash") == theirs and a:GetAttribute("Arena") == nil)
+	for _ = 1, 3 do duel() end
+	check("beating one player over and over stops paying", a:GetAttribute("Cash") == had + 300)
+	server.fire(a, "Duel", "Ask", 61)
+	advance(13)
+	server.fire(b, "Duel", "Yes")
+	advance(1)
+	check("a challenge runs out", a:GetAttribute("Arena") == nil)
+	server.fire(a, "Duel", "Ask", 0 / 0)
+	server.fire(a, "Duel", "Ask", 60)
+	check("you can't duel yourself", a:GetAttribute("Arena") == nil)
+	server.leave(b)
 end
 
 -- How bots behave in a match
