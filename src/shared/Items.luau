@@ -24,7 +24,7 @@ local Items = {
 		{ key = "DoubleStrength", name = "2x Strength", about = "Double strength forever", robux = 199, id = 0 },
 		{ key = "DoubleStamina", name = "2x Stamina", about = "Double stamina forever", robux = 199, id = 0 },
 		{ key = "DoubleAura", name = "2x Aura", about = "Double aura forever", robux = 349, id = 0 },
-		{ key = "AutoTrain", name = "Auto Train", about = "Hits the bags for you", robux = 149, id = 0 },
+		{ key = "AutoTrain", name = "Auto Train", about = "Pops the gym bubbles for you", robux = 149, id = 0 },
 	} :: { Pass },
 
 	Products = {

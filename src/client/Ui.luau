@@ -11,7 +11,7 @@ local Ui = {
 }
 
 function Ui.round(parent: Instance, radius: number)
-	local corner = Instance.new("UICorner")
+	local corner = parent:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, radius)
 	corner.Parent = parent
 end

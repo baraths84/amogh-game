@@ -18,14 +18,16 @@ export type Session = {
 	energy: number,
 	wantsSprint: boolean,
 	exhausted: boolean,
-	repTokens: number,
-	lastRep: number,
+	station: string?, -- the gym mat you are training on
+	stationRoot: BasePart?,
+	onMat: boolean, -- has to step off a mat before the next set starts
+	popTokens: number,
+	lastPop: number,
 	lastPosition: Vector3?,
 	stillFor: number,
 	speed: number,
 	strengthCombo: number,
 	strengthComboAt: number,
-	lastBeat: number,
 	staminaCombo: number,
 	staminaComboAt: number,
 	robotsNear: { [number]: boolean },
@@ -64,14 +66,16 @@ function Sessions.create(data: Stats.Data, canSave: boolean): Session
 		energy = Stats.maxEnergy(data.stamina),
 		wantsSprint = false,
 		exhausted = false,
-		repTokens = Config.MaxRepsPerSecond,
-		lastRep = -100,
+		station = nil,
+		stationRoot = nil,
+		onMat = false,
+		popTokens = Config.MaxPopsPerSecond,
+		lastPop = 0,
 		lastPosition = nil,
 		stillFor = 0,
 		speed = 0,
 		strengthCombo = 0,
 		strengthComboAt = 0,
-		lastBeat = 0,
 		staminaCombo = 0,
 		staminaComboAt = 0,
 		robotsNear = {},
@@ -105,6 +109,7 @@ function Sessions.publish(player: Player)
 	player:SetAttribute("Energy", session.energy)
 	player:SetAttribute("Cash", data.cash)
 	player:SetAttribute("Knockouts", data.kos)
+	player:SetAttribute("Pops", data.pops)
 	player:SetAttribute("Matches", data.matches)
 	player:SetAttribute("BoostUntil", data.boostUntil)
 	player:SetAttribute("Style", data.style)

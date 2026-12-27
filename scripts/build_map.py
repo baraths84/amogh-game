@@ -307,26 +307,197 @@ for x, side in ((-98, "east"), (98, "west")):
     city += building(x, -58, 36, 40, 34, BRICK if x < 0 else NAVY, ["south", side], "Hotel" if x < 0 else "Library", roof="tower")
     city += building(x, -118, 36, 56, 48, SLATE if x < 0 else BROWN, [side], roof="vents")
 
-# Strength Yard (west): an outdoor street gym
-SX = -86
-strength = [part("Floor", (SX, 0.1, 0), (60, 0.6, 50), DARK, "Rubber")]
-for x, z, w, d in [(SX, -25, 61, 1), (SX, 25, 61, 1)]:
-    strength.append(part("Edge", (x, 0.8, z), (w, 1.6, d), RED, "SmoothPlastic"))
-strength.append(part("BrickWall", (SX - 31, 8, 0), (2, 16, 52), BRICK, "Brick"))
-strength += street_sign("east", SX - 29.6, 11, 0, 40, 6, "Iron Gym")
-bags = []
-for x in (SX - 16, SX, SX + 16):
-    for z in (-12, 12):
-        strength.append(part("Post", (x, 7, z + math.copysign(4, z)), (1, 13.4, 1), STONE, "Metal"))
-        strength.append(part("Beam", (x, 13.2, z + math.copysign(1.8, z)), (1, 1, 5.4), STONE, "Metal"))
-        strength.append(part("Chain", (x, 11, z), (0.3, 3.6, 0.3), DARK, "Metal", CanCollide=False))
-        bags.append(column("Bag", x, z, 3, 6.4, 1.6, RED, "Leather"))
-for z in (-14, 0, 14):
-    strength.append(part("Rack", (SX - 26, 1.4, z), (3, 2, 9), WOOD, "Wood"))
-    strength.append(part("Barbell", (SX - 26, 3.2, z), (0.4, 0.4, 9), STONE, "Metal"))
-    for dz in (-3.6, 3.6):
-        strength.append(part("Plate", (SX - 26, 3.2, z + dz), (2.4, 2.4, 0.8), rgb(35, 36, 44), "Metal"))
-strength.append(sign(SX, 21, 0, "STRENGTH YARD", "Tap on the beat for 3x", RED))
+# Iron Gym (west): a building you walk into. The door faces spawn, and the
+# middle of the room stays clear so the tutorial line leads straight in.
+SX, GW, GD, GH = -86, 60, 50, 20
+IRON, RUBBER, PLANK = rgb(62, 65, 74), rgb(34, 36, 42), rgb(92, 70, 54)
+CONCRETE, LEATHER, CHROME = rgb(88, 88, 94), rgb(84, 32, 34), rgb(142, 146, 156)
+gym = []
+equipment = []  # the mats you stand on, named by exercise. They face the way you will.
+weights = []  # named after the mat they belong to
+
+
+def box(name, u, y, z, w, h, d, color, material="SmoothPlastic", **props):
+    """Adds a gym part. u is measured from the middle of the room."""
+    gym.append(part(name, (SX + u, y, z), (w, h, d), color, material, **props))
+
+
+def rod(name, u, y, z, length, radius, color, along="x", material="Metal", **props):
+    gym.append(part(name, (SX + u, y, z), (length, radius * 2, radius * 2), color, material, "Cylinder",
+                    yaw(90) if along == "z" else FLAT, **props))
+
+
+def mat(name, u, z, facing):
+    box("Mat", u, 0.52, z, 6, 0.16, 6, RUBBER, "Rubber")
+    for du, dz, w, d in [(0, -2.9, 6, 0.2), (0, 2.9, 6, 0.2), (-2.9, 0, 0.2, 5.6), (2.9, 0, 0.2, 5.6)]:
+        box("MatEdge", u + du, 0.54, z + dz, w, 0.18, d, AMBER, CanCollide=False)
+    equipment.append(part(name, (SX + u, 0.5, z), (4, 1, 4), RUBBER, rot=facing, Transparency=1,
+                          CanCollide=False, CanQuery=False, CanTouch=False))
+
+
+def barbell(owner, u, y, z):
+    for du, length, radius, tint in [(0, 7, 0.11, CHROME), (-2.7, 0.5, 1, DARK), (2.7, 0.5, 1, DARK),
+                                     (-3.1, 0.3, 0.8, LEATHER), (3.1, 0.3, 0.8, LEATHER)]:
+        weights.append(part(owner, (SX + u + du, y, z), (length, radius * 2, radius * 2), tint, "Metal", "Cylinder", CanCollide=False))
+
+
+def dumbbell(u, y, z, radius):
+    rod("Dumbbell", u, y, z, 1.1, 0.12, CHROME, "z", CanCollide=False)
+    for dz in (-0.5, 0.5):
+        rod("Dumbbell", u, y, z + dz, 0.4, radius, DARK, "z", CanCollide=False)
+
+
+# The room: floor, brick walls, a glass front and a beamed ceiling
+box("Floor", 0, 0.1, 0, GW + 2, 0.6, GD + 2, PLANK, "WoodPlanks")
+box("Runner", 4, 0.42, 0, 50, 0.1, 9, rgb(66, 34, 38), "Fabric")
+box("WallWest", -30.5, GH / 2, 0, 1, GH, GD + 2, BRICK, "Brick")
+for z in (-25.5, 25.5):
+    box("Wall", 0, GH / 2, z, GW + 2, GH, 1, BRICK, "Brick")
+    box("Skirting", 0, 1, z - math.copysign(0.7, z), GW, 1.2, 0.4, DARK, "Wood")
+    box("Rail", 0, 6.4, z - math.copysign(0.7, z), GW, 0.4, 0.4, DARK, "Wood")
+for z in (-16, 16):
+    box("FrontLow", 30.5, 1.6, z, 1, 3.2, 18, BRICK, "Brick")
+    box("FrontGlass", 30.5, 7.6, z, 0.3, 8.8, 18, STEEL, "Glass", Transparency=0.6)
+    for dz in (-9, -3, 3, 9):
+        box("Mullion", 30.5, 7.6, z + dz, 0.8, 8.8, 0.5, DARK, "Metal")
+    box("Mullion", 30.5, 7.6, z, 0.6, 0.4, 18, DARK, "Metal")
+box("FrontHigh", 30.5, 16, 0, 1, 8, GD + 2, BRICK, "Brick")
+for z in (-25.4, -7.4, 7.4, 25.4):
+    box("Pier", 31.2, 12.5, z, 2.4, 25, 2, STONE, "Slate")
+for z in (-6, 6):  # a stepped arch over the door
+    box("ArchStep", 30.8, 11, z, 1.6, 2, 1.6, STONE, "Slate")
+    box("DoorOpen", 33.4, 5, z * 1.15, 5, 9.6, 0.4, WOOD, "Wood")
+    box("DoorPane", 33.4, 6.6, z * 1.15, 3, 4, 0.5, STEEL, "Glass", Transparency=0.5)
+box("Doorstep", 33, 0.2, 0, 4, 0.5, 14, STONE, "Slate")
+box("Roof", 0, GH + 0.5, 0, GW + 3, 1, GD + 3, SLATE, "Slate")
+box("Cornice", 31, GH + 1.6, 0, 3, 1.4, GD + 4, STONE, "Slate")
+for z in (-21, -14, -7, 0, 7, 14, 21):
+    box("Battlement", 31.2, GH + 3.3, z, 1.6, 2, 3, STONE, "Slate")
+for u in (-20, -7, 7, 20):
+    box("Truss", u, GH - 0.6, 0, 1, 1.2, GD, IRON, "Metal", CastShadow=False)
+for z in (-19, 19):
+    rod("Duct", 0, GH - 2.4, z, GW - 2, 0.9, IRON, CastShadow=False)
+    for u in (-20, 0, 20):
+        box("DuctHanger", u, GH - 1.2, z, 0.2, 1.8, 2.2, DARK, "Metal", CanCollide=False)
+gym += street_sign("east", SX + 31.4, 15.6, 0, 30, 5, "Iron Gym")
+for u, z in [(-15, -10), (-15, 10), (3, -10), (3, 10), (20, 0)]:
+    box("LampCord", u, 17, z, 0.15, 5, 0.15, DARK, CanCollide=False)
+    gym.append(column("LampShade", SX + u, z, 13.7, 1, 1.5, DARK, "Metal", CanCollide=False))
+    gym.append(column("LampBulb", SX + u, z, 13.4, 0.3, 1, rgb(188, 156, 108), "Neon", CanCollide=False,
+                      children=[light(rgb(255, 214, 160), 30, 0.9)]))
+
+# Squat racks
+for i, u in enumerate((-14, -2)):
+    name = f"Squat{i + 1}"
+    mat(name, u, -15, yaw(180))
+    for du in (-2.1, 2.1):
+        box("RackPost", u + du, 4.6, -12.6, 0.5, 8.6, 0.5, IRON, "Metal")
+        box("RackPost", u + du, 4.6, -19, 0.5, 8.6, 0.5, IRON, "Metal")
+        box("RackTop", u + du, 8.9, -15.8, 0.5, 0.4, 6.9, IRON, "Metal")
+        box("RackFoot", u + du, 0.5, -15.8, 0.7, 0.4, 6.9, DARK, "Metal")
+        box("RackHook", u + du, 4.3, -13.2, 0.4, 0.5, 0.9, LEATHER, "Metal", CanCollide=False)
+    box("RackBrace", u, 8.9, -19, 4.6, 0.4, 0.5, IRON, "Metal")
+    barbell(name, u, 4.7, -13.3)
+
+# Pull-up rig
+for u in (6, 14, 22):
+    box("RigPost", u, 4, -15, 0.6, 7.6, 0.6, IRON, "Metal")
+    box("RigFoot", u, 0.5, -15, 0.9, 0.4, 5, DARK, "Metal")
+for i, u in enumerate((10, 18)):
+    mat(f"Pullup{i + 1}", u, -15, yaw(180))
+    rod("RigBar", u, 6.3, -15, 8, 0.13, CHROME, CanCollide=False)
+rod("RigTop", 14, 7.8, -15, 16.6, 0.2, IRON, CanCollide=False)
+
+# Bench presses. You start at the foot of the bench and lie back.
+for i, u in enumerate((-14, -2)):
+    name = f"Bench{i + 1}"
+    mat(name, u, 9, FLAT)
+    box("BenchPad", u, 1.7, 12.6, 1.8, 0.5, 5, LEATHER, "Leather")
+    for z in (10.6, 14.6):
+        box("BenchLeg", u, 0.9, z, 1.4, 1.2, 0.4, IRON, "Metal")
+    for du in (-2, 2):
+        box("BenchPost", u + du, 2.5, 13.6, 0.4, 4.6, 0.4, IRON, "Metal")
+        box("BenchFoot", u + du, 0.5, 13.6, 0.6, 0.4, 3, DARK, "Metal")
+    barbell(name, u, 4.6, 13.2)
+
+# Dumbbells, in front of the mirror
+for i, z in enumerate((-4.5, 4.5)):
+    mat(f"Curl{i + 1}", -21, z, yaw(90))
+box("Mirror", -29.9, 6.6, 0, 0.2, 9, 24, rgb(120, 130, 146), "Glass", Reflectance=0.35)
+for z in (-12.2, 0, 12.2):
+    box("MirrorFrame", -29.8, 6.6, z, 0.4, 9.4, 0.4, DARK, "Metal")
+for y in (2, 11.2):
+    box("MirrorFrame", -29.8, y, 0, 0.4, 0.4, 24.6, DARK, "Metal")
+for z in (-16, 16):
+    for y, du in ((1.4, 1), (2.8, 0.3), (4.2, -0.4)):
+        box("Shelf", -27.6 + du, y, z, 2, 0.25, 9, IRON, "Metal")
+        for n in range(5):
+            dumbbell(-27.6 + du, y + 0.55, z - 3.5 + n * 1.75, 0.3 + 0.04 * n + (0.1 if y < 2 else 0))
+    for dz in (-4.4, 4.4):
+        box("ShelfSide", -27.6, 2.4, z + dz, 3, 4.6, 0.3, DARK, "Metal")
+
+# Heavy bags
+for i, u in enumerate((5, 12.4)):
+    name = f"Bag{i + 1}"
+    mat(name, u, 14, yaw(180))
+    box("BagPost", u, 6, 21.6, 0.8, 11.6, 0.8, IRON, "Metal")
+    box("BagArm", u, 11.6, 19.2, 0.6, 0.6, 5.6, IRON, "Metal", CanCollide=False)
+    box("BagBase", u, 0.7, 21.6, 4, 0.7, 3, DARK, "Metal")
+    rod("Chain", u, 11, 16.8, 0.6, 0.3, CHROME, CanCollide=False)
+    box("Chain", u, 9.4, 16.8, 0.15, 3.2, 0.15, CHROME, "Metal", CanCollide=False)
+    weights.append(column(name, SX + u, 16.8, 2.6, 5.4, 1.1, LEATHER, "Leather", CanCollide=False))
+
+# Things that make it feel used
+for u in (-8, 4):
+    box("PlateTree", u, 2.4, -22.4, 0.5, 4.4, 0.5, IRON, "Metal")
+    box("PlateTreeFoot", u, 0.6, -22.4, 2.6, 0.5, 2.6, DARK, "Metal")
+    for y, radius in ((1.9, 1.1), (3.6, 0.8)):
+        for du in (-0.7, 0.7):
+            rod("Plate", u + du, y, -22.4, 0.5, radius, DARK if du < 0 else LEATHER)
+for n in range(7):  # lockers
+    u = 11 + n * 2.4
+    box("Locker", u, 4.4, -23.8, 2.3, 7.8, 2.2, SLATE if n % 2 else STEEL, "Metal")
+    box("LockerDoor", u, 4.4, -22.6, 2, 7.2, 0.2, STEEL if n % 2 else SLATE, "Metal")
+    box("LockerHandle", u + 0.7, 4.4, -22.4, 0.15, 0.9, 0.2, CHROME, "Metal", CanCollide=False)
+    for y in (6.6, 7, 7.4):
+        box("LockerVent", u, y, -22.45, 1.2, 0.12, 0.1, DARK, CanCollide=False)
+for n in range(5):
+    gym.append(part("Kettlebell", (SX - 20 + n * 1.7, 0.95, 22.8), (1.1, 1.1, 1.1), DARK, "Metal", "Ball"))
+    box("KettlebellHandle", -20 + n * 1.7, 1.7, 22.8, 0.7, 0.25, 0.25, CHROME, "Metal", CanCollide=False)
+for n, tint in enumerate((LEATHER, SLATE, UMBER)):
+    gym.append(part("MedicineBall", (SX - 8 + n * 2.4, 1.3, 22.8), (1.8, 1.8, 1.8), tint, "Leather", "Ball"))
+box("CoolerBase", 28, 2.2, -10, 1.8, 3.6, 1.8, ASH, "SmoothPlastic")
+gym.append(column("CoolerBottle", SX + 28, -10, 4, 2.2, 0.8, STEEL, "Glass", Transparency=0.4))
+box("Speaker", -28, 13.4, -23.6, 2.4, 3.6, 2, DARK, "Wood")
+box("Speaker", -28, 13.4, 23.6, 2.4, 3.6, 2, DARK, "Wood")
+gym.append(part("ChalkBowl", (SX - 8, 2.6, -11), (0.6, 2, 2), IRON, "Metal", "Cylinder", UPRIGHT))
+gym.append(part("Chalk", (SX - 8, 2.95, -11), (0.2, 1.7, 1.7), PALE, "Sand", "Cylinder", UPRIGHT, CanCollide=False))
+box("ChalkStand", -8, 1.3, -11, 0.4, 2.2, 0.4, IRON, "Metal")
+for u, z in ((-26.5, -20.8), (16.2, 9.4)):
+    box("TowelBin", u, 1.4, z, 1.8, 2, 1.8, WOOD, "Wood")
+    box("Towel", u, 2.5, z, 1.5, 0.4, 1.5, ASH, "Fabric", CanCollide=False)
+for u, side, text in [(-14, "north", "Earn it"), (-2, "north", "One more rep"), (-14, "south", "Lift heavy"), (14, "south", "No shortcuts")]:
+    gym += street_sign(side, SX + u, 11.6, 24.7 if side == "north" else -24.7, 9, 3, text)
+
+# The front desk and the coach
+box("Desk", 22, 1.9, 13.5, 9, 3, 2.6, WOOD, "Wood")
+box("DeskTop", 22, 3.5, 13.5, 9.6, 0.3, 3.2, DARK, "Wood")
+box("Till", 24.6, 4.2, 13.5, 1.6, 1.1, 1.4, IRON, "Metal")
+box("Ledger", 21, 3.75, 13.3, 1.6, 0.2, 1.2, UMBER, "Fabric", rot=yaw(12))
+for n in range(3):
+    gym.append(column("Bottle", SX + 18.6 + n * 0.8, 13.8, 3.65, 1, 0.25, [LEATHER, STEEL, GREEN][n], "Glass", CanCollide=False))
+coach = []
+SKIN, SHIRT = rgb(176, 128, 98), rgb(38, 40, 50)
+CX, CZ = SX + 22, 17
+for name, dx, y, dz, w, h, d, tint in [
+        ("Legs", -0.55, 1.5, 0, 1, 2.2, 1, DARK), ("Legs", 0.55, 1.5, 0, 1, 2.2, 1, DARK),
+        ("Torso", 0, 3.7, 0, 2.6, 2.3, 1.3, SHIRT), ("Arm", -1.8, 3.9, -0.3, 1, 1.4, 1.1, SKIN), ("Arm", 1.8, 3.9, -0.3, 1, 1.4, 1.1, SKIN),
+        ("Forearm", -0.7, 3.5, -1, 2, 0.8, 0.8, SKIN), ("Forearm", 0.7, 3.9, -1.1, 2, 0.8, 0.8, SKIN),
+        ("Head", 0, 5.6, 0, 1.3, 1.4, 1.3, SKIN), ("Cap", 0, 6.35, 0, 1.4, 0.4, 1.4, LEATHER), ("Brim", 0, 6.2, -0.9, 1.3, 0.15, 0.7, LEATHER),
+        ("Eye", -0.3, 5.75, -0.67, 0.18, 0.28, 0.05, DARK), ("Eye", 0.3, 5.75, -0.67, 0.18, 0.28, 0.05, DARK),
+        ("Moustache", 0, 5.3, -0.68, 0.9, 0.22, 0.12, UMBER), ("Whistle", 0, 4.3, -0.72, 0.3, 0.3, 0.2, CHROME)]:
+    coach.append(part(name, (CX + dx, y + 0.2, CZ + dz), (w, h, d), tint))
+gym.append(sign(SX + 32, 29, 0, "IRON GYM", "Pop the bubbles for 3x", RED))
 
 # Stamina Track (north): a street that loops around a downtown block
 TZ, OX, OZ, LANE = -105, 140, 90, 16
@@ -511,8 +682,8 @@ zones.append(zone("Brawl", BX, BZ, BW - 2, BD - 2, 60))
 zones += [zone("Stamina", x, z, w, d) for x, z, w, d in rims]
 
 model = {"className": "Folder", "children": [
-    folder("Ground", ground), folder("Streets", streets), folder("City", city), folder("StrengthYard", strength),
-    folder("Bags", bags), folder("StaminaTrack", track), folder("AuraTemple", aura), folder("Trees", trees), folder("OpenLots", lots),
+    folder("Ground", ground), folder("Streets", streets), folder("City", city), folder("IronGym", gym),
+    folder("Equipment", equipment), folder("Weights", weights), folder("Coach", coach), folder("StaminaTrack", track), folder("AuraTemple", aura), folder("Trees", trees), folder("OpenLots", lots),
     folder("Arenas", arenas), folder("Gates", gates), folder("BotBattle", brawl), folder("Cover", cover),
     folder("AuraArena", arena_lot), folder("Boards", boards),
     folder("Zones", zones)]}

@@ -70,6 +70,7 @@ local function newServer(records, options)
 		for _, p in parts do
 			local new = Instance.new("Part", p[1])
 			new.Position, new.Size = Vector3.new(p[2], p[3], p[4]), Vector3.new(p[5], p[6], p[7])
+			new.CFrame = CFrame.new(p[2], p[3], p[4])
 			if folderName == "Boards" then Instance.new("TextLabel", "List").Parent = new end
 			new.Parent = folder
 		end
@@ -92,7 +93,7 @@ local function newServer(records, options)
 	shared.Parent = storage
 	for _, name in { "Config", "Items", "Stats", "Zones", "Poses", "Track" } do script(name, "shared/" .. name, shared) end
 	local server = script("Server", "server/init", game)
-	for _, name in { "Saves", "SaveCodec", "Overhead", "Sessions", "Training", "Combat", "Brawl", "Matches", "Store", "Boards" } do script(name, "server/" .. name, server) end
+	for _, name in { "Saves", "SaveCodec", "Overhead", "Sessions", "Training", "Gym", "Combat", "Brawl", "Matches", "Store", "Boards" } do script(name, "server/" .. name, server) end
 	task.spawn(function() require(server) end)
 
 	local self = { players = players, shared = function(name) return require(shared:FindFirstChild(name)) end }
@@ -135,7 +136,7 @@ local function newServer(records, options)
 		players.LocalPlayer = player
 		CLIENT = player
 		local client = script("Client", "client/init", game)
-		for _, name in { "Hud", "Ui", "Meditation", "Glow", "Popup", "Robots", "Fight", "Powers", "Menus", "Guide" } do script(name, "client/" .. name, client) end
+		for _, name in { "Hud", "Ui", "Meditation", "Glow", "Popup", "Robots", "Fight", "Powers", "Menus", "Guide", "Workout" } do script(name, "client/" .. name, client) end
 		game:GetService("UserInputService").MouseEnabled = not options.touch
 		game:GetService("UserInputService").TouchEnabled = options.touch or false
 		task.spawn(function() require(client) end)
@@ -187,46 +188,106 @@ do
 	check("tutorial starts at the gym", string.find(hud.Status.Text, "gym") ~= nil and server.workspace.GuideLine ~= nil)
 	check("daily reward arrives", player:GetAttribute("Cash") == 50)
 
-	input.InputBegan:Fire(click, false)
-	advance(3)
-	check("no strength outside the yard", player:GetAttribute("Strength") == 0 and hud.Action.Visible == false)
-	input.InputEnded:Fire(click)
-
-	root.Position = Vector3.new(sx, 3, sz)
-	advance(0.5)
-	input.InputBegan:Fire(click, false)
+	local mats = {}
+	for _, mat in MAP.Equipment do mats[mat[1]] = mat end
+	local function step(name)
+		root.Position = Vector3.new(sx, 3, sz) -- off the mat first
+		advance(0.3)
+		root.Position = Vector3.new(mats[name][2] + 0.5, 3, mats[name][4])
+		server.frames(20)
+	end
+	local function bubble() return hud.Bubbles:FindFirstChild("Bubble") end
+	local function live()
+		for _, b in hud.Bubbles:GetChildren() do if b.Text == "" then return b end end
+	end
+	step("Squat1")
+	check("stopping on a mat starts a set", player:GetAttribute("Station") == "Squat1" and root.Anchored == true and hud.Stop.Visible)
+	check("the workout screen opens", player.PlayerGui.WorkoutDim.Enabled and hud.Bubbles.Visible and not hud.Left.Visible
+		and hud.Bubbles.Title.Text == "SQUAT RACK" and server.workspace.CurrentCamera.CameraType == "CameraType.Scriptable")
+	check("the coach greets a first timer", hud.Speech.Visible and hud.Speech.Text.Text == "Hmm. Interesting, a first timer." and bubble() == nil)
+	check("the bar leaves the rack for your shoulders", server.workspace.Map.Weights.Squat1.Transparency == 1 and server.workspace.Workout ~= nil)
+	server.fire(player, "Pop", false)
+	advance(3.2)
+	check("then the bubbles start", bubble() ~= nil and string.find(hud.Speech.Text.Text, "Pop") ~= nil and player:GetAttribute("Strength") == 0)
 	local before = player:GetAttribute("Strength")
-	advance(10)
-	check("holding pays 2x", near(player:GetAttribute("Strength") - before, 80, 10))
-	check("screen shows the gym controls", hud.Action.Visible and hud.Beat.Visible and hud.Action.Text == "HIT")
-	input.InputEnded:Fire(click)
-	before = player:GetAttribute("Strength")
-	advance(4)
-	check("letting go stops training", player:GetAttribute("Strength") == before)
-
-	local function toBeat(late)
-		local time = server.workspace:GetServerTimeNow()
-		advance((math.floor(time / Config.BeatSeconds) + 1) * Config.BeatSeconds + late - time)
-	end
-	for _ = 1, 10 do
-		toBeat(0.02)
-		input.InputBegan:Fire(click, false)
-		input.InputEnded:Fire(click)
-	end
-	advance(0.1)
-	check("tapping on the beat builds a 3x combo", player:GetAttribute("StrengthCombo") == 10 and string.find(hud.Combo.Text, "3.0x") ~= nil)
-	toBeat(0.4)
 	input.InputBegan:Fire(click, false)
 	input.InputEnded:Fire(click)
-	check("tapping off the beat halves it", player:GetAttribute("StrengthCombo") == 5)
+	advance(0.05)
+	check("clicking anywhere else does nothing", player:GetAttribute("Strength") == before)
+	local function popFor(seconds)
+		local stop = os.clock() + seconds
+		while os.clock() < stop do
+			local target = live()
+			if target then target.InputBegan:Fire(click) end
+			advance(0.2)
+		end
+	end
+	live().InputBegan:Fire(click)
+	server.frames(6)
+	check("a pop pays and moves your body", near(player:GetAttribute("Strength"), 2 * 2.1, 0.01) and player.Character.LeftKnee.Transform.r[5] < 0.9)
+	popFor(10)
+	check("popping fast builds a 3x combo", player:GetAttribute("StrengthCombo") >= 10 and string.find(hud.Bubbles.Bonus.Text, "3.0x") ~= nil and hud.Bubbles.Count.Text == `COMBO {player:GetAttribute("StrengthCombo")}`)
+	before = player:GetAttribute("Strength")
+	popFor(20)
+	local rate = (player:GetAttribute("Strength") - before) / 20
+	print("strength per second at full combo", rate)
+	check("a full combo pays about the same as a full lap combo", rate > 9 and rate < 16)
+	local kept = player:GetAttribute("StrengthCombo")
+	advance(2.4)
+	check("letting bubbles go breaks the combo", player:GetAttribute("StrengthCombo") < kept / 2)
+	advance(3)
+	local function gain()
+		local had = player:GetAttribute("StrengthCombo")
+		server.fire(player, "Pop", true)
+		return player:GetAttribute("StrengthCombo") - had
+	end
+	gain()
+	check("a fast pop is worth 2 combo", gain() == 2)
+	advance(0.6)
+	check("a slow pop is worth 1", gain() == 1)
 	advance(5)
 	check("a combo runs out", player:GetAttribute("StrengthCombo") == 0)
+	advance(1)
 	before = player:GetAttribute("Strength")
-	for _ = 1, 500 do server.fire(player, "Rep") end
-	check("spam is capped", player:GetAttribute("Strength") - before <= 10)
-	server.fire(player, "Rep", 0 / 0)
-	server.fire(player, "Rep", 1e300)
-	check("fake tap times earn no combo", player:GetAttribute("StrengthCombo") == 0)
+	for _ = 1, 500 do server.fire(player, "Pop", true) end
+	check("spam is capped", player:GetAttribute("Strength") - before <= 4 * 2 * 3)
+
+	humanoid.MoveDirection = Vector3.new(1, 0, 0)
+	advance(0.3)
+	humanoid.MoveDirection = Vector3.zero
+	advance(1)
+	server.frames(2)
+	check("walking ends the set, and it doesn't restart under you", player:GetAttribute("Station") == nil and root.Anchored == false
+		and bubble() == nil and hud.Left.Visible and not player.PlayerGui.WorkoutDim.Enabled
+		and server.workspace.CurrentCamera.CameraType == "CameraType.Custom" and server.workspace.Map.Weights.Squat1.Transparency == 0)
+	before = player:GetAttribute("Strength")
+	server.fire(player, "Pop", true)
+	check("no strength away from a mat", player:GetAttribute("Strength") == before)
+	for _, kind in { "Bench1", "Pullup2", "Curl1", "Bag2" } do
+		step(kind)
+		check("works on " .. kind, player:GetAttribute("Station") == kind and not hud.Speech.Visible)
+		advance(0.6)
+		live().InputBegan:Fire(click)
+		server.frames(30)
+		hud.Stop.Activated:Fire()
+		server.frames(3)
+		check("the stop button ends " .. kind, player:GetAttribute("Station") == nil and server.workspace:FindFirstChild("Workout") == nil)
+	end
+	step("Bench1")
+	local other, otherRoot = server.join(8, 0, 0)
+	for _, r in server.game:GetService("ReplicatedStorage").Remotes:GetChildren() do r.localPlayer = player end
+	otherRoot.Position = Vector3.new(mats.Bench1[2], 3, mats.Bench1[4])
+	advance(1)
+	check("one person per mat", other:GetAttribute("Station") == nil and player:GetAttribute("Station") == "Bench1")
+	server.leave(other)
+	advance(25)
+	check("standing idle on a mat ends the set", player:GetAttribute("Station") == nil)
+	player:SetAttribute("AutoTrain", true)
+	step("Curl2")
+	before = player:GetAttribute("Strength")
+	advance(6)
+	check("Auto Train pops for you", player:GetAttribute("Strength") > before + 10)
+	player:SetAttribute("AutoTrain", nil)
 
 	local tx, tz = 0, -68
 	root.Position = Vector3.new(tx, 30, tz)

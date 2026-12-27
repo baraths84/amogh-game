@@ -34,14 +34,10 @@ function Hud.build(parent: Instance)
 	local action = Ui.button("Action", UDim2.new(0.5, 0, 1, -136), UDim2.fromOffset(190, 60), Vector2.new(0.5, 1), Ui.Red, gui)
 	action.Visible = false
 
-	-- The beat: this outline shrinks onto the button, and you tap when they meet
-	local beat = Ui.frame("Beat", UDim2.new(0.5, 0, 1, -166), UDim2.fromOffset(190, 60), Vector2.new(0.5, 0.5), gui)
-	beat.BackgroundTransparency = 1
-	beat.Visible = false
-	local outline = Instance.new("UIStroke")
-	outline.Color = Ui.Gold
-	outline.Thickness = 4
-	outline.Parent = beat
+	local stop = Ui.button("Stop", UDim2.new(0.5, 0, 1, -142), UDim2.fromOffset(150, 46), Vector2.new(0.5, 1), Ui.Panel, gui)
+	stop.Text = "STOP"
+	stop.TextSize = 18
+	stop.Visible = false
 
 	-- Fighting: health, burst and shield
 	local health = Ui.frame("Health", UDim2.new(0.5, 0, 1, -206), UDim2.fromOffset(500, 28), Vector2.new(0.5, 1), gui)
@@ -104,6 +100,7 @@ function Hud.build(parent: Instance)
 	gui.Parent = parent
 	return {
 		gui = gui,
+		menus = { left, panel, notice } :: { GuiObject },
 		scale = scale,
 		playerName = playerName,
 		aura = aura,
@@ -115,7 +112,7 @@ function Hud.build(parent: Instance)
 		hint = hint,
 		combo = combo,
 		action = action,
-		beat = beat,
+		stop = stop,
 		health = health,
 		healthFill = healthFill,
 		healthText = healthText,

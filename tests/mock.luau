@@ -88,6 +88,7 @@ function CFrame.Angles(x, y, z)
 	local cx, sx, cy, sy, cz, sz = math.cos(x), math.sin(x), math.cos(y), math.sin(y), math.cos(z), math.sin(z)
 	return cframe(Vector3.zero, times(times({ 1, 0, 0, 0, cx, -sx, 0, sx, cx }, { cy, 0, sy, 0, 1, 0, -sy, 0, cy }), { cz, -sz, 0, sz, cz, 0, 0, 0, 1 }))
 end
+function CFrame.lookAt(from) return CFrame.new(from) end
 CFrame.identity = CFrame.new()
 cf.__mul = function(a, b) return cframe(a.Position + rotate(a.r, b.Position), times(a.r, b.r)) end
 cf.__index = function(self, key)
@@ -207,6 +208,7 @@ function methods:FireClient(player, ...)
 	if player == CLIENT then self.OnClientEvent:Fire(...) end
 end
 function methods:FireAllClients(...) self.OnClientEvent:Fire(...) end
+function methods:Play() end
 function methods:GetServerTimeNow() return clock + 1000000 end
 function methods:Raycast() return nil end
 function methods:PivotTo(where)

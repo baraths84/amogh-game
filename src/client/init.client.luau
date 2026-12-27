@@ -18,10 +18,10 @@ local Menus = require(script.Menus)
 local Popup = require(script.Popup)
 local Powers = require(script.Powers)
 local Robots = require(script.Robots)
+local Workout = require(script.Workout)
 
 local player = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
-local repRemote = remotes:WaitForChild("Rep") :: RemoteEvent
 local sprintRemote = remotes:WaitForChild("Sprint") :: RemoteEvent
 local comboRemote = remotes:WaitForChild("Combo") :: RemoteEvent
 local rebirthRemote = remotes:WaitForChild("Rebirth") :: RemoteEvent
@@ -29,7 +29,6 @@ local noticeRemote = remotes:WaitForChild("Notice") :: RemoteEvent
 
 local map = Workspace:WaitForChild("Map")
 local zoneFolder = map:WaitForChild("Zones")
-local bagFolder = map:WaitForChild("Bags")
 
 local GOLD = Color3.fromRGB(255, 215, 70)
 
@@ -111,6 +110,7 @@ Fight.start()
 Robots.start()
 Meditation.start()
 Powers.start()
+Workout.start(hud.gui, hud.menus)
 
 hud.battle.Activated:Connect(function()
 	Menus.toggle("Battle")
@@ -171,8 +171,6 @@ player:GetAttributeChangedSignal("Aura"):Connect(function()
 end)
 
 local COMBO_TEXT: { [string]: { text: string, color: Color3 } } = {
-	Perfect = { text = "PERFECT!", color = GOLD },
-	Miss = { text = "OFF BEAT", color = Color3.fromRGB(190, 195, 210) },
 	Dodge = { text = "DODGE!", color = Color3.fromRGB(90, 255, 160) },
 	Hit = { text = "OUCH!", color = Color3.fromRGB(255, 90, 80) },
 }
@@ -197,58 +195,14 @@ if Workspace.CurrentCamera then
 end
 resize()
 
--- Punching bags swing on your own screen only.
-local swinging: { [BasePart]: boolean } = {}
-local function swingNearestBag()
-	local here = root()
-	if not here then
-		return
-	end
-	local nearest: BasePart? = nil
-	local best = 14
-	for _, bag in bagFolder:GetChildren() do
-		if bag:IsA("BasePart") then
-			local distance = (bag.Position - here.Position).Magnitude
-			if distance < best then
-				nearest, best = bag, distance
-			end
-		end
-	end
-	if not nearest or swinging[nearest] then
-		return
-	end
-	local bag = nearest
-	swinging[bag] = true
-	local away = Vector3.new(bag.Position.X - here.Position.X, 0, bag.Position.Z - here.Position.Z)
-	local push = if away.Magnitude > 0.1 then away.Unit * 0.8 else Vector3.zero
-	local swing = TweenService:Create(
-		bag,
-		TweenInfo.new(0.09, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, true),
-		{ Position = bag.Position + push }
-	)
-	swing.Completed:Once(function()
-		swinging[bag] = nil
-	end)
-	swing:Play()
-end
-
--- The main action: blast when fighting, hit the bags in the gym
+-- The main action: blast when fighting, and pop a bubble in the gym with a
+-- controller. A mouse or finger has to hit the bubble itself.
 local zone: string? = nil
 local holding = false
-local lastRep = 0
-local function act(tapped: boolean)
-	if Fight.active() then
-		Fight.blast()
-	elseif zone == "Strength" and (tapped or os.clock() - lastRep >= Config.RepInterval * 0.9) then
-		lastRep = os.clock()
-		repRemote:FireServer(if tapped then Workspace:GetServerTimeNow() else nil)
-		swingNearestBag()
-	end
-end
 local function setHolding(value: boolean)
 	holding = value
-	if value then
-		act(true)
+	if value and Fight.active() then
+		Fight.blast()
 	end
 end
 
@@ -264,6 +218,7 @@ end)
 hud.burst.Activated:Connect(Fight.burst)
 hud.shield.Activated:Connect(Fight.shield)
 hud.dash.Activated:Connect(Powers.dash)
+hud.stop.Activated:Connect(Workout.leave)
 
 local touchSprint = false
 hud.sprint.Activated:Connect(function()
@@ -278,6 +233,9 @@ UserInputService.InputBegan:Connect(function(input, handledByUi)
 	end
 	local key = input.KeyCode
 	if input.UserInputType == Enum.UserInputType.MouseButton1 or key == Enum.KeyCode.ButtonR2 then
+		if key == Enum.KeyCode.ButtonR2 then
+			Workout.popOldest()
+		end
 		setHolding(true)
 	elseif key == Enum.KeyCode.LeftShift or key == Enum.KeyCode.ButtonL3 then
 		sprintRemote:FireServer(true)
@@ -305,7 +263,7 @@ end)
 
 local function hintFor(place: string?): string
 	if place == "Strength" then
-		return "Tap when the gold outline meets the button. A full combo pays 3x"
+		return "Stand on a mat to work out. A full combo pays 3x"
 	elseif place == "Stamina" then
 		return "Dodge the robots. A full combo pays 3x"
 	elseif place == "Brawl" then
@@ -341,18 +299,11 @@ while true do
 	local here = root()
 	zone = if here then Zones.at(zoneFolder, here.Position) else nil
 	local fighting = Fight.active()
-	local gym = zone == "Strength" and not fighting
+	local gym = Workout.active() and not fighting
 
-	hud.action.Visible = gym or fighting
-	hud.action.Text = if fighting then "BLAST" else "HIT"
-	hud.beat.Visible = gym
-	if gym then
-		-- 0 exactly on the beat, counting up to 1 just before the next one
-		local phase = Workspace:GetServerTimeNow() / Config.BeatSeconds % 1
-		local grow = 1 + (1 - phase) * 0.7
-		hud.beat.Size = UDim2.fromOffset(190 * grow, 60 * grow)
-	end
-
+	hud.action.Visible = fighting
+	hud.action.Text = "BLAST"
+	hud.stop.Visible = gym
 	hud.health.Visible = fighting
 	hud.burst.Visible = fighting
 	hud.shield.Visible = fighting
@@ -365,23 +316,24 @@ while true do
 		hud.shield.BackgroundTransparency = if wait > 0 then 0.5 else 0
 	end
 
-	local combo = if gym then stat("StrengthCombo") elseif zone == "Stamina" then stat("StaminaCombo") else 0
-	local training = gym or zone == "Stamina"
-	hud.combo.Text = if not training
+	-- The workout screen shows its own combo
+	local combo = stat("StaminaCombo")
+	hud.combo.Text = if zone ~= "Stamina"
 		then ""
 		elseif combo > 0 then `COMBO {combo}  •  {string.format("%.1f", Stats.training(combo))}x`
 		else `{Config.TrainingBonus}x`
 
 	Fight.updateShields()
-	if holding or (gym and player:GetAttribute("AutoTrain") == true) then
-		act(false)
+	Workout.update()
+	if holding and fighting then
+		Fight.blast()
 	end
 
 	if os.clock() >= nextSlow then
 		nextSlow = os.clock() + 0.25
 		local guide = Guide.update()
-		hud.hint.Text = if fighting then "" else hintFor(zone)
-		hud.status.Text = guide or statusText()
+		hud.hint.Text = if fighting or gym then "" else hintFor(zone)
+		hud.status.Text = if gym then "" else guide or statusText()
 		hud.status.TextColor3 = if guide then GOLD else Color3.new(1, 1, 1)
 		hud.sprint.Visible = UserInputService.TouchEnabled
 		hud.dash.Visible = UserInputService.TouchEnabled and Powers.canDash()

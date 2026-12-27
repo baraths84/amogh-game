@@ -13,6 +13,7 @@ export type Data = {
 	cashEarned: number, -- won in battles, for the leaderboard
 	robuxSpent: number,
 	kos: number,
+	pops: number, -- gym bubbles popped, ever
 	matches: number,
 	wins: number,
 	streak: number,
@@ -39,6 +40,7 @@ function Stats.new(): Data
 		cashEarned = 0,
 		robuxSpent = 0,
 		kos = 0,
+		pops = 0,
 		matches = 0,
 		wins = 0,
 		streak = 0,
@@ -60,12 +62,6 @@ end
 -- 2x for any workout, rising to 3x with a full combo
 function Stats.training(combo: number): number
 	return Config.TrainingBonus + math.min(combo, Config.MaxCombo) * Config.ComboBonus
-end
-
--- Which beat a moment is closest to, and how many seconds off it is
-function Stats.beat(time: number): (number, number)
-	local index = math.floor(time / Config.BeatSeconds + 0.5)
-	return index, math.abs(time - index * Config.BeatSeconds)
 end
 
 -- Strength and stamina must both reach this number to rebirth.

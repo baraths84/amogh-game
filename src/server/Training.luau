@@ -1,5 +1,5 @@
 --!strict
--- Strength, stamina and aura training, combos, and sprinting.
+-- Stamina and aura training, combos, and sprinting. Strength is in Gym.luau.
 -- The server decides every gain, so players can't cheat their numbers.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -15,46 +15,8 @@ local Sessions = require(script.Parent.Sessions)
 type Session = Sessions.Session
 
 local zoneFolder = Workspace:WaitForChild("Map"):WaitForChild("Zones")
-local repRemote = Sessions.remote("Rep")
 local sprintRemote = Sessions.remote("Sprint")
-local comboRemote = Sessions.remote("Combo") -- tells the player "Perfect", "Miss", "Dodge" or "Hit"
-
--- pressedAt is when the player tapped, or nil while they are just holding.
--- It comes from the player's own clock, so lag doesn't ruin their timing.
-repRemote.OnServerEvent:Connect(function(player: Player, pressedAt: unknown)
-	local session = Sessions.all[player]
-	local root = Sessions.rootOf(player)
-	if not session or not root or Zones.at(zoneFolder, root.Position) ~= "Strength" then
-		return
-	end
-	local now = os.clock()
-	local limit = Config.MaxRepsPerSecond
-	session.repTokens = math.min(limit, session.repTokens + (now - session.lastRep) * limit)
-	session.lastRep = now
-	if session.repTokens < 1 then
-		return
-	end
-	session.repTokens -= 1
-	session.stillFor = 0
-	player:SetAttribute("Meditating", false)
-
-	local reps = 1
-	if type(pressedAt) == "number" and math.abs(pressedAt - Workspace:GetServerTimeNow()) < 0.6 then
-		local beat, off = Stats.beat(pressedAt)
-		if off <= Config.BeatWindow and beat > session.lastBeat then
-			session.lastBeat = beat
-			session.strengthCombo += 1
-			session.strengthComboAt = now
-			reps += Config.PerfectReps
-			comboRemote:FireClient(player, "Perfect")
-		elseif session.strengthCombo > 0 then
-			session.strengthCombo = session.strengthCombo // 2
-			comboRemote:FireClient(player, "Miss")
-		end
-	end
-	Sessions.addStrength(session, Config.StrengthPerRep * reps * Stats.training(session.strengthCombo))
-	Sessions.publish(player)
-end)
+local comboRemote = Sessions.remote("Combo") -- tells the player "Dodge" or "Hit"
 
 sprintRemote.OnServerEvent:Connect(function(player: Player, wants: unknown)
 	local session = Sessions.all[player]
@@ -85,7 +47,7 @@ local function train(player: Player, session: Session, elapsed: number)
 	local still = (position - last).Magnitude / elapsed < 1
 	session.stillFor = if still then session.stillFor + elapsed else 0
 	local meditating = session.stillFor >= Config.MeditateAfter
-		and now - session.lastRep >= Config.MeditateAfterRep
+		and not session.station
 		and not Combat.fighterOf(player)
 	player:SetAttribute("Meditating", meditating)
 

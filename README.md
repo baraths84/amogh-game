@@ -8,7 +8,7 @@ Ready to publish? See [LAUNCH.md](LAUNCH.md).
 
 | Area | What you do |
 | --- | --- |
-| Strength Yard | Hit the bags. Tapping on the beat builds a combo from 2x to 3x |
+| Iron Gym | Stop on a mat, then pop the bubbles fast. A combo builds from 2x to 3x |
 | Stamina Track | Run laps and dodge robots for a combo from 2x to 3x |
 | Aura Plaza and arenas | Stand still to meditate. Works anywhere, but arenas pay 2x to 7x. Rebirths unlock them |
 | Bot Battle | Beat robots to train all three stats at once |

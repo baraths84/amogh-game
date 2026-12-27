@@ -15,14 +15,26 @@ export type Arena = { zone: string, name: string, rebirths: number, bonus: numbe
 export type Perk = { rebirths: number, name: string, how: string }
 
 local Config = {
-	-- Strength: hit the bags. Taps on the beat build a combo.
-	StrengthPerRep = 1,
-	RepInterval = 0.25, -- seconds between reps while holding
-	MaxRepsPerSecond = 5, -- the server ignores anything faster
-	BeatSeconds = 0.8,
-	BeatWindow = 0.17, -- how close to the beat counts as perfect
-	PerfectReps = 2, -- a perfect hit is worth this many extra reps
-	StrengthComboSeconds = 3, -- a combo ends after this long without a perfect hit
+	-- Strength: stand on a gym mat, then pop bubbles before they vanish.
+	-- Popping quickly builds a combo, and a combo makes them come faster.
+	StrengthPerPop = 2,
+	MaxPopsPerSecond = 4, -- the server ignores anything faster
+	FastPopSeconds = 0.5, -- popping again this quickly adds 2 to your combo instead of 1
+	StrengthComboSeconds = 2.5, -- a combo ends after this long without a pop
+	GymIdleSeconds = 20, -- step off the mat after this long without a pop
+	Bubbles = {
+		most = 3, -- on screen at once
+		every = { 0.7, 0.45 }, -- seconds between bubbles, with no combo and with a full one
+		life = { 1.8, 1.2 }, -- seconds before a bubble vanishes
+	},
+	-- Mats in Workspace.Map.Equipment are named after these, plus a number.
+	Exercises = {
+		Squat = "Squat Rack",
+		Bench = "Bench Press",
+		Pullup = "Pull-up Bar",
+		Curl = "Dumbbells",
+		Bag = "Heavy Bag",
+	} :: { [string]: string },
 
 	-- Stamina: run laps. Dodging the robots builds a combo.
 	StaminaWalking = 3, -- per second
@@ -37,7 +49,6 @@ local Config = {
 	-- Aura: stand still anywhere to meditate. Arenas are faster.
 	AuraPerSecond = 1,
 	MeditateAfter = 1, -- seconds of standing still
-	MeditateAfterRep = 1.5, -- seconds since your last strength rep
 	OfflineAuraRate = 0.1, -- aura you earn while away, as a share of AuraPerSecond
 	OfflineHours = 8,
 

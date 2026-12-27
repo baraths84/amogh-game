@@ -9,7 +9,7 @@ local Glow = require(script.Parent.Glow)
 type Step = { text: string, stat: string, need: number, zone: string? }
 
 local STEPS: { Step } = {
-	{ text = "Follow the line to the gym. Tap when the gold outline meets the button!", stat = "Strength", need = 40, zone = "Strength" },
+	{ text = "Follow the line into the gym, stand on a mat and pop the bubbles!", stat = "Strength", need = 40, zone = "Strength" },
 	{ text = "Now run a lap and dodge the robots to build a combo", stat = "Stamina", need = 40, zone = "Stamina" },
 	{ text = "Stand still to meditate and earn aura. The plaza gives 2x", stat = "Aura", need = 30, zone = "Aura" },
 	{ text = "Go to Bot Battle and blast a robot with your aura", stat = "Knockouts", need = 1, zone = "Brawl" },
