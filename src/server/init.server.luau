@@ -37,6 +37,7 @@ type Session = {
 	repTokens: number,
 	lastRep: number,
 	lastPosition: Vector3?,
+	stillFor: number,
 }
 
 local sessions: { [Player]: Session } = {}
@@ -66,6 +67,7 @@ local function onCharacter(player: Player, character: Model)
 	local session = sessions[player]
 	if session then
 		session.lastPosition = nil
+		session.stillFor = 0
 		session.energy = Stats.maxEnergy(session.data.stamina)
 	end
 	Overhead.attach(player, character)
@@ -97,6 +99,7 @@ local function onPlayer(player: Player)
 		repTokens = Config.MaxRepsPerSecond,
 		lastRep = os.clock(),
 		lastPosition = nil,
+		stillFor = 0,
 	}
 	sessions[player] = session
 	publish(player, session)
@@ -152,6 +155,8 @@ repRemote.OnServerEvent:Connect(function(player: Player)
 		return
 	end
 	session.repTokens -= 1
+	session.stillFor = 0
+	player:SetAttribute("Meditating", false)
 	session.data.strength += Config.StrengthPerRep * Stats.multiplier(session.data.rebirths)
 	publish(player, session)
 end)
@@ -182,6 +187,8 @@ local function train(player: Player, session: Session, elapsed: number)
 	local root = rootOf(player)
 	if not root then
 		session.lastPosition = nil
+		session.stillFor = 0
+		player:SetAttribute("Meditating", false)
 		return
 	end
 	local position = root.Position
@@ -192,6 +199,12 @@ local function train(player: Player, session: Session, elapsed: number)
 	end
 
 	local speed = Vector3.new(position.X - last.X, 0, position.Z - last.Z).Magnitude / elapsed
+	local still = (position - last).Magnitude / elapsed < 1
+	session.stillFor = if still then session.stillFor + elapsed else 0
+	local meditating = session.stillFor >= Config.MeditateAfter
+		and os.clock() - session.lastRep >= Config.MeditateAfterRep
+	player:SetAttribute("Meditating", meditating)
+
 	local zone = Zones.at(zoneFolder, position)
 	local gain = Stats.multiplier(session.data.rebirths) * elapsed
 	if zone == "Stamina" and speed > Config.WalkSpeed * 0.5 then
@@ -199,8 +212,9 @@ local function train(player: Player, session: Session, elapsed: number)
 		local rate = if sprinting then Config.StaminaSprinting else Config.StaminaWalking
 		session.data.stamina += rate * gain
 		publish(player, session)
-	elseif zone == "Aura" and speed < 1 then
-		session.data.aura += Config.AuraPerSecond * gain
+	elseif meditating then
+		local bonus = if zone == "Aura" then Config.AuraPlazaBonus else 1
+		session.data.aura += Config.AuraPerSecond * bonus * gain
 		publish(player, session)
 		if player.Character then
 			Overhead.refresh(player.Character, session.data.aura)

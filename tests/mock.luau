@@ -57,6 +57,42 @@ v3.__sub = function(a, b) return Vector3.new(a.X - b.X, a.Y - b.Y, a.Z - b.Z) en
 v3.__mul = function(a, n) return Vector3.new(a.X * n, a.Y * n, a.Z * n) end
 Vector3.zero = Vector3.new()
 
+v3.__index = (function(old) return function(self, key)
+	if key == "Lerp" then return function(a, b, t) return a + (b - a) * t end end
+	return old(self, key)
+end end)(v3.__index)
+
+-- Position plus a 3x3 rotation, stored row by row
+local CFrame = {}
+local cf = {}
+local function cframe(p, r) return setmetatable({ Position = p, r = r }, cf) end
+local IDENTITY = { 1, 0, 0, 0, 1, 0, 0, 0, 1 }
+local function rotate(r, v)
+	return Vector3.new(r[1] * v.X + r[2] * v.Y + r[3] * v.Z, r[4] * v.X + r[5] * v.Y + r[6] * v.Z, r[7] * v.X + r[8] * v.Y + r[9] * v.Z)
+end
+local function times(a, b)
+	local out = {}
+	for row = 0, 2 do for col = 1, 3 do
+		out[row * 3 + col] = a[row * 3 + 1] * b[col] + a[row * 3 + 2] * b[col + 3] + a[row * 3 + 3] * b[col + 6]
+	end end
+	return out
+end
+function CFrame.new(x, y, z)
+	return cframe(if type(x) == "table" then x else Vector3.new(x, y, z), IDENTITY)
+end
+function CFrame.Angles(x, y, z)
+	local cx, sx, cy, sy, cz, sz = math.cos(x), math.sin(x), math.cos(y), math.sin(y), math.cos(z), math.sin(z)
+	return cframe(Vector3.zero, times(times({ 1, 0, 0, 0, cx, -sx, 0, sx, cx }, { cy, 0, sy, 0, 1, 0, -sy, 0, cy }), { cz, -sz, 0, sz, cz, 0, 0, 0, 1 }))
+end
+CFrame.identity = CFrame.new()
+cf.__mul = function(a, b) return cframe(a.Position + rotate(a.r, b.Position), times(a.r, b.r)) end
+cf.__index = function(self, key)
+	if key == "Rotation" then return cframe(Vector3.zero, self.r) end
+	-- Good enough here: poses are only checked once fully blended.
+	if key == "Lerp" then return function(a, b, t) return if t >= 0.999 then b else a end end
+	error("CFrame has no " .. key)
+end
+
 local Vector2 = { new = function(x, y) return { X = x, Y = y } end }
 Vector2.zero = Vector2.new(0, 0)
 local UDim = { new = function(s, o) return { Scale = s, Offset = o } end }
@@ -64,8 +100,12 @@ local UDim2 = {}
 function UDim2.new(xs, xo, ys, yo) return { X = UDim.new(xs, xo), Y = UDim.new(ys, yo) } end
 function UDim2.fromScale(x, y) return UDim2.new(x, 0, y, 0) end
 function UDim2.fromOffset(x, y) return UDim2.new(0, x, 0, y) end
-local Color3 = { new = function(r, g, b) return { r, g, b } end }
-function Color3.fromRGB(r, g, b) return { r / 255, g / 255, b / 255 } end
+local Color3 = {}
+local color = { __index = { Lerp = function(a, b, t)
+	return Color3.new(a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t)
+end } }
+function Color3.new(r, g, b) return setmetatable({ r, g, b }, color) end
+function Color3.fromRGB(r, g, b) return Color3.new(r / 255, g / 255, b / 255) end
 local pass = { new = function(...) return { ... } end }
 local Enum = setmetatable({}, { __index = function(_, group)
 	return setmetatable({}, { __index = function(_, item) return group .. "." .. item end })
@@ -83,7 +123,7 @@ local function Signal()
 end
 
 local EVENTS = { "Activated", "InputBegan", "InputEnded", "AttributeChanged", "CharacterAdded", "PlayerAdded",
-	"PlayerRemoving", "OnServerEvent", "OnClientEvent", "WindowFocusReleased", "Completed" }
+	"PlayerRemoving", "OnServerEvent", "OnClientEvent", "WindowFocusReleased", "Completed", "PreSimulation" }
 local PARTS = { Part = true, SpawnLocation = true }
 local methods = {}
 local meta = {}
@@ -103,6 +143,7 @@ meta.__index = function(self, key)
 	return methods.FindFirstChild(self, key)
 end
 meta.__newindex = function(self, key, value)
+	if key == "WorldPosition" and type(value) ~= "table" then error("bad WorldPosition") end
 	if key == "Parent" then
 		local old = self.props.Parent
 		if old then table.remove(old.kids, table.find(old.kids, self)) end
@@ -137,5 +178,19 @@ function methods:SetAttribute(key, value)
 end
 function methods:GetAttribute(key) return self.attrs[key] end
 function methods:GetPropertyChangedSignal() return Signal() end
+function methods:GetAttributeChangedSignal(name)
+	local signal = Signal()
+	self.AttributeChanged:Connect(function(key) if key == name then signal:Fire() end end)
+	return signal
+end
+function methods:Destroy() self.Parent = nil end
+function methods:GetDescendants()
+	local all = {}
+	for _, kid in self.kids do
+		table.insert(all, kid)
+		for _, deeper in kid:GetDescendants() do table.insert(all, deeper) end
+	end
+	return all
+end
 function methods:FireServer(...) self.OnServerEvent:Fire(self.localPlayer, ...) end
 function methods:FireClient(_, ...) self.OnClientEvent:Fire(...) end

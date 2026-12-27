@@ -134,4 +134,20 @@ function Hud.build(parent: Instance)
 	}
 end
 
+-- A small piece of text that floats in the world
+function Hud.popup(message: string, color: Color3): (BillboardGui, TextLabel)
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Popup"
+	gui.Size = UDim2.fromScale(4, 1)
+	gui.LightInfluence = 0
+	gui.Brightness = 2
+	gui.ResetOnSpawn = false
+	local text = label("Text", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 20, gui)
+	text.TextScaled = true
+	text.Text = message
+	text.TextColor3 = color
+	text.TextStrokeTransparency = 0.3
+	return gui, text
+end
+
 return Hud

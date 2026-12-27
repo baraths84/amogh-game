@@ -9,7 +9,7 @@ Open the `.rbxl` file in Roblox Studio and press **Play**. Progress only saves o
 | --- | --- |
 | Strength Yard (left) | Hold click, or the TRAIN button |
 | Stamina Track (ahead) | Keep running. Shift sprints |
-| Aura Plaza (right) | Stand still in the middle |
+| Aura Plaza (right) | Stand still to meditate. Works anywhere, but earns 2x here |
 
 ## Change it
 - `src/shared/Config.luau` holds every balance number.

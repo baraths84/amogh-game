@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 out = [(ROOT / "tests/mock.luau").read_text(), "local SOURCES, MAP, SHOT, SAVED = {}, {}, nil, nil",
-       "local NumberRange, ColorSequence, TweenInfo, warn = pass, pass, pass, function() end"]
+       "local NumberRange, NumberSequence, ColorSequence, TweenInfo, warn = pass, pass, pass, pass, function() end"]
 for path in sorted((ROOT / "src").rglob("*.luau")):
     name = f"{path.parent.name}/{path.name.split('.')[0]}"
     source = re.sub(r"^export type", "type", path.read_text(), flags=re.M)

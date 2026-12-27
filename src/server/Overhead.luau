@@ -30,11 +30,23 @@ function Overhead.attach(player: Player, character: Model)
 
 	local tag = Instance.new("BillboardGui")
 	tag.Name = "NameTag"
-	tag.Size = UDim2.fromScale(7, 2)
-	tag.StudsOffset = Vector3.new(0, 2.4, 0)
+	tag.Size = UDim2.fromScale(9, 2.6)
+	tag.StudsOffset = Vector3.new(0, 2.8, 0)
+	tag.LightInfluence = 0 -- so the glow shows at any time of day
 	tag.MaxDistance = 120
-	label("Aura", 0, 0.45, tag)
-	label("PlayerName", 0.45, 0.55, tag).Text = player.DisplayName
+	-- Bright text over a thick soft outline looks like neon. Each player's
+	-- screen makes GlowStroke pulse.
+	local glow = label("AuraGlow", 0, 0.5, tag)
+	glow.TextStrokeTransparency = 1
+	local stroke = Instance.new("UIStroke")
+	stroke.Name = "GlowStroke"
+	stroke.Thickness = 6
+	stroke.Transparency = 0.5
+	stroke.Parent = glow
+	local aura = label("Aura", 0, 0.5, tag)
+	aura.TextStrokeTransparency = 1
+	aura.ZIndex = 2
+	label("PlayerName", 0.52, 0.48, tag).Text = player.DisplayName
 	tag.Parent = head
 
 	local particles = Instance.new("ParticleEmitter")
@@ -57,10 +69,16 @@ end
 
 function Overhead.refresh(character: Model, aura: number)
 	local tier = Stats.auraTier(aura)
-	local text = character:FindFirstChild("Aura", true)
-	if text and text:IsA("TextLabel") then
-		text.Text = `{tier.name} • {Stats.format(aura)} Aura`
-		text.TextColor3 = tier.color
+	for _, name in { "Aura", "AuraGlow" } do
+		local text = character:FindFirstChild(name, true)
+		if text and text:IsA("TextLabel") then
+			text.Text = `{tier.name} • {Stats.format(aura)} Aura`
+			text.TextColor3 = tier.color:Lerp(Color3.new(1, 1, 1), 0.55)
+		end
+	end
+	local stroke = character:FindFirstChild("GlowStroke", true)
+	if stroke and stroke:IsA("UIStroke") then
+		stroke.Color = tier.color
 	end
 	local particles = character:FindFirstChild("AuraParticles", true)
 	if particles and particles:IsA("ParticleEmitter") then

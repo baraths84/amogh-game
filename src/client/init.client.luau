@@ -11,6 +11,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Stats = require(Shared:WaitForChild("Stats"))
 local Zones = require(Shared:WaitForChild("Zones"))
 local Hud = require(script.Hud)
+local Meditation = require(script.Meditation)
 
 local player = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -29,7 +30,7 @@ hud.playerName.Text = player.DisplayName
 local HINTS: { [string]: string } = {
 	Strength = "Hold click or TRAIN to build strength",
 	Stamina = "Keep running to build stamina",
-	Aura = "Stand still to build aura",
+	Aura = "Stand still to meditate for 2x aura",
 }
 
 local function stat(name: string): number
@@ -70,6 +71,7 @@ end
 
 player.AttributeChanged:Connect(refresh)
 refresh()
+Meditation.start()
 
 hud.rebirthButton.Activated:Connect(function()
 	if not Stats.canRebirth(stat("Strength"), stat("Stamina"), stat("Rebirths")) then
@@ -86,14 +88,46 @@ hud.rebirthButton.Activated:Connect(function()
 end)
 
 local noticeId = 0
-noticeRemote.OnClientEvent:Connect(function(message: string)
+local function notify(message: string, color: Color3?)
 	noticeId += 1
 	local id = noticeId
 	hud.notice.Text = message
+	hud.notice.TextColor3 = color or Color3.new(1, 1, 1)
 	task.delay(5, function()
 		if id == noticeId then
 			hud.notice.Text = ""
 		end
+	end)
+end
+noticeRemote.OnClientEvent:Connect(notify)
+
+-- "+2 AURA" floats up over your head as you earn it
+local lastAura: number? = nil
+player:GetAttributeChangedSignal("Aura"):Connect(function()
+	local aura = stat("Aura")
+	local before = lastAura
+	lastAura = aura
+	if not before or aura <= before then
+		return
+	end
+	local tier = Stats.auraTier(aura)
+	if tier ~= Stats.auraTier(before) then
+		notify(`AURA UP! You reached {string.upper(tier.name)}`, tier.color)
+	end
+
+	local head = player.Character and player.Character:FindFirstChild("Head")
+	if math.floor(aura) == math.floor(before) or not head or not head:IsA("BasePart") then
+		return
+	end
+	local popup, text = Hud.popup(`+{Stats.format(math.max(1, math.floor(aura) - math.floor(before)))} AURA`, tier.color)
+	popup.StudsOffset = Vector3.new((math.random() - 0.5) * 5, 1, 0)
+	popup.Adornee = head
+	popup.Parent = hud.gui.Parent
+	local rise = TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(popup, rise, { StudsOffset = popup.StudsOffset + Vector3.new(0, 4, 0) }):Play()
+	TweenService:Create(text, rise, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	task.delay(1.2, function()
+		popup:Destroy()
 	end)
 end)
 

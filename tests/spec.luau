@@ -30,11 +30,12 @@ local function newServer(records, options)
 	end
 	function methods:Create(target, _, goal)
 		local tween = Instance.new("Tween")
-		function methods:Play() target.swung = goal.Position; tween.Completed:Fire() end
+		function methods:Play() tween.Completed:Fire() end
 		return tween
 	end
 	local storage, workspace, players = game:GetService("ReplicatedStorage"), game:GetService("Workspace"), game:GetService("Players")
 	workspace.CurrentCamera = Instance.new("Camera")
+	workspace.CurrentCamera.CFrame = CFrame.new(0, 0, 0)
 	workspace.CurrentCamera.ViewportSize = Vector2.new(1280, 720)
 	local map = Instance.new("Folder", "Map")
 	map.Parent = workspace
@@ -60,7 +61,7 @@ local function newServer(records, options)
 	end
 	local shared = Instance.new("Folder", "Shared")
 	shared.Parent = storage
-	for _, name in { "Config", "Stats", "Zones" } do script(name, "shared/" .. name, shared) end
+	for _, name in { "Config", "Stats", "Zones", "Poses" } do script(name, "shared/" .. name, shared) end
 	local server = script("Server", "server/init", game)
 	for _, name in { "Saves", "SaveCodec", "Overhead" } do script(name, "server/" .. name, server) end
 	task.spawn(function() require(server) end)
@@ -74,7 +75,16 @@ local function newServer(records, options)
 		for _, name in { "Head", "HumanoidRootPart" } do Instance.new("Part", name).Parent = character end
 		local humanoid = Instance.new("Humanoid")
 		humanoid.Health, humanoid.MoveDirection, humanoid.Parent = 100, Vector3.zero, character
+		humanoid.HipHeight = 2
 		character.HumanoidRootPart.Position = Vector3.new(x, 3, z)
+		character.HumanoidRootPart.Size = Vector3.new(2, 2, 1)
+		character.HumanoidRootPart.CFrame = CFrame.new(0, 0, 0)
+		character.HumanoidRootPart.AssemblyLinearVelocity = Vector3.zero
+		for _, name in { "Root", "Waist", "Neck", "LeftHip", "RightHip", "LeftKnee", "RightKnee", "LeftAnkle", "RightAnkle",
+			"LeftShoulder", "RightShoulder", "LeftElbow", "RightElbow", "LeftWrist", "RightWrist" } do
+			local joint = Instance.new("Motor6D", name)
+			joint.Transform, joint.Parent = CFrame.new(0, 0, 0), character
+		end
 		player.Character, player.Parent = character, players
 		for _, r in storage.Remotes:GetChildren() do r.localPlayer = player end
 		players.PlayerAdded:Fire(player)
@@ -82,11 +92,19 @@ local function newServer(records, options)
 	end
 	function self.leave(player) players.PlayerRemoving:Fire(player); player.Parent = nil end
 	function self.close() for _, f in closers do task.spawn(f) end end
+	function self.frames(count)
+		for _ = 1, count do
+			advance(1 / 60)
+			game:GetService("RunService").PreSimulation:Fire(1 / 60)
+		end
+	end
+	self.workspace = workspace
 	function self.fire(player, name, ...) storage.Remotes:FindFirstChild(name).OnServerEvent:Fire(player, ...) end
 	function self.client(player)
 		players.LocalPlayer = player
 		local client = script("Client", "client/init", game)
 		script("Hud", "client/Hud", client)
+		script("Meditation", "client/Meditation", client)
 		game:GetService("UserInputService").TouchEnabled = options.touch or false
 		task.spawn(function() require(client) end)
 		return player.PlayerGui.Hud, game:GetService("UserInputService")
@@ -163,11 +181,13 @@ do
 
 	local ax, az = zoneCenter("Aura")
 	root.Position = Vector3.new(ax, 3, az)
+	local start = player:GetAttribute("Aura")
 	advance(60)
-	check("standing still trains aura", near(player:GetAttribute("Aura"), 60, 2))
+	check("the plaza gives 2 aura a second", near(player:GetAttribute("Aura") - start, 118, 4))
 	local tag = player.Character.Head.NameTag
-	check("nametag shows name and aura", tag.PlayerName.Text == "Tester" and string.find(tag.Aura.Text, "Spark") ~= nil)
-	check("aura glows", player.Character.HumanoidRootPart.AuraParticles.Rate > 0)
+	check("nametag shows name and aura", tag.PlayerName.Text == "Tester" and string.find(tag.Aura.Text, "Glow") ~= nil)
+	check("aura text glows", tag.LightInfluence == 0 and tag.AuraGlow.GlowStroke.Color ~= nil)
+	check("aura particles", player.Character.HumanoidRootPart.AuraParticles.Rate > 0)
 
 	server.fire(player, "Rebirth")
 	check("can't rebirth early", player:GetAttribute("Rebirths") == 0)
@@ -189,6 +209,47 @@ do
 	SAVED = player:GetAttribute("Strength")
 	server.leave(player)
 	check("leaving saves and unlocks", records.player_7.data.strength == SAVED and records.player_7.lock == nil)
+end
+
+-- Meditation
+do
+	local server = newServer({})
+	local player, root, humanoid = server.join(20, 0, 0)
+	local hud, input = server.client(player)
+	server.frames(240)
+	local world = server.workspace
+	check("standing still anywhere meditates and earns aura", player:GetAttribute("Meditating") and player:GetAttribute("Aura") > 1)
+	check("sits down without aura", world.Meditation ~= nil and player.Character.Root.Transform.Position.Y < -1)
+	root.Position = Vector3.new(20, 3, 0)
+	humanoid.MoveDirection = Vector3.new(1, 0, 0)
+	server.frames(30)
+	check("moving stops it", world.Meditation == nil and not player:GetAttribute("Meditating"))
+	humanoid.MoveDirection = Vector3.zero
+
+	local sx, sz = zoneCenter("Strength")
+	root.Position = Vector3.new(sx, 3, sz)
+	input.InputBegan:Fire({ UserInputType = "UserInputType.MouseButton1" }, false)
+	server.frames(240)
+	check("working out is not meditating", world.Meditation == nil and not player:GetAttribute("Meditating"))
+	input.InputEnded:Fire({ UserInputType = "UserInputType.MouseButton1" })
+	server.frames(240)
+	check("resting after a workout meditates", world.Meditation ~= nil)
+
+	local last = -100
+	for _, tier in server.shared("Config").AuraTiers do
+		player:SetAttribute("Aura", tier.min)
+		if tier.min > 0 then
+			check(tier.name .. " is announced", string.find(hud.Notice.Text, string.upper(tier.name)) ~= nil)
+		end
+		server.frames(60)
+		player:SetAttribute("Aura", tier.min)
+		server.frames(1)
+		local height = player.Character.Root.Transform.Position.Y
+		local orbs = 0
+		for _, item in world.Meditation:GetChildren() do if item.Name == "Orb" then orbs += 1 end end
+		check(tier.name .. " meditation floats higher than the last", height > last and orbs == tier.meditation.orbs)
+		last = height + 0.3 -- more than the gentle bobbing
+	end
 end
 
 -- Saving

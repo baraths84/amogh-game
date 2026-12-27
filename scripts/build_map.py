@@ -290,7 +290,7 @@ for i in range(9):
     width = round(2 * math.sqrt(18 ** 2 - y ** 2), 2)
     mix = i / 8
     aura.append(part("Sunset", (AX + 33, 20 + y, 0), (1, 1.6 + 0.28 * i, width), rgb(255, 60 + 150 * mix, 150 - 70 * mix), "Neon"))
-aura.append(sign(AX, 23, 0, "AURA PLAZA", "Stand still to train", PURPLE))
+aura.append(sign(AX, 23, 0, "AURA PLAZA", "Meditate here for 2x aura", PURPLE))
 
 # Street trees in planters
 trees = []
