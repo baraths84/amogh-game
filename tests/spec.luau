@@ -440,7 +440,7 @@ do
 	check("you're told when you can rebirth", string.find(hud.Notice.Text, "REBIRTH") ~= nil)
 	hud.Left.Rebirth.Activated:Fire()
 	check("rebirth opens its own screen", hud.Rebirth.Visible and player:GetAttribute("Rebirths") == 0 and hud.Rebirth.Button.Text == "REBIRTH NOW"
-		and string.find(hud.Rebirth.Get.Text, "Sakura Garden") ~= nil and string.find(hud.Rebirth.Need.Text, "400 / 400") ~= nil)
+		and string.find(hud.Rebirth.Prize2:FindFirstChild("Name").Text, "Sakura Garden") ~= nil and string.find(hud.Rebirth.Left.NeedStrength:FindFirstChild("Text", true).Text, "400 / 400") ~= nil)
 	hud.Rebirth.Button.Activated:Fire()
 	check("rebirth resets stats and keeps aura", player:GetAttribute("Rebirths") == 1 and player:GetAttribute("Strength") == 0
 		and player:GetAttribute("Stamina") == 0 and player:GetAttribute("Aura") >= aura)

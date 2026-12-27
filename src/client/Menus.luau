@@ -20,6 +20,9 @@ local Crates = require(script.Parent.Crates)
 local Duels = require(script.Parent.Duels)
 local Icons = require(script.Parent.Icons)
 local Index = require(script.Parent.Index)
+local Chrome = require(script.Parent.Chrome)
+local Lanterns = require(script.Parent.Lanterns)
+local Reborn = require(script.Parent.Reborn)
 local Panels = require(script.Parent.Panels)
 local Treats = require(script.Parent.Treats)
 local Ui = require(script.Parent.Ui)
@@ -379,22 +382,61 @@ end
 
 -- Everything about rebirth: what it takes, what you lose, and what you get
 local function buildRebirth(gui: Instance)
-	local frame = panel("Rebirth", "REBIRTH", 420, gui)
-	local lines: { [string]: TextLabel } = {}
-	for i, name in { "Need", "Lose", "Keep", "Get" } do
-		local y = 64 + (i - 1) * 70
-		local heading = Ui.label(name .. "Title", UDim2.fromOffset(24, y), UDim2.fromOffset(120, 60), 18, frame)
-		heading.Text = "YOU " .. string.upper(name)
-		heading.TextColor3 = Ui.Orange
-		heading.TextXAlignment = Enum.TextXAlignment.Left
-		local line = Ui.label(name, UDim2.fromOffset(150, y), UDim2.fromOffset(450, 60), 17, frame)
-		line.TextXAlignment = Enum.TextXAlignment.Left
-		line.TextWrapped = true
-		lines[name] = line
+	local frame = panel("Rebirth", "REBIRTH", 452, gui)
+
+	-- Left: your spirit tree, growing with both stats
+	local left = Ui.frame("Left", UDim2.fromOffset(18, 58), UDim2.fromOffset(232, 306), Vector2.zero, frame)
+	left.BackgroundTransparency = 0
+	left.BackgroundColor3 = Ui.White
+	Ui.round(left, 16)
+	Lettering.shade(left, {
+		{ at = 0, color = Color3.fromRGB(64, 48, 118) },
+		{ at = 0.62, color = Color3.fromRGB(212, 106, 124) },
+		{ at = 1, color = Color3.fromRGB(255, 184, 110) },
+	})
+	Ui.outline(left, Ui.Rim)
+	local spot = Ui.frame("Tree", UDim2.new(0.5, 0, 0, 10), UDim2.fromOffset(200, 200), Vector2.new(0.5, 0), left)
+	spot.BackgroundTransparency = 1
+	local grow = Lanterns.Pictures.Rebirth(spot)
+	local strengthFill, strengthText = Chrome.bar("NeedStrength", UDim2.fromOffset(12, 222), UDim2.fromOffset(208, 32), Ui.Red, Color3.fromRGB(170, 30, 36), left)
+	local staminaFill, staminaText = Chrome.bar("NeedStamina", UDim2.fromOffset(12, 262), UDim2.fromOffset(208, 32), Ui.Blue, Color3.fromRGB(20, 84, 190), left)
+
+	-- Right: the multiplier you're on, the one you'd get, and what else comes with it
+	local now = Ui.label("NowTitle", UDim2.fromOffset(266, 58), UDim2.fromOffset(150, 22), 15, frame)
+	now.Text = "YOU'RE ON"
+	local next = Ui.label("NextTitle", UDim2.fromOffset(456, 58), UDim2.fromOffset(150, 22), 15, frame)
+	next.Text = "NEXT"
+	next.TextColor3 = Ui.Gold
+	local setNow = Chrome.line("Now", UDim2.fromOffset(262, 80), UDim2.fromOffset(158, 62), 46, frame)
+	local setNext = Chrome.line("Next", UDim2.fromOffset(452, 80), UDim2.fromOffset(158, 62), 46, frame)
+	local arrow = Ui.label("Arrow", UDim2.fromOffset(416, 86), UDim2.fromOffset(40, 50), 34, frame)
+	arrow.Text = "➜"
+	arrow.TextColor3 = Ui.Gold
+	local about = Ui.label("About", UDim2.fromOffset(262, 142), UDim2.fromOffset(348, 22), 15, frame)
+	about.Text = "strength, stamina and aura, forever"
+	about.TextColor3 = SOFT
+	local rows: { { frame: Frame, name: TextLabel, about: TextLabel } } = {}
+	for i = 1, 2 do
+		local row = Ui.frame("Prize" .. i, UDim2.fromOffset(266, 172 + (i - 1) * 68), UDim2.fromOffset(340, 60), Vector2.zero, frame)
+		row.BackgroundTransparency = 0
+		row.BackgroundColor3 = CARD_COLOR
+		Ui.round(row, 12)
+		Ui.outline(row, RIM)
+		Icons.draw(if i == 1 then "Spark" else "Warp", UDim2.fromOffset(32, 30), 40, row)
+		local name = Ui.label("Name", UDim2.fromOffset(64, 7), UDim2.new(1, -72, 0, 24), 18, row)
+		name.TextXAlignment = Enum.TextXAlignment.Left
+		local words = Ui.label("About", UDim2.fromOffset(64, 31), UDim2.new(1, -72, 0, 20), 14, row)
+		words.TextXAlignment = Enum.TextXAlignment.Left
+		words.TextColor3 = SOFT
+		rows[i] = { frame = row, name = name, about = words }
 	end
-	lines.Lose.Text = "Strength and stamina go back to 0."
-	lines.Keep.Text = "Your aura, Ryo, items and powers."
-	local go = Ui.button("Button", UDim2.new(0.5, 0, 1, -18), UDim2.fromOffset(340, 54), Vector2.new(0.5, 1), Ui.Orange, frame)
+	local cost = Ui.label("Cost", UDim2.fromOffset(266, 310), UDim2.fromOffset(340, 52), 14, frame)
+	cost.TextWrapped = true
+	cost.Text = "Strength and stamina start again from 0. You keep your aura, Ryo, spirits, items and powers."
+	cost.TextColor3 = SOFT
+
+	local go = Ui.button("Button", UDim2.new(0.5, 0, 1, -16), UDim2.fromOffset(588, 56), Vector2.new(0.5, 1), Ui.Orange, frame)
+	go.TextSize = 24
 	go.Activated:Connect(function()
 		if Stats.canRebirth(stat("Strength"), stat("Stamina"), stat("Rebirths")) then
 			rebirthRemote:FireServer()
@@ -404,28 +446,40 @@ local function buildRebirth(gui: Instance)
 	Panels.onRefresh(function()
 		local strength, stamina, rebirths = stat("Strength"), stat("Stamina"), stat("Rebirths")
 		local need = Stats.rebirthNeed(rebirths)
-		local function progress(name: string, value: number): string
-			return `{name} {Stats.format(math.min(value, need))} / {Stats.format(need)}{if value >= need then "  ✓" else ""}`
+		local function progress(name: string, value: number, fill: Frame, text: TextLabel)
+			fill.Size = UDim2.fromScale(math.clamp(value / need, 0, 1), 1)
+			text.Text = `{name} {Stats.format(math.min(value, need))} / {Stats.format(need)}{if value >= need then "  ✓" else ""}`
 		end
-		lines.Need.Text = progress("Strength", strength) .. "\n" .. progress("Stamina", stamina)
-		local now, after = Stats.multiplier(rebirths), Stats.multiplier(rebirths + 1)
-		local get = { string.format("Training speed: %.2fx, up from %.2fx", after, now) }
+		progress("Strength", strength, strengthFill, strengthText)
+		progress("Stamina", stamina, staminaFill, staminaText)
+		local grown = (math.min(strength, need) + math.min(stamina, need)) / (need * 2)
+		grow(grown)
+		setNow(Reborn.words(Stats.multiplier(rebirths)))
+		setNext(Reborn.words(Stats.multiplier(rebirths + 1)))
+
+		local prizes = {}
 		for _, perk in Config.Perks do
 			if perk.rebirths == rebirths + 1 then
-				table.insert(get, `New power: {perk.name}`)
+				table.insert(prizes, { `New power: {perk.name}`, perk.how })
 			end
 		end
 		for _, arena in Config.Arenas do
 			if arena.rebirths == rebirths + 1 then
-				table.insert(get, `New island: {arena.name}, {arena.bonus}x aura`)
+				table.insert(prizes, { `New island: {arena.name}`, `Meditate there for {arena.bonus}x aura` })
 			end
 		end
 		if rebirths >= #Config.Arenas then
-			table.insert(get, "A new color mix for your aura and your form")
+			table.insert(prizes, { "New aura colors", "A color mix nobody has before this rebirth" })
 		end
-		lines.Get.Text = table.concat(get, "\n")
+		for i, row in rows do
+			local prize = prizes[i]
+			row.frame.Visible = prize ~= nil
+			if prize then
+				row.name.Text, row.about.Text = prize[1], prize[2]
+			end
+		end
 		local ready = Stats.canRebirth(strength, stamina, rebirths)
-		go.Text = if ready then "REBIRTH NOW" else "KEEP TRAINING"
+		go.Text = if ready then "REBIRTH NOW" else `KEEP TRAINING   {math.floor(grown * 100)}%`
 		go.BackgroundTransparency = if ready then 0 else 0.6
 	end)
 end

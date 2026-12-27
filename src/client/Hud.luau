@@ -60,16 +60,17 @@ function Hud.build(parent: Instance)
 		button.Visible = false
 	end
 
-	-- Top left: four lanterns in a shrine frame, your spirit tree beside it, and
-	-- what you own on a ribbon below
+	-- Middle left: your spirit tree on the roof of a shrine frame with four
+	-- lanterns, and what you own on a ribbon below
 	local size = if touch then 100 else 80
 	local gap = 10
 	local wide2 = size * 2 + gap * 3
-	local treeSize, ribbonTall = if touch then 104 else 84, if touch then 34 else 28
+	local treeSize, ribbonTall = if touch then 74 else 92, if touch then 34 else 28
 	local tall2 = math.floor(size * 1.16)
-	local roofAt = 12
+	local tagTall = if touch then 32 else 30
+	local roofAt = treeSize + tagTall + 4
 	local ribbonAt = roofAt + tall2 * 2 + gap * 2 + 30
-	local left = Ui.frame("Left", UDim2.fromOffset(14, 4), UDim2.fromOffset(wide2, 380), Vector2.zero, gui)
+	local left = Ui.frame("Left", if touch then UDim2.fromOffset(14, 0) else UDim2.new(0, 14, 0.5, -20), UDim2.fromOffset(wide2, ribbonAt + ribbonTall), Vector2.new(0, if touch then 0 else 0.5), gui)
 	left.BackgroundTransparency = 1
 	local wood, darkWood = Color3.fromRGB(122, 66, 46), Color3.fromRGB(58, 30, 30)
 	local function plank(name: string, position: UDim2, area: UDim2, color: Color3, parentTo: Instance): Frame
@@ -90,21 +91,21 @@ function Hud.build(parent: Instance)
 	rebirth.Name = "Rebirth"
 	rebirth.Text = ""
 	rebirth.BackgroundTransparency = 1
-	rebirth.Position = UDim2.fromOffset(wide2 + 16, 4)
-	rebirth.Size = UDim2.fromOffset(treeSize + 16, treeSize + 24)
+	rebirth.Position = UDim2.fromOffset(0, 0)
+	rebirth.Size = UDim2.fromOffset(wide2, treeSize + tagTall - 4)
 	rebirth.Parent = left
-	local tag = plank("Tag", UDim2.fromOffset(0, treeSize - 6), UDim2.fromOffset(treeSize + 16, if touch then 34 else 28), wood, rebirth)
+	local tag = plank("Tag", UDim2.fromOffset(6, treeSize - 6), UDim2.fromOffset(wide2 - 12, tagTall), wood, rebirth)
 	Ui.round(tag, 8)
 	Ui.outline(tag, darkWood)
-	local rebirthWord = Ui.label("Word", UDim2.new(0, 4, 0, 0), UDim2.new(1, -8, 1, -6), if touch then 19 else 15, tag)
+	local rebirthWord = Ui.label("Word", UDim2.new(0, 4, 0, 0), UDim2.new(1, -8, 1, -6), if touch then 19 else 16, tag)
 	rebirthWord.ZIndex = 3
 	ink(rebirthWord)
 	local rebirthFill = plank("Grown", UDim2.new(0, 6, 1, -7), UDim2.new(0, 0, 0, 4), Color3.fromRGB(255, 150, 190), tag)
 	rebirthFill.ZIndex = 3
-	local treeSpot = Ui.frame("Tree", UDim2.fromOffset(4, -2), UDim2.fromOffset(treeSize + 8, treeSize + 8), Vector2.zero, rebirth)
+	local treeSpot = Ui.frame("Tree", UDim2.fromOffset((wide2 - treeSize) // 2 - 4, -2), UDim2.fromOffset(treeSize + 8, treeSize + 8), Vector2.zero, rebirth)
 	treeSpot.BackgroundTransparency = 1
 	local growTree = Lanterns.Pictures.Rebirth(treeSpot)
-	local rebirthMark = Ui.label("Alert", UDim2.new(1, -24, 0, 6), UDim2.fromOffset(26, 22), 16, rebirth)
+	local rebirthMark = Ui.label("Alert", UDim2.new(0.5, treeSize // 2 - 4, 0, 6), UDim2.fromOffset(26, 22), 16, rebirth)
 	rebirthMark.BackgroundTransparency = 0
 	rebirthMark.BackgroundColor3 = Ui.Red
 	rebirthMark.ZIndex = 6
@@ -176,9 +177,9 @@ function Hud.build(parent: Instance)
 		end,
 	}
 	local blockTall = ribbonAt + ribbonTall + 10
-	local besideAt = treeSize + 38
+	local besideAt = roofAt
 
-	-- Under the tree: the friends bonus, and the match you're waiting for
+	-- Beside the frame: the friends bonus, and the match you're waiting for
 	local friends = Ui.button("Friends", UDim2.fromOffset(wide2 + 16, besideAt), UDim2.fromOffset(if touch then 130 else 92, if touch then 40 else 26), Vector2.zero, Ui.Panel, left)
 	friends.TextSize = if touch then 18 else 13
 	friends.BackgroundTransparency = 0.35

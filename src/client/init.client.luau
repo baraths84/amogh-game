@@ -41,6 +41,7 @@ local Powers = require(script.Powers)
 local Rise = require(script.Rise)
 local Speech = require(script.Speech)
 local Islets = require(script.Islets)
+local Reborn = require(script.Reborn)
 local Signs = require(script.Signs)
 local Spirits = require(script.Spirits)
 local Ui = require(script.Ui)
@@ -103,7 +104,7 @@ local function refresh()
 	hud.energyFill.Size = UDim2.new(energy, -6 * energy, 0, 3)
 	local grown = (math.min(strength, need) + math.min(stamina, need)) / (need * 2)
 	hud.growTree(grown)
-	hud.rebirthWord.Text = `REBIRTH {rebirths}`
+	hud.rebirthWord.Text = `REBIRTH {rebirths}  •  {Reborn.words(Stats.multiplier(rebirths))}`
 	hud.rebirthFill.Size = UDim2.new(grown, -12 * grown, 0, 4)
 
 	hud.healthFill.Size = UDim2.fromScale(math.clamp(stat("Health") / math.max(1, stat("MaxHealth")), 0, 1), 1)
@@ -127,6 +128,7 @@ Meadow.start()
 Guardian.start()
 Islets.start()
 Signs.start()
+Reborn.start(hud.gui)
 Spirits.start()
 Powers.start()
 Speech.start(hud.gui)
@@ -465,9 +467,10 @@ while true do
 			elseif fighting or gym then ""
 			else hintFor(zone)
 		local goal = guide or Lessons.status()
-		hud.status.Text = if gym then "" else goal or Islets.status() or ""
+		local round = Islets.status() -- a round has a clock, so it goes first
+		hud.status.Text = if gym then "" else round or goal or ""
 		hud.news.Text = if gym then "" else statusText()
-		hud.status.TextColor3 = if goal then GOLD else Color3.new(1, 1, 1)
+		hud.status.TextColor3 = if goal or round then GOLD else Color3.new(1, 1, 1)
 		hud.sprint.Visible = UserInputService.TouchEnabled
 		hud.dash.Visible = UserInputService.TouchEnabled and Powers.canDash()
 		hud.test.Visible = Workspace:GetAttribute("TestMenu") == true
