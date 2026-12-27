@@ -1,0 +1,170 @@
+--!strict
+-- Everyone who is playing, their progress, and the ways progress goes up.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Stats = require(Shared:WaitForChild("Stats"))
+local Overhead = require(script.Parent.Overhead)
+
+export type Session = {
+	data: Stats.Data,
+	canSave: boolean,
+	passes: { [string]: boolean },
+	friends: number,
+	joined: number,
+	gifts: number, -- playtime gifts claimed this visit
+	energy: number,
+	wantsSprint: boolean,
+	exhausted: boolean,
+	repTokens: number,
+	lastRep: number,
+	lastPosition: Vector3?,
+	stillFor: number,
+	speed: number,
+	strengthCombo: number,
+	strengthComboAt: number,
+	lastBeat: number,
+	staminaCombo: number,
+	staminaComboAt: number,
+	robotsNear: { [number]: boolean },
+	safeUntil: number, -- can't be hit by another robot until then
+	slowUntil: number,
+}
+
+local Sessions = {}
+Sessions.all = {} :: { [Player]: Session }
+Sessions.stormUntil = 0
+
+local remotes = Instance.new("Folder")
+remotes.Name = "Remotes"
+remotes.Parent = ReplicatedStorage
+
+function Sessions.remote(name: string): RemoteEvent
+	local event = Instance.new("RemoteEvent")
+	event.Name = name
+	event.Parent = remotes
+	return event
+end
+
+local noticeRemote = Sessions.remote("Notice")
+function Sessions.notify(player: Player, message: string, color: Color3?)
+	noticeRemote:FireClient(player, message, color)
+end
+
+function Sessions.create(data: Stats.Data, canSave: boolean): Session
+	return {
+		data = data,
+		canSave = canSave,
+		passes = {},
+		friends = 0,
+		joined = os.clock(),
+		gifts = 0,
+		energy = Stats.maxEnergy(data.stamina),
+		wantsSprint = false,
+		exhausted = false,
+		repTokens = Config.MaxRepsPerSecond,
+		lastRep = -100,
+		lastPosition = nil,
+		stillFor = 0,
+		speed = 0,
+		strengthCombo = 0,
+		strengthComboAt = 0,
+		lastBeat = 0,
+		staminaCombo = 0,
+		staminaComboAt = 0,
+		robotsNear = {},
+		safeUntil = 0,
+		slowUntil = 0,
+	}
+end
+
+function Sessions.rootOf(player: Player): BasePart?
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not character or not humanoid or humanoid.Health <= 0 then
+		return nil
+	end
+	return character:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
+-- Copies progress onto the player, where their screen can read it.
+function Sessions.publish(player: Player)
+	local session = Sessions.all[player]
+	if not session then
+		return
+	end
+	local data = session.data
+	player:SetAttribute("Strength", data.strength)
+	player:SetAttribute("Stamina", data.stamina)
+	player:SetAttribute("Aura", data.aura)
+	player:SetAttribute("Rebirths", data.rebirths)
+	player:SetAttribute("Level", Stats.level(data.strength, data.stamina))
+	player:SetAttribute("MaxEnergy", Stats.maxEnergy(data.stamina))
+	player:SetAttribute("Energy", session.energy)
+	player:SetAttribute("Cash", data.cash)
+	player:SetAttribute("Knockouts", data.kos)
+	player:SetAttribute("Matches", data.matches)
+	player:SetAttribute("BoostUntil", data.boostUntil)
+	player:SetAttribute("Style", data.style)
+	player:SetAttribute("Title", data.title)
+	player:SetAttribute("StrengthCombo", session.strengthCombo)
+	player:SetAttribute("StaminaCombo", session.staminaCombo)
+	player:SetAttribute("Gifts", session.gifts)
+	player:SetAttribute("Friends", session.friends)
+	local owned = {}
+	for id in data.owned do
+		table.insert(owned, id)
+	end
+	player:SetAttribute("Owned", table.concat(owned, ","))
+	for key in session.passes do
+		player:SetAttribute(key, true)
+	end
+	if player.Character then
+		Overhead.refresh(player.Character, player)
+	end
+end
+
+-- Everything that speeds up one stat, except combos and arenas
+local function rate(session: Session, pass: string): number
+	local total = Stats.multiplier(session.data.rebirths)
+	total *= 1 + math.min(Config.MaxFriendBonus, session.friends * Config.FriendBonus)
+	if session.passes[pass] then
+		total *= 2
+	end
+	if os.time() < session.data.boostUntil then
+		total *= 2
+	end
+	return total
+end
+
+function Sessions.addStrength(session: Session, amount: number)
+	session.data.strength += amount * rate(session, "DoubleStrength")
+end
+
+function Sessions.addStamina(session: Session, amount: number)
+	session.data.stamina += amount * rate(session, "DoubleStamina")
+end
+
+function Sessions.addAura(session: Session, amount: number)
+	if Workspace:GetServerTimeNow() < Sessions.stormUntil then
+		amount *= 2
+	end
+	session.data.aura += amount * rate(session, "DoubleAura")
+end
+
+-- Cash won by playing. Only this counts on the leaderboard, so it can't be bought.
+function Sessions.winCash(player: Player, amount: number): number
+	local session = Sessions.all[player]
+	if not session then
+		return 0
+	end
+	amount = math.floor(amount * (if session.passes.Vip then 1.25 else 1))
+	session.data.cash += amount
+	session.data.cashEarned += amount
+	Sessions.publish(player)
+	return amount
+end
+
+return Sessions

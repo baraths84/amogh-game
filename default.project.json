@@ -1,5 +1,5 @@
 {
-  "name": "Aura Shooter",
+  "name": "Aura Battles",
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {

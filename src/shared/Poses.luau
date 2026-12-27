@@ -32,6 +32,15 @@ local ARMS: { [Arms]: (pose: Pose, name: string, side: number) -> () } = {
 
 local Poses = {}
 
+-- One palm out, ready to fire an aura blast
+Poses.Casting = {
+	RightShoulder = turn(88, 0, 0),
+	RightElbow = turn(4, 0, 0),
+	RightWrist = turn(55, 0, 0),
+	LeftShoulder = turn(35, 0, -10),
+	LeftElbow = turn(80, 0, 0),
+} :: Pose
+
 function Poses.get(arms: Arms): Pose
 	local pose: Pose = {
 		Waist = turn(if arms == "Open" then 6 else 0, 0, 0),

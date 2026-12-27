@@ -1,29 +1,29 @@
-# Aura Shooter
+# Aura Battles
 
-A Roblox game: train strength, stamina and aura, rebirth for a 1.5x multiplier, then fight.
+A Roblox game: train strength, stamina and aura in a retro downtown, rebirth for new powers, and fight aura battles for cash.
 
-## Play it
-Open the `.rbxl` file in Roblox Studio and press **Play**. Progress only saves once the game is published.
+Ready to publish? See [LAUNCH.md](LAUNCH.md).
 
-| Area | How to train |
+## Where things are
+
+| Area | What you do |
 | --- | --- |
-| Strength Yard (left) | Hold click, or the TRAIN button |
-| Stamina Track (ahead) | Keep running. Shift sprints |
-| Aura Plaza (right) | Stand still to meditate. Works anywhere, but earns 2x here |
+| Strength Yard | Hit the bags. Tapping on the beat builds a combo from 2x to 3x |
+| Stamina Track | Run laps and dodge robots for a combo from 2x to 3x |
+| Aura Plaza and arenas | Stand still to meditate. Works anywhere, but arenas pay 2x to 7x. Rebirths unlock them |
+| Bot Battle | Beat robots to train all three stats at once |
+| Aura Arena | 1v1, 2v2 and 3v3 matches for cash. Bots fill empty places |
+
+Powers: blast (click), burst (E), shield (F), dash (Q, 1 rebirth), double jump (2 rebirths).
 
 ## Change it
 - `src/shared/Config.luau` holds every balance number.
+- `src/shared/Items.luau` holds everything for sale, and the Robux item ids.
+- `src/server/Store.luau` holds the codes players can type in.
 - `scripts/build_map.py` writes the map.
-- `src/server` runs the game and `src/client` is the player's screen.
 
 ```sh
 python3 scripts/build_map.py            # only after changing the map
 rojo build -o build/game.rbxl           # needs Rojo 7.5
-LUAU=/path/to/luau python3 tests/run.py # playthrough test, needs the Luau CLI
+LUAU=/path/to/luau python3 tests/run.py # simulated playthrough, needs the Luau CLI
 ```
-
-## Progress
-- [x] 1. Training map
-- [ ] 2. Shooting, bots and tutorial
-- [ ] 3. Matches by level, with bots when nobody is queued
-- [ ] 4. Leaderboards, shop and launch

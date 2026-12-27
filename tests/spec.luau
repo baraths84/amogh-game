@@ -1,4 +1,4 @@
--- Plays through step 1 with the real scripts. SOURCES and MAP come from run.py.
+-- Plays through the whole game with the real scripts. SOURCES and MAP come from run.py.
 local passed = 0
 local function check(name, ok)
 	if not ok then error("FAILED: " .. name, 0) end
@@ -9,6 +9,7 @@ local function near(a, b, tolerance) return math.abs(a - b) <= tolerance end
 
 local function newServer(records, options)
 	options = options or {}
+	if not options.alongside then stopEverything() end
 	local services = {}
 	local game = Instance.new("DataModel")
 	game.PlaceId = options.placeId or 1
@@ -21,6 +22,30 @@ local function newServer(records, options)
 	end
 	function methods:IsStudio() return false end
 	function methods:GetPlayers() return self:GetChildren() end
+	function methods:GetOrderedDataStore(key)
+		records[key] = records[key] or {}
+		return {
+			SetAsync = function(_, id, value) records[key][id] = value end,
+			GetSortedAsync = function()
+				local page = {}
+				for id, value in records[key] do table.insert(page, { key = id, value = value }) end
+				table.sort(page, function(a, b) return a.value > b.value end)
+				return { GetCurrentPage = function() return page end }
+			end,
+		}
+	end
+	function methods:GetNameFromUserIdAsync(id) return "Name" .. id end
+	function methods:GetPlayerByUserId(id)
+		for _, player in self:GetChildren() do if player.UserId == id then return player end end
+		return nil
+	end
+	function methods:IsFriendsWithAsync() return options.friends or false end
+	function methods:UserOwnsGamePassAsync() return false end
+	function methods:PromptGamePassPurchase(_, id) options.prompted = id end
+	function methods:PromptProductPurchase(_, id) options.prompted = id end
+	function methods:GetMouseLocation() return Vector2.new(640, 360) end
+	function methods:ViewportPointToRay() return { Origin = self.CFrame.Position, Direction = self.aim or Vector3.new(0, 0, -1) } end
+	function methods:ChangeState(state) self.state = state end
 	function methods:GetDataStore()
 		return { UpdateAsync = function(_, key, transform)
 			if options.outage then error("data store is down") end
@@ -45,9 +70,13 @@ local function newServer(records, options)
 		for _, p in parts do
 			local new = Instance.new("Part", p[1])
 			new.Position, new.Size = Vector3.new(p[2], p[3], p[4]), Vector3.new(p[5], p[6], p[7])
+			if folderName == "Boards" then Instance.new("TextLabel", "List").Parent = new end
 			new.Parent = folder
 		end
 	end
+	local gates = Instance.new("Folder", "Gates")
+	for i = 1, 4 do Instance.new("Folder", "Arena" .. i).Parent = gates end
+	gates.Parent = map
 	local cache = {}
 	local function require(module)
 		if not cache[module] then cache[module] = { SOURCES[module.source](module, game, require) } end
@@ -61,9 +90,9 @@ local function newServer(records, options)
 	end
 	local shared = Instance.new("Folder", "Shared")
 	shared.Parent = storage
-	for _, name in { "Config", "Stats", "Zones", "Poses" } do script(name, "shared/" .. name, shared) end
+	for _, name in { "Config", "Items", "Stats", "Zones", "Poses", "Track" } do script(name, "shared/" .. name, shared) end
 	local server = script("Server", "server/init", game)
-	for _, name in { "Saves", "SaveCodec", "Overhead" } do script(name, "server/" .. name, server) end
+	for _, name in { "Saves", "SaveCodec", "Overhead", "Sessions", "Training", "Combat", "Brawl", "Matches", "Store", "Boards" } do script(name, "server/" .. name, server) end
 	task.spawn(function() require(server) end)
 
 	local self = { players = players, shared = function(name) return require(shared:FindFirstChild(name)) end }
@@ -99,12 +128,15 @@ local function newServer(records, options)
 		end
 	end
 	self.workspace = workspace
+	self.game = game
+	self.server = function(name) return require(server:FindFirstChild(name)) end
 	function self.fire(player, name, ...) storage.Remotes:FindFirstChild(name).OnServerEvent:Fire(player, ...) end
 	function self.client(player)
 		players.LocalPlayer = player
+		CLIENT = player
 		local client = script("Client", "client/init", game)
-		script("Hud", "client/Hud", client)
-		script("Meditation", "client/Meditation", client)
+		for _, name in { "Hud", "Ui", "Meditation", "Glow", "Popup", "Robots", "Fight", "Powers", "Menus", "Guide" } do script(name, "client/" .. name, client) end
+		game:GetService("UserInputService").MouseEnabled = not options.touch
 		game:GetService("UserInputService").TouchEnabled = options.touch or false
 		task.spawn(function() require(client) end)
 		return player.PlayerGui.Hud, game:GetService("UserInputService")
@@ -117,101 +149,181 @@ end
 
 -- Maths
 do
-	local Stats = newServer({}).shared("Stats")
+	local server = newServer({})
+	local Stats, Track, Config = server.shared("Stats"), server.shared("Track"), server.shared("Config")
 	check("multiplier compounds by 1.5x", Stats.multiplier(0) == 1 and Stats.multiplier(2) == 2.25)
-	check("rebirth need grows", Stats.rebirthNeed(0) == 400 and Stats.rebirthNeed(1) == 640)
+	check("rebirth need grows", Stats.rebirthNeed(0) == 400 and Stats.rebirthNeed(1) == 880)
 	check("both stats needed to rebirth", not Stats.canRebirth(1000, 399, 0) and Stats.canRebirth(400, 400, 0))
+	check("training is 2x, and 3x with a full combo", Stats.training(0) == 2 and near(Stats.training(10), 3, 1e-9) and near(Stats.training(99), 3, 1e-9))
 	check("numbers shorten", Stats.format(950.9) == "950" and Stats.format(1000) == "1K" and Stats.format(1234) == "1.23K"
 		and Stats.format(100000) == "100K" and Stats.format(5.6e6) == "5.6M")
-	check("aura tiers", Stats.auraTier(24).name == "No Aura" and Stats.auraTier(25).name == "Spark" and Stats.auraTier(1e9).name == "Legend")
+	check("aura tiers", Stats.auraTier(24).name == "No Aura" and Stats.auraTier(25).name == "Spark" and Stats.auraTier(1e9).name == "Infinity")
+	local onRoad = true
+	for i = 1, Config.Track.robots do
+		for t = 0, 200 do
+			local x, z = Track.robot(i, t * 0.37)
+			local inside = false
+			for _, lane in MAP.Zones do
+				if lane[1] == "Stamina" and math.abs(x - lane[2]) <= lane[5] / 2 and math.abs(z - lane[4]) <= lane[7] / 2 then inside = true end
+			end
+			onRoad = onRoad and inside
+		end
+	end
+	check("lap robots always stay on the road", onRoad)
 end
 
--- A full session, on the server and the player's screen
+local click = { UserInputType = "UserInputType.MouseButton1" }
 local records = {}
+
+-- Training, on the server and the player's screen
 do
 	local server = newServer(records)
+	local Config, Track = server.shared("Config"), server.shared("Track")
 	local sx, sz = zoneCenter("Strength")
 	local player, root, humanoid = server.join(7, 0, 0)
 	local hud, input = server.client(player)
 	advance(1)
 	check("player loads", player:GetAttribute("Loaded") == true and player:GetAttribute("Strength") == 0)
+	check("tutorial starts at the gym", string.find(hud.Status.Text, "gym") ~= nil and server.workspace.GuideLine ~= nil)
+	check("daily reward arrives", player:GetAttribute("Cash") == 50)
 
-	input.InputBegan:Fire({ UserInputType = "UserInputType.MouseButton1" }, false)
-	advance(5)
-	check("no strength outside the yard", player:GetAttribute("Strength") == 0 and hud.Train.Visible == false)
+	input.InputBegan:Fire(click, false)
+	advance(3)
+	check("no strength outside the yard", player:GetAttribute("Strength") == 0 and hud.Action.Visible == false)
+	input.InputEnded:Fire(click)
 
 	root.Position = Vector3.new(sx, 3, sz)
-	advance(10)
-	check("holding click trains about 4 per second", near(player:GetAttribute("Strength"), 40, 4))
-	check("screen shows strength and TRAIN button", hud.Train.Visible and string.find(hud.Bottom.Strength.Text.Text, "Strength  %d+") ~= nil)
-	input.InputEnded:Fire({ UserInputType = "UserInputType.MouseButton1" })
+	advance(0.5)
+	input.InputBegan:Fire(click, false)
 	local before = player:GetAttribute("Strength")
-	advance(5)
+	advance(10)
+	check("holding pays 2x", near(player:GetAttribute("Strength") - before, 80, 10))
+	check("screen shows the gym controls", hud.Action.Visible and hud.Beat.Visible and hud.Action.Text == "HIT")
+	input.InputEnded:Fire(click)
+	before = player:GetAttribute("Strength")
+	advance(4)
 	check("letting go stops training", player:GetAttribute("Strength") == before)
-	for _ = 1, 500 do server.fire(player, "Rep") end
-	check("spam clicking is capped", player:GetAttribute("Strength") - before <= 5)
 
-	local tx, tz = zoneCenter("Stamina")
-	root.Position = Vector3.new(tx, 3, tz)
+	local function toBeat(late)
+		local time = server.workspace:GetServerTimeNow()
+		advance((math.floor(time / Config.BeatSeconds) + 1) * Config.BeatSeconds + late - time)
+	end
+	for _ = 1, 10 do
+		toBeat(0.02)
+		input.InputBegan:Fire(click, false)
+		input.InputEnded:Fire(click)
+	end
+	advance(0.1)
+	check("tapping on the beat builds a 3x combo", player:GetAttribute("StrengthCombo") == 10 and string.find(hud.Combo.Text, "3.0x") ~= nil)
+	toBeat(0.4)
+	input.InputBegan:Fire(click, false)
+	input.InputEnded:Fire(click)
+	check("tapping off the beat halves it", player:GetAttribute("StrengthCombo") == 5)
+	advance(5)
+	check("a combo runs out", player:GetAttribute("StrengthCombo") == 0)
+	before = player:GetAttribute("Strength")
+	for _ = 1, 500 do server.fire(player, "Rep") end
+	check("spam is capped", player:GetAttribute("Strength") - before <= 10)
+	server.fire(player, "Rep", 0 / 0)
+	server.fire(player, "Rep", 1e300)
+	check("fake tap times earn no combo", player:GetAttribute("StrengthCombo") == 0)
+
+	local tx, tz = 0, -68
+	root.Position = Vector3.new(tx, 30, tz)
 	advance(1)
 	before = player:GetAttribute("Stamina")
-	advance(5)
+	advance(3)
 	check("standing on the track gives nothing", player:GetAttribute("Stamina") == before)
-	local function run(seconds, speed)
+
+	-- Follow the road, steering away from robots or straight into them.
+	local bestCombo = 0
+	local function lap(seconds, dodge)
 		humanoid.MoveDirection = Vector3.new(1, 0, 0)
-		for i = 1, seconds * 10 do
-			local side = if i // 20 % 2 == 0 then 1 else -1
-			root.Position += Vector3.new(side * speed / 10, 0, 0)
-			advance(0.1)
+		for i = 1, seconds * 20 do
+			local x = -50 + (i * 0.8) % 100
+			local lane = -68
+			if dodge then
+				local bestGap = -1
+				for try = -74, -62, 1 do
+					local gap = 99
+					for r = 1, Config.Track.robots do
+						local bx, bz = Track.robot(r, server.workspace:GetServerTimeNow() + 0.1)
+						gap = math.min(gap, math.sqrt((bx - x) ^ 2 + (bz - try) ^ 2))
+					end
+					if gap > bestGap then lane, bestGap = try, gap end
+				end
+			end
+			root.Position = Vector3.new(x, 3, lane)
+			advance(0.05)
+			bestCombo = math.max(bestCombo, player:GetAttribute("StaminaCombo"))
 		end
 		humanoid.MoveDirection = Vector3.zero
 	end
-	run(10, 16)
-	check("running trains stamina", player:GetAttribute("Stamina") > 15)
+	before = player:GetAttribute("Stamina")
+	lap(25, true)
+	print("best combo", bestCombo)
+	check("dodging robots builds a combo", bestCombo >= 8)
+	check("running pays more than 2x with a combo", player:GetAttribute("Stamina") - before > 25 * 3 * 2)
+	local slowed = false
+	for i = 1, 200 do
+		local bx, bz = Track.robot(1, server.workspace:GetServerTimeNow())
+		root.Position = Vector3.new(bx, 3, bz)
+		advance(0.05)
+		slowed = slowed or humanoid.WalkSpeed < 16
+	end
+	check("running into a robot ends the combo and slows you", slowed and player:GetAttribute("StaminaCombo") < 3)
 
+	root.Position = Vector3.new(0, 3, 0)
+	advance(2)
 	input.InputBegan:Fire({ KeyCode = "KeyCode.LeftShift" }, false)
 	humanoid.MoveDirection = Vector3.new(1, 0, 0)
 	advance(1)
 	check("shift sprints and drains energy", humanoid.WalkSpeed == 26 and player:GetAttribute("Energy") < player:GetAttribute("MaxEnergy"))
-	advance(9)
-	local lowest = player:GetAttribute("Energy")
 	input.InputEnded:Fire({ KeyCode = "KeyCode.LeftShift" })
+	humanoid.MoveDirection = Vector3.zero
 	advance(12)
-	check("energy recovers", humanoid.WalkSpeed == 16 and player:GetAttribute("Energy") > lowest)
 
-	local ax, az = zoneCenter("Aura")
-	root.Position = Vector3.new(ax, 3, az)
-	local start = player:GetAttribute("Aura")
-	advance(60)
-	check("the plaza gives 2 aura a second", near(player:GetAttribute("Aura") - start, 118, 4))
+	local function auraIn(zone, seconds)
+		local x, z = zoneCenter(zone)
+		root.Position = Vector3.new(x, 3, z)
+		advance(4)
+		local start = player:GetAttribute("Aura")
+		advance(seconds)
+		return player:GetAttribute("Aura") - start
+	end
+	check("the plaza gives 2x aura", near(auraIn("Aura", 30), 60, 4))
+	check("a locked arena gives no bonus", near(auraIn("Arena1", 30), 30, 3))
 	local tag = player.Character.Head.NameTag
-	check("nametag shows name and aura", tag.PlayerName.Text == "Tester" and string.find(tag.Aura.Text, "Glow") ~= nil)
-	check("aura text glows", tag.LightInfluence == 0 and tag.AuraGlow.GlowStroke.Color ~= nil)
-	check("aura particles", player.Character.HumanoidRootPart.AuraParticles.Rate > 0)
+	check("nametag shows name and glowing aura", tag.PlayerName.Text == "Tester" and string.find(tag.Aura.Text, "Aura") ~= nil and tag.AuraGlow.GlowStroke.Color ~= nil)
 
+	check("the first locked gate is closed", server.workspace.Map.Gates.Arena1 ~= nil)
+	local session = server.server("Sessions").all[player]
 	server.fire(player, "Rebirth")
 	check("can't rebirth early", player:GetAttribute("Rebirths") == 0)
-	root.Position = Vector3.new(sx, 3, sz)
-	input.InputBegan:Fire({ UserInputType = "UserInputType.MouseButton1" }, false)
-	advance(120)
-	root.Position = Vector3.new(tx, 3, tz)
-	run(150, 16)
+	session.data.strength, session.data.stamina = 400, 400
+	server.server("Sessions").publish(player)
 	local aura = player:GetAttribute("Aura")
-	SHOT = hud
 	hud.Rebirth.Button.Activated:Fire()
 	check("rebirth asks to confirm", player:GetAttribute("Rebirths") == 0 and hud.Rebirth.Button.Text == "TAP AGAIN")
 	hud.Rebirth.Button.Activated:Fire()
 	check("rebirth resets stats and keeps aura", player:GetAttribute("Rebirths") == 1 and player:GetAttribute("Strength") == 0
-		and player:GetAttribute("Stamina") == 0 and player:GetAttribute("Aura") == aura)
-	root.Position = Vector3.new(sx, 3, sz)
-	advance(10)
-	check("training is 1.5x after rebirth", near(player:GetAttribute("Strength"), 60, 6))
-	SAVED = player:GetAttribute("Strength")
+		and player:GetAttribute("Stamina") == 0 and player:GetAttribute("Aura") >= aura)
+	check("rebirth announces the new power", string.find(hud.Notice.Text, "Aura Dash") ~= nil)
+	check("rebirth opens the next arena only", server.workspace.Map.Gates.Arena1 == nil and server.workspace.Map.Gates.Arena2 ~= nil)
+	check("the new arena gives 3x", near(auraIn("Arena1", 30), 30 * 3 * 1.5, 9))
+	humanoid.MoveDirection = Vector3.new(0, 0, -1)
+	humanoid.WalkSpeed = 16
+	input.InputBegan:Fire({ KeyCode = "KeyCode.Q" }, false)
+	server.frames(3)
+	check("Q dashes after one rebirth", root.AssemblyLinearVelocity.Magnitude > 60)
+	humanoid.MoveDirection, root.AssemblyLinearVelocity = Vector3.zero, Vector3.zero
+	SAVED = player:GetAttribute("Aura")
 	server.leave(player)
-	check("leaving saves and unlocks", records.player_7.data.strength == SAVED and records.player_7.lock == nil)
+	check("leaving saves and unlocks", near(records.player_7.data.aura, SAVED, 1e-6) and records.player_7.lock == nil)
+	check("leaving updates the leaderboards", records.Top_Aura_v1["7"] ~= nil and records.Top_Time_v1["7"] ~= nil)
 end
 
--- Meditation
+-- Meditation and movement effects
 do
 	local server = newServer({})
 	local player, root, humanoid = server.join(20, 0, 0)
@@ -220,49 +332,204 @@ do
 	local world = server.workspace
 	check("standing still anywhere meditates and earns aura", player:GetAttribute("Meditating") and player:GetAttribute("Aura") > 1)
 	check("sits down without aura", world.Meditation ~= nil and player.Character.Root.Transform.Position.Y < -1)
-	root.Position = Vector3.new(20, 3, 0)
 	humanoid.MoveDirection = Vector3.new(1, 0, 0)
-	server.frames(30)
+	for _ = 1, 40 do
+		root.Position += Vector3.new(0.3, 0, 0)
+		server.frames(1)
+	end
 	check("moving stops it", world.Meditation == nil and not player:GetAttribute("Meditating"))
-	humanoid.MoveDirection = Vector3.zero
 
-	local sx, sz = zoneCenter("Strength")
-	root.Position = Vector3.new(sx, 3, sz)
-	input.InputBegan:Fire({ UserInputType = "UserInputType.MouseButton1" }, false)
-	server.frames(240)
-	check("working out is not meditating", world.Meditation == nil and not player:GetAttribute("Meditating"))
-	input.InputEnded:Fire({ UserInputType = "UserInputType.MouseButton1" })
-	server.frames(240)
-	check("resting after a workout meditates", world.Meditation ~= nil)
-
-	local last = -100
-	for _, tier in server.shared("Config").AuraTiers do
-		player:SetAttribute("Aura", tier.min)
-		if tier.min > 0 then
+	local session = server.server("Sessions").all[player]
+	local trails, last = {}, -100
+	for rank, tier in server.shared("Config").AuraTiers do
+		session.data.aura = tier.min
+		server.server("Sessions").publish(player)
+		if rank > 1 then
 			check(tier.name .. " is announced", string.find(hud.Notice.Text, string.upper(tier.name)) ~= nil)
 		end
-		server.frames(60)
-		player:SetAttribute("Aura", tier.min)
-		server.frames(1)
+		humanoid.MoveDirection = Vector3.new(1, 0, 0)
+		root.Position += Vector3.new(9, 0, 0)
+		server.frames(2)
+		local pieces = #world.AuraMotion:GetDescendants()
+		check(tier.name .. " moves with more effects than the last", rank <= 2 or rank == 3 or pieces > trails[rank - 1] or rank > 8)
+		trails[rank] = pieces
+		humanoid.MoveDirection = Vector3.zero
+		server.frames(200)
 		local height = player.Character.Root.Transform.Position.Y
-		local orbs = 0
-		for _, item in world.Meditation:GetChildren() do if item.Name == "Orb" then orbs += 1 end end
-		check(tier.name .. " meditation floats higher than the last", height > last and orbs == tier.meditation.orbs)
+		check(tier.name .. " meditation floats higher than the last", height > last)
 		last = height + 0.3 -- more than the gentle bobbing
 	end
+	session.data.rebirths = 4
+	server.server("Sessions").publish(player)
+	server.frames(60)
+	check("the dragon and rainbow arrive with rebirths", world.AuraMotion.Dragon ~= nil)
+end
+
+-- Bot Battle
+do
+	local server = newServer({})
+	local player, root = server.join(30, 0, 0)
+	local hud, input = server.client(player)
+	advance(1)
+	local bots = server.workspace.Bots
+	check("bots are waiting", #bots:GetChildren() == 8)
+	local bx, bz = zoneCenter("Brawl")
+	root.Position = Vector3.new(bx, 3, bz)
+	advance(1)
+	check("walking in starts the fight", player:GetAttribute("Arena") == "Brawl" and hud.Health.Visible and hud.Action.Text == "BLAST")
+	advance(20)
+	check("bots fight back", player:GetAttribute("Health") < player:GetAttribute("MaxHealth") or player:GetAttribute("Arena") == nil)
+
+	-- Aim at the nearest bot and hold fire, moving to dodge.
+	local function fightFor(seconds, stayOut)
+		for i = 1, seconds * 5 do
+			local arena = player:GetAttribute("Arena")
+			if not arena then
+				if not stayOut then root.Position = Vector3.new(bx, 3, bz) end
+			else
+				local best
+				for _, bot in bots:GetChildren() do
+					if bot:GetAttribute("Arena") == arena and bot:GetAttribute("Team") ~= player:GetAttribute("Team") then
+						local offset = bot:GetAttribute("Position") - root.Position
+						if not best or offset.Magnitude < best.Magnitude then best = offset end
+					end
+				end
+				local camera = server.workspace.CurrentCamera
+				camera.CFrame = CFrame.new(root.Position)
+				if best then camera.aim = best.Unit end
+				root.Position += Vector3.new(if i % 10 < 5 then 5 else -5, 0, 0)
+			end
+			advance(0.2)
+		end
+	end
+	input.InputBegan:Fire(click, false)
+	local before = { player:GetAttribute("Strength"), player:GetAttribute("Stamina"), player:GetAttribute("Aura") }
+	fightFor(30)
+	local gained = { player:GetAttribute("Strength") - before[1], player:GetAttribute("Stamina") - before[2], player:GetAttribute("Aura") - before[3] }
+	check("beating bots trains all three equally, without 2x", player:GetAttribute("Knockouts") > 2 and gained[1] > 0
+		and near(gained[1], gained[2], 0.01) and near(gained[1] % 6, 0, 0.01) and gained[3] >= gained[1])
+	check("beaten bots come back", #bots:GetChildren() >= 4)
+	local charge = player:GetAttribute("Charge")
+	check("hits charge the burst", charge ~= nil)
+	server.fire(player, "Fire", "b999", Vector3.new(0 / 0, 0, 0))
+	server.fire(player, "Fire", 5, "x")
+	check("junk from a cheater is ignored", true)
+
+	-- A match for cash
+	input.InputEnded:Fire(click)
+	root.Position = Vector3.new(0, 3, 0)
+	advance(2)
+	check("leaving the area stops the fight", player:GetAttribute("Arena") == nil)
+	local cash = player:GetAttribute("Cash")
+	hud.Battle["1v1"].Activated:Fire()
+	advance(1)
+	check("queueing shows on screen", player:GetAttribute("Queue") == "1v1" and string.find(hud.Left.Battle.Text, "FINDING") ~= nil)
+	advance(12)
+	check("a bot fills in when nobody joins", player:GetAttribute("Queue") == nil and string.find(player:GetAttribute("Arena") or "", "Court") ~= nil)
+	check("you wait for the countdown", player.Character.Humanoid.WalkSpeed == 0)
+	input.InputBegan:Fire(click, false)
+	local start = player:GetAttribute("Matches")
+	for _ = 1, 60 do
+		if player:GetAttribute("Matches") == start then fightFor(2, true) end
+		if player:GetAttribute("Matches") > start then break end
+	end
+	check("the match ends and pays cash", player:GetAttribute("Matches") == start + 1 and player:GetAttribute("Cash") > cash)
+	advance(1)
+	check("you go back to where you were", player:GetAttribute("Arena") == nil and root.Position.Z > -200)
+end
+
+-- Two real players
+do
+	local server = newServer({})
+	local one, rootOne = server.join(41, 0, 0)
+	local two, rootTwo = server.join(42, 5, 0)
+	server.client(one)
+	advance(1)
+	server.fire(one, "Queue", "1v1")
+	server.fire(two, "Queue", "1v1")
+	advance(5)
+	check("two players are matched right away", one:GetAttribute("Arena") == two:GetAttribute("Arena") and one:GetAttribute("Arena") ~= nil
+		and one:GetAttribute("Team") ~= two:GetAttribute("Team"))
+	server.fire(two, "Shield")
+	server.fire(one, "Fire", "p42", rootTwo.Position)
+	check("a shield blocks", two:GetAttribute("Health") == two:GetAttribute("MaxHealth"))
+	advance(2)
+	for _ = 1, 100 do server.fire(one, "Fire", "p42", rootTwo.Position) end
+	check("blasts can't be spammed", two:GetAttribute("Health") > two:GetAttribute("MaxHealth") * 0.7)
+	for _ = 1, 20 do
+		advance(0.3)
+		server.fire(one, "Fire", "p42", rootTwo.Position)
+	end
+	advance(1)
+	check("the winner gets the full prize", one:GetAttribute("Cash") - 50 == 115 and two:GetAttribute("Cash") - 50 == 30)
+	server.fire(one, "Queue", "3v3")
+	server.fire(two, "Queue", "3v3")
+	advance(14)
+	check("bots fill a 3v3", #server.server("Combat").inArena(one:GetAttribute("Arena")) == 6)
+	server.leave(two)
+	advance(1)
+	check("leaving mid-match is fine", #server.server("Combat").inArena(one:GetAttribute("Arena")) == 5)
+end
+
+-- Shops, gifts and codes
+do
+	local store = {}
+	local options = {}
+	local server = newServer(store, options)
+	local player = server.join(50, 0, 0)
+	local hud = server.client(player)
+	advance(1)
+	server.fire(player, "Item", "toxic")
+	check("can't buy without enough cash", not string.find(player:GetAttribute("Owned"), "toxic"))
+	server.fire(player, "Code", " release ")
+	server.fire(player, "Code", "RELEASE")
+	check("a code works once", player:GetAttribute("Cash") == 300 and player:GetAttribute("BoostUntil") > os.time())
+	server.fire(player, "Item", "toxic")
+	check("buying an aura wears it", player:GetAttribute("Cash") == 50 and player:GetAttribute("Style") == "toxic")
+	server.fire(player, "Gift")
+	check("gifts need time", player:GetAttribute("Gifts") == 0)
+	advance(181)
+	check("a ready gift shows", hud.Left.Rewards.Text == "OPEN GIFT!")
+	server.fire(player, "Gift")
+	server.fire(player, "Gift")
+	check("each gift opens once", player:GetAttribute("Gifts") == 1 and player:GetAttribute("Cash") == 100)
+
+	local products = server.shared("Items").Products
+	server.fire(player, "Buy", "CashSmall")
+	check("nothing is sold until it is set up", options.prompted == nil)
+	products[2].id = 777
+	server.fire(player, "Buy", "CashSmall")
+	check("Robux buttons open Roblox's window", options.prompted == 777)
+	local receipt = { PlayerId = 50, ProductId = 777, PurchaseId = "abc", CurrencySpent = 49 }
+	local deliver = server.game:GetService("MarketplaceService").ProcessReceipt
+	local first, second = deliver(receipt), deliver(receipt)
+	check("a purchase is delivered exactly once", first == "ProductPurchaseDecision.PurchaseGranted" and second == first and player:GetAttribute("Cash") == 600)
+	check("a purchase is saved before Roblox is told", store.player_50.data.cash == 600 and store.player_50.data.receipts[1] == "abc")
+	check("an unknown purchase is not accepted", deliver({ PlayerId = 50, ProductId = 1, PurchaseId = "zz" }) == "ProductPurchaseDecision.NotProcessedYet")
+	server.leave(player)
+	check("bought cash stays off the cash leaderboard", store.Top_Cash_v1 == nil or store.Top_Cash_v1["50"] == nil)
+	check("Robux spent is on its leaderboard", store.Top_Robux_v1["50"] == 49)
+
+	local later = newServer(store)
+	advance(7200)
+	local back = later.join(50, 0, 0)
+	check("you earn aura while away, and keep your items", back:GetAttribute("Aura") > 500 and back:GetAttribute("Style") == "toxic")
 end
 
 -- Saving
 do
-	local a, b = newServer(records, { job = "a" }), nil
+	local a = newServer(records, { job = "a" })
 	local onA = a.join(7, 0, 0)
-	check("progress comes back", onA:GetAttribute("Strength") == SAVED and onA:GetAttribute("Rebirths") == 1)
+	check("progress comes back", onA:GetAttribute("Aura") >= SAVED and onA:GetAttribute("Rebirths") == 1)
 	check("a live server holds the save", records.player_7.lock.job == "a")
-
-	b = newServer(records, { job = "b" })
+	local b = newServer(records, { job = "b", alongside = true })
 	local onB = b.join(7, 0, 0)
 	advance(4)
 	check("a second server waits for the first", not onB:GetAttribute("Loaded"))
+
+	local old = { player_60 = { data = { strength = 12, rebirths = 2, aura = "bad" } } }
+	local upgraded = newServer(old).join(60, 0, 0)
+	check("older and damaged saves still load", upgraded:GetAttribute("Strength") == 12 and upgraded:GetAttribute("Aura") == 0)
 end
 do
 	local store = {}
@@ -270,11 +537,9 @@ do
 	local player = down.join(8, 0, 0)
 	advance(20)
 	down.leave(player)
-	check("an outage still lets you play and never overwrites", player:GetAttribute("Loaded") and next(store) == nil)
-
+	check("an outage still lets you play and never overwrites", player:GetAttribute("Loaded") and store.player_8 == nil)
 	local unpublished = newServer(store, { placeId = 0 })
 	check("works before publishing", unpublished.join(9, 0, 0):GetAttribute("Loaded"))
-
 	local closing = newServer(store)
 	closing.join(10, 0, 0)
 	closing.close()

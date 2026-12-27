@@ -1,7 +1,9 @@
 --!strict
 -- The nametag, aura count and glow that everyone sees on a character.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Stats = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Stats"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Items = require(Shared:WaitForChild("Items"))
+local Stats = require(Shared:WaitForChild("Stats"))
 
 local Overhead = {}
 
@@ -30,23 +32,24 @@ function Overhead.attach(player: Player, character: Model)
 
 	local tag = Instance.new("BillboardGui")
 	tag.Name = "NameTag"
-	tag.Size = UDim2.fromScale(9, 2.6)
-	tag.StudsOffset = Vector3.new(0, 2.8, 0)
+	tag.Size = UDim2.fromScale(9, 3.2)
+	tag.StudsOffset = Vector3.new(0, 3, 0)
 	tag.LightInfluence = 0 -- so the glow shows at any time of day
 	tag.MaxDistance = 120
 	-- Bright text over a thick soft outline looks like neon. Each player's
 	-- screen makes GlowStroke pulse.
-	local glow = label("AuraGlow", 0, 0.5, tag)
+	label("Title", 0, 0.24, tag).Text = ""
+	local glow = label("AuraGlow", 0.24, 0.4, tag)
 	glow.TextStrokeTransparency = 1
 	local stroke = Instance.new("UIStroke")
 	stroke.Name = "GlowStroke"
 	stroke.Thickness = 6
 	stroke.Transparency = 0.5
 	stroke.Parent = glow
-	local aura = label("Aura", 0, 0.5, tag)
+	local aura = label("Aura", 0.24, 0.4, tag)
 	aura.TextStrokeTransparency = 1
 	aura.ZIndex = 2
-	label("PlayerName", 0.52, 0.48, tag).Text = player.DisplayName
+	label("PlayerName", 0.64, 0.36, tag).Text = player.DisplayName
 	tag.Parent = head
 
 	local particles = Instance.new("ParticleEmitter")
@@ -64,30 +67,39 @@ function Overhead.attach(player: Player, character: Model)
 	light.Brightness = 0
 	light.Parent = root
 
-	Overhead.refresh(character, player:GetAttribute("Aura") :: number? or 0)
+	Overhead.refresh(character, player)
 end
 
-function Overhead.refresh(character: Model, aura: number)
+function Overhead.refresh(character: Model, player: Player)
+	local aura = player:GetAttribute("Aura") :: number? or 0
 	local tier = Stats.auraTier(aura)
+	local color = Stats.auraColor(aura, player:GetAttribute("Style") :: string? or "")
 	for _, name in { "Aura", "AuraGlow" } do
 		local text = character:FindFirstChild(name, true)
 		if text and text:IsA("TextLabel") then
 			text.Text = `{tier.name} • {Stats.format(aura)} Aura`
-			text.TextColor3 = tier.color:Lerp(Color3.new(1, 1, 1), 0.55)
+			text.TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.55)
 		end
+	end
+	local titleLabel = character:FindFirstChild("Title", true)
+	if titleLabel and titleLabel:IsA("TextLabel") then
+		local title = Items.find(player:GetAttribute("Title") :: string? or "")
+		local vip = player:GetAttribute("Vip") == true
+		titleLabel.Text = (if vip then "[VIP] " else "") .. (if title then title.name else "")
+		titleLabel.TextColor3 = if title and not vip then title.color else Color3.fromRGB(255, 215, 70)
 	end
 	local stroke = character:FindFirstChild("GlowStroke", true)
 	if stroke and stroke:IsA("UIStroke") then
-		stroke.Color = tier.color
+		stroke.Color = color
 	end
 	local particles = character:FindFirstChild("AuraParticles", true)
 	if particles and particles:IsA("ParticleEmitter") then
 		particles.Rate = tier.rate
-		particles.Color = ColorSequence.new(tier.color)
+		particles.Color = ColorSequence.new(color)
 	end
 	local light = character:FindFirstChild("AuraLight", true)
 	if light and light:IsA("PointLight") then
-		light.Color = tier.color
+		light.Color = color
 		light.Brightness = if tier.rate > 0 then 2 else 0
 	end
 end

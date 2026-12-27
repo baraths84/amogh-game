@@ -1,6 +1,7 @@
 -- A tiny stand-in for Roblox: enough to run the real scripts outside Studio.
 -- It has a fake clock, so minutes of play take no time at all.
 local clock = 0
+local CLIENT = nil
 local queue = {}
 local function resume(co, ...)
 	local ok, err = coroutine.resume(co, ...)
@@ -21,6 +22,7 @@ end
 function task.delay(seconds, f)
 	table.insert(queue, { at = clock + seconds, co = coroutine.create(f) })
 end
+local function stopEverything() table.clear(queue) end
 local function advance(seconds)
 	local stop = clock + seconds
 	while true do
@@ -57,7 +59,9 @@ v3.__sub = function(a, b) return Vector3.new(a.X - b.X, a.Y - b.Y, a.Z - b.Z) en
 v3.__mul = function(a, n) return Vector3.new(a.X * n, a.Y * n, a.Z * n) end
 Vector3.zero = Vector3.new()
 
+v3.__unm = function(a) return Vector3.new(-a.X, -a.Y, -a.Z) end
 v3.__index = (function(old) return function(self, key)
+	if key == "Dot" then return function(a, b) return a.X * b.X + a.Y * b.Y + a.Z * b.Z end end
 	if key == "Lerp" then return function(a, b, t) return a + (b - a) * t end end
 	return old(self, key)
 end end)(v3.__index)
@@ -87,6 +91,7 @@ end
 CFrame.identity = CFrame.new()
 cf.__mul = function(a, b) return cframe(a.Position + rotate(a.r, b.Position), times(a.r, b.r)) end
 cf.__index = function(self, key)
+	if key == "LookVector" then return Vector3.new(-self.r[3], -self.r[6], -self.r[9]) end
 	if key == "Rotation" then return cframe(Vector3.zero, self.r) end
 	-- Good enough here: poses are only checked once fully blended.
 	if key == "Lerp" then return function(a, b, t) return if t >= 0.999 then b else a end end
@@ -105,6 +110,7 @@ local color = { __index = { Lerp = function(a, b, t)
 	return Color3.new(a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t)
 end } }
 function Color3.new(r, g, b) return setmetatable({ r, g, b }, color) end
+function Color3.fromHSV(h, s, v) return Color3.new(h, s, v) end
 function Color3.fromRGB(r, g, b) return Color3.new(r / 255, g / 255, b / 255) end
 local pass = { new = function(...) return { ... } end }
 local Enum = setmetatable({}, { __index = function(_, group)
@@ -123,7 +129,10 @@ local function Signal()
 end
 
 local EVENTS = { "Activated", "InputBegan", "InputEnded", "AttributeChanged", "CharacterAdded", "PlayerAdded",
-	"PlayerRemoving", "OnServerEvent", "OnClientEvent", "WindowFocusReleased", "Completed", "PreSimulation" }
+	"PlayerRemoving", "OnServerEvent", "OnClientEvent", "WindowFocusReleased", "Completed", "PreSimulation",
+	"PromptGamePassPurchaseFinished", "JumpRequest" }
+local function typeof(value) return if getmetatable(value) == v3 then "Vector3" else type(value) end
+local RaycastParams = { new = function() return {} end }
 local PARTS = { Part = true, SpawnLocation = true }
 local methods = {}
 local meta = {}
@@ -193,4 +202,14 @@ function methods:GetDescendants()
 	return all
 end
 function methods:FireServer(...) self.OnServerEvent:Fire(self.localPlayer, ...) end
-function methods:FireClient(_, ...) self.OnClientEvent:Fire(...) end
+function methods:FireClient(player, ...)
+	-- There is one simulated screen, belonging to CLIENT.
+	if player == CLIENT then self.OnClientEvent:Fire(...) end
+end
+function methods:FireAllClients(...) self.OnClientEvent:Fire(...) end
+function methods:GetServerTimeNow() return clock + 1000000 end
+function methods:Raycast() return nil end
+function methods:PivotTo(where)
+	self.HumanoidRootPart.Position = where.Position
+	self.HumanoidRootPart.CFrame = where
+end

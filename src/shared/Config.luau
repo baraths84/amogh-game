@@ -11,27 +11,40 @@ export type Meditation = {
 	wings: boolean, -- energy wings and a pillar of light
 }
 export type AuraTier = { name: string, min: number, color: Color3, rate: number, meditation: Meditation }
+export type Arena = { zone: string, name: string, rebirths: number, bonus: number }
+export type Perk = { rebirths: number, name: string, how: string }
 
 local Config = {
-	-- Strength: hold click (or the TRAIN button) in the Strength Yard.
+	-- Strength: hit the bags. Taps on the beat build a combo.
 	StrengthPerRep = 1,
 	RepInterval = 0.25, -- seconds between reps while holding
 	MaxRepsPerSecond = 5, -- the server ignores anything faster
+	BeatSeconds = 0.8,
+	BeatWindow = 0.17, -- how close to the beat counts as perfect
+	PerfectReps = 2, -- a perfect hit is worth this many extra reps
+	StrengthComboSeconds = 3, -- a combo ends after this long without a perfect hit
 
-	-- Stamina: keep moving on the Stamina Track.
+	-- Stamina: run laps. Dodging the robots builds a combo.
 	StaminaWalking = 3, -- per second
 	StaminaSprinting = 4.5, -- per second
+	StaminaComboSeconds = 6,
 
-	-- Aura: stand still anywhere to meditate. The Aura Plaza is faster.
+	-- Working out and running always pay 2x, and a full combo pays 3x.
+	TrainingBonus = 2,
+	ComboBonus = 0.1, -- extra per combo
+	MaxCombo = 10,
+
+	-- Aura: stand still anywhere to meditate. Arenas are faster.
 	AuraPerSecond = 1,
-	AuraPlazaBonus = 2,
 	MeditateAfter = 1, -- seconds of standing still
 	MeditateAfterRep = 1.5, -- seconds since your last strength rep
+	OfflineAuraRate = 0.1, -- aura you earn while away, as a share of AuraPerSecond
+	OfflineHours = 8,
 
-	-- Rebirth: resets strength and stamina, keeps aura.
+	-- Rebirth: resets strength and stamina, keeps aura and cash.
 	RebirthMultiplier = 1.5,
 	RebirthBaseNeed = 400, -- strength AND stamina needed the first time
-	RebirthNeedGrowth = 1.6,
+	RebirthNeedGrowth = 2.2,
 
 	-- Sprinting
 	WalkSpeed = 16,
@@ -41,6 +54,56 @@ local Config = {
 	EnergyRegen = 15, -- per second
 
 	AutosaveSeconds = 60,
+
+	-- The lap robots. These match the road in scripts/build_map.py.
+	Track = { x = 0, z = -105, halfWidth = 62, halfDepth = 37, robots = 12, speed = 14, weave = 5.2 },
+	RobotHitRadius = 2.7,
+	RobotNearRadius = 10,
+
+	-- Fighting with aura powers
+	BlastSeconds = 0.25,
+	BlastRange = 110,
+	BurstRadius = 16,
+	BurstPower = 2.5, -- times your blast damage
+	ShieldSeconds = 1.3,
+	ShieldCooldown = 8,
+
+	-- Bot Battle: beating a bot trains all three stats, without the 2x
+	BrawlReward = 6,
+	BrawlBots = 8,
+
+	-- Aura battles for cash
+	Modes = { ["1v1"] = 1, ["2v2"] = 2, ["3v3"] = 3 } :: { [string]: number },
+	QueueSeconds = 12, -- bots fill empty places after this long
+	MatchSeconds = 90,
+	WinCash = 100,
+	LoseCash = 30,
+	KnockoutCash = 15,
+	BotMatchCash = 0.6, -- share of the prize when no real players were against you
+	Courts = { { x = -73, z = -284 }, { x = 0, z = -284 }, { x = 73, z = -284 } },
+
+	FriendBonus = 0.1, -- per friend in your server
+	MaxFriendBonus = 0.5,
+	StormEvery = 600, -- an Aura Storm doubles everyone's aura
+	StormSeconds = 60,
+
+	DailyCash = { 50, 75, 100, 150, 200, 300, 500 },
+	Gifts = { { minutes = 3, cash = 50 }, { minutes = 8, cash = 100 }, { minutes = 15, cash = 175 }, { minutes = 30, cash = 350 } },
+
+	Arenas = {
+		{ zone = "Aura", name = "Aura Plaza", rebirths = 0, bonus = 2 },
+		{ zone = "Arena1", name = "Sakura Garden", rebirths = 1, bonus = 3 },
+		{ zone = "Arena2", name = "Lava Forge", rebirths = 2, bonus = 4 },
+		{ zone = "Arena3", name = "Ice Temple", rebirths = 3, bonus = 5 },
+		{ zone = "Arena4", name = "Cosmic Void", rebirths = 4, bonus = 7 },
+	} :: { Arena },
+
+	Perks = {
+		{ rebirths = 1, name = "Aura Dash", how = "Press Q to dash" },
+		{ rebirths = 2, name = "Double Jump", how = "Jump again in the air" },
+		{ rebirths = 3, name = "Aura Dragon", how = "A dragon circles you" },
+		{ rebirths = 4, name = "Rainbow Aura", how = "Your aura changes color" },
+	} :: { Perk },
 
 	AuraTiers = {
 		{
@@ -82,8 +145,22 @@ local Config = {
 			name = "Legend",
 			min = 6000,
 			color = Color3.fromRGB(255, 215, 70),
-			rate = 45,
-			meditation = { arms = "Open", hover = 5.2, rings = 2, orbs = 12, lightning = 4, wings = true },
+			rate = 40,
+			meditation = { arms = "Open", hover = 5.2, rings = 2, orbs = 10, lightning = 4, wings = true },
+		},
+		{
+			name = "Divine",
+			min = 50000,
+			color = Color3.fromRGB(255, 120, 200),
+			rate = 50,
+			meditation = { arms = "Open", hover = 6.4, rings = 3, orbs = 12, lightning = 5, wings = true },
+		},
+		{
+			name = "Infinity",
+			min = 1000000,
+			color = Color3.fromRGB(255, 70, 70),
+			rate = 60,
+			meditation = { arms = "Open", hover = 7.6, rings = 4, orbs = 14, lightning = 6, wings = true },
 		},
 	} :: { AuraTier },
 }

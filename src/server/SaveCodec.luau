@@ -18,15 +18,39 @@ local function clean(value: any): number
 	return value
 end
 
+local function flags(raw: any): { [string]: boolean }
+	local result = {}
+	if type(raw) == "table" then
+		for key, value in raw do
+			if type(key) == "string" and value == true then
+				result[key] = true
+			end
+		end
+	end
+	return result
+end
+
 function SaveCodec.sanitize(raw: any): Stats.Data
 	local source = if type(raw) == "table" then raw else {}
-	return {
-		strength = clean(source.strength),
-		stamina = clean(source.stamina),
-		aura = clean(source.aura),
-		rebirths = math.floor(clean(source.rebirths)),
-		timePlayed = clean(source.timePlayed),
-	}
+	local data = Stats.new()
+	for key, default in data :: any do
+		if type(default) == "number" then
+			(data :: any)[key] = clean(source[key])
+		elseif type(default) == "string" and type(source[key]) == "string" then
+			(data :: any)[key] = source[key]
+		end
+	end
+	data.rebirths = math.floor(data.rebirths)
+	data.owned = flags(source.owned)
+	data.codes = flags(source.codes)
+	if type(source.receipts) == "table" then
+		for _, id in source.receipts do
+			if type(id) == "string" then
+				table.insert(data.receipts, id)
+			end
+		end
+	end
+	return data
 end
 
 -- Returns the save to write, or nil if another live server still owns it.

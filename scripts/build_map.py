@@ -51,8 +51,8 @@ def sign(x, y, z, title, subtitle, color):
     return part("SignAnchor", (x, y, z), (1, 1, 1), color, Transparency=1, CanCollide=False, CanQuery=False, children=[gui])
 
 
-def zone(name, x, z, width, depth):
-    return part(name, (x, 10, z), (width, 22, depth), [1, 1, 1], Transparency=1,
+def zone(name, x, z, width, depth, height=22):
+    return part(name, (x, height / 2 - 1, z), (width, height, depth), [1, 1, 1], Transparency=1,
                 CanCollide=False, CanQuery=False, CanTouch=False)
 
 
@@ -63,6 +63,14 @@ PINK, CYAN, GOLD = rgb(255, 70, 160), rgb(60, 225, 235), rgb(255, 200, 70)
 CREAM, TEAL, MUSTARD = rgb(240, 225, 190), rgb(45, 135, 140), rgb(214, 158, 52)
 BRICK, BROWN, NAVY = rgb(158, 72, 56), rgb(112, 70, 56), rgb(48, 56, 92)
 ASPHALT, WALK = rgb(58, 58, 68), rgb(150, 145, 150)
+
+
+
+def yaw(degrees):
+    c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+    return [c, 0, s, 0, 1, 0, -s, 0, c]
+
+
 TURNED = [0, 0, 1, 0, 1, 0, -1, 0, 0]  # a quarter turn, for wheels
 RETRO_FONT = "rbxasset://fonts/families/PressStart2P.json"
 rng = random.Random(7)
@@ -212,7 +220,7 @@ for x in range(-110, 111, 44):
 for x in (-122, 122):
     for z in (-140, -95, -50, 36):
         streets += lamp(x, z)
-for x, z in [(-26, -24), (26, -24), (-26, 24), (26, 24)]:
+for x, z in [(-22.5, -31), (22.5, -31), (-26, 24), (26, 24)]:
     streets += lamp(x, z, PINK)
 for x, z, tint, along_x in [(-70, 55, TEAL, True), (-2, 69, BRICK, True), (62, 55, MUSTARD, True), (104, 69, rgb(235, 140, 160), True),
                             (-145, -60, CREAM, False), (-131, 10, NAVY, False), (145, -20, TEAL, False), (131, -110, BRICK, False),
@@ -244,6 +252,8 @@ for i, x in ((0, -190), (6, 190)):
 # City blocks around the training areas
 for i, z in enumerate((-134, -91, -48, -5)):
     for x, side, back in ((-168, "east", "west"), (168, "west", "east")):
+        if x > 0 and z == -5:
+            continue  # leaves the view from Aura Plaza to the arenas open
         n = i + (3 if x > 0 else 0)
         city += building(x, z, 24, 41, 40 + (n * 23) % 42, [BRICK, TEAL, BROWN, MUSTARD, NAVY][n % 5], [side, back],
                          accent=[PINK, CYAN, GOLD][n % 3], roof="tower" if n % 3 == 0 else "vents")
@@ -268,8 +278,7 @@ for i in range(9):
 
 # Open lots, saved for new ideas
 lots = []
-for name, x, z, w, d in [("NorthLot", 0, -272, 220, 100), ("SouthLot", 0, 272, 220, 100),
-                         ("WestLot", -256, -68, 130, 210), ("EastLot", 256, -68, 130, 210)]:
+for name, x, z, w, d in [("SouthLot", 0, 272, 220, 100)]:
     items = [part("Ground", (x, 0.05, z), (w, 0.4, d), rgb(104, 100, 112), "Concrete")]
     for px, pz, sx, sz in [(x, z - d / 2, w, 0.6), (x, z + d / 2, w, 0.6), (x - w / 2, z, 0.6, d), (x + w / 2, z, 0.6, d)]:
         items.append(part("Outline", (px, 0.3, pz), (sx, 0.3, sz), GOLD, "Neon", CanCollide=False))
@@ -305,7 +314,7 @@ for z in (-14, 0, 14):
     strength.append(part("Barbell", (SX - 26, 3.2, z), (0.4, 0.4, 9), STONE, "Metal"))
     for dz in (-3.6, 3.6):
         strength.append(part("Plate", (SX - 26, 3.2, z + dz), (2.4, 2.4, 0.8), rgb(35, 36, 44), "Metal"))
-strength.append(sign(SX, 21, 0, "STRENGTH YARD", "Hold click to train", RED))
+strength.append(sign(SX, 21, 0, "STRENGTH YARD", "Tap on the beat for 3x", RED))
 
 # Stamina Track (north): a street that loops around a downtown block
 TZ, OX, OZ, LANE = -105, 140, 90, 16
@@ -324,7 +333,7 @@ track += neon_sign("south", 0, 42, TZ + 23, 30, 8, "DOWNTOWN", PINK)
 for x in (-9, 9):
     track.append(part("ArchPost", (x, 7, TZ + OZ / 2 + 1), (1.5, 14, 1.5), GREEN, "Neon"))
 track += neon_sign("south", 0, 15.5, TZ + OZ / 2 + 1, 20, 3, "RUN THE BLOCK", GREEN)
-track.append(sign(0, 24, TZ + OZ / 2, "STAMINA TRACK", "Keep running to train", GREEN))
+track.append(sign(0, 24, TZ + OZ / 2, "STAMINA TRACK", "Dodge the robots for 3x", GREEN))
 
 # Aura Temple (east): a neon plaza in front of a retro sunset
 AX = 86
@@ -341,10 +350,10 @@ for i in range(8):
         aura.append(column("Tube", x, z, y, 0.6, 1.3, tint, "Neon"))
 for i in range(9):
     y = -16 + 4 * i
-    width = round(2 * math.sqrt(18 ** 2 - y ** 2), 2)
+    width = round(3 * math.sqrt(18 ** 2 - y ** 2), 2)
     mix = i / 8
-    aura.append(part("Sunset", (AX + 33, 20 + y, 0), (1, 1.6 + 0.28 * i, width), rgb(255, 60 + 150 * mix, 150 - 70 * mix), "Neon"))
-aura.append(sign(AX, 23, 0, "AURA PLAZA", "Meditate here for 2x aura", PURPLE))
+    aura.append(part("Sunset", (314, 26 + y, 0), (1, 1.6 + 0.28 * i, width), rgb(255, 60 + 150 * mix, 150 - 70 * mix), "Neon"))
+aura.append(sign(AX, 23, 0, "AURA PLAZA", "2x aura", PURPLE))
 
 # Street trees in planters
 trees = []
@@ -352,12 +361,148 @@ for x, z in [(-48, -30), (48, -30), (-44, 32), (44, 32), (-20, 44), (20, 44), (-
     trees += [part("Planter", (x, 0.8, z), (5, 1.6, 5), BROWN, "Brick"), column("Trunk", x, z, 1, 8, 0.6, WOOD, "Wood"),
               part("Leaves", (x, 11, z), (8, 8, 8), rgb(70, 140, 80), "Grass", "Ball")]
 
+# Meditation arenas (east lot): a row of them, each next to the one before
+aura += [part("ArenaPath", (119, 0.02, 0), (14, 0.3, 12), rgb(178, 98, 76), "Brick"),
+         part("ArenaPath", (175, 0.02, 0), (50, 0.3, 12), rgb(178, 98, 76), "Brick")]
+for i in range(6):
+    aura.append(part("Crosswalk", (128 + i * 4, 0.19, 0), (2, 0.1, 10), CREAM, CanCollide=False))
+ARX, ARR = 224, 21
+arenas, gates = [], []
+
+
+def petal_tree(x, z, h, color):
+    return [column("Trunk", x, z, 0.6, h, 0.6, WOOD, "Wood"),
+            part("Blossom", (x, h + 2, z), (8, 6, 8), color, "Grass", "Ball", CanCollide=False),
+            part("Blossom", (x + 2.5, h + 0.6, z + 1.5), (5, 4, 5), color, "Grass", "Ball", CanCollide=False)]
+
+
+def arena(index, z, title, bonus, base, glow, middle):
+    items = [disc("Base", ARX, z, 0.8, ARR, 0.9, base, "Slate"), disc("Glow", ARX, z, 0.95, 13, 0.9, glow, "Neon"),
+             disc("Middle", ARX, z, 1.05, 12, 0.9, middle, "Slate"), disc("Heart", ARX, z, 1.15, 4, 0.9, glow, "Neon"),
+             sign(ARX, 31, z, title, f"{bonus}x aura", glow)]
+    # The gate is see-through, so everyone can see what they are working for.
+    walls = []
+    for i in range(16):
+        angle = 360 / 16 * i
+        a = math.radians(angle)
+        x2, z2 = ARX + (ARR + 1) * math.cos(a), z + (ARR + 1) * math.sin(a)
+        walls.append(part("Gate", (x2, 9, z2), (0.5, 18, 8.8), glow, rot=yaw(-angle), Transparency=0.75, CanQuery=False))
+    walls.append(sign(ARX, 22, z, "LOCKED", f"Rebirth {index} to unlock", [1, 1, 1]))
+    gates.append(folder(f"Arena{index}", walls))
+    return items
+
+
+def around(count, radius, z, start=0):
+    for i in range(count):
+        a = math.radians(start + 360 / count * i)
+        yield i, round(ARX + radius * math.cos(a), 2), round(z + radius * math.sin(a), 2)
+
+
+BLOSSOM, LAVA, ICE, COSMIC = rgb(255, 160, 205), rgb(255, 95, 30), rgb(140, 225, 255), rgb(150, 90, 255)
+items = arena(1, 0, "SAKURA GARDEN", 3, rgb(120, 170, 110), BLOSSOM, rgb(90, 140, 95))
+for i, x, z in around(6, 17, 0, 30):
+    items += petal_tree(x, z, 8 + i % 3, BLOSSOM)
+for dz in (-6, 6):
+    items.append(column("ToriiPost", ARX + 16, dz, 0.8, 13, 0.7, RED, "Wood"))
+items += [part("ToriiTop", (ARX + 16, 14, 0), (1.6, 1.2, 18), RED, "Wood"), part("ToriiBar", (ARX + 16, 11.4, 0), (1, 0.8, 14), RED, "Wood")]
+arenas.append(folder("Arena1", items))
+
+items = arena(2, -48, "LAVA FORGE", 4, rgb(50, 42, 44), LAVA, rgb(35, 30, 34))
+for i, x, z in around(10, 18, -48):
+    h = 6 + (i * 7) % 9
+    items += [part("Basalt", (x, h / 2, z), (4, h, 4), rgb(45, 38, 42), "Basalt", rot=yaw(i * 31)),
+              part("Ember", (x, h + 0.2, z), (2.6, 0.5, 2.6), LAVA, "Neon", rot=yaw(i * 31))]
+for i in range(6):
+    items.append(part("Crack", (ARX, 1.1, -48), (24, 0.2, 0.5), LAVA, "Neon", rot=yaw(i * 30), CanCollide=False))
+arenas.append(folder("Arena2", items))
+
+items = arena(3, -96, "ICE TEMPLE", 5, rgb(200, 230, 245), ICE, rgb(170, 215, 240))
+for i, x, z in around(12, 18, -96):
+    h = 7 + (i * 5) % 12
+    items += [part("Crystal", (x, h / 2, z), (2.6, h, 2.6), ICE, "Glass", rot=yaw(i * 25), Transparency=0.25),
+              part("CrystalTip", (x, h + 0.8, z), (1.4, 1.6, 1.4), [1, 1, 1], "Neon", rot=yaw(i * 25 + 45))]
+arenas.append(folder("Arena3", items))
+
+items = arena(4, -144, "COSMIC VOID", 7, rgb(22, 18, 40), COSMIC, rgb(16, 12, 32))
+for i, x, z in around(5, 17, -144, 10):
+    tint = [PINK, CYAN, GOLD, PURPLE, GREEN][i]
+    y, r = 6 + (i * 5) % 9, 3 + i % 3
+    items += [part("Planet", (x, y, z), (r, r, r), tint, "Neon", "Ball", CanCollide=False),
+              disc("PlanetRing", x, z, y + 0.1, r, 0.2, CREAM, "Neon", Transparency=0.5, CanCollide=False)]
+for i in range(36):
+    a, rad = rng.uniform(0, math.tau), rng.uniform(4, 19)
+    items.append(part("Star", (round(ARX + rad * math.cos(a), 2), round(rng.uniform(7, 22), 2), round(-144 + rad * math.sin(a), 2)),
+                      (0.5, 0.5, 0.5), [1, 1, 1], "Neon", "Ball", CanCollide=False, CastShadow=False))
+arenas.append(folder("Arena4", items))
+
+# Bot Battle (west lot)
+BX, BZ, BW, BD = -256, -60, 124, 180
+brawl = [part("Floor", (BX, 0.1, BZ), (BW, 0.6, BD), rgb(44, 40, 58), "Concrete")]
+for x, z, w, d in [(BX, BZ - BD / 2, BW, 1), (BX - BW / 2, BZ, 1, BD), (BX + BW / 2, BZ, 1, BD),
+                   (BX - 38, BZ + BD / 2, 48, 1), (BX + 38, BZ + BD / 2, 48, 1)]:
+    brawl += [part("Wall", (x, 3, z), (w, 6, d), DARK, "Metal"), part("WallGlow", (x, 6.2, z), (w + 0.4, 0.5, d + 0.4), RED, "Neon")]
+for x in (BX - 14, BX + 14):
+    brawl.append(part("GatePost", (x, 9, BZ + BD / 2), (2, 18, 2), RED, "Neon"))
+brawl += neon_sign("south", BX, 18, BZ + BD / 2, 34, 5, "BOT BATTLE", RED)
+brawl.append(sign(BX, 27, BZ + BD / 2, "BOT BATTLE", "Train all 3 stats at once", RED))
+for i in range(4):
+    brawl.append(part("Stripe", (BX, 0.42, BZ - 66 + i * 44), (BW - 8, 0.1, 0.6), CYAN if i % 2 else PINK, "Neon", CanCollide=False))
+cover = []
+
+
+def crate(x, z, w, d, tint):
+    return part("Cover", (x, 2.6, z), (w, 5.2, d), tint, "Metal")
+
+
+for dx, dz in [(-38, -58), (30, -60), (0, -32), (-40, -10), (38, -6), (-4, 18), (-36, 44), (34, 42)]:
+    cover.append(crate(BX + dx, BZ + dz, 8, 8, TEAL if (dx + dz) % 4 else MUSTARD))
+
+# Aura Arena (north lot): three courts, so three matches can run at once
+arena_lot = [part("Ground", (0, 0.05, -272), (226, 0.4, 104), rgb(70, 64, 90), "Concrete")]
+for i, x in enumerate((-73, 0, 73)):
+    z, tint = -284, [CYAN, GOLD, PINK][i]
+    arena_lot.append(part("CourtFloor", (x, 0.15, z), (68, 0.5, 74), rgb(34, 30, 52), "SmoothPlastic"))
+    arena_lot.append(part("HalfWay", (x, 0.45, z), (66, 0.1, 0.6), tint, "Neon", CanCollide=False))
+    arena_lot.append(disc("CourtCircle", x, z, 0.46, 8, 0.1, tint, "Neon", CanCollide=False))
+    arena_lot.append(disc("CourtCircleIn", x, z, 0.48, 7.3, 0.1, rgb(34, 30, 52), CanCollide=False))
+    for wx, wz, w, d in [(x, z - 37, 69, 1), (x, z + 37, 69, 1), (x - 34, z, 1, 74), (x + 34, z, 1, 74)]:
+        arena_lot += [part("CourtWall", (wx, 25, wz), (w, 50, d), tint, Transparency=0.8),
+                      part("CourtEdge", (wx, 0.8, wz), (w + 0.3, 1.2, d + 0.3), tint, "Neon")]
+    for dx, dz in [(-18, -12), (18, 12), (18, -12), (-18, 12)]:
+        cover.append(crate(x + dx, z + dz, 7, 4, tint))
+for x in (-40, 40):
+    arena_lot.append(part("ArenaPost", (x, 10, -221), (2, 20, 2), GOLD, "Neon"))
+arena_lot += neon_sign("south", 0, 20, -221, 82, 9, "AURA ARENA", GOLD)
+arena_lot += neon_sign("south", 0, 13.5, -221, 70, 2.6, "1V1  2V2  3V3  WIN CASH", CYAN)
+
+# Leaderboards beside the path. The server fills in the names.
+boards = []
+for name, title, x, tint in [("AuraBoard", "MOST AURA", -14, PURPLE), ("CashBoard", "MOST CASH WON", 14, GOLD),
+                             ("TimeBoard", "MOST TIME PLAYED", -31, CYAN), ("RobuxBoard", "TOP ROBUX", 31, GREEN)]:
+    def text(label, value, top, height, color, align="Center", size=None):
+        props = {"BackgroundTransparency": 1, "Position": udim2(0.04, top), "Size": udim2(0.92, height), "Text": value,
+                 "TextColor3": color, "TextXAlignment": align, "TextYAlignment": "Top",
+                 "FontFace": {"Font": {"family": RETRO_FONT if not size else "rbxasset://fonts/families/GothamSSm.json",
+                                       "weight": "Regular" if not size else "Bold", "style": "Normal"}}}
+        props.update({"TextSize": size} if size else {"TextScaled": True})
+        return {"name": label, "className": "TextLabel", "properties": props}
+    gui = {"name": "Board", "className": "SurfaceGui", "properties": {
+        "Face": "Back", "SizingMode": "PixelsPerStud", "PixelsPerStud": 30, "LightInfluence": 0, "Brightness": 1.5},
+        "children": [text("Title", title, 0.03, 0.09, tint), text("List", "Loading...", 0.17, 0.8, [1, 1, 1], "Left", 27)]}
+    boards.append(part(name, (x, 8, -31), (15, 13, 0.6), rgb(24, 20, 38), children=[gui]))
+    ground += [part("BoardTrim", (x, 8, -31.1), (15.8, 13.8, 0.4), tint, "Neon"),
+               part("BoardPost", (x - 5, 0.8, -31.1), (1, 1.6, 0.6), DARK, "Metal"), part("BoardPost", (x + 5, 0.8, -31.1), (1, 1.6, 0.6), DARK, "Metal")]
+
 zones = [zone("Strength", SX, 0, 60, 50), zone("Aura", AX, 0, 25, 25)]
+zones += [zone(f"Arena{i + 1}", ARX, -48 * i, 28, 28) for i in range(4)]
+zones.append(zone("Brawl", BX, BZ, BW - 2, BD - 2, 60))
 zones += [zone("Stamina", x, z, w, d) for x, z, w, d in rims]
 
 model = {"className": "Folder", "children": [
     folder("Ground", ground), folder("Streets", streets), folder("City", city), folder("StrengthYard", strength),
     folder("Bags", bags), folder("StaminaTrack", track), folder("AuraTemple", aura), folder("Trees", trees), folder("OpenLots", lots),
+    folder("Arenas", arenas), folder("Gates", gates), folder("BotBattle", brawl), folder("Cover", cover),
+    folder("AuraArena", arena_lot), folder("Boards", boards),
     folder("Zones", zones)]}
 out = Path(__file__).resolve().parent.parent / "map" / "Map.model.json"
 out.write_text(json.dumps(model, separators=(",", ":")) + "\n")

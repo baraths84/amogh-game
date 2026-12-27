@@ -1,6 +1,7 @@
 --!strict
 -- The game's maths. No Roblox services in here, so it can be tested anywhere.
 local Config = require(script.Parent.Config)
+local Items = require(script.Parent.Items)
 
 export type Data = {
 	strength: number,
@@ -8,16 +9,63 @@ export type Data = {
 	aura: number,
 	rebirths: number,
 	timePlayed: number,
+	cash: number,
+	cashEarned: number, -- won in battles, for the leaderboard
+	robuxSpent: number,
+	kos: number,
+	matches: number,
+	wins: number,
+	streak: number,
+	lastDaily: number, -- day number of the last daily reward
+	lastSeen: number, -- for aura earned while away
+	boostUntil: number,
+	style: string,
+	title: string,
+	owned: { [string]: boolean },
+	codes: { [string]: boolean },
+	receipts: { string }, -- Robux purchases already handed out
 }
 
 local Stats = {}
 
 function Stats.new(): Data
-	return { strength = 0, stamina = 0, aura = 0, rebirths = 0, timePlayed = 0 }
+	return {
+		strength = 0,
+		stamina = 0,
+		aura = 0,
+		rebirths = 0,
+		timePlayed = 0,
+		cash = 0,
+		cashEarned = 0,
+		robuxSpent = 0,
+		kos = 0,
+		matches = 0,
+		wins = 0,
+		streak = 0,
+		lastDaily = 0,
+		lastSeen = 0,
+		boostUntil = 0,
+		style = "",
+		title = "",
+		owned = {},
+		codes = {},
+		receipts = {},
+	}
 end
 
 function Stats.multiplier(rebirths: number): number
 	return Config.RebirthMultiplier ^ rebirths
+end
+
+-- 2x for any workout, rising to 3x with a full combo
+function Stats.training(combo: number): number
+	return Config.TrainingBonus + math.min(combo, Config.MaxCombo) * Config.ComboBonus
+end
+
+-- Which beat a moment is closest to, and how many seconds off it is
+function Stats.beat(time: number): (number, number)
+	local index = math.floor(time / Config.BeatSeconds + 0.5)
+	return index, math.abs(time - index * Config.BeatSeconds)
 end
 
 -- Strength and stamina must both reach this number to rebirth.
@@ -48,14 +96,38 @@ function Stats.maxEnergy(stamina: number): number
 	return Config.BaseEnergy + 10 * math.sqrt(stamina)
 end
 
-function Stats.auraTier(aura: number): Config.AuraTier
-	local best = Config.AuraTiers[1]
-	for _, tier in Config.AuraTiers do
+-- Fighting: strength hits harder, stamina takes more hits, aura powers the burst.
+function Stats.damage(strength: number, rebirths: number): number
+	return (10 + 0.5 * math.sqrt(strength)) * (1 + 0.1 * rebirths)
+end
+
+function Stats.maxHealth(stamina: number, rebirths: number): number
+	return (100 + 5 * math.sqrt(stamina)) * (1 + 0.1 * rebirths)
+end
+
+function Stats.auraTier(aura: number): (Config.AuraTier, number)
+	local best, index = Config.AuraTiers[1], 1
+	for i, tier in Config.AuraTiers do
 		if aura >= tier.min then
-			best = tier
+			best, index = tier, i
 		end
 	end
-	return best
+	return best, index
+end
+
+function Stats.auraColor(aura: number, style: string): Color3
+	local item = Items.find(style)
+	return if item and item.kind == "Style" then item.color else (Stats.auraTier(aura)).color
+end
+
+-- The aura multiplier for standing in a zone, if you have unlocked it
+function Stats.arenaBonus(zone: string?, rebirths: number): number
+	for _, arena in Config.Arenas do
+		if arena.zone == zone and rebirths >= arena.rebirths then
+			return arena.bonus
+		end
+	end
+	return 1
 end
 
 -- 950 -> "950", 1234 -> "1.23K", 5600000 -> "5.6M"
