@@ -64,11 +64,9 @@ local bonus: TextLabel
 local speed: TextLabel
 local hiddenWhileTraining: { GuiObject } = {}
 local popTimes: { number } = {}
-local popSound: Sound
-local fastSound: Sound
-local missSound: Sound
-local comboSound: Sound
-local NOTES = { 0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24 } -- a scale, in semitones
+local kit: Sounds.Kit
+local RIFF = { 0, 0, 3, 0, 5, 3, 0, -2 } -- a dark cowbell riff, in semitones
+local riffAt = 0
 local bubbles: { Bubble } = {}
 local nextBubble = 0
 local myStation: string? = nil
@@ -91,12 +89,24 @@ local function remove(bubble: Bubble)
 	end
 end
 
--- Each pop plays the next note up, so a growing combo sounds like one.
+local function bass(speed: number)
+	kit.bass.PlaybackSpeed = speed
+	kit.bass:Play()
+end
+
+-- Each pop plays the next cowbell note of a phonk riff. The 808 joins in as the
+-- combo grows, and a full combo moves the riff up an octave.
 local function playPop(fast: boolean)
-	local note = NOTES[math.min(combo(), Config.MaxCombo) + 1]
-	local sound = if fast then fastSound else popSound
-	sound.PlaybackSpeed = 2 ^ (note / 12) * (0.98 + math.random() * 0.04)
-	sound:Play()
+	local current = combo()
+	local full = current >= Config.MaxCombo
+	local note = RIFF[riffAt % #RIFF + 1] + (if full then 12 else 0)
+	kit.cowbell.PlaybackSpeed = 0.75 * 2 ^ (note / 12)
+	kit.cowbell.Volume = if fast then 0.5 else 0.35
+	kit.cowbell:Play()
+	if current >= 3 and riffAt % (if full then 1 else 2) == 0 then
+		bass(if riffAt % 4 == 0 then 0.6 else 0.7)
+	end
+	riffAt += 1
 end
 
 local function pop(bubble: Bubble)
@@ -275,7 +285,8 @@ function Workout.update()
 			remove(bubble)
 			bubble.button:Destroy()
 			popRemote:FireServer(false)
-			missSound:Play()
+			riffAt = 0
+			kit.miss:Play()
 		else
 			local size = 1.8 - 0.8 * age / bubble.life
 			bubble.ring.Size = UDim2.fromScale(size, size)
@@ -291,7 +302,7 @@ function Workout.update()
 	updateScreen(now)
 	if combo() >= Config.MaxCombo and bestSaid < Config.MaxCombo then
 		bestSaid = Config.MaxCombo
-		comboSound:Play()
+		bass(0.4) -- the drop
 		say("Full combo! That's 3x. Don't stop!", 3)
 	end
 end
@@ -477,10 +488,7 @@ function Workout.start(gui: Instance, hide: { GuiObject })
 	bonus = Ui.label("Bonus", UDim2.new(0.5, -300, 1, -216), UDim2.fromOffset(290, 24), 19, area)
 	bonus.TextColor3 = Ui.Gold
 	speed = Ui.label("Speed", UDim2.new(0.5, 10, 1, -216), UDim2.fromOffset(290, 24), 19, area)
-	popSound = Sounds.new("Kerplunk", 0.4, gui)
-	fastSound = Sounds.new("electronicpingshort", 0.35, gui)
-	missSound = Sounds.new("splat", 0.25, gui)
-	comboSound = Sounds.new("victory", 0.3, gui)
+	kit = Sounds.phonk(gui)
 	-- PreSimulation runs after Roblox's own animations, so our pose wins.
 	RunService.PreSimulation:Connect(function(elapsed)
 		for _, who in Players:GetPlayers() do

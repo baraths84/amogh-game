@@ -123,6 +123,8 @@ local Enum = setmetatable({}, { __index = function(_, group)
 	return setmetatable({}, { __index = function(_, item) return group .. "." .. item end })
 end })
 
+local Font, ColorSequenceKeypoint = pass, { new = function(at, color) return { at, color } end }
+
 local Random = { new = function(seed)
 	local state = seed % 2147483646 + 1
 	local self = {}
@@ -144,7 +146,7 @@ end
 
 local EVENTS = { "Activated", "InputBegan", "InputEnded", "AttributeChanged", "CharacterAdded", "PlayerAdded",
 	"PlayerRemoving", "OnServerEvent", "OnClientEvent", "WindowFocusReleased", "Completed", "PreSimulation",
-	"PromptGamePassPurchaseFinished", "JumpRequest", "Triggered" }
+	"PromptGamePassPurchaseFinished", "JumpRequest", "Triggered", "MouseEnter", "MouseLeave" }
 local function typeof(value) return if getmetatable(value) == v3 then "Vector3" else type(value) end
 local RaycastParams = { new = function() return {} end }
 local PARTS = { Part = true, SpawnLocation = true }

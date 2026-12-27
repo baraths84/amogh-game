@@ -83,14 +83,16 @@ local function pause(id: number, seconds: number): boolean
 	end)
 end
 
-local function say(id: number, line: Tour.Line): boolean
-	if line.point then
-		local button = (pointer.Parent :: Instance):FindFirstChild(line.point)
-		if button and button:IsA("GuiObject") then
-			pointer.Position = UDim2.fromOffset(178, button.Position.Y.Offset)
-			pointer.Visible = true
-		end
+local function pointAt(name: string?)
+	local button = name and (pointer.Parent :: Instance):FindFirstChild(name)
+	if button and button:IsA("GuiObject") then
+		pointer.Position = UDim2.fromOffset(222, button.Position.Y.Offset + 14)
+		pointer.Visible = true
 	end
+end
+
+local function say(id: number, line: Tour.Line): boolean
+	pointAt(line.point)
 	local finished = pause(id, Josh.say(wording(line)))
 	pointer.Visible = false
 	return finished
@@ -133,10 +135,17 @@ local function visit(id: number, number: number, stop: Tour.Stop): boolean
 	end
 
 	local goal = stop.goal
-	if goal then
+	if goal and not (goal.seconds and stat(goal.stat) >= goal.need) then
 		status = `{number}/{#Tour.Stops}  {wording(goal)}`
 		Josh.say(wording(goal))
-		local target = if goal.mat then nearestPart(map:WaitForChild("Equipment")) else nearestPart(map:WaitForChild("Zones"), goal.zone)
+		pointAt(goal.point)
+		local target: Vector3? = nil
+		if goal.mat then
+			target = nearestPart(map:WaitForChild("Equipment"))
+		elseif goal.zone then
+			target = nearestPart(map:WaitForChild("Zones"), goal.zone)
+		end
+		local giveUp = if goal.seconds then os.clock() + goal.seconds else math.huge
 		if target then
 			route = { ground(target.X, target.Z) }
 			over = Vector3.new(target.X, if goal.mat then 8 else 10, target.Z)
@@ -148,10 +157,11 @@ local function visit(id: number, number: number, stop: Tour.Stop): boolean
 				route = {}
 				over = nil
 			end
-			return stat(goal.stat) - before >= goal.need
+			return stat(goal.stat) - before >= goal.need or os.clock() > giveUp
 		end) then
 			return false
 		end
+		pointer.Visible = false
 		route = {}
 		over = nil
 	end
@@ -265,7 +275,7 @@ function Guide.start(menu: Frame)
 	skipButton.Activated:Connect(skip)
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	pointer = Ui.label("Pointer", UDim2.fromOffset(178, 0), UDim2.fromOffset(90, 46), 34, menu)
+	pointer = Ui.label("Pointer", UDim2.fromOffset(222, 0), UDim2.fromOffset(90, 46), 34, menu)
 	pointer.Text = "<<<"
 	pointer.TextColor3 = Ui.Gold
 	pointer.TextStrokeTransparency = 0.2

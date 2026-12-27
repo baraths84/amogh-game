@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Items = require(Shared:WaitForChild("Items"))
+local Lettering = require(Shared:WaitForChild("Lettering"))
 local Stats = require(Shared:WaitForChild("Stats"))
 
 local Overhead = {}
@@ -36,8 +37,8 @@ function Overhead.attach(player: Player, character: Model)
 	tag.StudsOffset = Vector3.new(0, 3, 0)
 	tag.LightInfluence = 0 -- so the glow shows at any time of day
 	tag.MaxDistance = 120
-	-- Bright text over a thick soft outline looks like neon. Each player's
-	-- screen makes GlowStroke pulse.
+	-- The aura count is chrome lettering over a thick soft outline in the aura's
+	-- color, which looks like a glow. Each player's screen makes GlowStroke pulse.
 	label("Title", 0, 0.24, tag).Text = ""
 	local glow = label("AuraGlow", 0.24, 0.4, tag)
 	glow.TextStrokeTransparency = 1
@@ -46,9 +47,14 @@ function Overhead.attach(player: Player, character: Model)
 	stroke.Thickness = 6
 	stroke.Transparency = 0.5
 	stroke.Parent = glow
-	local aura = label("Aura", 0.24, 0.4, tag)
-	aura.TextStrokeTransparency = 1
+	local aura = Instance.new("Frame")
+	aura.Name = "Aura"
+	aura.BackgroundTransparency = 1
+	aura.Position = glow.Position
+	aura.Size = glow.Size
 	aura.ZIndex = 2
+	aura.Parent = tag
+	Lettering.write("", nil, aura, Vector2.new(0.008, 0.09))
 	label("PlayerName", 0.64, 0.36, tag).Text = player.DisplayName
 	tag.Parent = head
 
@@ -75,13 +81,17 @@ function Overhead.refresh(character: Model, player: Player)
 	local tier = Stats.auraTier(aura)
 	local color = Stats.auraColor(aura, player:GetAttribute("Style") :: string? or "")
 	local training = player:GetAttribute("Station") ~= nil -- no aura while working out
-	for _, name in { "Aura", "AuraGlow" } do
-		local text = character:FindFirstChild(name, true)
-		if text and text:IsA("TextLabel") then
-			text.Visible = not training
-			text.Text = `{tier.name} • {Stats.format(aura)} Aura`
-			text.TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.55)
-		end
+	local message = `{Stats.format(aura)} AURA`
+	local letters = character:FindFirstChild("Aura", true)
+	if letters and letters:IsA("Frame") then
+		letters.Visible = not training
+		Lettering.set(letters, message)
+	end
+	local glow = character:FindFirstChild("AuraGlow", true)
+	if glow and glow:IsA("TextLabel") then
+		glow.Visible = not training
+		glow.Text = message
+		glow.TextColor3 = color
 	end
 	local titleLabel = character:FindFirstChild("Title", true)
 	if titleLabel and titleLabel:IsA("TextLabel") then

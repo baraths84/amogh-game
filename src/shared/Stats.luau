@@ -90,6 +90,13 @@ function Stats.level(strength: number, stamina: number): number
 	return math.floor(math.sqrt((strength + stamina) / 10)) + 1
 end
 
+-- How far through the current level you are, from 0 to 1
+function Stats.levelProgress(strength: number, stamina: number): number
+	local level = Stats.level(strength, stamina)
+	local from, to = 10 * (level - 1) ^ 2, 10 * level ^ 2
+	return math.clamp((strength + stamina - from) / (to - from), 0, 1)
+end
+
 function Stats.maxEnergy(stamina: number): number
 	return Config.BaseEnergy + 10 * math.sqrt(stamina)
 end

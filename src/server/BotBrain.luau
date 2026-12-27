@@ -65,10 +65,10 @@ local BotBrain = {}
 BotBrain.BlastSpeed = BLAST_SPEED
 
 local lastName = math.random(#NAMES)
--- "Bot" always stays in the name, so nobody mistakes one for a real player.
+-- Used when a bot can't be one of your friends. A robot icon marks every bot.
 function BotBrain.name(): string
 	lastName = lastName % #NAMES + 1
-	return "Bot " .. NAMES[lastName]
+	return NAMES[lastName]
 end
 
 local function between(low: number, high: number): number

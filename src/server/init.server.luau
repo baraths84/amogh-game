@@ -22,6 +22,7 @@ local Training = require(script.Training)
 local rebirthRemote = Sessions.remote("Rebirth")
 local tutorialRemote = Sessions.remote("Tutorial") -- true if finished, false if skipped
 local savesInProgress = 0
+local START = Vector3.new(0, 5, 0)
 
 local function onCharacter(player: Player, character: Model)
 	local fighter = Combat.fighterOf(player)
@@ -127,6 +128,25 @@ game:BindToClose(function()
 	local deadline = os.clock() + 25
 	while savesInProgress > 0 and os.clock() < deadline do
 		task.wait(0.1)
+	end
+end)
+
+-- Falling off an island puts you back at the start.
+task.spawn(function()
+	while true do
+		task.wait(0.2)
+		for player in Sessions.all do
+			local root = Sessions.rootOf(player)
+			if root and root.Position.Y < Config.FallHeight then
+				local fighter = Combat.fighterOf(player)
+				if fighter then
+					Combat.remove(fighter)
+				end
+				root.AssemblyLinearVelocity = Vector3.zero;
+				(player.Character :: Model):PivotTo(CFrame.new(START))
+				Sessions.notify(player, "Whoops! Back to the start island")
+			end
+		end
 	end
 end)
 

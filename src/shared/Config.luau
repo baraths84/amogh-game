@@ -65,9 +65,16 @@ local Config = {
 	EnergyRegen = 15, -- per second
 
 	AutosaveSeconds = 60,
+	FallHeight = -55, -- fall this far off an island and you go back to the start
 
-	-- The lap runners. These match the road in scripts/build_map.py.
-	Track = { x = 0, z = -105, halfWidth = 62, halfDepth = 37, runners = 12, speed = 14, weave = 5.2 },
+	-- Phonk from APM, one of Roblox's music partners, in the Creator Store.
+	-- To change the music, put other audio ids here.
+	Music = { 14145627857, 14145625743, 14145620056, 14145620741, 14145622615, 14145623221 },
+	MusicVolume = 0.25,
+	PhonkKit = { cowbell = 0, bass = 0 }, -- your own sounds for the workout combo. 0 uses the built-in ones
+
+	-- The lap runners. These match the loop in scripts/build_map.py.
+	Track = { x = 165, z = 0, halfWidth = 62, halfDepth = 37, runners = 12, speed = 14, weave = 5.2 },
 	RunnerHitRadius = 2.7,
 	RunnerNearRadius = 10,
 
@@ -91,7 +98,7 @@ local Config = {
 	LoseCash = 30,
 	KnockoutCash = 15,
 	BotMatchCash = 0.6, -- share of the prize when no real players were against you
-	Courts = { { x = -73, z = -284 }, { x = 0, z = -284 }, { x = 73, z = -284 } },
+	Courts = { { x = 37, z = -168 }, { x = 110, z = -168 }, { x = 183, z = -168 } },
 
 	FriendBonus = 0.1, -- per friend in your server
 	MaxFriendBonus = 0.5,

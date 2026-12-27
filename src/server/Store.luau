@@ -16,7 +16,8 @@ local GOLD = Color3.fromRGB(255, 215, 70)
 local CODES: { [string]: { cash: number, boostMinutes: number } } = {
 	RELEASE = { cash = 250, boostMinutes = 10 },
 	AURA = { cash = 100, boostMinutes = 0 },
-	DOWNTOWN = { cash = 100, boostMinutes = 5 },
+	SKY = { cash = 100, boostMinutes = 5 },
+	JOSH = { cash = 150, boostMinutes = 5 }, -- Josh gives this one out on his tour
 }
 
 local itemRemote = Sessions.remote("Item")

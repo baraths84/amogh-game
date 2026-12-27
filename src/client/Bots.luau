@@ -10,12 +10,16 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Track = require(Shared:WaitForChild("Track"))
+local Friends = require(script.Parent.Friends)
 local Glow = require(script.Parent.Glow)
 local People = require(script.Parent.People)
 
-type Runner = { person: People.Person, stride: number, placed: boolean }
+type Runner = { person: People.Person, stride: number, placed: boolean, isFriend: boolean }
 type Fighter = {
 	person: People.Person,
+	friend: Friends.Friend?,
+	place: string, -- where the friend is being used
+	waiting: boolean, -- avatars were still loading, so it may turn into a friend
 	placed: boolean, -- has been put somewhere at least once
 	seed: number,
 	position: Vector3,
@@ -38,7 +42,7 @@ local ENEMY, ALLY = Color3.fromRGB(255, 70, 70), Color3.fromRGB(80, 200, 255)
 local BACK = Color3.fromRGB(45, 48, 62)
 local FEET = 2.9 -- how far a bot's feet are below its position
 local GROUND = 0.5
-local TOO_FAR = 230 -- fog hides people past this, so they aren't moved
+local TOO_FAR = 340 -- people past this are too small to see moving
 local FALL_SECONDS, LIE_SECONDS = 0.45, 1.4
 
 local runners: { Runner } = {}
@@ -46,7 +50,7 @@ local fighters: { [Instance]: Fighter } = {}
 local fallen: { Fallen } = {}
 
 -- A health bar that floats over something
-local function healthBar(name: string, color: Color3, parent: Instance): (BillboardGui, Frame)
+local function healthBar(name: string, color: Color3, parent: Instance, isBot: boolean): (BillboardGui, Frame)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "HealthBar"
 	gui.Size = UDim2.fromScale(5, 1.4)
@@ -73,6 +77,17 @@ local function healthBar(name: string, color: Color3, parent: Instance): (Billbo
 	fill.BackgroundColor3 = color
 	fill.BorderSizePixel = 0
 	fill.Parent = back
+	if isBot then -- so nobody thinks their friend is really playing
+		local icon = Instance.new("TextLabel")
+		icon.Name = "BotIcon"
+		icon.AnchorPoint = Vector2.new(1, 0.5)
+		icon.Position = UDim2.fromScale(-0.03, 0.77)
+		icon.Size = UDim2.fromScale(0.16, 0.6)
+		icon.BackgroundTransparency = 1
+		icon.TextScaled = true
+		icon.Text = "🤖"
+		icon.Parent = gui
+	end
 	gui.Parent = parent
 	return gui, fill
 end
@@ -88,9 +103,32 @@ local function near(position: Vector3): boolean
 	return camera == nil or (camera.CFrame.Position - position).Magnitude < TOO_FAR
 end
 
+-- Turns a made-up runner into one of your friends, once their avatar has loaded
+local function befriend(runner: Runner)
+	local friend = Friends.borrow("Track")
+	local person = friend and People.wear("Runner", friend.model, 1)
+	if not friend or not person then
+		return
+	end
+	runner.person.folder:Destroy()
+	runner.person, runner.isFriend, runner.placed = person, true, false
+	local tag, fill = healthBar(friend.name, Color3.new(1, 1, 1), person.head, true);
+	(fill.Parent :: Frame).Visible = false -- runners don't fight
+	tag.MaxDistance = 60
+end
+
+local nextFriend = 0
 local function updateRunners(elapsed: number, parts: { BasePart }, places: { CFrame })
 	local time = Workspace:GetServerTimeNow()
+	local change = os.clock() >= nextFriend
+	if change then
+		nextFriend = os.clock() + 0.5
+	end
 	for i, runner in runners do
+		if change and not runner.isFriend then
+			befriend(runner)
+			change = runner.isFriend == false
+		end
 		local x, z, dx, dz = Track.runner(i, time)
 		local at = Vector3.new(x, GROUND, z)
 		runner.stride += Config.Track.speed * elapsed * 0.62
@@ -102,15 +140,33 @@ local function updateRunners(elapsed: number, parts: { BasePart }, places: { CFr
 	end
 end
 
-local function meet(folder: Instance, position: Vector3): Fighter
+-- Gives a bot its body, name and health bar. It's a friend if one is free.
+local function dress(folder: Instance, place: string): (People.Person, Friends.Friend?, BillboardGui, Frame)
 	local rival = folder:GetAttribute("Team") ~= Players.LocalPlayer:GetAttribute("Team")
 	local color = if rival then ENEMY else ALLY
 	local seed = folder:GetAttribute("Look") :: number? or 1
 	local look = People.look(seed, if folder:GetAttribute("Big") then 1.35 else 1, color)
-	local person = People.build("Bot", look)
-	local tag, fill = healthBar(folder:GetAttribute("Name") :: string? or "Bot", color, person.head)
+	local friend = Friends.borrow(place)
+	local person = friend and People.wear("Bot", friend.model, look.scale)
+	if friend and not person then
+		Friends.giveBack(friend, place)
+		friend = nil
+	end
+	local body = person or People.build("Bot", look)
+	local name = if friend then friend.name else folder:GetAttribute("Name") :: string? or ""
+	local tag, fill = healthBar(name, color, body.head, true)
+	return body, friend, tag, fill
+end
+
+local function meet(folder: Instance, position: Vector3): Fighter
+	local seed = folder:GetAttribute("Look") :: number? or 1
+	local place = if folder:GetAttribute("Arena") == "Brawl" then "Brawl" else "Court"
+	local person, friend, tag, fill = dress(folder, place)
 	return {
 		person = person,
+		friend = friend,
+		place = place,
+		waiting = friend == nil and Friends.loading(),
 		placed = false,
 		seed = seed,
 		position = position,
@@ -186,6 +242,18 @@ local function updateBot(folder: Instance, elapsed: number, parts: { BasePart },
 	if not view then
 		view = meet(folder, position)
 		fighters[folder] = view
+	elseif view.waiting and share(folder) > 0.99 and (Friends.free(view.place) or not Friends.loading()) then
+		local person, friend, tag, fill = dress(folder, view.place)
+		if friend then
+			view.tag:Destroy()
+			view.person.folder:Destroy()
+			view.person, view.friend, view.tag, view.fill, view.placed = person, friend, tag, fill, false
+			view.waiting = false
+		else
+			tag:Destroy()
+			person.folder:Destroy()
+			view.waiting = Friends.loading()
+		end
 	end
 	-- The server sends ten positions a second. Easing between them looks smooth.
 	local before = view.position
@@ -229,6 +297,9 @@ end
 local function leave(folder: Instance, view: Fighter)
 	fighters[folder] = nil
 	view.tag:Destroy()
+	if view.friend then
+		Friends.giveBack(view.friend, view.place)
+	end
 	if share(folder) > 0 then
 		view.person.folder:Destroy() -- the match ended with them still standing
 		return
@@ -260,9 +331,7 @@ local function updateFallen(parts: { BasePart }, places: { CFrame })
 		local base = one.base * CFrame.new(0, 0.55 * fall, 0) * CFrame.Angles(fall * math.pi / 2, 0, 0)
 		People.place(one.person, base, People.blend(one.pose, limp, fall), parts, places)
 		if age > LIE_SECONDS then
-			for _, part in one.person.parts do
-				part.Transparency = (age - LIE_SECONDS) / 0.4
-			end
+			People.fade(one.person, (age - LIE_SECONDS) / 0.4)
 		end
 	end
 end
@@ -285,7 +354,7 @@ local function updatePlayers()
 		if player ~= me and arena and root and root:IsA("BasePart") then
 			if not bar then
 				local color = if player:GetAttribute("Team") == team then ALLY else ENEMY
-				local gui, fill = healthBar("", color, me:WaitForChild("PlayerGui"))
+				local gui, fill = healthBar("", color, me:WaitForChild("PlayerGui"), false)
 				gui.StudsOffset = Vector3.new(0, -3.6, 0)
 				gui.Adornee = root
 				local fresh: Bar = { gui = gui, fill = fill, team = team }
@@ -306,8 +375,9 @@ function Bots.position(folder: Instance): Vector3?
 end
 
 function Bots.start()
+	Friends.start()
 	for i = 1, Config.Track.runners do
-		runners[i] = { person = People.build("Runner", People.runner(i)), stride = i * 1.7, placed = false }
+		runners[i] = { person = People.build("Runner", People.runner(i)), stride = i * 1.7, placed = false, isFriend = false }
 	end
 	local botFolder = Workspace:WaitForChild("Bots")
 	RunService.PreSimulation:Connect(function(elapsed)

@@ -90,7 +90,7 @@ local function newServer(records, options)
 	end
 	local shared = Instance.new("Folder", "Shared")
 	shared.Parent = storage
-	for _, name in { "Config", "Items", "Stats", "Zones", "Poses", "Track", "Tour" } do script(name, "shared/" .. name, shared) end
+	for _, name in { "Config", "Items", "Stats", "Zones", "Poses", "Track", "Tour", "Lettering" } do script(name, "shared/" .. name, shared) end
 	local server = script("Server", "server/init", game)
 	for _, name in { "Saves", "SaveCodec", "Overhead", "Sessions", "Training", "Gym", "BotBrain", "Combat", "Brawl", "Matches", "Store", "Boards" } do script(name, "server/" .. name, server) end
 	task.spawn(function() require(server) end)
@@ -135,7 +135,7 @@ local function newServer(records, options)
 		players.LocalPlayer = player
 		CLIENT = player
 		local client = script("Client", "client/init", game)
-		for _, name in { "Hud", "Ui", "Meditation", "Glow", "Popup", "People", "Bots", "Fight", "Powers", "Menus", "Guide", "Workout", "Speech", "Sounds", "Arrows", "Josh", "Intro" } do script(name, "client/" .. name, client) end
+		for _, name in { "Hud", "Ui", "Meditation", "Glow", "Popup", "People", "Bots", "Fight", "Powers", "Menus", "Guide", "Workout", "Speech", "Sounds", "Arrows", "Josh", "Intro", "Chrome", "Friends", "Music" } do script(name, "client/" .. name, client) end
 		game:GetService("UserInputService").MouseEnabled = not options.touch
 		game:GetService("UserInputService").TouchEnabled = options.touch or false
 		task.spawn(function() require(client) end)
@@ -144,7 +144,7 @@ local function newServer(records, options)
 	return self
 end
 local function zoneCenter(kind)
-	for _, z in MAP.Zones do if z[1] == kind then return z[2], z[4] end end
+	for _, z in MAP.Zones do if z[1] == kind then return z[2], z[4], z[3] - z[6] / 2 + 3 end end
 end
 
 -- Maths
@@ -252,8 +252,8 @@ do
 	advance(0.6)
 	check("a slow pop is worth 1", gain() == 1)
 	advance(5)
-	check("pops, fast pops, misses and full combos sound different", hud.Kerplunk.plays and hud.electronicpingshort.plays
-		and hud.splat.plays and hud.victory.plays and hud.electronicpingshort.PlaybackSpeed ~= hud.splat.PlaybackSpeed)
+	check("pops play a cowbell riff, with bass joining a combo", hud.Cowbell.plays and hud.Bass.plays and hud.Miss.plays
+		and hud.Bass.plays < hud.Cowbell.plays and hud.Miss.PlaybackSpeed < hud.Bass.PlaybackSpeed + 0.3)
 	check("a combo runs out", player:GetAttribute("StrengthCombo") == 0)
 	advance(1)
 	before = player:GetAttribute("Strength")
@@ -301,7 +301,9 @@ do
 	check("Auto Train pops for you", player:GetAttribute("Strength") > before + 10)
 	player:SetAttribute("AutoTrain", nil)
 
-	local tx, tz = 0, -68
+	local track = Config.Track
+	local laneAt = track.z - track.halfDepth
+	local tx, tz = track.x, laneAt
 	root.Position = Vector3.new(tx, 30, tz)
 	advance(1)
 	before = player:GetAttribute("Stamina")
@@ -313,11 +315,11 @@ do
 	local function lap(seconds, dodge)
 		humanoid.MoveDirection = Vector3.new(1, 0, 0)
 		for i = 1, seconds * 20 do
-			local x = -50 + (i * 0.8) % 100
-			local lane = -68
+			local x = track.x - 50 + (i * 0.8) % 100
+			local lane = laneAt
 			if dodge then
 				local bestGap = -1
-				for try = -74, -62, 1 do
+				for try = laneAt - 6, laneAt + 6, 1 do
 					local gap = 99
 					for r = 1, Config.Track.runners do
 						local bx, bz = Track.runner(r, server.workspace:GetServerTimeNow() + 0.1)
@@ -357,8 +359,8 @@ do
 	advance(12)
 
 	local function auraIn(zone, seconds)
-		local x, z = zoneCenter(zone)
-		root.Position = Vector3.new(x, 3, z)
+		local x, z, y = zoneCenter(zone)
+		root.Position = Vector3.new(x, y, z)
 		advance(4)
 		local start = player:GetAttribute("Aura")
 		advance(seconds)
@@ -367,7 +369,7 @@ do
 	check("the plaza gives 2x aura", near(auraIn("Aura", 30), 60, 4))
 	check("a locked arena gives no bonus", near(auraIn("Arena1", 30), 30, 3))
 	local tag = player.Character.Head.NameTag
-	check("nametag shows name and glowing aura", tag.PlayerName.Text == "Tester" and string.find(tag.Aura.Text, "Aura") ~= nil and tag.AuraGlow.GlowStroke.Color ~= nil)
+	check("nametag shows name and glowing aura", tag.PlayerName.Text == "Tester" and string.find(tag.Aura.Face.Text, "^%S+ AURA$") ~= nil and tag.AuraGlow.GlowStroke.Color ~= nil)
 
 	check("the first locked gate is closed", server.workspace.Map.Gates.Arena1 ~= nil)
 	local session = server.server("Sessions").all[player]
@@ -376,8 +378,11 @@ do
 	session.data.strength, session.data.stamina = 400, 400
 	server.server("Sessions").publish(player)
 	local aura = player:GetAttribute("Aura")
-	hud.Rebirth.Button.Activated:Fire()
-	check("rebirth asks to confirm", player:GetAttribute("Rebirths") == 0 and hud.Rebirth.Button.Text == "TAP AGAIN")
+	advance(0.5)
+	check("you're told when you can rebirth", string.find(hud.Notice.Text, "REBIRTH") ~= nil)
+	hud.Bottom.Rebirth.Activated:Fire()
+	check("rebirth opens its own screen", hud.Rebirth.Visible and player:GetAttribute("Rebirths") == 0 and hud.Rebirth.Button.Text == "REBIRTH NOW"
+		and string.find(hud.Rebirth.Get.Text, "Sakura Garden") ~= nil and string.find(hud.Rebirth.Need.Text, "400 / 400") ~= nil)
 	hud.Rebirth.Button.Activated:Fire()
 	check("rebirth resets stats and keeps aura", player:GetAttribute("Rebirths") == 1 and player:GetAttribute("Strength") == 0
 		and player:GetAttribute("Stamina") == 0 and player:GetAttribute("Aura") >= aura)
@@ -444,7 +449,7 @@ do
 		return false
 	end
 	until_(function() return string.find(hud.Status.Text, "Follow Josh to the Iron Gym") ~= nil end, 12)
-	root.Position = Vector3.new(0, 3, 60)
+	root.Position = Vector3.new(30, 3, 30)
 	server.frames(30)
 	local waiting = josh()
 	server.frames(120)
@@ -474,13 +479,22 @@ do
 			local n = 0
 			until_(function()
 				n += 1
-				root.Position = Vector3.new(-40 + n * 1.6 % 80, 3, -72)
+				root.Position = Vector3.new(125 + n * 1.6 % 80, 3, -37)
 				return player:GetAttribute("Stamina") >= 45
 			end, 40)
 		end,
 		Aura = function()
-			root.Position = Vector3.new(86, 3, 0)
+			local ax, az = zoneCenter("Aura")
+			root.Position = Vector3.new(ax, 3, az)
 			until_(function() return player:GetAttribute("Aura") >= 14 end, 30)
+		end,
+		JoshCode = function()
+			check("he points at the shop for his code", hud.Left.Pointer.Visible and hud.Left.Pointer.Position.Y.Offset == hud.Left.Shop.Position.Y.Offset + 14)
+			hud.Left.Shop.Activated:Fire()
+			check("the shop opens on the free prizes", hud.Shop.Visible and hud.Shop.Free.Visible and not hud.Shop.Items.Visible)
+			hud.Shop.Free.Code.Text = "josh"
+			hud.Shop.Free.Redeem.Activated:Fire()
+			check("Josh's code works", player:GetAttribute("JoshCode") == 1)
 		end,
 	}
 	local cash = player:GetAttribute("Cash")
@@ -488,16 +502,15 @@ do
 		check(`Josh sets off for the {stop.name}`, until_(function() return string.find(hud.Status.Text, stop.name) ~= nil end, 15))
 		check("and walks you there", follow(90) and near(josh().X, stop.path[#stop.path][1], 0.5) and near(josh().Z, stop.path[#stop.path][2], 0.5))
 		if stop.goal then
-			check("he gives you something to try", until_(function() return string.find(hud.Status.Text, stop.goal.text, 1, true) ~= nil end, 20))
+			check("he gives you something to try", until_(function() return string.find(hud.Status.Text, stop.goal.text, 1, true) ~= nil end, 45))
 			tries[stop.goal.stat]()
 		end
 	end
-	check("he points at the menu", until_(function() return hud.Left.Pointer.Visible end, 25) and hud.Left.Pointer.Position.Y.Offset == hud.Left.Battle.Position.Y.Offset)
 	check("finishing pays once and stops the tour", until_(function() return player:GetAttribute("Tutorial") == 1 end, 40)
-		and player:GetAttribute("Cash") == cash + Tour.Cash)
+		and player:GetAttribute("Cash") == cash + Tour.Cash + 150)
 	server.fire(player, "Tutorial", true)
 	server.frames(30)
-	check("everything is put away", player:GetAttribute("Cash") == cash + Tour.Cash and not gui.TutorialGui.Skip.Visible
+	check("everything is put away", player:GetAttribute("Cash") == cash + Tour.Cash + 150 and not gui.TutorialGui.Skip.Visible
 		and server.workspace:FindFirstChild("GuideArrows") == nil and near(josh().Z, Tour.Home[2], 1))
 	server.workspace.Josh.Torso.ProximityPrompt.Triggered:Fire(player)
 	server.frames(20)
@@ -549,7 +562,7 @@ do
 		session.data.aura = tier.min
 		server.server("Sessions").publish(player)
 		if rank > 1 then
-			check(tier.name .. " is announced", string.find(hud.Notice.Text, string.upper(tier.name)) ~= nil)
+			check(tier.name .. " is announced", string.find(hud.Notice.Text, "AURA UP") ~= nil)
 		end
 		humanoid.MoveDirection = Vector3.new(1, 0, 0)
 		root.Position += Vector3.new(9, 0, 0)
@@ -627,7 +640,7 @@ do
 	local cash = player:GetAttribute("Cash")
 	hud.Battle["1v1"].Activated:Fire()
 	advance(1)
-	check("queueing shows on screen", player:GetAttribute("Queue") == "1v1" and string.find(hud.Left.Battle.Text, "FINDING") ~= nil)
+	check("queueing shows on screen", player:GetAttribute("Queue") == "1v1" and string.find(hud.Left.Queue.Text, "FINDING") ~= nil)
 	advance(12)
 	check("a bot fills in when nobody joins", player:GetAttribute("Queue") == nil and string.find(player:GetAttribute("Arena") or "", "Court") ~= nil)
 	check("you wait for the countdown", player.Character.Humanoid.WalkSpeed == 0)
@@ -639,7 +652,7 @@ do
 	end
 	check("the match ends and pays cash", player:GetAttribute("Matches") == start + 1 and player:GetAttribute("Cash") > cash)
 	advance(1)
-	check("you go back to where you were", player:GetAttribute("Arena") == nil and root.Position.Z > -200)
+	check("you go back to where you were", player:GetAttribute("Arena") == nil and near(root.Position.X, 0, 1) and near(root.Position.Z, 0, 1))
 end
 
 -- How bots behave in a match
@@ -655,7 +668,7 @@ do
 	for _, one in server.server("Combat").inArena(arena) do if one.bot then fighter = one end end
 	local bot = fighter.bot.folder
 	server.workspace.CurrentCamera.CFrame = CFrame.new(root.Position)
-	check("bots are always labelled as bots", string.find(bot:GetAttribute("Name"), "Bot ") ~= nil)
+	check("bot names don't say bot", not string.find(bot:GetAttribute("Name"), "Bot"))
 	local saw = {}
 	local slowest, fastest = 99, 0
 	for i = 1, 800 do
@@ -692,6 +705,68 @@ do
 	check("a beaten bot falls over", body.Parent ~= nil and body.Head.CFrame.Position.Y < 2)
 	server.frames(90)
 	check("then it is cleared away", body.Parent == nil)
+end
+
+-- Falling, music, and friends as bots
+do
+	local server = newServer({})
+	function methods:GetFriendsAsync()
+		local page = {}
+		for i = 1, 25 do table.insert(page, { Id = 900 + i, DisplayName = "Pal" .. i, Username = "pal" .. i }) end
+		return { IsFinished = true, GetCurrentPage = function() return page end }
+	end
+	function methods:GetHumanoidDescriptionFromUserIdAsync(id)
+		if id == 903 then error("couldn't load this one") end
+		return id
+	end
+	function methods:GetScale() return 1 end
+	function methods:ScaleTo(scale) self.scaled = scale end
+	function methods:Clone()
+		local copy = Instance.new(self.ClassName, self.Name)
+		for key, value in self.props do if key ~= "Parent" then copy.props[key] = value end end
+		for _, kid in self.kids do kid:Clone().Parent = copy end
+		return copy
+	end
+	function methods:CreateHumanoidModelFromDescriptionAsync()
+		local model = Instance.new("Model", "Avatar")
+		for name, y in { HumanoidRootPart = 3, Head = 5, UpperTorso = 3.6, LeftFoot = 0.2 } do
+			local part = Instance.new("Part", name)
+			part.Position, part.Size, part.Parent = Vector3.new(0, y, 0), Vector3.new(1, 0.4, 1), model
+		end
+		Instance.new("Humanoid", "Humanoid").Parent = model
+		Instance.new("Motor6D", "LeftKnee").Parent = model
+		return model
+	end
+	local player, root = server.join(34, 0, 0)
+	local hud = server.client(player)
+	server.workspace.CurrentCamera.CFrame = CFrame.new(0, 10, 0)
+	server.frames(1200)
+	local runners, bots, icons, repeated = 0, 0, 0, {}
+	for _, one in server.workspace:GetChildren() do
+		local body = one:FindFirstChild("Avatar")
+		if body then
+			if one.Name == "Runner" then runners += 1 else bots += 1 end
+			local tag = body.Head.HealthBar
+			if tag:FindFirstChild("BotIcon") then icons += 1 end
+			local name = one.Name .. tag.TextLabel.Text
+			check("a friend is only in one place at a time", not repeated[name] and string.find(name, "Pal%d+$") ~= nil)
+			repeated[name] = true
+			check("their feet are on the ground and their legs move", one.Name == "Bot" or (near(body.HumanoidRootPart.CFrame.Position.Y, 3.5, 0.01) and body.LeftKnee.Transform ~= nil))
+		end
+	end
+	check("runners and bots are your friends", runners == 12 and bots == 8 and icons == 20)
+	methods.GetFriendsAsync = nil
+
+	local music = server.game:GetService("SoundService").Music
+	check("music has a real track", string.find(music.SoundId, "^rbxassetid://1414562") ~= nil and music.Volume > 0)
+	hud.Left.Music.Activated:Fire()
+	check("music turns off", music.Volume == 0)
+	hud.Left.Music.Activated:Fire()
+	check("and on again", music.Volume > 0)
+
+	root.Position = Vector3.new(70, -80, 70)
+	advance(0.5)
+	check("falling off puts you back at the start", near(root.Position.X, 0, 1) and root.Position.Y > 0 and player.Character.Humanoid.Health == 100)
 end
 
 -- Two real players
@@ -745,7 +820,7 @@ do
 	server.fire(player, "Gift")
 	check("gifts need time", player:GetAttribute("Gifts") == 0)
 	advance(181)
-	check("a ready gift shows", hud.Left.Rewards.Text == "OPEN GIFT!")
+	check("a ready gift shows", hud.Left.Shop.Badge.Visible)
 	server.fire(player, "Gift")
 	server.fire(player, "Gift")
 	check("each gift opens once", player:GetAttribute("Gifts") == 1 and player:GetAttribute("Cash") == 100)

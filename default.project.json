@@ -28,68 +28,84 @@
       },
       "Map": {
         "$path": "map/Map.model.json"
+      },
+      "Terrain": {
+        "$className": "Terrain",
+        "Clouds": {
+          "$className": "Clouds",
+          "$properties": {
+            "Cover": 0.55,
+            "Density": 0.35,
+            "Color": [
+              1,
+              0.88,
+              0.84
+            ]
+          }
+        }
       }
     },
     "Lighting": {
       "$properties": {
-        "ClockTime": 0,
-        "Brightness": 1.6,
+        "ClockTime": 17.4,
+        "Brightness": 2.2,
         "GlobalShadows": true,
-        "ExposureCompensation": 0.35,
+        "ExposureCompensation": 0.1,
         "Ambient": [
-          0.3,
-          0.32,
-          0.4
+          0.5,
+          0.44,
+          0.48
         ],
         "OutdoorAmbient": [
-          0.4,
-          0.44,
-          0.54
+          0.68,
+          0.6,
+          0.64
         ]
       },
       "Atmosphere": {
         "$className": "Atmosphere",
         "$properties": {
-          "Density": 0.34,
-          "Haze": 1.8,
-          "Glare": 0,
+          "Density": 0.3,
+          "Haze": 1.7,
+          "Glare": 0.1,
           "Color": [
-            0.36,
-            0.4,
-            0.5
+            1,
+            0.8,
+            0.74
           ],
           "Decay": [
-            0.16,
-            0.18,
-            0.25
-          ]
+            0.93,
+            0.62,
+            0.64
+          ],
+          "Offset": 0.2
         }
       },
       "Bloom": {
         "$className": "BloomEffect",
         "$properties": {
-          "Intensity": 0.25,
-          "Size": 16,
-          "Threshold": 1.8
-        }
-      },
-      "NightColor": {
-        "$className": "ColorCorrectionEffect",
-        "$properties": {
-          "Saturation": -0.12,
-          "Contrast": 0.04,
-          "TintColor": [
-            0.93,
-            0.96,
-            1
-          ]
+          "Intensity": 0.2,
+          "Size": 18,
+          "Threshold": 2
         }
       },
       "Sky": {
         "$className": "Sky",
         "$properties": {
-          "StarCount": 600,
-          "MoonAngularSize": 18
+          "StarCount": 0,
+          "SunAngularSize": 16
+        }
+      },
+      "SunsetColor": {
+        "$className": "ColorCorrectionEffect",
+        "$properties": {
+          "Saturation": 0.08,
+          "Contrast": 0.03,
+          "TintColor": [
+            1,
+            0.97,
+            0.95
+          ]
         }
       }
     }

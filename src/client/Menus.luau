@@ -1,5 +1,5 @@
 --!strict
--- The pop-up menus: battle, shop and rewards. Only one is open at a time.
+-- The pop-up screens: battle, shop and rebirth. Only one is open at a time.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Items = require(Shared:WaitForChild("Items"))
 local Stats = require(Shared:WaitForChild("Stats"))
+local Chrome = require(script.Parent.Chrome)
 local Ui = require(script.Parent.Ui)
 
 local player = Players.LocalPlayer
@@ -18,11 +19,17 @@ local itemRemote = remotes:WaitForChild("Item") :: RemoteEvent
 local buyRemote = remotes:WaitForChild("Buy") :: RemoteEvent
 local giftRemote = remotes:WaitForChild("Gift") :: RemoteEvent
 local codeRemote = remotes:WaitForChild("Code") :: RemoteEvent
+local rebirthRemote = remotes:WaitForChild("Rebirth") :: RemoteEvent
 
 local Menus = {}
 local panels: { [string]: Frame } = {}
 local refreshers: { () -> () } = {}
 local joined = os.clock()
+local showPage: (string) -> () = function() end
+
+local function stat(name: string): number
+	return player:GetAttribute(name) :: number? or 0
+end
 
 local function panel(name: string, title: string, height: number, gui: Instance): Frame
 	local new = Ui.frame(name, UDim2.new(0.5, 0, 0.5, -30), UDim2.fromOffset(620, height), Vector2.new(0.5, 0.5), gui)
@@ -30,7 +37,8 @@ local function panel(name: string, title: string, height: number, gui: Instance)
 	new.ZIndex = 10
 	new.Visible = false
 	new.Active = true -- so taps on the panel don't also train
-	Ui.label("Title", UDim2.fromOffset(20, 10), UDim2.new(1, -40, 0, 34), 26, new).Text = title
+	Ui.outline(new, Ui.Rim).Thickness = 3
+	Chrome.line("Title", UDim2.fromOffset(20, 4), UDim2.new(1, -40, 0, 46), 34, new)(title)
 	local close = Ui.button("Close", UDim2.new(1, -10, 0, 10), UDim2.fromOffset(40, 40), Vector2.new(1, 0), Ui.Red, new)
 	close.Text = "X"
 	close.Activated:Connect(function()
@@ -40,11 +48,35 @@ local function panel(name: string, title: string, height: number, gui: Instance)
 	return new
 end
 
+-- Is there a playtime gift waiting?
+function Menus.giftReady(): boolean
+	local gift = Config.Gifts[(player:GetAttribute("Gifts") :: number? or 0) + 1]
+	return gift ~= nil and os.clock() - joined >= gift.minutes * 60
+end
+
+function Menus.invite()
+	local ok, allowed = pcall(function()
+		return SocialService:CanSendGameInviteAsync(player)
+	end)
+	if ok and allowed then
+		pcall(function()
+			SocialService:PromptGameInvite(player)
+		end)
+	end
+end
+
 function Menus.toggle(name: string)
 	for other, frame in panels do
 		frame.Visible = other == name and not frame.Visible
 	end
+	showPage(if stat("JoshCode") == 0 or Menus.giftReady() then "Free" else "Items")
 	Menus.refresh()
+end
+
+function Menus.close()
+	for _, frame in panels do
+		frame.Visible = false
+	end
 end
 
 function Menus.refresh()
@@ -80,47 +112,28 @@ local function buildBattle(gui: Instance)
 end
 
 -- One square in the shop
-local function card(parent: Instance, index: number, columns: number, top: number, color: Color3): TextButton
-	local column, row = (index - 1) % columns, (index - 1) // columns
-	local width = (580 - (columns - 1) * 8) / columns
+local function card(parent: Instance, index: number, y: number, height: number, color: Color3): TextButton
+	local column, row = (index - 1) % 3, (index - 1) // 3
 	local button = Ui.button(
 		"Card" .. index,
-		UDim2.fromOffset(20 + column * (width + 8), top + row * 62),
-		UDim2.fromOffset(width, 56),
+		UDim2.fromOffset(20 + column * 196, y + row * (height + 8)),
+		UDim2.fromOffset(188, height),
 		Vector2.zero,
 		color,
 		parent
 	)
-	button.TextSize = 14
+	button.TextSize = 16
 	button.TextWrapped = true
 	return button
 end
 
-local function buildShop(gui: Instance)
-	-- Robux items stay hidden until their ids are set, except in Studio.
-	local robux: { { key: string, text: string, pass: boolean } } = {}
-	for _, pass in Items.Passes do
-		if pass.id ~= 0 or RunService:IsStudio() then
-			table.insert(robux, { key = pass.key, text = `{pass.name}\n{pass.about}\nR$ {pass.robux}`, pass = true })
-		end
-	end
-	for _, product in Items.Products do
-		if product.id ~= 0 or RunService:IsStudio() then
-			table.insert(robux, { key = product.key, text = `{product.name}\n{product.about}\nR$ {product.robux}`, pass = false })
-		end
-	end
-
-	local frame = panel("Shop", "SHOP", if #robux > 0 then 490 else 290, gui)
-	local heading = Ui.label("CashTitle", UDim2.fromOffset(20, 48), UDim2.new(1, -40, 0, 24), 16, frame)
-	heading.Text = "Buy with cash you win in aura battles. Tap an owned item to wear it."
+local function buildItems(page: Frame)
+	Ui.label("About", UDim2.fromOffset(20, 0), UDim2.new(1, -40, 0, 24), 16, page).Text =
+		"Buy with cash you win in aura battles. Tap an owned item to wear it."
 	for i, item in Items.Cash do
-		local button = card(frame, i, 3, 78, Ui.Panel)
+		local button = card(page, i, 34, 92, Color3.fromRGB(26, 36, 76))
 		button.TextColor3 = item.color
-		local outline = Instance.new("UIStroke")
-		outline.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		outline.Color = item.color
-		outline.Thickness = 2
-		outline.Parent = button
+		Ui.outline(button, item.color)
 		button.Activated:Connect(function()
 			itemRemote:FireServer(item.id)
 		end)
@@ -130,66 +143,76 @@ local function buildShop(gui: Instance)
 			button.Text = `{item.name}\n{if wearing then "WEARING" elseif owned then "WEAR" else "$" .. Stats.format(item.price)}`
 		end)
 	end
-	if #robux > 0 then
-		Ui.label("RobuxTitle", UDim2.fromOffset(20, 268), UDim2.new(1, -40, 0, 22), 16, frame).Text = "Support the game with Robux"
-		for i, item in robux do
-			local button = card(frame, i, 4, 296, Ui.Green)
-			button.TextSize = 12
-			button.Size = UDim2.fromOffset(button.Size.X.Offset, 86)
-			button.Position = UDim2.fromOffset(button.Position.X.Offset, 296 + (i - 1) // 4 * 92)
-			button.Activated:Connect(function()
-				buyRemote:FireServer(item.key)
-			end)
-			table.insert(refreshers, function()
-				local owned = item.pass and player:GetAttribute(item.key) == true
-				button.Text = if owned then item.text .. " (OWNED)" else item.text
-			end)
+end
+
+-- Robux items stay hidden until their ids are set, except in Studio.
+local function robuxItems(): { { key: string, text: string, pass: boolean } }
+	local list = {}
+	for _, pass in Items.Passes do
+		if pass.id ~= 0 or RunService:IsStudio() then
+			table.insert(list, { key = pass.key, text = `{pass.name}\n{pass.about}\nR$ {pass.robux}`, pass = true })
 		end
+	end
+	for _, product in Items.Products do
+		if product.id ~= 0 or RunService:IsStudio() then
+			table.insert(list, { key = product.key, text = `{product.name}\n{product.about}\nR$ {product.robux}`, pass = false })
+		end
+	end
+	return list
+end
+
+local function buildRobux(page: Frame, robux: { { key: string, text: string, pass: boolean } })
+	for i, item in robux do
+		local button = card(page, i, 0, 104, Color3.fromRGB(28, 120, 74))
+		Ui.outline(button, Ui.Green)
+		button.Activated:Connect(function()
+			buyRemote:FireServer(item.key)
+		end)
+		table.insert(refreshers, function()
+			local owned = item.pass and player:GetAttribute(item.key) == true
+			button.Text = if owned then item.text .. " (OWNED)" else item.text
+		end)
 	end
 end
 
-local function buildRewards(gui: Instance)
-	local frame = panel("Rewards", "REWARDS", 300, gui)
-	Ui.label("GiftTitle", UDim2.fromOffset(20, 48), UDim2.new(1, -40, 0, 24), 16, frame).Text = "Keep playing to open gifts"
+local function buildFree(page: Frame)
+	Ui.label("GiftTitle", UDim2.fromOffset(20, 0), UDim2.new(1, -40, 0, 24), 16, page).Text = "Keep playing to open time prizes"
 	for i, gift in Config.Gifts do
-		local button = Ui.button(
-			"Gift" .. i,
-			UDim2.fromOffset(20 + (i - 1) * 147, 80),
-			UDim2.fromOffset(139, 84),
-			Vector2.zero,
-			Ui.Gold,
-			frame
-		)
+		local button =
+			Ui.button("Gift" .. i, UDim2.fromOffset(20 + (i - 1) * 147, 32), UDim2.fromOffset(139, 84), Vector2.zero, Ui.Gold, page)
 		button.TextColor3 = Ui.Panel
 		button.TextSize = 18
 		button.Activated:Connect(function()
 			giftRemote:FireServer()
 		end)
 		table.insert(refreshers, function()
-			local opened = player:GetAttribute("Gifts") :: number? or 0
+			local opened = stat("Gifts")
 			local left = math.max(0, gift.minutes * 60 - (os.clock() - joined))
 			local ready = i == opened + 1 and left == 0
-			button.BackgroundTransparency = if ready then 0 else 0.5
+			button.BackgroundTransparency = if ready then 0 else 0.35
 			button.Text = if i <= opened
 				then "OPENED"
 				elseif left == 0 then `OPEN\n${gift.cash}`
 				else string.format("%d:%02d\n$%d", left // 60, left % 60, gift.cash)
 		end)
 	end
-	Ui.label("CodeTitle", UDim2.fromOffset(20, 180), UDim2.new(1, -40, 0, 24), 16, frame).Text = "Have a code?"
+
+	Ui.label("CodeTitle", UDim2.fromOffset(20, 134), UDim2.new(1, -40, 0, 24), 16, page).Text = "Have a code?"
 	local box = Instance.new("TextBox")
 	box.Name = "Code"
-	box.Position = UDim2.fromOffset(20, 212)
+	box.Position = UDim2.fromOffset(20, 166)
 	box.Size = UDim2.fromOffset(400, 56)
-	box.BackgroundColor3 = Color3.fromRGB(48, 52, 72)
+	box.BackgroundColor3 = Color3.fromRGB(34, 46, 92)
 	box.TextColor3 = Ui.White
 	box.Font = Enum.Font.GothamBold
 	box.TextSize = 22
-	box.PlaceholderText = "Type it here"
 	box.Text = ""
-	box.Parent = frame
+	box.Parent = page
 	Ui.round(box, 10)
-	local redeem = Ui.button("Redeem", UDim2.fromOffset(432, 212), UDim2.fromOffset(168, 56), Vector2.zero, Ui.Green, frame)
+	table.insert(refreshers, function()
+		box.PlaceholderText = if stat("JoshCode") == 0 then "Type Josh's code: JOSH" else "Type it here"
+	end)
+	local redeem = Ui.button("Redeem", UDim2.fromOffset(432, 166), UDim2.fromOffset(168, 56), Vector2.zero, Ui.Green, page)
 	redeem.Text = "REDEEM"
 	redeem.Activated:Connect(function()
 		if box.Text ~= "" then
@@ -197,29 +220,110 @@ local function buildRewards(gui: Instance)
 			box.Text = ""
 		end
 	end)
-end
 
--- Is there a playtime gift waiting?
-function Menus.giftReady(): boolean
-	local gift = Config.Gifts[(player:GetAttribute("Gifts") :: number? or 0) + 1]
-	return gift ~= nil and os.clock() - joined >= gift.minutes * 60
-end
-
-function Menus.invite()
-	local ok, allowed = pcall(function()
-		return SocialService:CanSendGameInviteAsync(player)
+	local daily = Ui.label("Daily", UDim2.fromOffset(20, 246), UDim2.fromOffset(400, 56), 17, page)
+	daily.TextXAlignment = Enum.TextXAlignment.Left
+	daily.TextColor3 = Ui.Gold
+	table.insert(refreshers, function()
+		local streak = stat("Streak")
+		local cash = Config.DailyCash[streak % #Config.DailyCash + 1]
+		daily.Text = `Daily reward: day {streak} collected.\nCome back tomorrow for ${cash}.`
 	end)
-	if ok and allowed then
-		pcall(function()
-			SocialService:PromptGameInvite(player)
+	local invite = Ui.button("Invite", UDim2.fromOffset(432, 246), UDim2.fromOffset(168, 56), Vector2.zero, Ui.Blue, page)
+	invite.Text = "INVITE"
+	invite.Activated:Connect(Menus.invite)
+end
+
+local function buildShop(gui: Instance)
+	local frame = panel("Shop", "SHOP", 460, gui)
+	local robux = robuxItems()
+	local pages: { [string]: Frame } = {}
+	local tabs: { [string]: TextButton } = {}
+	local names = if #robux > 0 then { "Items", "Free", "Robux" } else { "Items", "Free" }
+	local width = (588 - 8 * #names) / #names
+	for i, name in names do
+		local page = Ui.frame(name, UDim2.fromOffset(0, 114), UDim2.new(1, 0, 1, -114), Vector2.zero, frame)
+		page.BackgroundTransparency = 1
+		pages[name] = page
+		local tab =
+			Ui.button(name .. "Tab", UDim2.fromOffset(20 + (i - 1) * (width + 8), 60), UDim2.fromOffset(width, 40), Vector2.zero, Ui.Orange, frame)
+		tab.TextSize = 18
+		tab.Activated:Connect(function()
+			showPage(name)
 		end)
+		tabs[name] = tab
 	end
+	tabs.Items.Text = "ITEMS"
+	tabs.Free.Text = "FREE PRIZES"
+	if tabs.Robux then
+		tabs.Robux.Text = "ROBUX"
+		buildRobux(pages.Robux, robux)
+	end
+	buildItems(pages.Items)
+	buildFree(pages.Free)
+	showPage = function(chosen: string)
+		for name, page in pages do
+			page.Visible = name == chosen
+			tabs[name].BackgroundColor3 = if name == chosen then Ui.Orange else Color3.fromRGB(34, 46, 92)
+		end
+	end
+	showPage("Items")
+end
+
+-- Everything about rebirth: what it takes, what you lose, and what you get
+local function buildRebirth(gui: Instance)
+	local frame = panel("Rebirth", "REBIRTH", 420, gui)
+	local lines: { [string]: TextLabel } = {}
+	for i, name in { "Need", "Lose", "Keep", "Get" } do
+		local y = 64 + (i - 1) * 70
+		local heading = Ui.label(name .. "Title", UDim2.fromOffset(24, y), UDim2.fromOffset(120, 60), 18, frame)
+		heading.Text = "YOU " .. string.upper(name)
+		heading.TextColor3 = Ui.Orange
+		heading.TextXAlignment = Enum.TextXAlignment.Left
+		local line = Ui.label(name, UDim2.fromOffset(150, y), UDim2.fromOffset(450, 60), 17, frame)
+		line.TextXAlignment = Enum.TextXAlignment.Left
+		line.TextWrapped = true
+		lines[name] = line
+	end
+	lines.Lose.Text = "Strength and stamina go back to 0."
+	lines.Keep.Text = "Your aura, cash, items and powers."
+	local go = Ui.button("Button", UDim2.new(0.5, 0, 1, -18), UDim2.fromOffset(340, 54), Vector2.new(0.5, 1), Ui.Orange, frame)
+	go.Activated:Connect(function()
+		if Stats.canRebirth(stat("Strength"), stat("Stamina"), stat("Rebirths")) then
+			rebirthRemote:FireServer()
+			frame.Visible = false
+		end
+	end)
+	table.insert(refreshers, function()
+		local strength, stamina, rebirths = stat("Strength"), stat("Stamina"), stat("Rebirths")
+		local need = Stats.rebirthNeed(rebirths)
+		local function progress(name: string, value: number): string
+			return `{name} {Stats.format(math.min(value, need))} / {Stats.format(need)}{if value >= need then "  ✓" else ""}`
+		end
+		lines.Need.Text = progress("Strength", strength) .. "\n" .. progress("Stamina", stamina)
+		local now, after = Stats.multiplier(rebirths), Stats.multiplier(rebirths + 1)
+		local get = { string.format("Training speed: %.2fx, up from %.2fx", after, now) }
+		for _, perk in Config.Perks do
+			if perk.rebirths == rebirths + 1 then
+				table.insert(get, `New power: {perk.name}`)
+			end
+		end
+		for _, arena in Config.Arenas do
+			if arena.rebirths == rebirths + 1 then
+				table.insert(get, `New island: {arena.name}, {arena.bonus}x aura`)
+			end
+		end
+		lines.Get.Text = table.concat(get, "\n")
+		local ready = Stats.canRebirth(strength, stamina, rebirths)
+		go.Text = if ready then "REBIRTH NOW" else "KEEP TRAINING"
+		go.BackgroundTransparency = if ready then 0 else 0.6
+	end)
 end
 
 function Menus.build(gui: Instance)
 	buildBattle(gui)
 	buildShop(gui)
-	buildRewards(gui)
+	buildRebirth(gui)
 	Menus.refresh()
 end
 

@@ -6,7 +6,8 @@ local Config = require(script.Parent.Config)
 
 -- touch is the version for phones and tablets
 export type Line = { text: string, touch: string?, point: string? } -- point is a menu button to point at
-export type Goal = { text: string, touch: string?, stat: string, need: number, zone: string?, mat: boolean? }
+-- A goal with seconds moves on after that long, and is skipped if it's already done
+export type Goal = { text: string, touch: string?, stat: string, need: number, zone: string?, mat: boolean?, point: string?, seconds: number? }
 export type Stop = {
 	name: string,
 	walk: Line, -- said as you set off
@@ -30,7 +31,7 @@ Tour.Stops = {
 	{
 		name = "Iron Gym",
 		walk = { text = "First stop, the Iron Gym. Follow me!" },
-		path = { { -48, -4 }, { -72, 0 } },
+		path = { { -50, -2 }, { -90, 0 } },
 		lines = {
 			{ text = "This is where you build strength. It makes your aura blasts hit harder." },
 		},
@@ -40,7 +41,7 @@ Tour.Stops = {
 	{
 		name = "Bot Battle",
 		walk = { text = "Let's test that strength. Hold Shift to sprint!", touch = "Let's test that strength. Press SPRINT to go faster!" },
-		path = { { -48, 4 }, { -46, 8 }, { -50, 28 }, { -56, 30 }, { -182, 32 }, { -188, 38 }, { -256, 44 } },
+		path = { { -46, -2 }, { -40, -14 }, { -34, -30 }, { -34, -32 }, { -90, -90 }, { -110, -96 } },
 		lines = {
 			{ text = "This is Bot Battle. Beating these fighters trains strength, stamina and aura all at once." },
 		},
@@ -59,10 +60,10 @@ Tour.Stops = {
 	{
 		name = "Stamina Track",
 		walk = { text = "Next up, the Stamina Track." },
-		path = { { -188, 38 }, { -154, 20 }, { -138, 4 }, { -136, -2 }, { -124, -24 }, { -118, -30 }, { -64, -36 }, { 0, -54 } },
+		path = { { -90, -90 }, { -30, -36 }, { 48, -2 }, { 84, 2 }, { 86, 4 }, { 88, 6 } },
 		lines = {
 			{ text = "Running builds stamina, so you can sprint longer and take more hits." },
-			{ text = "The leaderboards are right behind us. Get your name up there!" },
+			{ text = "The best players get their name on the leaderboards at the start island." },
 		},
 		goal = { text = "Run on the track and dodge the runners", stat = "Stamina", need = 40, zone = "Stamina" },
 		praise = { text = "Good moves! Dodge a few in a row for a combo, up to 3x." },
@@ -70,7 +71,7 @@ Tour.Stops = {
 	{
 		name = "Aura Plaza",
 		walk = { text = "Now for the best part. Aura." },
-		path = { { 4, -28 }, { 60, 8 } },
+		path = { { 86, 4 }, { 82, 2 }, { 46, 2 }, { 6, 42 }, { 2, 48 }, { 2, 90 }, { 8, 102 } },
 		lines = {
 			{ text = "Aura is your power. Stand still anywhere and you'll meditate to earn it." },
 		},
@@ -78,17 +79,24 @@ Tour.Stops = {
 		praise = { text = "Feel that? The more aura you have, the cooler you look." },
 	},
 	{
-		name = "Rebirth Arenas",
-		walk = { text = "One last thing to show you." },
-		path = { { 64, 22 }, { 150, 22 }, { 198, 0 } },
+		name = "Rebirth Islands",
+		walk = { text = "One last thing to show you. Look up!" },
+		path = { { 18, 106 }, { 34, 124 } },
 		lines = {
-			{ text = "These arenas give even more aura. Each rebirth unlocks the next one." },
-			{ text = `Rebirth at {Config.RebirthBaseNeed} strength and stamina. You start over, but train {Config.RebirthMultiplier}x faster with a new power.` },
+			{ text = "Those islands give even more aura. Each rebirth unlocks the next one." },
+			{ text = "Press REBIRTH by your level to see what you need and what you get." },
 			{ text = "Press BATTLE to fight other players for cash. No players? You fight bots.", point = "Battle" },
-			{ text = "Spend your cash in the SHOP on new auras and titles.", point = "Shop" },
-			{ text = "And check REWARDS for free gifts.", point = "Rewards" },
-			{ text = "That's everything. Go build your aura, trainee!" },
+			{ text = "The SHOP has new auras and titles. Time prizes and codes are in there too.", point = "Shop" },
+			{ text = "Here's a free code, just for you: JOSH", point = "Shop" },
 		},
+		goal = {
+			text = "Open the SHOP, tap FREE PRIZES and enter JOSH",
+			stat = "JoshCode",
+			need = 1,
+			point = "Shop",
+			seconds = 60,
+		},
+		praise = { text = "That's everything. Go build your aura, trainee!" },
 	},
 } :: { Stop }
 

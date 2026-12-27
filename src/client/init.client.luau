@@ -15,10 +15,12 @@ local Guide = require(script.Guide)
 local Hud = require(script.Hud)
 local Meditation = require(script.Meditation)
 local Menus = require(script.Menus)
+local Music = require(script.Music)
 local Popup = require(script.Popup)
 local Powers = require(script.Powers)
 local Bots = require(script.Bots)
 local Speech = require(script.Speech)
+local Ui = require(script.Ui)
 local Workout = require(script.Workout)
 
 local player = Players.LocalPlayer
@@ -46,62 +48,34 @@ local function root(): BasePart?
 	return if found and found:IsA("BasePart") then found else nil
 end
 
--- Rebirth needs two taps, because it resets strength and stamina.
-local confirmUntil = 0
-
-local function nextUnlockText(rebirths: number): string
-	local parts = {}
-	for _, perk in Config.Perks do
-		if perk.rebirths == rebirths + 1 then
-			table.insert(parts, perk.name)
-		end
-	end
-	for _, arena in Config.Arenas do
-		if arena.rebirths == rebirths + 1 then
-			table.insert(parts, `{arena.name} ({arena.bonus}x aura)`)
-		end
-	end
-	if #parts == 0 then
-		return "Next: 1.5x faster training"
-	end
-	return "Next: 1.5x training, " .. table.concat(parts, ", ")
-end
-
 local function refresh()
 	if not player:GetAttribute("Loaded") then
-		hud.level.Text = "Loading your progress..."
+		hud.setLevel("LOADING")
 		return
 	end
 	local strength, stamina, aura, rebirths = stat("Strength"), stat("Stamina"), stat("Aura"), stat("Rebirths")
 	local need = Stats.rebirthNeed(rebirths)
 
-	hud.aura.Text = `{(Stats.auraTier(aura)).name} • {Stats.format(aura)} Aura`
-	hud.aura.TextColor3 = Stats.auraColor(aura, player:GetAttribute("Style") :: string? or "")
-	hud.level.Text = `Level {stat("Level")}`
+	hud.setAura(`{Stats.format(aura)} AURA`)
+	hud.auraRim.Color = Stats.auraColor(aura, player:GetAttribute("Style") :: string? or "")
+	hud.setLevel(`LEVEL {stat("Level")}`)
+	hud.levelFill.Size = UDim2.fromScale(Stats.levelProgress(strength, stamina), 1)
 	hud.cash.Text = `${Stats.format(stat("Cash"))}`
 
-	hud.strengthText.Text = `Strength  {Stats.format(strength)}`
+	hud.strengthText.Text = `STRENGTH  {Stats.format(strength)} / {Stats.format(need)}`
 	hud.strengthFill.Size = UDim2.fromScale(math.clamp(strength / need, 0, 1), 1)
-	hud.staminaText.Text =
-		`Stamina  {Stats.format(stamina)}   •   Energy {math.floor(stat("Energy"))} / {math.floor(stat("MaxEnergy"))}`
-	hud.staminaFill.Size = UDim2.fromScale(math.clamp(stat("Energy") / math.max(1, stat("MaxEnergy")), 0, 1), 1)
-
-	hud.rebirthInfo.Text = `Rebirths: {rebirths}  ({string.format("%.2f", Stats.multiplier(rebirths))}x)\n`
-		.. `Strength {Stats.format(math.min(strength, need))} / {Stats.format(need)}\n`
-		.. `Stamina {Stats.format(math.min(stamina, need))} / {Stats.format(need)}`
-	hud.nextUnlock.Text = nextUnlockText(rebirths)
+	hud.staminaText.Text = `STAMINA  {Stats.format(stamina)} / {Stats.format(need)}`
+	hud.staminaFill.Size = UDim2.fromScale(math.clamp(stamina / need, 0, 1), 1)
+	local energy = math.clamp(stat("Energy") / math.max(1, stat("MaxEnergy")), 0, 1)
+	hud.energyFill.Size = UDim2.new(energy, -10 * energy, 0, 4)
 	local ready = Stats.canRebirth(strength, stamina, rebirths)
-	hud.rebirthButton.BackgroundTransparency = if ready then 0 else 0.6
-	hud.rebirthButton.Text = if not ready
-		then "REBIRTH"
-		elseif os.clock() < confirmUntil then "TAP AGAIN"
-		else "REBIRTH!"
+	hud.rebirth.BackgroundColor3 = if ready then Ui.Gold else Ui.Panel
+	hud.rebirth.TextColor3 = if ready then Ui.Panel else Ui.White
 
 	hud.healthFill.Size = UDim2.fromScale(math.clamp(stat("Health") / math.max(1, stat("MaxHealth")), 0, 1), 1)
 	hud.healthText.Text = `Health {math.ceil(stat("Health"))} / {math.floor(stat("MaxHealth"))}`
 	local queue = player:GetAttribute("Queue")
-	hud.battle.Text = if queue then `FINDING {queue}...` else "BATTLE"
-	hud.battle.TextSize = if queue then 15 else 20
+	hud.queue.Text = if queue then `FINDING {queue}...` else ""
 end
 
 player.AttributeChanged:Connect(refresh)
@@ -112,6 +86,7 @@ Bots.start()
 Meditation.start()
 Powers.start()
 Speech.start(hud.gui)
+Music.start()
 Workout.start(hud.gui, hud.menus)
 Guide.start(hud.left)
 
@@ -121,23 +96,11 @@ end)
 hud.shop.Activated:Connect(function()
 	Menus.toggle("Shop")
 end)
-hud.rewards.Activated:Connect(function()
-	Menus.toggle("Rewards")
+hud.rebirth.Activated:Connect(function()
+	Menus.toggle("Rebirth")
 end)
-hud.invite.Activated:Connect(Menus.invite)
-
-hud.rebirthButton.Activated:Connect(function()
-	if not Stats.canRebirth(stat("Strength"), stat("Stamina"), stat("Rebirths")) then
-		return
-	end
-	if os.clock() < confirmUntil then
-		confirmUntil = 0
-		rebirthRemote:FireServer()
-	else
-		confirmUntil = os.clock() + 3
-		task.delay(3.1, refresh)
-	end
-	refresh()
+hud.music.Activated:Connect(function()
+	hud.music.TextTransparency = if Music.toggle() then 0 else 0.7
 end)
 
 local noticeId = 0
@@ -165,7 +128,7 @@ player:GetAttributeChangedSignal("Aura"):Connect(function()
 	end
 	local tier = Stats.auraTier(aura)
 	if tier ~= Stats.auraTier(before) then
-		notify(`AURA UP! You reached {string.upper(tier.name)}`, tier.color)
+		notify("AURA UP! Your aura just got stronger", tier.color)
 	end
 	local head = player.Character and player.Character:FindFirstChild("Head")
 	if math.floor(aura) > math.floor(before) and head and head:IsA("BasePart") then
@@ -298,6 +261,7 @@ local function statusText(): string
 end
 
 local nextSlow = 0
+local toldReady, wasFighting = false, false
 while true do
 	local here = root()
 	zone = if here then Zones.at(zoneFolder, here.Position) else nil
@@ -308,6 +272,12 @@ while true do
 	hud.action.Text = "BLAST"
 	hud.stop.Visible = gym
 	hud.health.Visible = fighting
+	hud.left.Visible = not fighting and not gym
+	hud.rebirth.Visible = not fighting and not gym
+	if fighting and not wasFighting then
+		Menus.close()
+	end
+	wasFighting = fighting
 	hud.burst.Visible = fighting
 	hud.shield.Visible = fighting
 	if fighting then
@@ -341,7 +311,14 @@ while true do
 		hud.status.TextColor3 = if guide then GOLD else Color3.new(1, 1, 1)
 		hud.sprint.Visible = UserInputService.TouchEnabled
 		hud.dash.Visible = UserInputService.TouchEnabled and Powers.canDash()
-		hud.rewards.Text = if Menus.giftReady() then "OPEN GIFT!" else "REWARDS"
+		hud.badge.Visible = Menus.giftReady()
+		local ready = Stats.canRebirth(stat("Strength"), stat("Stamina"), stat("Rebirths"))
+		if ready and not toldReady and not fighting and not gym then
+			toldReady = true
+			notify("You can REBIRTH! Press the gold button by your level", Ui.Gold)
+		elseif not ready then
+			toldReady = false
+		end
 		Menus.refresh()
 	end
 	task.wait(0.03)

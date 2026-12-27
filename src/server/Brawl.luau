@@ -45,7 +45,7 @@ function spawnBot(slot: number)
 	Combat.addBot({
 		arena = ARENA,
 		team = 2,
-		name = if big then "Brute " .. BotBrain.name() else BotBrain.name(),
+		name = BotBrain.name(),
 		home = home,
 		minimum = minimum,
 		maximum = maximum,

@@ -2,12 +2,14 @@
 -- Shared pieces for everything on screen, so it all looks the same.
 local Ui = {
 	White = Color3.new(1, 1, 1),
-	Panel = Color3.fromRGB(22, 25, 38),
+	Panel = Color3.fromRGB(14, 20, 46),
 	Red = Color3.fromRGB(240, 80, 75),
 	Green = Color3.fromRGB(60, 200, 110),
 	Purple = Color3.fromRGB(130, 85, 235),
 	Gold = Color3.fromRGB(255, 200, 70),
 	Blue = Color3.fromRGB(60, 150, 245),
+	Orange = Color3.fromRGB(255, 132, 36),
+	Rim = Color3.fromRGB(150, 196, 238), -- the silver-blue edge around everything
 }
 
 function Ui.round(parent: Instance, radius: number)
@@ -61,15 +63,13 @@ function Ui.button(name: string, position: UDim2, size: UDim2, anchor: Vector2, 
 	return new
 end
 
-function Ui.bar(name: string, y: number, color: Color3, parent: Instance): (Frame, TextLabel)
-	local back = Ui.frame(name, UDim2.fromOffset(0, y), UDim2.new(1, 0, 0, 36), Vector2.zero, parent)
-	local fill = Ui.frame("Fill", UDim2.fromScale(0, 0), UDim2.fromScale(0, 1), Vector2.zero, back)
-	fill.BackgroundColor3 = color
-	fill.BackgroundTransparency = 0
-	local text = Ui.label("Text", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 18, back)
-	text.ZIndex = 2
-	text.TextStrokeTransparency = 0.5
-	return fill, text
+function Ui.outline(parent: Instance, color: Color3): UIStroke
+	local new = Instance.new("UIStroke")
+	new.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	new.Color = color
+	new.Thickness = 2
+	new.Parent = parent
+	return new
 end
 
 return Ui

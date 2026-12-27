@@ -5,6 +5,9 @@ local Workspace = game:GetService("Workspace")
 
 local Glow = require(script.Parent.Glow)
 
+type Joint = Motor6D | AnimationConstraint
+-- A real Roblox avatar. lift is how far its root is above its feet.
+type Rig = { root: BasePart, lift: number, joints: { [string]: Joint } }
 type Piece = { part: BasePart, joint: string, offset: CFrame }
 export type Look = {
 	skin: Color3,
@@ -26,6 +29,7 @@ export type Person = {
 	scale: number,
 	pieces: { Piece },
 	parts: { BasePart },
+	rig: Rig?,
 }
 -- Joint angles in radians. For arms and legs, positive swings forward.
 export type Pose = {
@@ -89,7 +93,7 @@ end
 function People.build(name: string, look: Look): Person
 	local folder = Instance.new("Folder")
 	folder.Name = name
-	local person: Person = { folder = folder, head = nil :: any, torso = nil :: any, scale = look.scale, pieces = {}, parts = {} }
+	local person: Person = { folder = folder, head = nil :: any, torso = nil :: any, scale = look.scale, pieces = {}, parts = {}, rig = nil }
 	local function add(
 		part: string,
 		joint: string,
@@ -194,6 +198,61 @@ function People.build(name: string, look: Look): Person
 	return person
 end
 
+-- Someone wearing a real avatar, copied from model. Nil if it isn't a full body.
+function People.wear(name: string, model: Model, scale: number): Person?
+	local body = model:Clone()
+	local root, head, torso = body:FindFirstChild("HumanoidRootPart"), body:FindFirstChild("Head"), body:FindFirstChild("UpperTorso")
+	local foot = body:FindFirstChild("LeftFoot")
+	local humanoid = body:FindFirstChildOfClass("Humanoid")
+	if
+		not (root and root:IsA("BasePart") and head and head:IsA("BasePart") and torso and torso:IsA("BasePart"))
+		or not (foot and foot:IsA("BasePart") and humanoid)
+	then
+		return nil
+	end
+	if scale ~= 1 then
+		body:ScaleTo(body:GetScale() * scale)
+	end
+	humanoid.EvaluateStateMachine = false -- the poses here move the body instead
+	humanoid.RequiresNeck = false
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+
+	local folder = Instance.new("Folder")
+	folder.Name = name
+	local rig: Rig = { root = root, lift = root.Position.Y - (foot.Position.Y - foot.Size.Y / 2), joints = {} }
+	local person: Person = { folder = folder, head = head, torso = torso, scale = scale, pieces = {}, parts = {}, rig = rig }
+	for _, item in body:GetDescendants() do
+		if item:IsA("BasePart") then
+			item.Anchored = item == root
+			item.CanCollide = false
+			item.CanTouch = false
+			item.CanQuery = false
+			if item ~= root then
+				table.insert(person.parts, item)
+			end
+		elseif item:IsA("Motor6D") or item:IsA("AnimationConstraint") then
+			rig.joints[item.Name] = item :: Joint
+		elseif item:IsA("LuaSourceContainer") then
+			item:Destroy()
+		end
+	end
+	body.Parent = folder
+	folder.Parent = Workspace
+	return person
+end
+
+function People.fade(person: Person, amount: number)
+	for _, part in person.parts do
+		part.Transparency = amount
+		for _, item in part:GetChildren() do
+			if item:IsA("Decal") then
+				item.Transparency = amount
+			end
+		end
+	end
+end
+
 -- Standing still, breathing. offset keeps a crowd from breathing together.
 function People.idle(offset: number): Pose
 	local breath = math.sin((os.clock() + offset) * 1.8)
@@ -263,6 +322,29 @@ local function joints(base: CFrame, pose: Pose, scale: number): { [string]: CFra
 	return all
 end
 
+-- The same pose, for the joints of a real avatar
+local function bend(rig: Rig, pose: Pose, scale: number)
+	local turns: { [string]: CFrame } = {
+		Root = CFrame.new(0, -pose.drop * scale, 0),
+		Waist = CFrame.Angles(-pose.lean, pose.twist, 0),
+		Neck = CFrame.Angles(pose.lean * 0.7 - pose.nod, -pose.twist, 0),
+		LeftHip = CFrame.Angles(pose.leftLeg, 0, -pose.step),
+		RightHip = CFrame.Angles(pose.rightLeg, 0, pose.step),
+		LeftKnee = CFrame.Angles(-pose.leftKnee, 0, 0),
+		RightKnee = CFrame.Angles(-pose.rightKnee, 0, 0),
+		LeftShoulder = CFrame.Angles(pose.leftArm, 0, -pose.spread),
+		RightShoulder = CFrame.Angles(pose.rightArm, 0, pose.spread),
+		LeftElbow = CFrame.Angles(pose.leftElbow, 0, 0),
+		RightElbow = CFrame.Angles(pose.rightElbow, 0, 0),
+	}
+	for name, turn in turns do
+		local joint = rig.joints[name]
+		if joint then
+			joint.Transform = turn
+		end
+	end
+end
+
 -- Eases one pose toward another, so nobody snaps between moves.
 function People.blend(from: Pose, to: Pose, amount: number): Pose
 	local mixed: any = {}
@@ -275,6 +357,13 @@ end
 -- Collects where every piece goes. People.move then moves them all at once,
 -- which is much faster than one at a time.
 function People.place(person: Person, base: CFrame, pose: Pose, parts: { BasePart }, places: { CFrame })
+	local rig = person.rig
+	if rig then
+		bend(rig, pose, person.scale)
+		table.insert(parts, rig.root)
+		table.insert(places, base * CFrame.new(0, rig.lift, 0))
+		return
+	end
 	local at = joints(base, pose, person.scale)
 	for _, piece in person.pieces do
 		table.insert(parts, piece.part)

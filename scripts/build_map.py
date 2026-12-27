@@ -57,16 +57,15 @@ def zone(name, x, z, width, depth, height=22):
                 CanCollide=False, CanQuery=False, CanTouch=False)
 
 
-# A dark city at night. Colors are low and close together on purpose, so the
-# map is restful to look at. Only AMBER lamplight and PALE lettering stand out.
-RED, GREEN, PURPLE = rgb(118, 44, 46), rgb(70, 98, 84), rgb(112, 92, 158)
-STONE, DARK, WOOD = rgb(104, 107, 116), rgb(32, 34, 42), rgb(58, 46, 40)
-BLOOD, STEEL, AMBER = rgb(104, 42, 48), rgb(84, 98, 116), rgb(196, 150, 88)
-ASH, PALE = rgb(124, 126, 134), rgb(212, 210, 200)
-SLATE, UMBER = rgb(54, 62, 72), rgb(72, 64, 58)
-BRICK, BROWN, NAVY = rgb(70, 54, 54), rgb(56, 50, 52), rgb(44, 50, 66)
-ASPHALT, WALK = rgb(40, 42, 50), rgb(74, 77, 86)
-SIGN_FONT = "rbxasset://fonts/families/GrenzeGotisch.json"
+# Soft sunset colors. Nothing is very dark, very bright or flashing, so the map
+# is restful to look at.
+RED, GREEN, PURPLE = rgb(204, 96, 88), rgb(112, 160, 116), rgb(158, 134, 208)
+STONE, DARK, WOOD = rgb(188, 176, 166), rgb(82, 72, 76), rgb(136, 100, 72)
+BLOOD, STEEL, AMBER = rgb(190, 96, 92), rgb(126, 154, 178), rgb(240, 196, 124)
+ASH, PALE = rgb(216, 208, 198), rgb(252, 246, 234)
+SLATE, UMBER = rgb(122, 126, 146), rgb(162, 132, 104)
+BRICK, NAVY = rgb(196, 146, 122), rgb(112, 118, 162)
+SIGN_FONT = "rbxasset://fonts/families/FredokaOne.json"
 rng = random.Random(7)
 
 
@@ -95,7 +94,7 @@ def on_side(side, x, z, w, d, along, out, width, depth):
 
 
 def street_sign(side, x, y, z, width, height, text):
-    """A dark board with pale gothic lettering. x, z is the board's centre."""
+    """A dark board with pale lettering. x, z is the board's centre."""
     face, _, dz = SIDES[side]
     size = (width, height, 0.6) if dz else (0.6, height, width)
     trim = (width + 0.8, height + 0.8, 0.4) if dz else (0.4, height + 0.8, width + 0.8)
@@ -106,7 +105,7 @@ def street_sign(side, x, y, z, width, height, text):
             "TextScaled": True, "TextColor3": PALE,
             "FontFace": {"Font": {"family": SIGN_FONT, "weight": "Bold", "style": "Normal"}}}}]}
     return [part("SignTrim", (x, y, z), trim, STONE, "Metal"),
-            part("SignBoard", (x, y, z), size, rgb(20, 21, 28), children=[gui])]
+            part("SignBoard", (x, y, z), size, rgb(96, 68, 58), "Wood", children=[gui])]
 
 
 def spire(x, z, base, width):
@@ -125,80 +124,11 @@ def gargoyle(x, y, z, facing):
             part("GargoyleWing", (x + 1.8, y + 2.8, z - facing * 0.6), (1.8, 3.4, 0.4), STONE, "Slate")]
 
 
-def building(x, z, w, d, h, color, sides, sign_text=None, material="Brick", roof=None, pitch=8, shop=True):
-    """A city building. Windows go on `sides`; the first one is the shop front."""
-    parts = [part("Walls", (x, h / 2, z), (w, h, d), color, material),
-             part("Cornice", (x, h + 0.6, z), (w + 1.6, 1.2, d + 1.6), STONE, "Slate")]
-    for side in sides:
-        length = w if SIDES[side][2] else d
-        columns = max(1, int((length - 3) // pitch))
-        floors = max(0, int((h - 11.5) // 9))
-        if not shop and floors:  # far away, so one tall window per column is enough
-            for c in range(columns):
-                px, pz, sx, sz = on_side(side, x, z, w, d, (c - (columns - 1) / 2) * pitch, 0.1, pitch / 3, 0.4)
-                parts.append(part("Window", (px, 12.5 + floors * 4.5, pz), (sx, floors * 9 - 3, sz), rgb(24, 27, 38), "Glass", CanCollide=False, CastShadow=False))
-                if rng.random() < 0.3:
-                    parts.append(part("Window", (px, 17 + rng.randrange(floors) * 9, pz), (sx + (0.1 if sx > sz else 0.2), 5, sz + (0.2 if sx > sz else 0.1)),
-                                      rgb(150, 116, 70), "Neon", CanCollide=False, CastShadow=False))
-            floors = 0
-        for floor in range(floors):
-            for c in range(columns):
-                px, pz, sx, sz = on_side(side, x, z, w, d, (c - (columns - 1) / 2) * pitch, 0.1, pitch / 3, 0.4)
-                lit = rng.random() < 0.05
-                parts.append(part("Window", (px, 17 + floor * 9, pz), (sx, 6, sz), rgb(150, 116, 70) if lit else rgb(24, 27, 38),
-                                  "Neon" if lit else "Glass", CanCollide=False, CastShadow=False))
-        # Stone piers up the corners, taller than the roof
-        for along in (-length / 2, length / 2):
-            px, pz, sx, sz = on_side(side, x, z, w, d, along, 0.3, 2, 1.8)
-            parts.append(part("Pier", (px, (h + 5) / 2, pz), (sx, h + 5, sz), STONE, "Slate"))
-    front = sides[0]
-    length = w if SIDES[front][2] else d
-    if not shop:
-        return parts + (spire(x, z, h + 1.2, min(w, d) * 0.7) if roof == "tower" else [])
-    for along, width, y, tall, tint, mat in [(0, 4.5, 4, 8, rgb(60, 38, 34), "Wood"),
-                                             (-length / 4 - 1, length / 2 - 6, 4.6, 5.6, rgb(92, 76, 54), "Glass"),
-                                             (length / 4 + 1, length / 2 - 6, 4.6, 5.6, rgb(92, 76, 54), "Glass")]:
-        px, pz, sx, sz = on_side(front, x, z, w, d, along, 0.1, width, 0.4)
-        parts.append(part("ShopFront", (px, y, pz), (sx, tall, sz), tint, mat, CanCollide=False, CastShadow=False))
-    px, pz, sx, sz = on_side(front, x, z, w, d, 0, 1.4, length - 4, 2.8)
-    parts.append(part("Ledge", (px, 8.8, pz), (sx, 0.5, sz), DARK, "Slate", CanCollide=False))
-    if sign_text:
-        px, pz, _, _ = on_side(front, x, z, w, d, 0, 0.7, 1, 1)
-        parts += street_sign(front, px, 11.4, pz, min(length - 6, 26), 3.6, sign_text)
-    if roof == "tower":
-        for dx in (-2.5, 2.5):
-            for dz in (-2.5, 2.5):
-                parts.append(part("TowerLeg", (x + dx, h + 4, z + dz), (0.6, 6, 0.6), DARK, "Metal"))
-        parts += [column("WaterTank", x, z, h + 7, 8, 4.5, WOOD, "WoodPlanks"), column("TankLid", x, z, h + 15, 1, 5, DARK, "Metal")]
-    elif roof == "vents":
-        parts += [part("Vent", (x - w / 5, h + 2.7, z), (5, 3, 5), STONE, "Metal"), part("Vent", (x + w / 5, h + 2.2, z + 2), (4, 2, 6), STONE, "Metal")]
-    return parts
-
-
 def lamp(x, z):
     """An old iron street lamp with one soft, steady light."""
     return [column("LampBase", x, z, 0, 1.4, 0.9, DARK, "Metal"), column("LampPost", x, z, 0, 12, 0.3, DARK, "Metal"),
-            part("Lantern", (x, 12.8, z), (1.3, 1.8, 1.3), rgb(178, 134, 78), "Neon", CanCollide=False, children=[light(AMBER, 30, 0.7)]),
+            part("Lantern", (x, 12.8, z), (1.3, 1.8, 1.3), rgb(255, 216, 158), "Neon", CanCollide=False, children=[light(AMBER, 30, 0.7)]),
             part("LanternCap", (x, 14, z), (2, 0.5, 2), DARK, "Metal", CanCollide=False)]
-
-
-def car(x, z, color, along_x=False):
-    """A boxy old sedan with tail fins and whitewall tyres."""
-    def put(name, dx, y, dz, sx, sy, sz, tint, mat="SmoothPlastic", shape="Block"):
-        px, pz = (x + dz, z + dx) if along_x else (x + dx, z + dz)
-        if shape == "Cylinder":
-            return part(name, (px, y, pz), (sx, sy, sz), tint, mat, shape, TURNED if along_x else FLAT)
-        return part(name, (px, y, pz), (sz, sy, sx) if along_x else (sx, sy, sz), tint, mat)
-    parts = [put("Body", 0, 2.1, 0, 6.4, 1.8, 16, color), put("Trim", 0, 1.8, 0, 6.6, 0.3, 16.2, STONE, "Metal"),
-             put("Cabin", 0, 3.9, 0.6, 5.4, 1.9, 7, rgb(40, 50, 70), "Glass"), put("Roof", 0, 5, 0.6, 5.7, 0.4, 7.2, ASH)]
-    for dx in (-2.8, 2.8):
-        parts += [put("Fin", dx, 3.3, 6.3, 0.5, 1, 3.4, color), put("TailLight", dx, 3, 8.1, 0.6, 0.6, 0.3, rgb(255, 50, 50), "SmoothPlastic"),
-                  put("HeadLight", dx * 0.8, 2.3, -8.1, 1, 1, 0.3, rgb(255, 240, 200), "SmoothPlastic")]
-        for dz in (-4.8, 4.8):
-            side = 1 if dx > 0 else -1
-            parts += [put("Tyre", dx, 1.3, dz, 1, 2.6, 2.6, rgb(28, 28, 32), shape="Cylinder"),
-                      put("Whitewall", dx + side * 0.1, 1.3, dz, 1, 1.7, 1.7, ASH, shape="Cylinder")]
-    return parts
 
 
 class Spot:
@@ -296,124 +226,233 @@ def crack(items, x, y, z, degrees, length, color):
         spot.add("Crack", dx, y, dz, length / 2.6, 0.06, 0.25, color, turn=turn)
 
 
-def road(x, z, w, d):
-    parts = [part("Road", (x, -0.4, z), (w, 1, d), ASPHALT, "Asphalt")]
-    along_x = w > d
-    length = max(w, d)
-    for i in range(int(length // 12)):
-        offset = (i + 0.5) * 12 - (length // 12) * 6
-        pos = (x + offset, 0.12, z) if along_x else (x, 0.12, z + offset)
-        parts.append(part("Dash", pos, (6, 0.1, 0.5) if along_x else (0.5, 0.1, 6), AMBER, CanCollide=False))
+# The world -------------------------------------------------------------------
+# Islands float in a sunset. The five main ones are level with each other at
+# y = 0, and the four rebirth islands climb above them.
+GRASS, GRASS_DARK, DIRT = rgb(134, 172, 104), rgb(112, 150, 92), rgb(150, 112, 88)
+ROCK, ROCK_DARK, PATH = rgb(158, 136, 130), rgb(130, 110, 112), rgb(206, 188, 164)
+WATER, FOAM = rgb(146, 200, 216), rgb(232, 244, 246)
+CLOUD, CLOUD_PINK = rgb(255, 238, 230), rgb(250, 212, 208)
+LEAF, LEAF_PINK, LEAF_GOLD = rgb(112, 158, 100), rgb(236, 170, 178), rgb(232, 184, 112)
+
+START_RADIUS = 50
+GYM_X = -130  # the gym, to the left of spawn
+TRACK_X = 165  # the track, to the right
+PLAZA_Z = 128  # the Aura Plaza, behind
+BRAWL_X, BRAWL_Z = -110, -200  # Bot Battle, ahead on the left
+ARENA_X, ARENA_Z = 110, -156  # the battle courts, ahead on the right
+CLIMB = [(120 * math.cos(math.radians(a)), PLAZA_Z + 120 * math.sin(math.radians(a)), 16 + 16 * i)
+         for i, a in enumerate((5, 55, 105, 155))]  # x, z and height of each rebirth island
+CLIMB_RADIUS = 31
+
+
+def moved(items, dx, dy, dz):
+    """Shifts finished parts somewhere else."""
+    for item in items:
+        frame = item.get("properties", {}).get("CFrame")
+        if frame:
+            x, y, z = frame["CFrame"]["position"]
+            frame["CFrame"]["position"] = [round(x + dx, 3), round(y + dy, 3), round(z + dz, 3)]
+        moved(item.get("children", []), dx, dy, dz)
+    return items
+
+
+def puff(name, x, y, z, w, h, d, color, **props):
+    """A stretched ball, for clouds and treetops."""
+    return part(name, (x, y, z), (w, h, d), color, "SmoothPlastic", CanCollide=False, CanQuery=False, CanTouch=False, CastShadow=False,
+                children=[{"name": "Round", "className": "SpecialMesh", "properties": {"MeshType": "Sphere"}}], **props)
+
+
+def tree(x, z, height=9, color=LEAF, y=0):
+    size = height * 0.95
+    return [column("Trunk", x, z, y - 0.5, height, 0.55 + height * 0.02, WOOD, "Wood"),
+            puff("Leaves", x, y + height + 1.5, z, size, size * 0.8, size, color),
+            puff("Leaves", x + size * 0.32, y + height, z + size * 0.2, size * 0.62, size * 0.5, size * 0.62, color),
+            puff("Leaves", x - size * 0.3, y + height + 0.4, z - size * 0.24, size * 0.56, size * 0.46, size * 0.56, color)]
+
+
+def tuft(x, z, y=0):
+    """A little clump of grass and flowers."""
+    spot = []
+    here = Spot(spot, x, z, rng.randrange(360))
+    for n in range(3):
+        here.add("Blade", (n - 1) * 0.5, y + 0.6, n % 2 * 0.4, 0.2, 1.3 + n % 2 * 0.4, 0.2, GRASS_DARK, "Grass")
+    here.add("Flower", 0.9, y + 0.9, 0.3, 0.5, 0.5, 0.5, rng.choice([LEAF_PINK, LEAF_GOLD, PALE]), shape="Ball")
+    return spot
+
+
+def underside(x, z, w, d, y):
+    """Rock that narrows to a point below an island."""
+    parts = []
+    depth = min(w, d) * 0.62
+    for i, (scale, share) in enumerate([(0.9, 0.22), (0.7, 0.26), (0.46, 0.27), (0.22, 0.25)]):
+        top = y - 5 - depth * sum((0.22, 0.26, 0.27, 0.25)[:i])
+        tall = depth * share + 2
+        sx, sz = rng.uniform(-0.03, 0.03) * w, rng.uniform(-0.03, 0.03) * d
+        for turn in (0, 45) if abs(w - d) < 1 else (0,):
+            size = scale * (0.76 if abs(w - d) < 1 else 0.94)
+            parts.append(part("Rock", (x + sx, top - tall / 2, z + sz), (w * size, tall, d * size), ROCK_DARK if (i + turn) % 2 else ROCK, "Slate",
+                              rot=yaw(turn + rng.uniform(-5, 5)), CastShadow=False))
+    spikes = 7 if abs(w - d) < 1 else 14
+    for i in range(spikes):  # loose spikes of rock round the edge
+        a = math.tau * i / spikes + rng.uniform(-0.3, 0.3)
+        tall = depth * rng.uniform(0.25, 0.5)
+        wide = min(w, d) * rng.uniform(0.1, 0.17)
+        parts.append(part("RockSpike", (x + w * 0.38 * math.cos(a), y - 4 - tall / 2, z + d * 0.38 * math.sin(a)), (wide, tall, wide), ROCK, "Slate",
+                          rot=yaw(rng.randrange(90)), CastShadow=False))
     return parts
 
 
-HALF = 360
-ground = [part("Pavement", (0, -4, 0), (HALF * 2, 8, HALF * 2), WALK, "Pavement")]
-for i, (x, z, w, d) in enumerate([(0, -HALF, HALF * 2, 4), (0, HALF, HALF * 2, 4), (-HALF, 0, 4, HALF * 2), (HALF, 0, 4, HALF * 2)]):
-    ground.append(part(f"Border{i}", (x, 60, z), (w, 120, d), [1, 1, 1], Transparency=1))
-ground += [part("PathWest", (-36, 0.02, 0), (40, 0.3, 12), rgb(112, 112, 120), "Cobblestone"),
-           part("PathEast", (38, 0.02, 0), (44, 0.3, 12), rgb(112, 112, 120), "Cobblestone"),
-           part("PathNorth", (0, 0.02, -38), (12, 0.3, 44), rgb(112, 112, 120), "Cobblestone"),
-           part("PlazaTrim", (0, 0.05, 0), (38, 0.5, 38), STONE, "Slate"),
-           part("Plaza", (0, 0.12, 0), (36, 0.6, 36), rgb(58, 61, 70), "Slate")]
-ground.append(part("Spawn", (0, 0.5, 0), (10, 0.4, 10), STONE, "Slate", cls="SpawnLocation", Neutral=True, Duration=0))
+def round_island(x, z, radius, y=0, grass=GRASS):
+    return [disc("Grass", x, z, y, radius, 3, grass, "Grass"), disc("Soil", x, z, y - 3, radius * 0.985, 3, DIRT, "Ground", CastShadow=False),
+            ] + underside(x, z, radius * 2, radius * 2, y)
 
-CROSS_X, CROSS_Z = (-138, 138), (-200, 62, 200)
-streets = []
-for x in CROSS_X:
-    streets += road(x, 0, 24, 672)
-for z in CROSS_Z:
-    streets += road(0, z, 672, 24)
-    for x in CROSS_X:
-        streets.append(part("Junction", (x, -0.3, z), (24, 1, 24), ASPHALT, "Asphalt"))
-for a in (-215, 0, 215):
-    streets += lamp(a, -184) + lamp(a, 184)
-for x in (-122, 122):
-    for z in (-240, 130, 240):
-        streets += lamp(x, z)
-for x in (-240, 240):
-    streets += lamp(x, 46)
-for x in (-24, 24):
-    for i in range(6):
-        streets.append(part("Crosswalk", (x, 0.13, 52 + i * 4), (8, 0.1, 2), ASH, CanCollide=False))
-for x in (-66, 0, 66):
-    streets += lamp(x, 46)
-for x in (-122, 122):
-    for z in (-95, 36):
-        streets += lamp(x, z)
-for x, z in [(-22.5, -31), (22.5, -31), (-26, 24), (26, 24)]:
-    streets += lamp(x, z)
-for x, z, tint, along_x in [(-70, 55, SLATE, True), (-2, 69, BRICK, True), (62, 55, UMBER, True), (104, 69, SLATE, True),
-                            (-145, -60, ASH, False), (-131, 10, NAVY, False), (145, -20, SLATE, False), (131, -110, BRICK, False),
-                            (-240, 55, UMBER, True), (250, 69, NAVY, True), (-70, -207, RED, True), (80, -193, ASH, True),
-                            (-90, 193, SLATE, True), (60, 207, UMBER, True), (-145, 280, BLOOD, False), (131, -290, SLATE, False)]:
-    streets += car(x, z, tint, along_x)
-for x, z in [(-48, 45), (48, 45), (-122, -20), (122, -20)]:
-    streets += [column("Hydrant", x, z, 0, 2.4, 0.7, RED), part("HydrantCap", (x, 2.5, z), (1.3, 1.3, 1.3), RED, shape="Ball")]
-for x in (-60, 60):
-    streets += [part("PhoneBooth", (x, 4.4, 43), (3.6, 8.8, 3.6), rgb(150, 200, 220), "Glass", Transparency=0.45),
-                part("BoothTop", (x, 9.2, 43), (4.2, 1, 4.2), RED), part("Phone", (x, 4.8, 44), (1, 1.8, 0.8), DARK)]
 
-# Shops across the street, facing the spawn plaza, with a taller skyline behind them
-city = []
-shops = [("Station", SLATE, 20), ("Bookshop", BRICK, 30), ("Clockmaker", NAVY, 26), ("Opera House", BROWN, 38),
-         ("Tailor", UMBER, 22), ("Bank", SLATE, 32), ("Barber", BRICK, 24)]
-for i, (name, tint, h) in enumerate(shops):
-    if i in (0, 6):
-        continue  # the side streets run through here
-    x = (i - 3) * 44
-    city += building(x, 104, 42, 38, h, tint, ["north"], name, roof="vents" if i % 2 else None)
-    city += building(x + 6, 154, 42, 44, 62 + (i * 29) % 45, [BROWN, NAVY, BRICK, SLATE][i % 4], ["north", "south"], roof="tower" if i % 3 == 1 else None)
-for i, x in ((0, -190), (6, 190)):
-    name, tint, h = shops[i]
-    city += building(x, 104, 56, 38, h, tint, ["north"], name, roof="vents")
-# City blocks around the training areas
-for i, z in enumerate((-134, -91, -48, -5)):
-    for x, side, back in ((-168, "east", "west"), (168, "west", "east")):
-        if x > 0 and z == -5:
-            continue  # leaves the view from Aura Plaza to the arenas open
-        n = i + (3 if x > 0 else 0)
-        city += building(x, z, 24, 41, 40 + (n * 23) % 42, [BRICK, SLATE, BROWN, UMBER, NAVY][n % 5], [side, back], roof="tower" if n % 3 == 0 else "vents")
-for i in range(1, 6):
-    city += building((i - 3) * 44, -168, 42, 22, 46 + (i * 31) % 44, [NAVY, BRICK, UMBER, BROWN][i % 4], ["south", "north"], roof="tower" if i % 3 == 0 else None)
-# Corner blocks, with shops facing the outer streets
-corners = ["Inn", "Courthouse", "Toymaker", "Bakery", "Printworks", "Market", "Pawnbroker", "Music Hall"]
-for i, name in enumerate(corners):
-    x = (-1 if i % 4 < 2 else 1) * (184 if i % 2 else 266)
-    z, side = (-242, "south") if i < 4 else (242, "north")
-    city += building(x, z, 62, 44, 28 + (i * 17) % 30, [SLATE, BRICK, UMBER, NAVY, BROWN][i % 5], [side], name,
-                     roof="tower" if i % 3 == 0 else "vents")
-# The far skyline
-for i in range(9):
-    a, h = (i - 4) * 78, 70 + (i * 37) % 60
-    tint = [NAVY, BROWN, SLATE, BRICK][i % 4]
-    for x, z, w, d, side in [(a, -346, 76, 24, "south"), (a, 346, 76, 24, "north"), (-346, a, 24, 76, "east"), (346, a, 24, 76, "west")]:
-        if abs(a) > 300 and side in ("east", "west"):
-            continue  # the north and south rows already fill the corners
-        city += building(x, z, w, d, h, tint, [side], pitch=14, shop=False, roof="tower" if i % 4 == 1 else None)
+def wide_island(x, z, w, d, corner=22, grass=GRASS):
+    """A rounded rectangle."""
+    parts = []
+    for name, top, thick, inset, tint, material in (("Grass", 0, 3, 0, grass, "Grass"), ("Soil", -3, 3, 1, DIRT, "Ground")):
+        iw, id_ = w - inset * 2, d - inset * 2
+        # The second slab and the corners sit a hair lower, so they don't flicker where they overlap.
+        parts += [part(name, (x, top - thick / 2, z), (iw, thick, id_ - corner * 2), tint, material),
+                  part(name, (x, top - 0.02 - thick / 2, z), (iw - corner * 2, thick, id_), tint, material)]
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                parts.append(disc(name, x + sx * (iw / 2 - corner), z + sz * (id_ / 2 - corner), top - 0.04, corner, thick, tint, material))
+    return parts + underside(x, z, w, d, 0)
 
-# Open lots, saved for new ideas
-lots = []
-for name, x, z, w, d in [("SouthLot", 0, 272, 220, 100)]:
-    items = [part("Ground", (x, 0.05, z), (w, 0.4, d), rgb(104, 100, 112), "Concrete")]
-    for px, pz, sx, sz in [(x, z - d / 2, w, 0.6), (x, z + d / 2, w, 0.6), (x - w / 2, z, 0.6, d), (x + w / 2, z, 0.6, d)]:
-        items.append(part("Outline", (px, 0.3, pz), (sx, 0.3, sz), AMBER, "SmoothPlastic", CanCollide=False))
-    side = "south" if z < -200 else "north" if z > 200 else "east" if x < 0 else "west"
-    _, dx, dz = SIDES[side]
-    bx, bz = x - dx * (w / 2 - 8), z - dz * (d / 2 - 8)
-    for offset in (-14, 14):
-        items.append(part("BillboardPost", (bx + offset * abs(dz), 7, bz + offset * abs(dx)), (1.4, 14, 1.4), DARK, "Metal"))
-    items += street_sign(side, bx, 19, bz, 40, 11, "Coming Soon")
-    lots.append(folder(name, items))
 
-# Blocks beside the running street
-for x, side in ((-98, "east"), (98, "west")):
-    city += building(x, -58, 36, 40, 34, BRICK if x < 0 else NAVY, ["south", side], "Hotel" if x < 0 else "Library", roof="tower")
-    city += building(x, -118, 36, 56, 48, SLATE if x < 0 else BROWN, [side], roof="vents")
+def bridge(start, end, width=13):
+    """A stone bridge with low railings. start and end are x, y, z, at the walking surface."""
+    parts = []
+    along = [e - s for s, e in zip(start, end)]
+    length = math.sqrt(sum(c * c for c in along))
+    f = [c / length for c in along]
+    flat = math.hypot(f[0], f[2])
+    r = [f[2] / flat, 0, -f[0] / flat]
+    u = [f[1] * r[2] - f[2] * r[1], f[2] * r[0] - f[0] * r[2], f[0] * r[1] - f[1] * r[0]]
+    rot = [r[0], u[0], f[0], r[1], u[1], f[1], r[2], u[2], f[2]]
+    rot = [round(v, 6) for v in rot]
+    middle = [(s + e) / 2 for s, e in zip(start, end)]
+
+    def put(name, across, up, on, w, h, d, color, material="Slate", **props):
+        at = [round(m + r[i] * across + u[i] * up + f[i] * on, 3) for i, m in enumerate(middle)]
+        parts.append(part(name, at, (w, h, d), color, material, rot=rot, **props))
+
+    detail = {"CanCollide": False, "CanQuery": False, "CastShadow": False}
+    put("Bridge", 0, -0.9, 0, width, 2, length + 4, PATH, "Cobblestone")
+    put("BridgeUnder", 0, -2.6, 0, width * 0.7, 1.8, length - 1, ROCK, CastShadow=False)
+    for side in (-1, 1):
+        edge = side * (width / 2 - 0.5)
+        put("BridgeKerb", edge, 0.35, 0, 1, 0.7, length, STONE)
+        put("BridgeRail", edge, 2.9, 0, 0.5, 0.45, length, WOOD, "Wood", **detail)
+        put("BridgeStop", edge, 2, 0, 0.6, 4, length, WOOD, Transparency=1, CanQuery=False)
+        count = max(2, round(length / 8))
+        for n in range(count + 1):
+            at = -length / 2 + length * n / count
+            tall = 4.6 if n in (0, count) else 3
+            put("BridgePost", edge, tall / 2, at, 1.3 if n in (0, count) else 0.7, tall, 1.3 if n in (0, count) else 0.7, STONE, **detail)
+            if n in (0, count):
+                put("BridgeLamp", edge, 5.2, at, 0.9, 1.1, 0.9, rgb(255, 216, 158), "Neon", **detail)
+    for n in range(int(length // 6)):
+        put("BridgeJoint", 0, 0.12, -length / 2 + 3 + n * 6, width - 2, 0.06, 0.25, UMBER, "SmoothPlastic", **detail)
+    return parts
+
+
+def waterfall(x, z, degrees, width=9, drop=78):
+    """A stream that runs off an island's edge. At 0 degrees it falls to the south."""
+    items = []
+    spot = Spot(items, x, z, degrees)
+    spot.add("Stream", 0, 0.08, -8, width, 0.2, 18, WATER, "Glass", Transparency=0.15)
+    spot.post("Pool", 0, -17, 0, 0.17, width * 0.95, WATER, "Glass", Transparency=0.15)
+    for side in (-1, 1):
+        for n in range(4):
+            spot.add("Bank", side * (width / 2 + 0.7), 0.3, -1 - n * 4.4, 1.8, 1.4 + n % 2 * 0.5, 2.6, ROCK, "Slate", turn=n * 25)
+    spot.add("Sheet", 0, -drop / 2 + 0.1, 1.2, width, drop, 0.8, WATER, "Glass", Transparency=0.35)
+    spot.add("Lip", 0, 0.1, 1, width, 0.6, 1.4, FOAM, "SmoothPlastic", Transparency=0.25)
+    for n in range(4):
+        dx, dz = spot.where((n - 1.5) * width * 0.32, 1.5)
+        items.append(puff("Mist", dx, -drop + 3 + n % 2 * 4, dz, 13, 9, 13, FOAM, Transparency=0.45))
+    return items
+
+
+def path(x1, z1, x2, z2, width=11):
+    """A flat stone path between two points."""
+    length = math.dist((x1, z1), (x2, z2))
+    return part("Path", ((x1 + x2) / 2, 0.02, (z1 + z2) / 2), (width, 0.3, length), PATH, "Cobblestone",
+                rot=yaw(math.degrees(math.atan2(x2 - x1, z2 - z1))))
+
+
+ground = round_island(0, 0, START_RADIUS)
+ground += [disc("PlazaTrim", 0, 0, 0.3, 20, 0.6, STONE, "Slate"), disc("Plaza", 0, 0, 0.42, 18.5, 0.6, PATH, "Cobblestone"),
+           disc("PlazaRing", 0, 0, 0.46, 10, 0.6, LEAF_GOLD, "SmoothPlastic"), disc("PlazaMiddle", 0, 0, 0.5, 9.2, 0.6, PATH, "Slate")]
+ground.append(part("Spawn", (0, 0.5, 0), (10, 0.4, 10), STONE, "Slate", cls="SpawnLocation", Neutral=True, Duration=0, Transparency=1))
+ground += wide_island(GYM_X + 2, 0, 88, 82)
+ground += wide_island(TRACK_X, 0, 168, 118)
+ground += wide_island(BRAWL_X, BRAWL_Z + 6, 150, 214)
+ground += wide_island(ARENA_X, ARENA_Z + 4, 254, 134)
+ground += round_island(0, PLAZA_Z, 43)
+for x, z, y in CLIMB:
+    ground += round_island(x, z, CLIMB_RADIUS, y)
+
+# Bridges from the start island, and the climb to the rebirth islands
+bridges = []
+for (x1, z1), (x2, z2) in [((-48, 0), (-84, 0)), ((48, 0), (83, 0)), ((0, 48), (0, 87)), ((-33, -35), (-86, -90)), ((33, -35), (84, -88))]:
+    bridges += bridge((x1, 0.06, z1), (x2, 0.06, z2))
+    far = math.hypot(x1, z1)
+    ground.append(path(x1 / far * 18, z1 / far * 18, x1, z1))
+before = (0, PLAZA_Z, 0, 43)
+for x, z, y in CLIMB:
+    bx, bz, by, reach = before
+    gap = math.dist((bx, bz), (x, z))
+    dx, dz = (x - bx) / gap, (z - bz) / gap
+    bridges += bridge((bx + dx * (reach - 2), by + 0.06, bz + dz * (reach - 2)), (x - dx * (CLIMB_RADIUS - 2), y + 0.06, z - dz * (CLIMB_RADIUS - 2)), 11)
+    before = (x, z, y, CLIMB_RADIUS)
+ground += [path(GYM_X + 33, 0, -84, 0), path(BRAWL_X, -106, BRAWL_X, -98, 18), path(-86, -90, BRAWL_X, -100),
+           path(84, -88, ARENA_X, -100), path(83, 0, 97, 0)]
+
+falls = waterfall(-35, 35, -45) + waterfall(GYM_X + 24, 40.6, 0, 7) + waterfall(TRACK_X + 50, 58.6, 0, 11) + waterfall(-42, PLAZA_Z + 6, -90, 7)
+falls += waterfall(ARENA_X + 118, -90, 35, 8)
+
+# Plants, away from the paths
+trees = []
+for x, z, h, tint in [(36, 30, 10, LEAF_PINK), (28, 38, 8, LEAF), (43, 17, 8, LEAF_GOLD), (-44, 14, 9, LEAF_PINK), (-43, -15, 10, LEAF), (43, -16, 9, LEAF),
+                      (-25, -42, 8, LEAF_GOLD), (25, -42, 8, LEAF_PINK),
+                      (-90, -30, 10, LEAF), (-90, 30, 9, LEAF_PINK), (-165, 34, 10, LEAF_GOLD), (-165, -33, 9, LEAF),
+                      (90, -46, 10, LEAF_PINK), (90, 46, 9, LEAF), (240, -46, 10, LEAF_GOLD), (240, 44, 11, LEAF),
+                      (-52, -94, 10, LEAF_GOLD), (-168, -96, 11, LEAF_PINK), (-140, -96, 8, LEAF), (20, -92, 10, LEAF), (200, -94, 9, LEAF_PINK),
+                      (30, PLAZA_Z - 28, 9, LEAF_PINK), (-30, PLAZA_Z - 27, 10, LEAF), (-12, PLAZA_Z + 37, 10, LEAF_GOLD), (16, PLAZA_Z + 36, 9, LEAF)]:
+    trees += tree(x, z, h, tint)
+for x, z, y in CLIMB:
+    a = math.atan2(z - PLAZA_Z, x)
+    trees += tree(x + 27 * math.cos(a), z + 27 * math.sin(a), 8, LEAF_PINK, y)
+for n in range(46):
+    cx, cz, w, d = [(0, 0, 44, 44), (-88, 0, 6, 34), (TRACK_X, 0, 40, 24), (0, PLAZA_Z, 38, 38)][n % 4]
+    a = rng.uniform(0, math.tau)
+    x, z = cx + w * math.cos(a), cz + d * math.sin(a)
+    if min(abs(x), abs(z)) > 9 and abs(abs(x) - abs(z)) > 9:  # not on a path
+        trees += tuft(x, z)
+
+# Clouds below and around, and small islands in the distance
+sky = []
+for n in range(74):
+    a, far = rng.uniform(0, math.tau), math.sqrt(rng.uniform(0, 1)) * 620
+    x, z, y = far * math.cos(a), 20 + far * math.sin(a), rng.uniform(-128, -92)
+    wide = rng.uniform(90, 170)
+    tint = CLOUD if n % 3 else CLOUD_PINK
+    sky.append(puff("Cloud", x, y, z, wide, wide * 0.26, wide * 0.72, tint, Transparency=0.12))
+    sky.append(puff("Cloud", x + wide * 0.26, y + wide * 0.09, z + wide * 0.1, wide * 0.5, wide * 0.26, wide * 0.44, tint, Transparency=0.12))
+for n in range(16):
+    a = math.tau * n / 16 + rng.uniform(-0.12, 0.12)
+    far, wide = rng.uniform(430, 600), rng.uniform(70, 130)
+    sky.append(puff("Cloud", far * math.cos(a), rng.uniform(20, 130), far * math.sin(a), wide, wide * 0.2, wide * 0.4, CLOUD_PINK if n % 2 else CLOUD, Transparency=0.3))
+for x, y, z, r in [(-250, 22, 90, 17), (-215, 60, -40, 11), (300, 40, 110, 18), (290, 66, -60, 12), (30, 74, -310, 20), (-30, 38, -330, 12),
+                   (-230, -30, 190, 20), (240, -34, 220, 22), (-300, 10, -200, 16), (330, 6, -230, 18)]:
+    sky += round_island(x, z, r, y) + tree(x + r * 0.2, z, r * 0.6, [LEAF, LEAF_PINK, LEAF_GOLD][r % 3], y)
 
 # Iron Gym (west): a building you walk into. The door faces spawn, and the
 # middle of the room stays clear so the tutorial line leads straight in.
-SX, GW, GD, GH = -86, 60, 50, 20
+SX, GW, GD, GH = GYM_X, 60, 50, 20
 IRON, RUBBER, PLANK = rgb(62, 65, 74), rgb(34, 36, 42), rgb(92, 70, 54)
 CONCRETE, LEATHER, CHROME = rgb(88, 88, 94), rgb(84, 32, 34), rgb(142, 146, 156)
 gym = []
@@ -483,7 +522,7 @@ for z in (-19, 19):
     rod("Duct", 0, GH - 2.4, z, GW - 2, 0.9, IRON, CastShadow=False)
     for u in (-20, 0, 20):
         box("DuctHanger", u, GH - 1.2, z, 0.2, 1.8, 2.2, DARK, "Metal", CanCollide=False)
-gym += street_sign("east", SX + 31.4, 15.6, 0, 30, 5, "Iron Gym")
+gym += street_sign("east", SX + 32.8, 15.6, 0, 30, 5, "Iron Gym")
 for u, z in [(-15, -10), (-15, 10), (3, -10), (3, 10), (20, 0)]:
     box("LampCord", u, 17, z, 0.15, 5, 0.15, DARK, CanCollide=False)
     gym.append(column("LampShade", SX + u, z, 13.7, 1, 1.5, DARK, "Metal", CanCollide=False))
@@ -603,106 +642,83 @@ for name, dx, y, dz, w, h, d, tint in [
     coach.append(part(name, (CX + dx, y + 0.2, CZ + dz), (w, h, d), tint))
 gym.append(sign(SX + 32, 29, 0, "IRON GYM", "Pop the bubbles for 3x", RED))
 
-# Stamina Track (north): a street that loops around a downtown block
-TZ, OX, OZ, LANE = -105, 140, 90, 16
-rims = [(0, TZ - OZ / 2 + LANE / 2, OX, LANE), (0, TZ + OZ / 2 - LANE / 2, OX, LANE),
-        (-OX / 2 + LANE / 2, TZ, LANE, OZ - 2 * LANE), (OX / 2 - LANE / 2, TZ, LANE, OZ - 2 * LANE)]
-track = [part("Lane", (x, -0.15, z), (w, 0.8, d), ASPHALT, "Asphalt") for x, z, w, d in rims]
-for inset, tint, mat in ((0.5, PALE, "SmoothPlastic"), (LANE / 2, STONE, "SmoothPlastic"), (LANE - 0.5, PALE, "SmoothPlastic")):
+# Stamina Track (east): a running loop around a garden
+OX, OZ, LANE = 140, 90, 16
+CLAY = rgb(190, 116, 92)
+rims = [(TRACK_X, -OZ / 2 + LANE / 2, OX, LANE), (TRACK_X, OZ / 2 - LANE / 2, OX, LANE),
+        (TRACK_X - OX / 2 + LANE / 2, 0, LANE, OZ - 2 * LANE), (TRACK_X + OX / 2 - LANE / 2, 0, LANE, OZ - 2 * LANE)]
+track = [part("Lane", (x, -0.15, z), (w, 0.8, d), CLAY, "Ground") for x, z, w, d in rims]
+for inset, tint in ((0.5, PALE), (LANE / 2, rgb(214, 160, 136)), (LANE - 0.5, PALE)):
     w, d = OX - 2 * inset, OZ - 2 * inset
-    for x, z, sx, sz in [(0, TZ - d / 2, w, 0.4), (0, TZ + d / 2, w, 0.4), (-w / 2, TZ, 0.4, d), (w / 2, TZ, 0.4, d)]:
-        track.append(part("Line", (x, 0.25, z), (sx, 0.3, sz), tint, mat, CanCollide=False))
-track.append(part("Kerb", (0, 0.2, TZ), (OX - 2 * LANE - 1, 0.6, OZ - 2 * LANE - 1), WALK, "Pavement"))
-track += building(-35, TZ, 32, 44, 24, ASH, ["south", "west", "north"], "Cafe", roof="vents")
-track += building(0, TZ, 34, 44, 52, BRICK, ["south", "north"], "Theatre", roof="tower")
-track += building(35, TZ, 32, 44, 30, SLATE, ["south", "east", "north"], "Museum", roof="vents")
-# The clock tower, which you can see from spawn
-track += spire(0, TZ, 68, 20)
-track += [part("ClockTower", (0, 60, TZ + 8), (22, 18, 28), BRICK, "Slate"),
-          part("ClockFace", (0, 60, TZ + 22.2), (0.6, 14, 14), rgb(150, 142, 116), "Neon", "Cylinder", yaw(90)),
-          part("ClockHand", (0, 62.4, TZ + 22.7), (0.7, 5.4, 0.3), DARK), part("ClockHand", (1.7, 60, TZ + 22.7), (4, 0.7, 0.3), DARK)]
-for gx in (-46, -24, 24, 46):
-    track += gargoyle(gx, 25.2 if gx < 0 else 31.2, TZ + 21, 1)
-for x in (-9, 9):
-    track.append(part("ArchPost", (x, 7, TZ + OZ / 2 + 1), (1.5, 14, 1.5), GREEN, "SmoothPlastic"))
-track += street_sign("south", 0, 15.5, TZ + OZ / 2 + 1, 20, 3, "Run the Block")
-track.append(sign(0, 24, TZ + OZ / 2, "STAMINA TRACK", "Dodge the runners for 3x", GREEN))
-
-# The lap start, worn paint, and things to run past
-paint = Spot(track, 0, TZ)
+    for x, z, sx, sz in [(0, -d / 2, w, 0.4), (0, d / 2, w, 0.4), (-w / 2, 0, 0.4, d), (w / 2, 0, 0.4, d)]:
+        track.append(part("Line", (TRACK_X + x, 0.25, z), (sx, 0.12, sz), tint, CanCollide=False, CastShadow=False))
+paint = Spot(track, TRACK_X, 0)
 for row in range(2):
     for n in range(8):
-        paint.add("StartLine", -1 + row * 2, 0.29, OZ / 2 - 1 - n * 2, 2, 0.08, 2, ASH if (row + n) % 2 else rgb(56, 58, 66))
-for x, z, degrees in [(-35, OZ / 2 - 8, 90), (35, OZ / 2 - 8, 90), (-35, 8 - OZ / 2, 90), (35, 8 - OZ / 2, 90), (62, 0, 0), (-62, 0, 0)]:
+        paint.add("StartLine", -OX / 2 + 1 + n * 2, 0.29, -11 + row * 2, 2, 0.08, 2, PALE if (row + n) % 2 else UMBER)
+for x, z, degrees in [(-35, OZ / 2 - 8, 90), (35, OZ / 2 - 8, 90), (-35, 8 - OZ / 2, 90), (35, 8 - OZ / 2, 90), (62, 0, 0), (-62, 12, 0)]:
     for side in (-1, 1):  # arrows point both ways, because runners can go either way round
-        mark = Spot(track, x, TZ + z, degrees)
+        mark = Spot(track, TRACK_X + x, z, degrees)
         for dx in (-1, 1):
-            mark.add("LaneArrow", dx * 1.1, 0.29, side * 3.4, 0.5, 0.08, 3, rgb(92, 95, 104), turn=dx * side * -45)
-for x, z in [(-20, 40), (24, 33), (-58, 14), (65, -18), (18, -39), (-44, -34)]:
-    spot = Spot(track, x, TZ + z)
-    spot.post("Manhole", 0, 0, 0.22, 0.1, 1.5, IRON, "DiamondPlate")
-for x, z, degrees in [(-48, 36, 20), (48, 40, -30), (60, 22, 80), (-64, -22, 100), (8, -35, 10), (-30, -41, 160)]:
-    crack(track, x, 0.28, TZ + z, degrees, 7, rgb(24, 25, 31))
-railing(track, -71.5, TZ - 46.5, 71.5, TZ - 46.5, 9)
-for x in (-71.5, 71.5):
-    railing(track, x, TZ - 46.5, x, TZ + 38, 9)
+            mark.add("LaneArrow", dx * 1.1, 0.29, side * 3.4, 0.5, 0.08, 3, rgb(222, 172, 150), turn=dx * side * -45)
 
-# Along the shop fronts, inside the loop
-front = TZ + 26
-for x in (-45, -35, -25):  # the cafe's tables
-    spot = Spot(track, x, front)
-    spot.post("Table", 0, 0, 0.5, 2.3, 0.25, DARK, "Metal")
-    spot.post("TableTop", 0, 0, 2.8, 0.2, 1.4, ASH, "Marble", solid=True)
-    spot.post("Cup", 0.5, 0.2, 3, 0.4, 0.22, PALE)
-    spot.post("Pole", 0, 0, 3, 4.6, 0.1, DARK, "Metal")
-    for n, wide in enumerate((3.2, 2.2, 1.1)):
-        spot.post("Parasol", 0, 0, 7 + n * 0.45, 0.45, wide * 0.8, BLOOD if n % 2 == 0 else UMBER, "Fabric")
-    for dx in (-2.1, 2.1):
-        spot.add("Chair", dx, 1.6, 0, 1.1, 0.2, 1.1, WOOD, "Wood")
-        spot.add("ChairBack", dx * 1.24, 2.5, 0, 0.15, 1.7, 1.1, WOOD, "Wood")
-        spot.add("ChairLeg", dx, 1, 0, 0.8, 1.1, 0.8, DARK, "Metal")
-for x in (-13, 13):  # theatre posters and a rope line
-    spot = Spot(track, x, TZ + 23)
-    spot.add("PosterFrame", 0, 5, 0, 4.4, 6, 0.4, AMBER, "Metal")
-    spot.add("Poster", 0, 5, 0.15, 3.8, 5.4, 0.3, BLOOD if x < 0 else NAVY, "Fabric")
-    spot.add("PosterArt", 0, 5.6, 0.3, 1.8, 1.8, 0.2, PALE, rot=tilt(45))
-    spot.add("PosterText", 0, 3.4, 0.3, 2.8, 0.4, 0.2, PALE)
-for x in (-9, -3, 3, 9):
-    spot = Spot(track, x, front + 1)
-    spot.post("RopePost", 0, 0, 0.5, 2.8, 0.18, AMBER, "Metal")
-    spot.post("RopeBase", 0, 0, 0.5, 0.2, 0.6, AMBER, "Metal")
-    if x not in (-3, 9):
-        spot.add("Rope", 3, 2.8, 0, 6, 0.2, 0.2, BLOOD, "Fabric")
-for x in (25, 45):  # museum columns
-    spot = Spot(track, x, TZ + 24.5)
-    spot.post("Column", 0, 0, 0.5, 13, 1.1, ASH, "Marble", solid=True)
-    spot.add("ColumnFoot", 0, 0.9, 0, 3, 0.9, 3, STONE, "Slate")
-    spot.add("ColumnTop", 0, 13.8, 0, 3, 0.8, 3, STONE, "Slate")
-track.append(part("Pediment", (35, 14.8, TZ + 24.5), (25, 1.4, 3.4), STONE, "Slate", CanCollide=False))
-statue(track, 51, TZ + 25.5, 0, 0.5, ASH, sitting=False, height=2)
-for x, z, color in [(-52, 0, SLATE), (52, 8, RED), (-18, 26, UMBER)]:
-    spot = Spot(track, x, TZ + z)
-    spot.add("PostBox", 0, 2.4, 0, 1.6, 3.8, 1.6, color, "Metal", solid=True)
-    spot.add("PostSlot", 0, 3.4, 0.82, 1, 0.2, 0.1, DARK)
-for x, z, degrees in [(52, -10, 90), (-52, 12, -90), (-30, -26, 180), (30, -26, 180)]:
-    bench(track, x, TZ + z, degrees)
+# The garden in the middle: a pond, a windmill, flower beds and picnic spots
+garden = Spot(track, TRACK_X, 0)
+garden.post("PondEdge", 14, 2, 0, 0.35, 15, STONE, "Slate")
+garden.post("Pond", 14, 2, 0, 0.42, 14, WATER, "Glass", Transparency=0.1)
+for dx, dz, wide in [(8, 6, 1.6), (20, -4, 1.9), (22, 7, 1.3), (12, -6, 1.2)]:
+    garden.post("LilyPad", dx, dz, 0.42, 0.1, wide, LEAF, "Grass")
+    garden.add("Lotus", dx, 0.8, dz, 0.9, 0.7, 0.9, LEAF_PINK, shape="Ball")
+garden.post("MillStep", -26, -4, 0, 0.8, 9, STONE, "Slate", solid=True)
+for n, (radius, tall) in enumerate([(6.6, 8), (5.8, 8), (5, 8)]):
+    garden.post("Mill", -26, -4, 0.8 + n * 8, tall, radius, rgb(236, 224, 204) if n % 2 == 0 else rgb(226, 210, 188), "Concrete", solid=True)
+for n, radius in enumerate((6, 4.4, 2.8, 1.2)):
+    garden.post("MillRoof", -26, -4, 24.8 + n * 1.8, 1.8, radius, BLOOD, "WoodPlanks", CastShadow=True)
+garden.add("MillDoor", -26, 3.4, 2.6, 3.4, 5.2, 0.6, WOOD, "WoodPlanks")
+garden.add("MillWindow", -26, 13, 1.9, 2, 2.4, 0.5, rgb(255, 216, 158), "Neon")
+garden.add("MillAxle", -26, 21, 2.6, 1.2, 1.2, 4, DARK, "Wood")
+for n in range(4):  # the sails
+    lean = 20 + n * 90
+    c, s = math.cos(math.radians(lean)), math.sin(math.radians(lean))
+    x, z = garden.where(-26 - s * 7.5, 4.2)
+    for name, wide, tall, shift, tint, material in (("SailArm", 0.5, 15, 0, WOOD, "Wood"), ("Sail", 2.8, 11.5, 1.6, PALE, "Fabric")):
+        track.append(part(name, (x + c * shift, 21 + c * 7.5 + s * shift, z + (0.2 if name == "Sail" else 0)), (wide, tall, 0.25), tint, material, rot=tilt(lean),
+                          CanCollide=False, CanQuery=False))
+for dx, dz, w in [(-2, -20, 26), (32, -21, 16), (-34, 21, 20), (4, 23, 22), (36, 21, 14)]:
+    garden.add("FlowerBed", dx, 0.3, dz, w, 0.9, 3, DIRT, "Ground")
+    for n in range(int(w // 2)):
+        garden.add("Flower", dx - w / 2 + 1 + n * 2, 1.3, dz + (n % 3 - 1) * 0.8, 0.9, 0.9, 0.9, [LEAF_PINK, LEAF_GOLD, PALE, BLOOD][n % 4], shape="Ball")
+        garden.add("Stem", dx - w / 2 + 1 + n * 2, 0.9, dz + (n % 3 - 1) * 0.8, 0.15, 0.8, 0.15, GRASS_DARK, "Grass")
+for dx, dz, tint in [(-10, 12, BLOOD), (38, 8, STEEL)]:
+    garden.add("Blanket", dx, 0.08, dz, 7, 0.14, 5, tint, "Fabric", turn=12)
+    garden.add("Basket", dx + 1.6, 0.8, dz - 0.6, 1.8, 1.2, 1.2, UMBER, "Wood", turn=30)
+for dx, dz, degrees in [(14, -16, 0), (14, 20, 180), (-42, -10, 90)]:
+    bench(track, TRACK_X + dx, dz, degrees)
+for dx, dz, h, tint in [(-40, 12, 9, LEAF), (-44, -20, 10, LEAF_PINK), (0, -10, 8, LEAF_GOLD), (44, -6, 9, LEAF_PINK), (30, 14, 8, LEAF)]:
+    track += tree(TRACK_X + dx, dz, h, tint)
 
-# Outside the loop: spectator benches and a water stand
-for x, degrees in ((-75, 90), (75, -90)):
-    for z in (-6, 22):
-        bench(track, x, TZ + z, degrees)
-    track += lamp(x, TZ + 8)
-    banner(track, x + math.copysign(4.6, x), 17, TZ + 8, degrees, 3.4, 9, GREEN)
-spot = Spot(track, 24, -54)
-spot.add("StandTable", 0, 1.8, 0, 7, 2.8, 2.4, WOOD, "WoodPlanks", solid=True)
-spot.add("StandRoof", 0, 8, 0, 8, 0.4, 4, GREEN, "Fabric")
-for dx in (-3.7, 3.7):
-    spot.add("StandPole", dx, 4.4, -1.6, 0.3, 7.6, 0.3, DARK, "Metal")
+# Around the outside: a fence, benches, a water stand and the arch you come in by
+for z in (-52, 52):
+    railing(track, TRACK_X - 62, z, TRACK_X + (62 if z < 0 else 36), z, 9)
+railing(track, TRACK_X + 77, -36, TRACK_X + 77, 36, 9)
+for z in (-20, 20):
+    bench(track, TRACK_X - 77, z, 90)
+for x, z in [(TRACK_X - 77, -30), (TRACK_X - 77, 30), (TRACK_X + 74, -48), (TRACK_X + 74, 48)]:
+    track += lamp(x, z)
+stand = Spot(track, TRACK_X - 76, 12, 90)
+stand.add("StandTable", 0, 1.8, 0, 6, 2.8, 2.4, WOOD, "WoodPlanks", solid=True)
+stand.add("StandRoof", 0, 8, 0, 7, 0.4, 4, GREEN, "Fabric")
+for dx in (-3.2, 3.2):
+    stand.add("StandPole", dx, 4.4, -1.6, 0.3, 7.6, 0.3, DARK, "Metal")
 for n in range(6):
-    spot.post("Cup", -2.6 + n * 0.7, 0.4 if n % 2 else -0.3, 3.2, 0.5, 0.22, PALE)
-spot.post("WaterTank", 2.4, 0, 3.2, 2, 0.8, STEEL, "Glass", Transparency=0.3)
+    stand.post("Cup", -2.4 + n * 0.6, 0.4 if n % 2 else -0.3, 3.2, 0.5, 0.22, PALE)
+stand.post("WaterTank", 2, 0, 3.2, 2, 0.8, STEEL, "Glass", Transparency=0.3)
+for z in (-8, 8):
+    track.append(part("ArchPost", (TRACK_X - 80, 7, z), (1.5, 14, 1.5), WOOD, "Wood"))
+track += street_sign("west", TRACK_X - 80, 15, 0, 18, 3.2, "Run the Loop")
+track.append(sign(TRACK_X - 72, 24, 0, "STAMINA TRACK", "Dodge the runners for 3x", GREEN))
 
-# Aura Plaza (east): a ring of old stone pillars
+# Aura Plaza (south): a ring of old stone pillars
 AX = 86
 aura = [disc("Base", AX, 0, 0.6, 26, 1, NAVY, "Concrete"), disc("Step", AX, 0, 1.2, 22, 1, rgb(46, 44, 64), "Slate"),
         disc("Glow", AX, 0, 1.35, 14, 1, PURPLE, "SmoothPlastic"), disc("Inner", AX, 0, 1.45, 12.5, 1, rgb(60, 45, 95), "Marble"),
@@ -740,17 +756,9 @@ for i in range(8):  # candles at the foot of each pillar, two of them lit
             spot.post("Flame", dx, 0.5, 2.25, 0.35, 0.1, rgb(188, 146, 84), "Neon")
 aura.append(sign(AX, 23, 0, "AURA PLAZA", "2x aura", PURPLE))
 
-# Street trees in planters
-trees = []
-for x, z in [(-48, -30), (48, -30), (-44, 32), (44, 32), (-20, 44), (20, 44), (-100, 36), (100, 36)]:
-    trees += [part("Planter", (x, 0.8, z), (5, 1.6, 5), BROWN, "Brick"), column("Trunk", x, z, 1, 8, 0.6, WOOD, "Wood"),
-              part("Leaves", (x, 11, z), (8, 8, 8), rgb(46, 58, 52), "Grass", "Ball")]
+aura = moved(aura, -AX, 0, PLAZA_Z)
 
-# Meditation arenas (east lot): a row of them, each next to the one before
-aura += [part("ArenaPath", (119, 0.02, 0), (14, 0.3, 12), rgb(112, 112, 120), "Cobblestone"),
-         part("ArenaPath", (175, 0.02, 0), (50, 0.3, 12), rgb(112, 112, 120), "Cobblestone")]
-for i in range(6):
-    aura.append(part("Crosswalk", (128 + i * 4, 0.19, 0), (2, 0.1, 10), ASH, CanCollide=False))
+# Meditation arenas, each on its own island above the one before
 ARX, ARR = 224, 21
 arenas, gates = [], []
 
@@ -783,7 +791,7 @@ def around(count, radius, z, start=0):
         yield i, round(ARX + radius * math.cos(a), 2), round(z + radius * math.sin(a), 2)
 
 
-BLOSSOM, LAVA, ICE, COSMIC = rgb(142, 98, 116), rgb(150, 68, 40), rgb(104, 134, 152), rgb(92, 76, 140)
+BLOSSOM, LAVA, ICE, COSMIC = rgb(238, 172, 188), rgb(222, 112, 66), rgb(160, 204, 222), rgb(142, 120, 212)
 items = arena(1, 0, "SAKURA GARDEN", 3, rgb(62, 74, 64), BLOSSOM, rgb(50, 62, 54))
 for i, x, z in around(6, 17, 0, 30):
     items += petal_tree(x, z, 8 + i % 3, BLOSSOM)
@@ -916,7 +924,11 @@ for i, (dx, dz) in enumerate(points):  # a star map on the floor
                  turn=math.degrees(math.atan2(dx - px, dz - pz)))
 arenas.append(folder("Arena4", items))
 
-# Bot Battle (west lot)
+for i, (x, z, y) in enumerate(CLIMB):  # they were laid out in a row, so carry each one up to its island
+    for group in (arenas[i], gates[i]):
+        moved([group], round(x - ARX, 3), y, round(z + 48 * i, 3))
+
+# Bot Battle (north-west)
 BX, BZ, BW, BD = -256, -60, 124, 180
 brawl = [part("Floor", (BX, 0.1, BZ), (BW, 0.6, BD), rgb(56, 58, 66), "Cobblestone")]
 for x, z, w, d in [(BX, BZ - BD / 2, BW, 1), (BX - BW / 2, BZ, 1, BD), (BX + BW / 2, BZ, 1, BD),
@@ -1000,7 +1012,7 @@ cover = []
 def cover_block(x, z, w, d, color, material, **props):
     """The solid middle of a piece of cover. Bots steer around these."""
     cover.append(part("Cover", (x, 2.9, z), (w, 5.2, d), color, material, **props))
-    return Spot(brawl if z > -200 and x < -190 else arena_lot, x, z)
+    return Spot(brawl if x < -190 else arena_lot, x, z)
 
 
 def crates(x, z):
@@ -1061,7 +1073,10 @@ for build, dx, dz, extra in [(crates, -38, -58, ()), (container, 30, -60, (UMBER
                              (wrecked_van, 38, -6, ()), (crates, -4, 18, ()), (container, -36, 44, (SLATE,)), (broken_wall, 34, 42, ())]:
     build(BX + dx, BZ + dz, *extra)
 
-# Aura Arena (north lot): three courts, so three matches can run at once
+moved(brawl, BRAWL_X - BX, 0, BRAWL_Z - BZ)
+moved(cover, BRAWL_X - BX, 0, BRAWL_Z - BZ)
+
+# Aura Arena (north-east): three courts, so three matches can run at once
 arena_lot = [part("Ground", (0, 0.05, -272), (226, 0.4, 104), rgb(60, 62, 72), "Slate")]
 for i, x in enumerate((-73, 0, 73)):
     z, tint = -284, [STEEL, UMBER, RED][i]
@@ -1130,10 +1145,14 @@ for side in (-1, 1):
 arena_lot += street_sign("south", 0, 22, -221, 68, 7, "Aura Arena")
 arena_lot += street_sign("south", 0, 16.4, -221, 56, 2.6, "1v1   2v2   3v3   Win Cash")
 
-# Leaderboards beside the path. The server fills in the names.
+moved(arena_lot, ARENA_X, 0, ARENA_Z + 272)
+moved(cover[8:], ARENA_X, 0, ARENA_Z + 272)
+
+# Leaderboards on the start island. The server fills in the names.
 boards = []
-for name, title, x, tint in [("AuraBoard", "Most Aura", -14, PURPLE), ("CashBoard", "Most Cash Won", 14, AMBER),
-                             ("TimeBoard", "Most Time Played", -31, STEEL), ("RobuxBoard", "Top Robux", 31, GREEN)]:
+for name, title, x, z, tint in [("AuraBoard", "Most Aura", -8.3, -42, PURPLE), ("CashBoard", "Most Cash Won", 8.3, -42, AMBER),
+                                ("TimeBoard", "Most Time Played", -19, 41, STEEL), ("RobuxBoard", "Top Robux", 19, 41, GREEN)]:
+    behind = 0.1 if z > 0 else -0.1  # they all face spawn
     def text(label, value, top, height, color, align="Center", size=None):
         props = {"BackgroundTransparency": 1, "Position": udim2(0.04, top), "Size": udim2(0.92, height), "Text": value,
                  "TextColor3": color, "TextXAlignment": align, "TextYAlignment": "Top",
@@ -1142,22 +1161,34 @@ for name, title, x, tint in [("AuraBoard", "Most Aura", -14, PURPLE), ("CashBoar
         props.update({"TextSize": size} if size else {"TextScaled": True})
         return {"name": label, "className": "TextLabel", "properties": props}
     gui = {"name": "Board", "className": "SurfaceGui", "properties": {
-        "Face": "Back", "SizingMode": "PixelsPerStud", "PixelsPerStud": 30, "LightInfluence": 0, "Brightness": 0.8},
+        "Face": "Front" if z > 0 else "Back", "SizingMode": "PixelsPerStud", "PixelsPerStud": 30, "LightInfluence": 0, "Brightness": 0.8},
         "children": [text("Title", title, 0.02, 0.12, PALE), text("List", "Loading...", 0.17, 0.8, PALE, "Left", 27)]}
-    boards.append(part(name, (x, 8, -31), (15, 13, 0.6), rgb(24, 20, 38), children=[gui]))
-    ground += [part("BoardTrim", (x, 8, -31.1), (15.8, 13.8, 0.4), tint, "SmoothPlastic"),
-               part("BoardPost", (x - 5, 0.8, -31.1), (1, 1.6, 0.6), DARK, "Metal"), part("BoardPost", (x + 5, 0.8, -31.1), (1, 1.6, 0.6), DARK, "Metal")]
+    boards.append(part(name, (x, 8, z), (15, 13, 0.6), rgb(72, 54, 66), children=[gui]))
+    ground += [part("BoardTrim", (x, 8, z + behind), (15.8, 13.8, 0.4), tint, "SmoothPlastic"),
+               part("BoardPost", (x - 5, 0.8, z + behind), (1, 1.6, 0.6), DARK, "Metal"), part("BoardPost", (x + 5, 0.8, z + behind), (1, 1.6, 0.6), DARK, "Metal")]
 
-zones = [zone("Strength", SX, 0, 60, 50), zone("Aura", AX, 0, 25, 25)]
-zones += [zone(f"Arena{i + 1}", ARX, -48 * i, 28, 28) for i in range(4)]
-zones.append(zone("Brawl", BX, BZ, BW - 2, BD - 2, 60))
+zones = [zone("Strength", SX, 0, 60, 50), zone("Aura", 0, PLAZA_Z, 25, 25)]
+zones += [moved([zone(f"Arena{i + 1}", x, z, 28, 28)], 0, y, 0)[0] for i, (x, z, y) in enumerate(CLIMB)]
+zones.append(zone("Brawl", BRAWL_X, BRAWL_Z, BW - 2, BD - 2, 60))
 zones += [zone("Stamina", x, z, w, d) for x, z, w, d in rims]
 
+
+def sunlit(items):
+    """Lifts the darkest floors and stones so they suit the daylight. Iron stays dark."""
+    for item in items:
+        color = item.get("properties", {}).get("Color")
+        if color and max(color) < 0.45 and color != DARK:
+            item["properties"]["Color"] = [round(c, 4) for c in (0.44 + color[0] * 1.02, 0.41 + color[1], 0.39 + color[2] * 1.02)]
+        sunlit(item.get("children", []))
+
+
+sunlit(brawl + arena_lot + aura + [arenas[0]])
+
 model = {"className": "Folder", "children": [
-    folder("Ground", ground), folder("Streets", streets), folder("City", city), folder("IronGym", gym),
-    folder("Equipment", equipment), folder("Weights", weights), folder("Coach", coach), folder("StaminaTrack", track), folder("AuraTemple", aura), folder("Trees", trees), folder("OpenLots", lots),
-    folder("Arenas", arenas), folder("Gates", gates), folder("BotBattle", brawl), folder("Cover", cover),
-    folder("AuraArena", arena_lot), folder("Boards", boards),
+    folder("Islands", ground), folder("Bridges", bridges), folder("Waterfalls", falls), folder("Trees", trees), folder("Sky", sky),
+    folder("IronGym", gym), folder("Equipment", equipment), folder("Weights", weights), folder("Coach", coach),
+    folder("StaminaTrack", track), folder("AuraPlaza", aura), folder("Arenas", arenas), folder("Gates", gates),
+    folder("BotBattle", brawl), folder("Cover", cover), folder("AuraArena", arena_lot), folder("Boards", boards),
     folder("Zones", zones)]}
 out = Path(__file__).resolve().parent.parent / "map" / "Map.model.json"
 out.write_text(json.dumps(model, separators=(",", ":")) + "\n")
