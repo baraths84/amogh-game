@@ -15,16 +15,24 @@ In the [Creator Dashboard](https://create.roblox.com/dashboard/creations), open 
 | Type | Name | Suggested price |
 | --- | --- | --- |
 | Pass | VIP | 149 |
-| Pass | 2x Strength | 99 |
-| Pass | 2x Stamina | 99 |
-| Pass | 2x Aura | 179 |
+| Pass | 2x Strength | 10 |
+| Pass | 2x Stamina | 10 |
+| Pass | 2x Aura | 5 |
+| Pass | 4x Aura | 10 |
+| Pass | 8x Aura | 20 |
+| Pass | 16x Aura | 40 |
 | Pass | Auto Train | 79 |
 | Pass | Nova Spirit | 79 |
 | Developer product | 2x Everything (15 min) | 19 |
 | Developer product | 500 Ryo | 9 |
 | Developer product | 2,500 Ryo | 39 |
+| Developer product | Mythic Crate | 49 |
 
-Nothing for sale is random, so Roblox's rules for paid random items don't apply. Ryo bought with Robux doesn't count on the Ryo leaderboard.
+Each aura pass replaces the one before it, and the game only offers the next one.
+
+Spirit Crates (Ryo, which Robux can buy) and Mythic Crates (Robux) are [paid random items](https://create.roblox.com/docs/production/monetization/paid-random-items). The game shows every prize and its chance before you open one, and turns both off for players Roblox says can't buy them. Say yes to paid random items in the content questionnaire.
+
+Ryo bought with Robux doesn't count on the Ryo leaderboard.
 
 ## 4. Who can play
 Roblox's rules as of December 2026, from [Roblox Kids and Select](https://create.roblox.com/docs/production/publishing/kids-and-select). Check the page, because they change.

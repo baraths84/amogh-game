@@ -1066,6 +1066,27 @@ do
 	check("you go back to where you were", player:GetAttribute("Arena") == nil and near(root.Position.X, 0, 1) and near(root.Position.Z, 0, 1))
 end
 
+-- The loading screen
+do
+	for _, slow in { false, true } do
+		local server = newServer({})
+		local player = server.join(70, 0, 0)
+		function methods:IsLoaded() return true end
+		function methods:RemoveDefaultLoadingScreen() self.gone = true end
+		server.game:GetService("Players").LocalPlayer = player
+		player:SetAttribute("Loaded", not slow)
+		local hud = Instance.new("ScreenGui", "Hud")
+		task.spawn(function() SOURCES["first/Loading"](nil, server.game, require) end)
+		check("the title is up before anything else", player.PlayerGui.Loading ~= nil and server.game:GetService("ReplicatedFirst").gone)
+		SHOWN = player.PlayerGui.Loading
+		if not slow then hud.Parent = player.PlayerGui end
+		advance(5)
+		check(if slow then "it waits for a slow save" else "it goes once you're in", (player.PlayerGui:FindFirstChild("Loading") ~= nil) == slow)
+		advance(12)
+		check("and never gets stuck", player.PlayerGui:FindFirstChild("Loading") == nil)
+	end
+end
+
 -- Duels between two players
 do
 	local server = newServer({})
@@ -1074,6 +1095,8 @@ do
 	b.DisplayName = "Rival"
 	b:SetAttribute("Loaded", true)
 	local hud = server.client(a)
+	server.frames(40)
+	server.screen("Panels").close() -- the daily rewards
 	server.frames(40)
 	check("a duel button shows near someone", hud.NearDuel.Visible and string.find(hud.NearDuel.Text, "RIVAL") ~= nil)
 	bRoot.Position = Vector3.new(80, 3, 0)
@@ -1110,11 +1133,11 @@ do
 		advance(2)
 		return both
 	end
-	local had, theirs = a:GetAttribute("Cash"), b:GetAttribute("Cash")
+	local mine, theirs = sessions.all[a].data, b:GetAttribute("Cash")
 	check("accepting starts a 1v1", duel())
-	check("the winner is paid, and the loser loses nothing", a:GetAttribute("Cash") == had + 100 and b:GetAttribute("Cash") == theirs and a:GetAttribute("Arena") == nil)
+	check("the winner is paid, and the loser loses nothing", mine.cashEarned == 100 and b:GetAttribute("Cash") == theirs and a:GetAttribute("Arena") == nil)
 	for _ = 1, 3 do duel() end
-	check("beating one player over and over stops paying", a:GetAttribute("Cash") == had + 300)
+	check("beating one player over and over stops paying", mine.cashEarned == 300)
 	server.fire(a, "Duel", "Ask", 61)
 	advance(13)
 	server.fire(b, "Duel", "Yes")
@@ -1636,10 +1659,13 @@ do
 	check("everyone who helped gets paid", session.data.cash >= cash + Config.GuardianCash and session.data.stamina >= Config.GuardianReward)
 	advance(1)
 	check("and the fight is over", player:GetAttribute("Arena") == nil and workspace:GetAttribute("GuardianUntil") == nil)
-	advance(Config.GuardianEvery + 1)
+	for _ = 1, Config.GuardianEvery + 8 do -- sooner on a Sunday
+		if guardian() then break end
+		advance(1)
+	end
 	check("it wakes again later", guardian() ~= nil)
 	root.Position = Vector3.new(0, 3, 0)
-	advance(Config.GuardianSeconds + 2)
+	advance(Config.GuardianSeconds + 9)
 	check("and goes back to sleep if nobody beats it", guardian() == nil and workspace:GetAttribute("GuardianAt") > workspace:GetServerTimeNow())
 end
 
