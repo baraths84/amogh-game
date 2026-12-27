@@ -1,89 +1,281 @@
 --!strict
--- The tutorial. It shows one goal at a time, with a glowing line leading there,
--- and works out what you've done from your stats, so nothing extra is saved.
+-- The tutorial: the opening animation, then Josh's tour of the whole game.
+-- New players get it once. Talking to Josh later starts the tour again.
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
-local Glow = require(script.Parent.Glow)
+local Tour = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Tour"))
+local Arrows = require(script.Parent.Arrows)
+local Intro = require(script.Parent.Intro)
+local Josh = require(script.Parent.Josh)
+local Speech = require(script.Parent.Speech)
+local Ui = require(script.Parent.Ui)
 
-type Step = { text: string, stat: string, need: number, zone: string? }
-
-local STEPS: { Step } = {
-	{ text = "Follow the line into the gym, stand on a mat and pop the bubbles!", stat = "Strength", need = 40, zone = "Strength" },
-	{ text = "Now run a lap and dodge the robots to build a combo", stat = "Stamina", need = 40, zone = "Stamina" },
-	{ text = "Stand still to meditate and earn aura. The plaza gives 2x", stat = "Aura", need = 30, zone = "Aura" },
-	{ text = "Go to Bot Battle and blast a robot with your aura", stat = "Knockouts", need = 1, zone = "Brawl" },
-	{ text = "Press BATTLE and win a match for cash", stat = "Matches", need = 1, zone = nil },
-}
+local ARROW_HEIGHT = 0.9
 
 local player = Players.LocalPlayer
-local Guide = {}
-local line: { folder: Folder, from: Attachment, to: Attachment }? = nil
-local finished = false
+local tutorialRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Tutorial") :: RemoteEvent
+local map = Workspace:WaitForChild("Map")
 
-local function hideLine()
-	if line then
-		line.folder:Destroy()
-		line = nil
-	end
+local Guide = {}
+local run = 0 -- goes up whenever the tour starts or stops, so an old one knows to quit
+local active = false
+local started = false
+local status: string? = nil
+local route: { Vector3 } = {} -- the corners you still have to pass
+local over: Vector3? = nil -- what the big arrow points at
+local skipButton: TextButton
+local skipScale: UIScale
+local pointer: TextLabel
+local confirmUntil = 0
+
+local function playerAt(): Vector3?
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root.Position else nil
 end
 
-local function nearest(zoneName: string, here: Vector3): Vector3?
+local function ground(x: number, z: number): Vector3
+	return Vector3.new(x, ARROW_HEIGHT, z)
+end
+
+local function distanceTo(place: Vector3): number
+	local here = playerAt()
+	return if here then Vector3.new(here.X - place.X, 0, here.Z - place.Z).Magnitude else math.huge
+end
+
+local function stat(name: string): number
+	return player:GetAttribute(name) :: number? or 0
+end
+
+local function wording(line: { text: string, touch: string? }): string
+	return if UserInputService.TouchEnabled and line.touch then line.touch else line.text
+end
+
+local function endTour()
+	run += 1
+	active = false
+	status = nil
+	route = {}
+	over = nil
+	pointer.Visible = false
+	Arrows.hide()
+	Intro.stop()
+	Speech.stop()
+	Josh.goHome()
+	Josh.setTalk("Take the tour")
+end
+
+-- Waits until something is true. Returns false if the tour ended first.
+local function waitUntil(id: number, ready: () -> boolean): boolean
+	while id == run and not ready() do
+		task.wait(0.1)
+	end
+	return id == run
+end
+
+local function pause(id: number, seconds: number): boolean
+	local stop = os.clock() + seconds
+	return waitUntil(id, function()
+		return os.clock() >= stop
+	end)
+end
+
+local function say(id: number, line: Tour.Line): boolean
+	if line.point then
+		local button = (pointer.Parent :: Instance):FindFirstChild(line.point)
+		if button and button:IsA("GuiObject") then
+			pointer.Position = UDim2.fromOffset(178, button.Position.Y.Offset)
+			pointer.Visible = true
+		end
+	end
+	local finished = pause(id, Josh.say(wording(line)))
+	pointer.Visible = false
+	return finished
+end
+
+local function nearestPart(folder: Instance, name: string?): Vector3?
 	local best: Vector3? = nil
-	for _, zone in Workspace:WaitForChild("Map"):WaitForChild("Zones"):GetChildren() do
-		if zone.Name == zoneName and zone:IsA("BasePart") then
-			local at = Vector3.new(zone.Position.X, 1, zone.Position.Z)
-			if not best or (at - here).Magnitude < (best - here).Magnitude then
-				best = at
+	for _, part in folder:GetChildren() do
+		if part:IsA("BasePart") and (not name or part.Name == name) then
+			if not best or distanceTo(part.Position) < distanceTo(best) then
+				best = part.Position
 			end
 		end
 	end
 	return best
 end
 
--- Returns the text to show, or nil once the tutorial is over.
-function Guide.update(): string?
-	if finished or not player:GetAttribute("Loaded") then
-		return nil
+local function visit(id: number, number: number, stop: Tour.Stop): boolean
+	status = `{number}/{#Tour.Stops}  Follow Josh to the {stop.name}`
+	Josh.walk(stop.path)
+	Josh.say(wording(stop.walk))
+	route = {}
+	for _, corner in stop.path do
+		table.insert(route, ground(corner[1], corner[2]))
 	end
-	local step: Step? = nil
-	local number = 0
-	if (player:GetAttribute("Rebirths") :: number? or 0) == 0 then
-		for i, item in STEPS do
-			if (player:GetAttribute(item.stat) :: number? or 0) < item.need then
-				step, number = item, i
-				break
-			end
+	local last = route[#route]
+	over = last + Vector3.new(0, 9, 0)
+	if not waitUntil(id, function()
+		return Josh.arrived() and distanceTo(last) < 20
+	end) then
+		return false
+	end
+	route = {}
+	over = nil
+	status = `{number}/{#Tour.Stops}  {stop.name}`
+	for _, line in stop.lines do
+		if not say(id, line) then
+			return false
 		end
-	end
-	if not step then
-		finished = true
-		hideLine()
-		return nil
 	end
 
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	local target = if step.zone and root and root:IsA("BasePart") then nearest(step.zone, root.Position) else nil
-	if target and root and root:IsA("BasePart") and (target - root.Position).Magnitude > 20 then
-		local current = line
-		if not current then
-			local folder = Instance.new("Folder")
-			folder.Name = "GuideLine"
-			local anchor = Glow.hidden("Anchor", folder)
-			local from, to = Glow.attach(anchor, CFrame.new()), Glow.attach(anchor, CFrame.new())
-			Glow.beam(from, to, Color3.fromRGB(255, 215, 70), 0.8, 0, folder)
-			folder.Parent = Workspace
-			current = { folder = folder, from = from, to = to }
-			line = current
+	local goal = stop.goal
+	if goal then
+		status = `{number}/{#Tour.Stops}  {wording(goal)}`
+		Josh.say(wording(goal))
+		local target = if goal.mat then nearestPart(map:WaitForChild("Equipment")) else nearestPart(map:WaitForChild("Zones"), goal.zone)
+		if target then
+			route = { ground(target.X, target.Z) }
+			over = Vector3.new(target.X, if goal.mat then 8 else 10, target.Z)
 		end
-		if current then
-			current.from.WorldPosition = root.Position - Vector3.new(0, 2, 0)
-			current.to.WorldPosition = target
+		local before = stat(goal.stat)
+		if not waitUntil(id, function()
+			-- No need for arrows once you've got there
+			if target and distanceTo(target) < 5 or stat(goal.stat) > before then
+				route = {}
+				over = nil
+			end
+			return stat(goal.stat) - before >= goal.need
+		end) then
+			return false
 		end
-	else
-		hideLine()
+		route = {}
+		over = nil
 	end
-	return `{number}/{#STEPS}  {step.text}`
+	return not stop.praise or say(id, stop.praise)
+end
+
+local function giveTour(id: number)
+	Josh.setTalk(nil)
+	route = {}
+	over = nil
+	status = "Josh is talking"
+	for _, line in Tour.Hello do
+		if not say(id, line) then
+			return
+		end
+	end
+	for number, stop in Tour.Stops do
+		if not visit(id, number, stop) then
+			return
+		end
+	end
+	tutorialRemote:FireServer(true)
+	endTour()
+end
+
+local function beginTour()
+	run += 1
+	active = true
+	task.spawn(giveTour, run)
+end
+
+-- The very first time: the animation, then an arrow to Josh
+local function welcome()
+	run += 1
+	active = true
+	local id = run
+	task.spawn(function()
+		Intro.play(function()
+			return id == run
+		end)
+		if id ~= run then
+			return
+		end
+		status = "Talk to Josh"
+		local at = Josh.position()
+		route = { ground(at.X, at.Z) }
+		over = at + Vector3.new(0, 8.5, 0)
+		Josh.setTalk("Talk")
+	end)
+end
+
+local function skip()
+	if not active then
+		return
+	end
+	if os.clock() < confirmUntil then
+		confirmUntil = 0
+		tutorialRemote:FireServer(false)
+		endTour()
+	else
+		confirmUntil = os.clock() + 3 -- two taps, so nobody skips by accident
+	end
+end
+
+local function drawArrows()
+	local here = playerAt()
+	if not active or not here or player:GetAttribute("Station") or (#route == 0 and not over) then
+		Arrows.hide()
+		return
+	end
+	-- Tick off corners as you pass them, or once you're nearer to the one after
+	while #route > 1 and (distanceTo(route[1]) < 9 or distanceTo(route[2]) < (route[2] - route[1]).Magnitude) do
+		table.remove(route, 1)
+	end
+	local points = { ground(here.X, here.Z) }
+	for _, corner in route do
+		table.insert(points, corner)
+	end
+	Arrows.update(points, over)
+end
+
+-- Runs a few times a second. Returns the goal to show, or nil when there's no tour.
+function Guide.update(scale: number): string?
+	if not started and player:GetAttribute("Loaded") then
+		started = true
+		if stat("Tutorial") == 0 and stat("Rebirths") == 0 then
+			welcome()
+		else
+			Josh.setTalk("Take the tour")
+		end
+	end
+	skipScale.Scale = scale
+	skipButton.Visible = active
+	skipButton.Text = if os.clock() < confirmUntil then "TAP AGAIN TO SKIP" else "SKIP TUTORIAL"
+	return status
+end
+
+-- menu is the column of buttons that Josh points at near the end
+function Guide.start(menu: Frame)
+	-- Its own layer, so the skip button also shows over the opening animation
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "TutorialGui"
+	gui.DisplayOrder = 5
+	gui.ResetOnSpawn = false
+	skipScale = Instance.new("UIScale")
+	skipScale.Parent = gui
+	skipButton = Ui.button("Skip", UDim2.new(1, -14, 0, 14), UDim2.fromOffset(210, 44), Vector2.new(1, 0), Ui.Panel, gui)
+	skipButton.TextSize = 17
+	skipButton.BackgroundTransparency = 0.15
+	skipButton.Visible = false
+	skipButton.Activated:Connect(skip)
+	gui.Parent = player:WaitForChild("PlayerGui")
+
+	pointer = Ui.label("Pointer", UDim2.fromOffset(178, 0), UDim2.fromOffset(90, 46), 34, menu)
+	pointer.Text = "<<<"
+	pointer.TextColor3 = Ui.Gold
+	pointer.TextStrokeTransparency = 0.2
+	pointer.Visible = false
+
+	Josh.start(beginTour)
+	RunService.PreSimulation:Connect(function(elapsed)
+		Josh.update(elapsed, playerAt())
+		drawArrows()
+	end)
 end
 
 return Guide

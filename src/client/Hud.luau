@@ -118,6 +118,7 @@ function Hud.build(parent: Instance)
 		healthText = healthText,
 		burst = burst,
 		shield = shield,
+		left = left,
 		cash = cash,
 		battle = battle,
 		shop = shop,

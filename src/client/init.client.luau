@@ -18,6 +18,7 @@ local Menus = require(script.Menus)
 local Popup = require(script.Popup)
 local Powers = require(script.Powers)
 local Robots = require(script.Robots)
+local Speech = require(script.Speech)
 local Workout = require(script.Workout)
 
 local player = Players.LocalPlayer
@@ -110,7 +111,9 @@ Fight.start()
 Robots.start()
 Meditation.start()
 Powers.start()
+Speech.start(hud.gui)
 Workout.start(hud.gui, hud.menus)
+Guide.start(hud.left)
 
 hud.battle.Activated:Connect(function()
 	Menus.toggle("Battle")
@@ -331,7 +334,7 @@ while true do
 
 	if os.clock() >= nextSlow then
 		nextSlow = os.clock() + 0.25
-		local guide = Guide.update()
+		local guide = Guide.update(hud.scale.Scale)
 		hud.hint.Text = if fighting or gym then "" else hintFor(zone)
 		hud.status.Text = if gym then "" else guide or statusText()
 		hud.status.TextColor3 = if guide then GOLD else Color3.new(1, 1, 1)

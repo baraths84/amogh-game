@@ -88,7 +88,12 @@ function CFrame.Angles(x, y, z)
 	local cx, sx, cy, sy, cz, sz = math.cos(x), math.sin(x), math.cos(y), math.sin(y), math.cos(z), math.sin(z)
 	return cframe(Vector3.zero, times(times({ 1, 0, 0, 0, cx, -sx, 0, sx, cx }, { cy, 0, sy, 0, 1, 0, -sy, 0, cy }), { cz, -sz, 0, sz, cz, 0, 0, 0, 1 }))
 end
-function CFrame.lookAt(from) return CFrame.new(from) end
+function CFrame.lookAt(from, to)
+	local f = (to - from).Unit
+	local flat = math.sqrt(f.X ^ 2 + f.Z ^ 2)
+	local rx, rz = -f.Z / flat, f.X / flat
+	return cframe(from, { rx, -rz * f.Y, -f.X, 0, rz * f.X - rx * f.Z, -f.Y, rz, rx * f.Y, -f.Z })
+end
 CFrame.identity = CFrame.new()
 cf.__mul = function(a, b) return cframe(a.Position + rotate(a.r, b.Position), times(a.r, b.r)) end
 cf.__index = function(self, key)
@@ -131,7 +136,7 @@ end
 
 local EVENTS = { "Activated", "InputBegan", "InputEnded", "AttributeChanged", "CharacterAdded", "PlayerAdded",
 	"PlayerRemoving", "OnServerEvent", "OnClientEvent", "WindowFocusReleased", "Completed", "PreSimulation",
-	"PromptGamePassPurchaseFinished", "JumpRequest" }
+	"PromptGamePassPurchaseFinished", "JumpRequest", "Triggered" }
 local function typeof(value) return if getmetatable(value) == v3 then "Vector3" else type(value) end
 local RaycastParams = { new = function() return {} end }
 local PARTS = { Part = true, SpawnLocation = true }
@@ -179,7 +184,8 @@ end
 function methods:WaitForChild(name, timeout)
 	return self:FindFirstChild(name) or (not timeout and error(`{self.Name} never gets a child called {name}`)) or nil
 end
-function methods:IsA(class) return self.ClassName == class or (class == "BasePart" and PARTS[self.ClassName] == true) end
+function methods:IsA(class) return self.ClassName == class or (class == "BasePart" and PARTS[self.ClassName] == true)
+	or (class == "GuiObject" and (self.ClassName == "Frame" or string.find(self.ClassName, "^Text") ~= nil)) end
 function methods:SetAttribute(key, value)
 	if self.attrs[key] ~= value then
 		self.attrs[key] = value

@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Stats = require(Shared:WaitForChild("Stats"))
+local Tour = require(Shared:WaitForChild("Tour"))
 local Boards = require(script.Boards)
 local Brawl = require(script.Brawl)
 local Combat = require(script.Combat)
@@ -19,6 +20,7 @@ local Store = require(script.Store)
 local Training = require(script.Training)
 
 local rebirthRemote = Sessions.remote("Rebirth")
+local tutorialRemote = Sessions.remote("Tutorial") -- true if finished, false if skipped
 local savesInProgress = 0
 
 local function onCharacter(player: Player, character: Model)
@@ -142,6 +144,19 @@ rebirthRemote.OnServerEvent:Connect(function(player: Player)
 		end
 	end
 	Sessions.notify(player, message, Color3.fromRGB(190, 140, 255))
+end)
+
+tutorialRemote.OnServerEvent:Connect(function(player: Player, finished: unknown)
+	local session = Sessions.all[player]
+	if not session or session.data.tutorial == 1 then
+		return
+	end
+	session.data.tutorial = 1
+	if finished == true then
+		session.data.cash += Tour.Cash
+		Sessions.notify(player, `Tutorial complete! +${Tour.Cash}`, Color3.fromRGB(255, 200, 70))
+	end
+	Sessions.publish(player)
 end)
 
 -- Autosave

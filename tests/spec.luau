@@ -90,7 +90,7 @@ local function newServer(records, options)
 	end
 	local shared = Instance.new("Folder", "Shared")
 	shared.Parent = storage
-	for _, name in { "Config", "Items", "Stats", "Zones", "Poses", "Track" } do script(name, "shared/" .. name, shared) end
+	for _, name in { "Config", "Items", "Stats", "Zones", "Poses", "Track", "Tour" } do script(name, "shared/" .. name, shared) end
 	local server = script("Server", "server/init", game)
 	for _, name in { "Saves", "SaveCodec", "Overhead", "Sessions", "Training", "Gym", "Combat", "Brawl", "Matches", "Store", "Boards" } do script(name, "server/" .. name, server) end
 	task.spawn(function() require(server) end)
@@ -135,7 +135,7 @@ local function newServer(records, options)
 		players.LocalPlayer = player
 		CLIENT = player
 		local client = script("Client", "client/init", game)
-		for _, name in { "Hud", "Ui", "Meditation", "Glow", "Popup", "Robots", "Fight", "Powers", "Menus", "Guide", "Workout" } do script(name, "client/" .. name, client) end
+		for _, name in { "Hud", "Ui", "Meditation", "Glow", "Popup", "Robots", "Fight", "Powers", "Menus", "Guide", "Workout", "Speech", "Sounds", "Arrows", "Josh", "Intro" } do script(name, "client/" .. name, client) end
 		game:GetService("UserInputService").MouseEnabled = not options.touch
 		game:GetService("UserInputService").TouchEnabled = options.touch or false
 		task.spawn(function() require(client) end)
@@ -184,7 +184,6 @@ do
 	local hud, input = server.client(player)
 	advance(1)
 	check("player loads", player:GetAttribute("Loaded") == true and player:GetAttribute("Strength") == 0)
-	check("tutorial starts at the gym", string.find(hud.Status.Text, "gym") ~= nil and server.workspace.GuideLine ~= nil)
 	check("daily reward arrives", player:GetAttribute("Cash") == 50)
 
 	local mats = {}
@@ -395,6 +394,127 @@ do
 	server.leave(player)
 	check("leaving saves and unlocks", near(records.player_7.data.aura, SAVED, 1e-6) and records.player_7.lock == nil)
 	check("leaving updates the leaderboards", records.Top_Aura_v1["7"] ~= nil and records.Top_Time_v1["7"] ~= nil)
+end
+
+-- The tutorial, start to finish
+do
+	local saved = {}
+	local server = newServer(saved)
+	local Tour = server.shared("Tour")
+	local player, root, humanoid = server.join(30, 0, 0)
+	local hud, input = server.client(player)
+	local gui = player.PlayerGui
+	local function josh() return server.workspace.Josh.Head.CFrame.Position end
+	local function until_(ready, seconds)
+		for _ = 1, seconds * 10 do
+			if ready() then return true end
+			server.frames(6)
+		end
+		return false
+	end
+	server.frames(120)
+	local title = ""
+	for _, item in gui.Intro:GetChildren() do if item.Name == "Letter" then title ..= item.Text end end
+	check("the opening spells the title", title == "AURABATTLES")
+	check("skip shows over the opening", gui.TutorialGui.Skip.Visible and gui.TutorialGui.DisplayOrder > gui.Intro.DisplayOrder)
+	check("then it sends you to Josh", until_(function() return gui.Intro:FindFirstChild("Talk") ~= nil end, 8) and gui.Intro.Trainee.Text == "A new trainee...")
+	check("an arrow points to Josh", until_(function() return hud.Status.Text == "Talk to Josh" end, 5) and gui:FindFirstChild("Intro") == nil
+		and near(server.workspace.GuideArrows.Marker.CFrame.Position.Z, josh().Z, 1) and server.workspace.Josh.Torso.ProximityPrompt.Enabled)
+	server.workspace.Josh.Torso.ProximityPrompt.Triggered:Fire(player)
+	server.frames(6)
+	check("Josh says hello", hud.Speech.Visible and hud.Speech:FindFirstChild("Name").Text == "JOSH" and string.find(hud.Speech.Text.Text, "Josh") ~= nil)
+
+	local function follow(seconds) -- walk after Josh, a few steps behind
+		for _ = 1, seconds * 10 do
+			if not string.find(hud.Status.Text, "Follow Josh") then return true end
+			local gap = Vector3.new(josh().X - root.Position.X, 0, josh().Z - root.Position.Z)
+			if gap.Magnitude > 6 then root.Position = root.Position + gap.Unit * 2 end
+			server.frames(6)
+		end
+		return false
+	end
+	until_(function() return string.find(hud.Status.Text, "Follow Josh to the Iron Gym") ~= nil end, 12)
+	root.Position = Vector3.new(0, 3, 60)
+	server.frames(30)
+	local waiting = josh()
+	server.frames(120)
+	check("Josh waits if you fall behind", (josh() - waiting).Magnitude < 0.1 and server.workspace.GuideArrows ~= nil)
+	root.Position = Vector3.new(0, 3, 0)
+
+	local mats = {}
+	for _, mat in MAP.Equipment do mats[mat[1]] = mat end
+	local tries = {
+		Pops = function()
+			local at = server.workspace.GuideArrows.Marker.CFrame.Position
+			local close = false
+			for _, mat in mats do close = close or (math.abs(mat[2] - at.X) < 0.5 and math.abs(mat[4] - at.Z) < 0.5) end
+			check("the arrow moves to a mat", close)
+			root.Position = Vector3.new(mats.Bag1[2], 3, mats.Bag1[4])
+			until_(function()
+				for _, b in hud.Bubbles:GetChildren() do if b.Text == "" then b.InputBegan:Fire(click) break end end
+				return player:GetAttribute("Pops") >= 8
+			end, 20)
+			hud.Stop.Activated:Fire()
+		end,
+		Knockouts = function()
+			server.server("Sessions").all[player].data.kos += 1
+			server.server("Sessions").publish(player)
+		end,
+		Stamina = function()
+			local n = 0
+			until_(function()
+				n += 1
+				root.Position = Vector3.new(-40 + n * 1.6 % 80, 3, -72)
+				return player:GetAttribute("Stamina") >= 45
+			end, 40)
+		end,
+		Aura = function()
+			root.Position = Vector3.new(86, 3, 0)
+			until_(function() return player:GetAttribute("Aura") >= 14 end, 30)
+		end,
+	}
+	local cash = player:GetAttribute("Cash")
+	for i, stop in Tour.Stops do
+		check(`Josh sets off for the {stop.name}`, until_(function() return string.find(hud.Status.Text, stop.name) ~= nil end, 15))
+		check("and walks you there", follow(90) and near(josh().X, stop.path[#stop.path][1], 0.5) and near(josh().Z, stop.path[#stop.path][2], 0.5))
+		if stop.goal then
+			check("he gives you something to try", until_(function() return string.find(hud.Status.Text, stop.goal.text, 1, true) ~= nil end, 20))
+			tries[stop.goal.stat]()
+		end
+	end
+	check("he points at the menu", until_(function() return hud.Left.Pointer.Visible end, 25) and hud.Left.Pointer.Position.Y.Offset == hud.Left.Battle.Position.Y.Offset)
+	check("finishing pays once and stops the tour", until_(function() return player:GetAttribute("Tutorial") == 1 end, 40)
+		and player:GetAttribute("Cash") == cash + Tour.Cash)
+	server.fire(player, "Tutorial", true)
+	server.frames(30)
+	check("everything is put away", player:GetAttribute("Cash") == cash + Tour.Cash and not gui.TutorialGui.Skip.Visible
+		and server.workspace:FindFirstChild("GuideArrows") == nil and near(josh().Z, Tour.Home[2], 1))
+	server.workspace.Josh.Torso.ProximityPrompt.Triggered:Fire(player)
+	server.frames(20)
+	check("Josh gives the tour again if you ask", gui.TutorialGui.Skip.Visible and hud.Speech.Visible)
+	gui.TutorialGui.Skip.Activated:Fire()
+	server.frames(20)
+	check("skipping asks first", gui.TutorialGui.Skip.Text == "TAP AGAIN TO SKIP" and gui.TutorialGui.Skip.Visible)
+	gui.TutorialGui.Skip.Activated:Fire()
+	server.frames(20)
+	check("then it skips", not gui.TutorialGui.Skip.Visible and not hud.Speech.Visible)
+	server.leave(player)
+
+	local again = newServer(saved)
+	local back = again.join(30, 0, 0)
+	again.client(back)
+	again.frames(60)
+	check("it only plays once", back.PlayerGui:FindFirstChild("Intro") == nil and not back.PlayerGui.TutorialGui.Skip.Visible)
+
+	local third = newServer({})
+	local new = third.join(31, 0, 0)
+	third.client(new)
+	third.frames(90)
+	new.PlayerGui.TutorialGui.Skip.Activated:Fire()
+	new.PlayerGui.TutorialGui.Skip.Activated:Fire()
+	third.frames(120)
+	check("you can skip during the opening", new:GetAttribute("Tutorial") == 1 and new:GetAttribute("Cash") == 50
+		and new.PlayerGui:FindFirstChild("Intro") == nil and not new.PlayerGui.TutorialGui.Skip.Visible)
 end
 
 -- Meditation and movement effects

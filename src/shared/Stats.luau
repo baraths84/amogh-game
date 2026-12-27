@@ -24,6 +24,7 @@ export type Data = {
 	title: string,
 	owned: { [string]: boolean },
 	codes: { [string]: boolean },
+	tutorial: number, -- 1 once Josh's tour is finished or skipped
 	receipts: { string }, -- Robux purchases already handed out
 }
 
@@ -51,6 +52,7 @@ function Stats.new(): Data
 		title = "",
 		owned = {},
 		codes = {},
+		tutorial = 0,
 		receipts = {},
 	}
 end

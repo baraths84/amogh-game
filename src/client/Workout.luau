@@ -1,7 +1,6 @@
 --!strict
 -- Working out in the Iron Gym: the bubbles you pop, what the coach says, and
 -- everyone's lifting animation. The server decides how much strength it earns.
-local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -13,6 +12,8 @@ local Config = require(Shared:WaitForChild("Config"))
 local Poses = require(Shared:WaitForChild("Poses"))
 local Stats = require(Shared:WaitForChild("Stats"))
 local Glow = require(script.Parent.Glow)
+local Sounds = require(script.Parent.Sounds)
+local Speech = require(script.Parent.Speech)
 local Ui = require(script.Parent.Ui)
 
 local BUBBLE_SIZE = 96
@@ -43,65 +44,14 @@ local popRemote = remotes:WaitForChild("Pop") :: RemoteEvent
 local leaveRemote = remotes:WaitForChild("LeaveMat") :: RemoteEvent
 local map = Workspace:WaitForChild("Map")
 local weights = map:WaitForChild("Weights")
-local coachHead = map:WaitForChild("Coach"):WaitForChild("Head")
+local coachHead = map:WaitForChild("Coach"):WaitForChild("Head") :: BasePart
 
 local Workout = {}
 
 -- The coach ------------------------------------------------------------------
 
-local speech: Frame
-local speechText: TextLabel
-local overCoach: BillboardGui
-local overCoachText: TextLabel
-local speechId = 0
-
 local function say(message: string, seconds: number)
-	speechId += 1
-	local id = speechId
-	speechText.Text = message
-	overCoachText.Text = message
-	speech.Visible = true
-	overCoach.Enabled = true
-	task.delay(seconds, function()
-		if id == speechId then
-			speech.Visible = false
-			overCoach.Enabled = false
-		end
-	end)
-end
-
-local function buildSpeech(gui: Instance)
-	speech = Ui.frame("Speech", UDim2.new(0.5, 0, 0, 130), UDim2.fromOffset(440, 74), Vector2.new(0.5, 0), gui)
-	speech.BackgroundColor3 = Ui.White
-	speech.BackgroundTransparency = 0
-	speech.Visible = false
-	local tail = Ui.frame("Tail", UDim2.new(0, 60, 1, 0), UDim2.fromOffset(22, 22), Vector2.new(0.5, 0.5), speech)
-	tail.BackgroundColor3 = Ui.White
-	tail.BackgroundTransparency = 0
-	tail.Rotation = 45
-	local name = Ui.label("Name", UDim2.fromOffset(18, 8), UDim2.new(1, -36, 0, 18), 14, speech)
-	name.Text = "COACH"
-	name.TextColor3 = Color3.fromRGB(170, 60, 60)
-	name.TextXAlignment = Enum.TextXAlignment.Left
-	speechText = Ui.label("Text", UDim2.fromOffset(18, 28), UDim2.new(1, -36, 0, 36), 20, speech)
-	speechText.TextColor3 = Ui.Panel
-	speechText.TextXAlignment = Enum.TextXAlignment.Left
-	speechText.TextWrapped = true
-
-	overCoach = Instance.new("BillboardGui")
-	overCoach.Name = "CoachSpeech"
-	overCoach.Size = UDim2.fromScale(9, 2)
-	overCoach.StudsOffset = Vector3.new(0, 2.6, 0)
-	overCoach.LightInfluence = 0
-	overCoach.Enabled = false
-	overCoach.Adornee = coachHead :: BasePart
-	overCoachText = Ui.label("Text", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 20, overCoach)
-	overCoachText.BackgroundColor3 = Ui.White
-	overCoachText.BackgroundTransparency = 0
-	overCoachText.TextColor3 = Ui.Panel
-	overCoachText.TextScaled = true
-	Ui.round(overCoachText, 12)
-	overCoach.Parent = player:WaitForChild("PlayerGui")
+	Speech.say("Coach", message, seconds, coachHead)
 end
 
 -- Bubbles --------------------------------------------------------------------
@@ -139,23 +89,6 @@ local function remove(bubble: Bubble)
 	if index then
 		table.remove(bubbles, index)
 	end
-end
-
--- These sounds come with Roblox. Some versions of it use the other file type.
-local function newSound(name: string, volume: number, parent: Instance): Sound
-	local sound = Instance.new("Sound")
-	sound.Name = name
-	sound.SoundId = `rbxasset://sounds/{name}.mp3`
-	sound.Volume = volume
-	sound.Parent = parent
-	task.spawn(function()
-		ContentProvider:PreloadAsync({ sound }, function(_, status)
-			if status == Enum.AssetFetchStatus.Failure then
-				sound.SoundId = `rbxasset://sounds/{name}.wav`
-			end
-		end)
-	end)
-	return sound
 end
 
 -- Each pop plays the next note up, so a growing combo sounds like one.
@@ -544,11 +477,10 @@ function Workout.start(gui: Instance, hide: { GuiObject })
 	bonus = Ui.label("Bonus", UDim2.new(0.5, -300, 1, -216), UDim2.fromOffset(290, 24), 19, area)
 	bonus.TextColor3 = Ui.Gold
 	speed = Ui.label("Speed", UDim2.new(0.5, 10, 1, -216), UDim2.fromOffset(290, 24), 19, area)
-	popSound = newSound("Kerplunk", 0.4, gui)
-	fastSound = newSound("electronicpingshort", 0.35, gui)
-	missSound = newSound("splat", 0.25, gui)
-	comboSound = newSound("victory", 0.3, gui)
-	buildSpeech(gui)
+	popSound = Sounds.new("Kerplunk", 0.4, gui)
+	fastSound = Sounds.new("electronicpingshort", 0.35, gui)
+	missSound = Sounds.new("splat", 0.25, gui)
+	comboSound = Sounds.new("victory", 0.3, gui)
 	-- PreSimulation runs after Roblox's own animations, so our pose wins.
 	RunService.PreSimulation:Connect(function(elapsed)
 		for _, who in Players:GetPlayers() do
