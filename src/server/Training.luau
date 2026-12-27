@@ -69,31 +69,31 @@ local function train(player: Player, session: Session, elapsed: number)
 	Sessions.publish(player)
 end
 
--- Did anyone dodge a lap robot, or run into one?
-local function checkRobots(player: Player, session: Session)
+-- Did anyone dodge a lap runner, or run into one?
+local function checkRunners(player: Player, session: Session)
 	local root = Sessions.rootOf(player)
 	if not root or Zones.at(zoneFolder, root.Position) ~= "Stamina" then
-		table.clear(session.robotsNear)
+		table.clear(session.runnersNear)
 		return
 	end
 	local now, time = os.clock(), Workspace:GetServerTimeNow()
 	local here = root.Position
-	for i = 1, Config.Track.robots do
-		local x, z = Track.robot(i, time)
+	for i = 1, Config.Track.runners do
+		local x, z = Track.runner(i, time)
 		local distance = math.sqrt((x - here.X) ^ 2 + (z - here.Z) ^ 2)
-		if distance < Config.RobotHitRadius and here.Y < 6.5 and now > session.safeUntil then
+		if distance < Config.RunnerHitRadius and here.Y < 6.5 and now > session.safeUntil then
 			session.staminaCombo = 0
 			session.safeUntil = now + 1.5
 			session.slowUntil = now + 0.8
-			table.clear(session.robotsNear)
+			table.clear(session.runnersNear)
 			comboRemote:FireClient(player, "Hit")
 			player:SetAttribute("StaminaCombo", 0)
-		elseif distance < Config.RobotNearRadius then
+		elseif distance < Config.RunnerNearRadius then
 			if now > session.safeUntil then
-				session.robotsNear[i] = true
+				session.runnersNear[i] = true
 			end
-		elseif session.robotsNear[i] then
-			session.robotsNear[i] = nil
+		elseif session.runnersNear[i] then
+			session.runnersNear[i] = nil
 			if session.speed > Config.WalkSpeed * 0.5 then
 				session.staminaCombo += 1
 				session.staminaComboAt = now
@@ -146,7 +146,7 @@ function Training.start()
 		while true do
 			local elapsed = task.wait(0.1)
 			for player, session in Sessions.all do
-				checkRobots(player, session)
+				checkRunners(player, session)
 				updateSprint(player, session, elapsed)
 			end
 		end

@@ -1,0 +1,291 @@
+--!strict
+-- Block people for Josh, the runners and the bots: how they're built, how they
+-- dress, and how they move.
+local Workspace = game:GetService("Workspace")
+
+local Glow = require(script.Parent.Glow)
+
+type Piece = { part: BasePart, joint: string, offset: CFrame }
+export type Look = {
+	skin: Color3,
+	hair: Color3,
+	top: Color3,
+	trim: Color3,
+	legs: Color3,
+	shoes: Color3,
+	style: string, -- hair: Short, Long, Bun, Afro, Spikes, Cap or Beanie
+	outfit: string, -- Hoodie, Tee, Vest or Jacket
+	shorts: boolean,
+	scale: number,
+	band: Color3?, -- an armband and belt in the team's color
+}
+export type Person = {
+	folder: Folder,
+	head: BasePart,
+	torso: BasePart,
+	scale: number,
+	pieces: { Piece },
+	parts: { BasePart },
+}
+-- Joint angles in radians. For arms and legs, positive swings forward.
+export type Pose = {
+	leftLeg: number,
+	rightLeg: number,
+	leftKnee: number,
+	rightKnee: number,
+	leftArm: number,
+	rightArm: number,
+	leftElbow: number,
+	rightElbow: number,
+	spread: number, -- arms out to the sides
+	step: number, -- legs out to the sides, for strafing
+	lean: number, -- forward
+	twist: number,
+	nod: number,
+	drop: number, -- how far the hips sink
+}
+
+local People = {}
+
+local rgb = Color3.fromRGB
+local SKIN = { rgb(244, 208, 178), rgb(222, 178, 142), rgb(190, 138, 100), rgb(150, 102, 70), rgb(110, 74, 52), rgb(78, 52, 40) }
+local HAIR = { rgb(34, 28, 28), rgb(74, 50, 36), rgb(116, 78, 46), rgb(176, 136, 78), rgb(120, 52, 36), rgb(150, 150, 156) }
+local TOPS = { rgb(62, 92, 150), rgb(140, 52, 52), rgb(58, 104, 78), rgb(52, 54, 64), rgb(188, 186, 178), rgb(168, 118, 48), rgb(96, 70, 128), rgb(48, 110, 120) }
+local LEGS = { rgb(44, 48, 62), rgb(58, 70, 98), rgb(34, 34, 40), rgb(96, 88, 74), rgb(74, 78, 88) }
+local SHOES = { rgb(200, 198, 190), rgb(36, 36, 42), rgb(150, 56, 52), rgb(70, 92, 140) }
+local STYLES = { "Short", "Long", "Bun", "Afro", "Spikes", "Cap", "Beanie" }
+local OUTFITS = { "Hoodie", "Tee", "Vest", "Jacket" }
+local INK, WHITE = rgb(38, 34, 38), rgb(228, 226, 216)
+
+-- The same number always gives the same person, on every screen.
+function People.look(seed: number, scale: number, band: Color3?): Look
+	local random = Random.new(seed * 7919)
+	local function pick<T>(list: { T }): T
+		return list[random:NextInteger(1, #list)]
+	end
+	return {
+		skin = pick(SKIN),
+		hair = pick(HAIR),
+		top = pick(TOPS),
+		trim = pick(TOPS),
+		legs = pick(LEGS),
+		shoes = pick(SHOES),
+		style = pick(STYLES),
+		outfit = pick(OUTFITS),
+		shorts = random:NextNumber() < 0.35,
+		scale = scale,
+		band = band,
+	}
+end
+
+function People.runner(seed: number): Look
+	local look = People.look(seed, 1)
+	look.outfit = if seed % 2 == 0 then "Vest" else "Tee"
+	look.shorts = seed % 3 ~= 0
+	return look
+end
+
+-- A person stands 5.9 studs tall, facing -Z, with their feet at the origin.
+function People.build(name: string, look: Look): Person
+	local folder = Instance.new("Folder")
+	folder.Name = name
+	local person: Person = { folder = folder, head = nil :: any, torso = nil :: any, scale = look.scale, pieces = {}, parts = {} }
+	local function add(
+		part: string,
+		joint: string,
+		x: number,
+		y: number,
+		z: number,
+		sx: number,
+		sy: number,
+		sz: number,
+		color: Color3,
+		ball: boolean?
+	): BasePart
+		local new = Glow.hidden(part, folder)
+		new.Transparency = 0
+		new.Material = Enum.Material.SmoothPlastic
+		new.Color = color
+		if ball then
+			new.Shape = Enum.PartType.Ball
+		end
+		new.Size = Vector3.new(sx, sy, sz) * look.scale
+		table.insert(person.pieces, { part = new, joint = joint, offset = CFrame.new(Vector3.new(x, y, z) * look.scale) })
+		table.insert(person.parts, new)
+		return new
+	end
+
+	local long = look.outfit == "Hoodie" or look.outfit == "Jacket"
+	for side, x in { Left = -1, Right = 1 } :: { [string]: number } do
+		add(side .. "Thigh", side .. "Hip", 0, -0.5, 0, 0.94, 1.1, 0.97, look.legs)
+		add(side .. "Shin", side .. "Knee", 0, -0.45, 0, 0.84, 1, 0.88, if look.shorts then look.skin else look.legs)
+		add(side .. "Shoe", side .. "Knee", 0, -1.02, -0.14, 0.92, 0.36, 1.25, look.shoes)
+		if look.shorts then
+			add(side .. "Sock", side .. "Knee", 0, -0.72, 0, 0.88, 0.3, 0.92, WHITE)
+		end
+		local sleeve = if look.outfit == "Vest" then look.skin else look.top
+		add(side .. "UpperArm", side .. "Shoulder", 0, -0.42, 0, 0.84, 1.1, 0.92, sleeve)
+		add(side .. "Forearm", side .. "Elbow", 0, -0.35, 0, 0.76, 0.9, 0.82, if long then look.top else look.skin)
+		add(side .. "Hand", side .. "Elbow", 0, -0.96, 0, 0.7, 0.42, 0.74, look.skin)
+		if long then
+			add(side .. "Cuff", side .. "Elbow", 0, -0.74, 0, 0.84, 0.2, 0.9, look.trim)
+		end
+		if look.band then
+			add(side .. "Band", side .. "Shoulder", 0, -0.62, 0, 0.92, 0.3, 1, look.band)
+		end
+		add("Eye", "Neck", x * 0.28, 0.5, -0.61, 0.17, 0.27, 0.05, INK)
+		add("Glint", "Neck", x * 0.28 + 0.03, 0.56, -0.64, 0.07, 0.08, 0.03, WHITE)
+		add("Brow", "Neck", x * 0.28, 0.74, -0.61, 0.3, 0.07, 0.06, look.hair)
+		add("Ear", "Neck", x * 0.63, 0.4, 0, 0.12, 0.32, 0.26, look.skin)
+	end
+
+	person.torso = add("Torso", "Waist", 0, 1.15, 0, 2, 1.8, 1.02, look.top)
+	add("Hips", "Root", 0, 0.08, 0, 1.96, 0.5, 1, look.legs)
+	if look.outfit == "Hoodie" then
+		add("Pocket", "Waist", 0, 0.6, -0.53, 1.2, 0.55, 0.08, look.top:Lerp(INK, 0.25))
+		add("Hood", "Waist", 0, 2, 0.45, 1.5, 0.55, 0.6, look.top)
+		add("Cord", "Waist", -0.25, 1.6, -0.53, 0.08, 0.7, 0.06, WHITE)
+		add("Cord", "Waist", 0.25, 1.6, -0.53, 0.08, 0.7, 0.06, WHITE)
+	elseif look.outfit == "Jacket" then
+		add("Shirt", "Waist", 0, 1.2, -0.5, 0.7, 1.7, 0.08, WHITE)
+		add("Collar", "Waist", 0, 2.05, 0.1, 1.3, 0.25, 0.95, look.trim)
+	else
+		add("Stripe", "Waist", 0, 1.35, 0, 2.03, 0.3, 1.05, look.trim)
+	end
+	if look.band then
+		add("Belt", "Root", 0, 0.32, 0, 2.04, 0.2, 1.06, look.band)
+	end
+
+	person.head = add("Head", "Neck", 0, 0.42, 0, 1.2, 1.2, 1.2, look.skin)
+	add("Nose", "Neck", 0, 0.36, -0.64, 0.15, 0.18, 0.12, look.skin:Lerp(INK, 0.12))
+	add("Mouth", "Neck", 0, 0.14, -0.61, 0.42, 0.08, 0.05, look.skin:Lerp(INK, 0.65))
+	add("Throat", "Neck", 0, -0.2, 0, 0.6, 0.3, 0.6, look.skin)
+	local hair = look.hair
+	if look.style == "Cap" or look.style == "Beanie" then
+		add("Hat", "Neck", 0, 1, 0, 1.32, 0.5, 1.32, look.trim)
+		add("HairBack", "Neck", 0, 0.62, 0.56, 1.24, 0.5, 0.22, hair)
+		if look.style == "Cap" then
+			add("Peak", "Neck", 0, 0.84, -0.95, 1.1, 0.12, 0.7, look.trim)
+		else
+			add("Fold", "Neck", 0, 0.82, 0, 1.4, 0.26, 1.4, look.trim:Lerp(INK, 0.3))
+		end
+	elseif look.style == "Afro" then
+		add("Hair", "Neck", 0, 0.95, 0.25, 1.9, 1.9, 1.9, hair, true)
+	else
+		add("Hair", "Neck", 0, 1.08, 0.05, 1.32, 0.36, 1.36, hair)
+		add("Fringe", "Neck", 0.16, 0.92, -0.63, 0.9, 0.26, 0.14, hair)
+		add("HairBack", "Neck", 0, 0.65, 0.6, 1.32, 0.8, 0.24, hair)
+		if look.style == "Long" then
+			add("LongHair", "Neck", 0, 0.05, 0.62, 1.24, 1.5, 0.3, hair)
+		elseif look.style == "Bun" then
+			add("Bun", "Neck", 0, 1.3, 0.62, 0.7, 0.7, 0.7, hair, true)
+		elseif look.style == "Spikes" then
+			for i = -1, 1 do
+				add("Spike", "Neck", i * 0.4, 1.4, i * i * 0.2 - 0.1, 0.32, 0.5, 0.4, hair)
+			end
+		end
+	end
+	for _, piece in person.pieces do
+		if piece.part == person.torso or piece.part == person.head or string.find(piece.part.Name, "Thigh") then
+			piece.part.CastShadow = true
+		end
+	end
+	folder.Parent = Workspace
+	return person
+end
+
+-- Standing still, breathing. offset keeps a crowd from breathing together.
+function People.idle(offset: number): Pose
+	local breath = math.sin((os.clock() + offset) * 1.8)
+	return {
+		leftLeg = 0.03,
+		rightLeg = -0.03,
+		leftKnee = 0.04,
+		rightKnee = 0.04,
+		leftArm = breath * 0.04,
+		rightArm = -breath * 0.04,
+		leftElbow = 0.18,
+		rightElbow = 0.18,
+		spread = 0.06 + breath * 0.02,
+		step = 0,
+		lean = 0,
+		twist = 0,
+		nod = breath * 0.02,
+		drop = 0.02 + breath * 0.02,
+	}
+end
+
+-- One moment of walking or running. ahead is 1 when moving forwards, -1 when
+-- backing away. side is 1 when stepping right.
+function People.stride(phase: number, speed: number, ahead: number, side: number): Pose
+	local run = math.clamp((speed - 6) / 14, 0, 1)
+	local swing = math.sin(phase) * (0.5 + 0.4 * run) * ahead
+	local lift = 0.35 + 0.9 * run
+	return {
+		leftLeg = swing + 0.1 * run,
+		rightLeg = -swing + 0.1 * run,
+		-- The knee bends while that leg comes forward.
+		leftKnee = 0.12 + math.max(0, math.cos(phase)) * lift,
+		rightKnee = 0.12 + math.max(0, -math.cos(phase)) * lift,
+		leftArm = -swing * 0.9,
+		rightArm = swing * 0.9,
+		leftElbow = 0.35 + 1.1 * run,
+		rightElbow = 0.35 + 1.1 * run,
+		spread = 0.08,
+		step = math.sin(phase) * 0.4 * side,
+		lean = (0.04 + 0.14 * run) * ahead,
+		twist = swing * 0.15,
+		nod = 0,
+		drop = 0.05 + math.abs(math.sin(phase)) * 0.12,
+	}
+end
+
+-- How a person's joints sit when their feet are at base.
+local function joints(base: CFrame, pose: Pose, scale: number): { [string]: CFrame }
+	local function at(x: number, y: number, z: number): CFrame
+		return CFrame.new(Vector3.new(x, y, z) * scale)
+	end
+	local root = base * at(0, 2.2 - pose.drop, 0)
+	local waist = root * CFrame.Angles(-pose.lean, pose.twist, 0)
+	local all: { [string]: CFrame } = {
+		Root = root,
+		Waist = waist,
+		Neck = waist * at(0, 2.22, 0) * CFrame.Angles(pose.lean * 0.7 - pose.nod, -pose.twist, 0),
+	}
+	all.LeftHip = root * at(-0.5, 0, 0) * CFrame.Angles(pose.leftLeg, 0, -pose.step)
+	all.RightHip = root * at(0.5, 0, 0) * CFrame.Angles(pose.rightLeg, 0, pose.step)
+	all.LeftKnee = all.LeftHip * at(0, -1, 0) * CFrame.Angles(-pose.leftKnee, 0, 0)
+	all.RightKnee = all.RightHip * at(0, -1, 0) * CFrame.Angles(-pose.rightKnee, 0, 0)
+	all.LeftShoulder = waist * at(-1.42, 1.85, 0) * CFrame.Angles(pose.leftArm, 0, -pose.spread)
+	all.RightShoulder = waist * at(1.42, 1.85, 0) * CFrame.Angles(pose.rightArm, 0, pose.spread)
+	all.LeftElbow = all.LeftShoulder * at(0, -0.9, 0) * CFrame.Angles(pose.leftElbow, 0, 0)
+	all.RightElbow = all.RightShoulder * at(0, -0.9, 0) * CFrame.Angles(pose.rightElbow, 0, 0)
+	return all
+end
+
+-- Eases one pose toward another, so nobody snaps between moves.
+function People.blend(from: Pose, to: Pose, amount: number): Pose
+	local mixed: any = {}
+	for name, value in from :: any do
+		mixed[name] = value + ((to :: any)[name] - value) * amount
+	end
+	return mixed
+end
+
+-- Collects where every piece goes. People.move then moves them all at once,
+-- which is much faster than one at a time.
+function People.place(person: Person, base: CFrame, pose: Pose, parts: { BasePart }, places: { CFrame })
+	local at = joints(base, pose, person.scale)
+	for _, piece in person.pieces do
+		table.insert(parts, piece.part)
+		table.insert(places, at[piece.joint] * piece.offset)
+	end
+end
+
+function People.move(parts: { BasePart }, places: { CFrame })
+	if #parts > 0 then
+		Workspace:BulkMoveTo(parts, places, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end
+
+return People

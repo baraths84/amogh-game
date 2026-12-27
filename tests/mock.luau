@@ -123,6 +123,14 @@ local Enum = setmetatable({}, { __index = function(_, group)
 	return setmetatable({}, { __index = function(_, item) return group .. "." .. item end })
 end })
 
+local Random = { new = function(seed)
+	local state = seed % 2147483646 + 1
+	local self = {}
+	function self:NextNumber() state = state * 48271 % 2147483647; return state / 2147483647 end
+	function self:NextInteger(low, high) return low + math.floor(self:NextNumber() * (high - low + 1)) end
+	return self
+end }
+
 local function Signal()
 	local handlers = {}
 	local signal = {}
@@ -220,6 +228,10 @@ function methods:Play()
 end
 function methods:PreloadAsync(list, done) done(list[1].SoundId, "AssetFetchStatus.Success") end
 function methods:GetServerTimeNow() return clock + 1000000 end
+function methods:BulkMoveTo(parts, places)
+	assert(#parts == #places, "BulkMoveTo needs one place for each part")
+	for i, part in parts do part.CFrame = places[i] end
+end
 function methods:Raycast() return nil end
 function methods:PivotTo(where)
 	self.HumanoidRootPart.Position = where.Position

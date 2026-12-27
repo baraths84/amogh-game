@@ -92,7 +92,7 @@ local function newServer(records, options)
 	shared.Parent = storage
 	for _, name in { "Config", "Items", "Stats", "Zones", "Poses", "Track", "Tour" } do script(name, "shared/" .. name, shared) end
 	local server = script("Server", "server/init", game)
-	for _, name in { "Saves", "SaveCodec", "Overhead", "Sessions", "Training", "Gym", "Combat", "Brawl", "Matches", "Store", "Boards" } do script(name, "server/" .. name, server) end
+	for _, name in { "Saves", "SaveCodec", "Overhead", "Sessions", "Training", "Gym", "BotBrain", "Combat", "Brawl", "Matches", "Store", "Boards" } do script(name, "server/" .. name, server) end
 	task.spawn(function() require(server) end)
 
 	local self = { players = players, shared = function(name) return require(shared:FindFirstChild(name)) end }
@@ -135,7 +135,7 @@ local function newServer(records, options)
 		players.LocalPlayer = player
 		CLIENT = player
 		local client = script("Client", "client/init", game)
-		for _, name in { "Hud", "Ui", "Meditation", "Glow", "Popup", "Robots", "Fight", "Powers", "Menus", "Guide", "Workout", "Speech", "Sounds", "Arrows", "Josh", "Intro" } do script(name, "client/" .. name, client) end
+		for _, name in { "Hud", "Ui", "Meditation", "Glow", "Popup", "People", "Bots", "Fight", "Powers", "Menus", "Guide", "Workout", "Speech", "Sounds", "Arrows", "Josh", "Intro" } do script(name, "client/" .. name, client) end
 		game:GetService("UserInputService").MouseEnabled = not options.touch
 		game:GetService("UserInputService").TouchEnabled = options.touch or false
 		task.spawn(function() require(client) end)
@@ -159,9 +159,9 @@ do
 		and Stats.format(100000) == "100K" and Stats.format(5.6e6) == "5.6M")
 	check("aura tiers", Stats.auraTier(24).name == "No Aura" and Stats.auraTier(25).name == "Spark" and Stats.auraTier(1e9).name == "Infinity")
 	local onRoad = true
-	for i = 1, Config.Track.robots do
+	for i = 1, Config.Track.runners do
 		for t = 0, 200 do
-			local x, z = Track.robot(i, t * 0.37)
+			local x, z = Track.runner(i, t * 0.37)
 			local inside = false
 			for _, lane in MAP.Zones do
 				if lane[1] == "Stamina" and math.abs(x - lane[2]) <= lane[5] / 2 and math.abs(z - lane[4]) <= lane[7] / 2 then inside = true end
@@ -169,7 +169,7 @@ do
 			onRoad = onRoad and inside
 		end
 	end
-	check("lap robots always stay on the road", onRoad)
+	check("lap runners always stay on the road", onRoad)
 end
 
 local click = { UserInputType = "UserInputType.MouseButton1" }
@@ -308,7 +308,7 @@ do
 	advance(3)
 	check("standing on the track gives nothing", player:GetAttribute("Stamina") == before)
 
-	-- Follow the road, steering away from robots or straight into them.
+	-- Follow the road, steering away from runners or straight into them.
 	local bestCombo = 0
 	local function lap(seconds, dodge)
 		humanoid.MoveDirection = Vector3.new(1, 0, 0)
@@ -319,8 +319,8 @@ do
 				local bestGap = -1
 				for try = -74, -62, 1 do
 					local gap = 99
-					for r = 1, Config.Track.robots do
-						local bx, bz = Track.robot(r, server.workspace:GetServerTimeNow() + 0.1)
+					for r = 1, Config.Track.runners do
+						local bx, bz = Track.runner(r, server.workspace:GetServerTimeNow() + 0.1)
 						gap = math.min(gap, math.sqrt((bx - x) ^ 2 + (bz - try) ^ 2))
 					end
 					if gap > bestGap then lane, bestGap = try, gap end
@@ -335,16 +335,16 @@ do
 	before = player:GetAttribute("Stamina")
 	lap(25, true)
 	print("best combo", bestCombo)
-	check("dodging robots builds a combo", bestCombo >= 8)
+	check("dodging runners builds a combo", bestCombo >= 8)
 	check("running pays more than 2x with a combo", player:GetAttribute("Stamina") - before > 25 * 3 * 2)
 	local slowed = false
 	for i = 1, 200 do
-		local bx, bz = Track.robot(1, server.workspace:GetServerTimeNow())
+		local bx, bz = Track.runner(1, server.workspace:GetServerTimeNow())
 		root.Position = Vector3.new(bx, 3, bz)
 		advance(0.05)
 		slowed = slowed or humanoid.WalkSpeed < 16
 	end
-	check("running into a robot ends the combo and slows you", slowed and player:GetAttribute("StaminaCombo") < 3)
+	check("running into a runner ends the combo and slows you", slowed and player:GetAttribute("StaminaCombo") < 3)
 
 	root.Position = Vector3.new(0, 3, 0)
 	advance(2)
@@ -601,7 +601,7 @@ do
 	fightFor(30)
 	local gained = { player:GetAttribute("Strength") - before[1], player:GetAttribute("Stamina") - before[2], player:GetAttribute("Aura") - before[3] }
 	check("beating bots trains all three equally, without 2x", player:GetAttribute("Knockouts") > 2 and gained[1] > 0
-		and near(gained[1], gained[2], 0.01) and near(gained[1] % 6, 0, 0.01) and gained[3] >= gained[1])
+		and near(gained[1], gained[2], 0.01) and near((gained[1] + 0.01) % 6, 0.01, 0.01) and gained[3] >= gained[1] - 0.01)
 	check("beaten bots come back", #bots:GetChildren() >= 4)
 	local charge = player:GetAttribute("Charge")
 	check("hits charge the burst", charge ~= nil)
@@ -630,6 +630,58 @@ do
 	check("the match ends and pays cash", player:GetAttribute("Matches") == start + 1 and player:GetAttribute("Cash") > cash)
 	advance(1)
 	check("you go back to where you were", player:GetAttribute("Arena") == nil and root.Position.Z > -200)
+end
+
+-- How bots behave in a match
+do
+	local server = newServer({})
+	local player, root = server.join(33, 0, 0)
+	server.client(player)
+	advance(1)
+	server.fire(player, "Queue", "1v1")
+	advance(16)
+	local arena = player:GetAttribute("Arena")
+	local fighter
+	for _, one in server.server("Combat").inArena(arena) do if one.bot then fighter = one end end
+	local bot = fighter.bot.folder
+	server.workspace.CurrentCamera.CFrame = CFrame.new(root.Position)
+	check("bots are always labelled as bots", string.find(bot:GetAttribute("Name"), "Bot ") ~= nil)
+	local saw = {}
+	local slowest, fastest = 99, 0
+	for i = 1, 800 do
+		-- Nobody gets knocked out, so there is plenty of time to watch.
+		local me = server.server("Combat").fighterOf(player)
+		if not me then break end
+		me.health = me.maxHealth
+		if i % 8 == 4 then fighter.health = fighter.maxHealth * (if i < 500 then 0.8 else 0.3) end
+		if i % 8 == 0 then
+			server.fire(player, "Fire", bot.Name, fighter.position)
+		end
+		server.frames(6)
+		saw.shield = saw.shield or bot:GetAttribute("Shielded")
+		saw.bubble = saw.bubble or server.workspace:FindFirstChild("ShieldBubble") ~= nil
+		saw.hop = saw.hop or fighter.position.Y > 5
+		saw.warned = saw.warned or bot:GetAttribute("Charging")
+		saw.burst = saw.burst or (saw.warned and not bot:GetAttribute("Charging"))
+		slowest, fastest = math.min(slowest, fighter.velocity.Magnitude), math.max(fastest, fighter.velocity.Magnitude)
+	end
+	check("bots block, and you see it", saw.shield and saw.bubble)
+	check("bots dodge, jump and change pace", saw.hop and slowest < 6 and fastest > 18)
+	check("bots wind up a burst before letting go", saw.warned and saw.burst)
+	check("bots shoot", bot:GetAttribute("Shots") > 5)
+	local body
+	for _, one in server.workspace:GetChildren() do
+		if one.Name == "Bot" and (one.Head.CFrame.Position - fighter.position).Magnitude < 5 then body = one end
+	end
+	check("you see the bot where it really is", body ~= nil)
+	fighter.shieldUntil, fighter.health = 0, 1
+	advance(0.5)
+	fighter.shieldUntil = 0
+	server.fire(player, "Fire", bot.Name, fighter.position)
+	server.frames(60)
+	check("a beaten bot falls over", body.Parent ~= nil and body.Head.CFrame.Position.Y < 2)
+	server.frames(90)
+	check("then it is cleared away", body.Parent == nil)
 end
 
 -- Two real players

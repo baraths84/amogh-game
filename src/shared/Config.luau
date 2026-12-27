@@ -36,7 +36,7 @@ local Config = {
 		Bag = "Heavy Bag",
 	} :: { [string]: string },
 
-	-- Stamina: run laps. Dodging the robots builds a combo.
+	-- Stamina: run laps. Dodging the runners builds a combo.
 	StaminaWalking = 3, -- per second
 	StaminaSprinting = 4.5, -- per second
 	StaminaComboSeconds = 6,
@@ -66,10 +66,10 @@ local Config = {
 
 	AutosaveSeconds = 60,
 
-	-- The lap robots. These match the road in scripts/build_map.py.
-	Track = { x = 0, z = -105, halfWidth = 62, halfDepth = 37, robots = 12, speed = 14, weave = 5.2 },
-	RobotHitRadius = 2.7,
-	RobotNearRadius = 10,
+	-- The lap runners. These match the road in scripts/build_map.py.
+	Track = { x = 0, z = -105, halfWidth = 62, halfDepth = 37, runners = 12, speed = 14, weave = 5.2 },
+	RunnerHitRadius = 2.7,
+	RunnerNearRadius = 10,
 
 	-- Fighting with aura powers
 	BlastSeconds = 0.25,

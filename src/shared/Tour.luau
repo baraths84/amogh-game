@@ -40,13 +40,13 @@ Tour.Stops = {
 	{
 		name = "Bot Battle",
 		walk = { text = "Let's test that strength. Hold Shift to sprint!", touch = "Let's test that strength. Press SPRINT to go faster!" },
-		path = { { -48, 4 }, { -46, 8 }, { -50, 28 }, { -56, 30 }, { -244, 34 }, { -256, 40 } },
+		path = { { -48, 4 }, { -46, 8 }, { -50, 28 }, { -56, 30 }, { -182, 32 }, { -188, 38 }, { -256, 44 } },
 		lines = {
-			{ text = "This is Bot Battle. Robots train strength, stamina and aura all at once." },
+			{ text = "This is Bot Battle. Beating these fighters trains strength, stamina and aura all at once." },
 		},
 		goal = {
-			text = "Go in and beat a robot. Aim and click to fire!",
-			touch = "Go in and beat a robot. Aim and hold BLAST!",
+			text = "Go in and beat a fighter. Aim and click to fire!",
+			touch = "Go in and beat a fighter. Aim and hold BLAST!",
 			stat = "Knockouts",
 			need = 1,
 			zone = "Brawl",
@@ -59,12 +59,12 @@ Tour.Stops = {
 	{
 		name = "Stamina Track",
 		walk = { text = "Next up, the Stamina Track." },
-		path = { { -188, 34 }, { -154, 20 }, { -138, 4 }, { -136, -2 }, { -124, -24 }, { -118, -30 }, { -64, -36 }, { 0, -54 } },
+		path = { { -188, 38 }, { -154, 20 }, { -138, 4 }, { -136, -2 }, { -124, -24 }, { -118, -30 }, { -64, -36 }, { 0, -54 } },
 		lines = {
 			{ text = "Running builds stamina, so you can sprint longer and take more hits." },
 			{ text = "The leaderboards are right behind us. Get your name up there!" },
 		},
-		goal = { text = "Run on the track and dodge the robots", stat = "Stamina", need = 40, zone = "Stamina" },
+		goal = { text = "Run on the track and dodge the runners", stat = "Stamina", need = 40, zone = "Stamina" },
 		praise = { text = "Good moves! Dodge a few in a row for a combo, up to 3x." },
 	},
 	{
@@ -80,7 +80,7 @@ Tour.Stops = {
 	{
 		name = "Rebirth Arenas",
 		walk = { text = "One last thing to show you." },
-		path = { { 74, 20 }, { 76, 22 }, { 156, 20 }, { 198, 0 } },
+		path = { { 64, 22 }, { 150, 22 }, { 198, 0 } },
 		lines = {
 			{ text = "These arenas give even more aura. Each rebirth unlocks the next one." },
 			{ text = `Rebirth at {Config.RebirthBaseNeed} strength and stamina. You start over, but train {Config.RebirthMultiplier}x faster with a new power.` },

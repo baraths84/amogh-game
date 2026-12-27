@@ -56,7 +56,7 @@ def route(start, goal):
                 if to not in bad:
                     bad[to] = max(map(abs, to)) > 175 or blocked(to[0] * cell, to[1] * cell)
                 cost = seen[at] + math.hypot(dx, dz)
-                if not bad[to] and cost < seen.get(to, 1e9):
+                if not bad[to] and cost < seen.get(to, 1e9) and clear((at[0] * cell, at[1] * cell), (to[0] * cell, to[1] * cell), 1.6):
                     seen[to], came[to] = cost, at
                     heapq.heappush(queue, (cost + math.dist(to, last), to))
     if last not in came:

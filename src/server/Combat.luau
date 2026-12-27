@@ -8,6 +8,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Stats = require(Shared:WaitForChild("Stats"))
+local BotBrain = require(script.Parent.BotBrain)
 local Sessions = require(script.Parent.Sessions)
 
 export type Bot = {
@@ -15,9 +16,23 @@ export type Bot = {
 	home: Vector3,
 	minimum: Vector3,
 	maximum: Vector3,
-	speed: number,
-	nextShot: number,
-	seed: number,
+	sight: number, -- how far they notice opponents
+	brain: BotBrain.Brain,
+	hopStarted: number,
+}
+export type BotSetup = {
+	arena: string,
+	team: number,
+	name: string,
+	home: Vector3,
+	minimum: Vector3, -- the area they stay in
+	maximum: Vector3,
+	health: number,
+	damage: number,
+	skill: number,
+	sight: number?,
+	big: boolean?,
+	frozen: boolean?,
 }
 export type Fighter = {
 	key: string,
@@ -26,6 +41,7 @@ export type Fighter = {
 	player: Player?,
 	bot: Bot?,
 	position: Vector3,
+	velocity: Vector3,
 	health: number,
 	maxHealth: number,
 	damage: number,
@@ -39,7 +55,10 @@ export type Fighter = {
 	helpers: { [Player]: boolean }, -- players who hurt this fighter
 	onDown: (fighter: Fighter, by: Fighter?) -> (),
 }
-type Shot = { lands: number, target: Vector3, from: Fighter }
+type Shot = { lands: number, target: Vector3, from: Fighter, seen: { [string]: boolean } }
+
+local HOP_SECONDS, HOP_HEIGHT = 0.65, 5
+local ENEMY, ALLY = Color3.fromRGB(255, 90, 80), Color3.fromRGB(90, 200, 255)
 
 local Combat = {}
 
@@ -61,7 +80,7 @@ local mapOnly = RaycastParams.new()
 mapOnly.FilterType = Enum.RaycastFilterType.Include
 mapOnly.FilterDescendantsInstances = { Workspace:WaitForChild("Map") }
 
-local covers: { { center: Vector3, radius: number } } = {}
+local covers: { BotBrain.Cover } = {}
 for _, cover in Workspace:WaitForChild("Map"):WaitForChild("Cover"):GetChildren() do
 	if cover:IsA("BasePart") then
 		table.insert(covers, { center = cover.Position, radius = math.max(cover.Size.X, cover.Size.Z) / 2 + 2 })
@@ -93,6 +112,7 @@ function Combat.join(player: Player, arena: string, team: number, frozen: boolea
 		player = player,
 		bot = nil,
 		position = root.Position,
+		velocity = Vector3.zero,
 		health = health,
 		maxHealth = health,
 		damage = Stats.damage(session.data.strength, session.data.rebirths),
@@ -114,51 +134,44 @@ function Combat.join(player: Player, arena: string, team: number, frozen: boolea
 	return fighter
 end
 
-function Combat.addBot(
-	arena: string,
-	team: number,
-	name: string,
-	home: Vector3,
-	minimum: Vector3,
-	maximum: Vector3,
-	health: number,
-	damage: number,
-	frozen: boolean,
-	onDown: (Fighter, Fighter?) -> ()
-): Fighter
+function Combat.addBot(setup: BotSetup, onDown: (Fighter, Fighter?) -> ()): Fighter
 	nextBot += 1
 	local folder = Instance.new("Configuration")
 	folder.Name = "b" .. nextBot
-	folder:SetAttribute("Name", name)
-	folder:SetAttribute("Team", team)
-	folder:SetAttribute("Arena", arena)
-	folder:SetAttribute("Position", home)
-	folder:SetAttribute("Big", health >= 200 and arena == "Brawl")
+	folder:SetAttribute("Name", setup.name)
+	folder:SetAttribute("Look", nextBot) -- picks their face, hair and clothes
+	folder:SetAttribute("Team", setup.team)
+	folder:SetAttribute("Arena", setup.arena)
+	folder:SetAttribute("Position", setup.home)
+	folder:SetAttribute("Facing", (setup.minimum + setup.maximum) * 0.5)
+	folder:SetAttribute("Big", setup.big or false)
+	folder:SetAttribute("Shots", 0)
 	local fighter: Fighter = {
 		key = folder.Name,
-		arena = arena,
-		team = team,
+		arena = setup.arena,
+		team = setup.team,
 		player = nil,
 		bot = {
 			folder = folder,
-			home = home,
-			minimum = minimum,
-			maximum = maximum,
-			speed = 12,
-			nextShot = os.clock() + 1 + math.random(),
-			seed = math.random() * 10,
+			home = setup.home,
+			minimum = setup.minimum,
+			maximum = setup.maximum,
+			sight = setup.sight or 200,
+			brain = BotBrain.new(setup.skill),
+			hopStarted = -10,
 		},
-		position = home,
-		health = health,
-		maxHealth = health,
-		damage = damage,
+		position = setup.home,
+		velocity = Vector3.zero,
+		health = setup.health,
+		maxHealth = setup.health,
+		damage = setup.damage,
 		charge = 0,
 		tokens = 0,
 		lastShot = 0,
 		lastHurt = 0,
 		shieldUntil = 0,
 		shieldReady = 0,
-		frozen = frozen,
+		frozen = setup.frozen or false,
 		helpers = {},
 		onDown = onDown,
 	}
@@ -204,9 +217,11 @@ local function hurt(victim: Fighter, by: Fighter, amount: number)
 	victim.lastHurt = now
 	if by.player then
 		victim.helpers[by.player] = true
-		by.charge = math.min(100, by.charge + 100 * amount / (by.damage * 12))
-		show(by)
 	end
+	-- Bots land fewer hits, so theirs charges faster.
+	local hitsNeeded = if by.player then 12 else 5
+	by.charge = math.min(100, by.charge + 100 * amount / (by.damage * hitsNeeded))
+	show(by)
 	show(victim)
 	if victim.health <= 0 then
 		victim.onDown(victim, by)
@@ -262,16 +277,8 @@ fireRemote.OnServerEvent:Connect(function(player: Player, targetKey: unknown, ai
 	end
 end)
 
-burstRemote.OnServerEvent:Connect(function(player: Player)
-	local fighter = canAct(player)
-	if not fighter or fighter.charge < 100 then
-		return
-	end
-	fighter.charge = 0
-	show(fighter)
-	local _, rank = Stats.auraTier(player:GetAttribute("Aura") :: number? or 0)
-	local power = fighter.damage * Config.BurstPower * (1 + 0.1 * (rank - 1))
-	burstFxRemote:FireAllClients(fighter.position, Config.BurstRadius, colorOf(player))
+local function burst(fighter: Fighter, power: number, color: Color3)
+	burstFxRemote:FireAllClients(fighter.position, Config.BurstRadius, color)
 	for _, other in Combat.inArena(fighter.arena) do
 		if other.team ~= fighter.team and (other.position - fighter.position).Magnitude <= Config.BurstRadius then
 			hurt(other, fighter, power)
@@ -279,76 +286,136 @@ burstRemote.OnServerEvent:Connect(function(player: Player)
 	end
 	fighter.charge = 0 -- a burst doesn't charge the next one
 	show(fighter)
-end)
+end
 
-shieldRemote.OnServerEvent:Connect(function(player: Player)
-	local fighter = canAct(player)
+local function shield(fighter: Fighter)
 	local now = os.clock()
-	if not fighter or now < fighter.shieldReady then
+	if now < fighter.shieldReady then
 		return
 	end
 	fighter.shieldUntil = now + Config.ShieldSeconds
 	fighter.shieldReady = now + Config.ShieldCooldown
-	player:SetAttribute("Shielded", true)
+	local target: Instance = if fighter.player then fighter.player else (fighter.bot :: Bot).folder
+	target:SetAttribute("Shielded", true)
 	task.delay(Config.ShieldSeconds, function()
-		player:SetAttribute("Shielded", false)
+		target:SetAttribute("Shielded", false)
 	end)
+end
+
+burstRemote.OnServerEvent:Connect(function(player: Player)
+	local fighter = canAct(player)
+	if not fighter or fighter.charge < 100 then
+		return
+	end
+	local _, rank = Stats.auraTier(player:GetAttribute("Aura") :: number? or 0)
+	burst(fighter, fighter.damage * Config.BurstPower * (1 + 0.1 * (rank - 1)), colorOf(player))
 end)
 
-local function nearestEnemy(fighter: Fighter): (Fighter?, number)
-	local best: Fighter? = nil
-	local bestDistance = 90
+shieldRemote.OnServerEvent:Connect(function(player: Player)
+	local fighter = canAct(player)
+	if fighter then
+		shield(fighter)
+	end
+end)
+
+local function canSee(from: Vector3, to: Vector3): boolean
+	return Workspace:Raycast(from, to - from, mapOnly) == nil
+end
+
+-- Bot blasts fly slowly enough to dodge, and cover stops them.
+local function botFire(fighter: Fighter, bot: Bot, target: Vector3)
+	local from = fighter.position + Vector3.new(0, 1, 0)
+	local wall = Workspace:Raycast(from, target - from, mapOnly)
+	if wall then
+		target = wall.Position
+	end
+	local seconds = (target - from).Magnitude / BotBrain.BlastSpeed
+	table.insert(shots, { lands = os.clock() + seconds, target = target, from = fighter, seen = {} :: { [string]: boolean } })
+	bot.folder:SetAttribute("Shots", (bot.folder:GetAttribute("Shots") :: number) + 1)
+	for _, player in Players:GetPlayers() do
+		local friend = player:GetAttribute("Arena") == fighter.arena and player:GetAttribute("Team") == fighter.team
+		boltRemote:FireClient(player, from, target, seconds, if friend then ALLY else ENEMY)
+	end
+end
+
+local function senses(fighter: Fighter, bot: Bot): BotBrain.Senses
+	local now = os.clock()
+	local foes: { BotBrain.Foe }, friends: { Vector3 }, dangers: { BotBrain.Danger } = {}, {}, {}
 	for _, other in fighters do
-		if other.arena == fighter.arena and other.team ~= fighter.team then
-			local distance = (other.position - fighter.position).Magnitude
-			if distance < bestDistance then
-				best, bestDistance = other, distance
+		if other.arena == fighter.arena and other ~= fighter then
+			if other.team == fighter.team then
+				table.insert(friends, other.position)
+			elseif (other.position - fighter.position).Magnitude <= bot.sight then
+				table.insert(foes, { key = other.key, position = other.position, velocity = other.velocity })
 			end
 		end
 	end
-	return best, bestDistance
+	for _, shot in shots do
+		if shot.from.arena == fighter.arena and shot.from.team ~= fighter.team then
+			table.insert(dangers, { target = shot.target, seconds = shot.lands - now, seen = shot.seen })
+		end
+	end
+	return {
+		key = fighter.key,
+		position = fighter.position,
+		health = fighter.health / fighter.maxHealth,
+		charge = fighter.charge,
+		canShield = now >= fighter.shieldReady,
+		foes = foes,
+		friends = friends,
+		dangers = dangers,
+		minimum = bot.minimum,
+		maximum = bot.maximum,
+		covers = covers,
+		canSee = canSee,
+	}
 end
 
 local function moveBot(fighter: Fighter, bot: Bot, elapsed: number)
 	local now = os.clock()
-	local target, distance = nearestEnemy(fighter)
-	local goal = if target then target.position else bot.home
-	local offset = Vector3.new(goal.X - fighter.position.X, 0, goal.Z - fighter.position.Z)
-	if offset.Magnitude > 1 then
-		local forward = offset.Unit
-		local sideways = Vector3.new(-forward.Z, 0, forward.X)
-		-- Close in, then circle at a distance so bots are fun to aim at.
-		local approach = if not target then 1 elseif distance > 22 then 1 elseif distance < 14 then -0.7 else 0
-		local move = forward * approach + sideways * (if target then math.sin(now * 0.7 + bot.seed) else 0)
-		local position = fighter.position + move * bot.speed * elapsed
-		for _, cover in covers do
-			local away = Vector3.new(position.X - cover.center.X, 0, position.Z - cover.center.Z)
-			if away.Magnitude < cover.radius and away.Magnitude > 0.01 then
-				position += away.Unit * (cover.radius - away.Magnitude)
-			end
-		end
-		fighter.position = Vector3.new(
-			math.clamp(position.X, bot.minimum.X, bot.maximum.X),
-			bot.home.Y,
-			math.clamp(position.Z, bot.minimum.Z, bot.maximum.Z)
-		)
+	local action = BotBrain.think(bot.brain, senses(fighter, bot), elapsed)
+	if action.hop and now > bot.hopStarted + HOP_SECONDS + 0.5 then
+		bot.hopStarted = now
 	end
-	bot.folder:SetAttribute("Position", fighter.position)
-	bot.folder:SetAttribute("Facing", goal)
 
-	if target and distance < 60 and now >= bot.nextShot then
-		bot.nextShot = now + 1.3 + math.random() * 0.8
-		-- Bot blasts fly slowly to where you were, so moving dodges them.
-		local seconds = distance / 55
-		table.insert(shots, { lands = now + seconds, target = target.position, from = fighter })
-		showBolt(fighter.position, target.position, seconds, Color3.fromRGB(255, 90, 80))
+	local position = fighter.position + action.velocity * elapsed
+	for _, cover in covers do
+		local away = Vector3.new(position.X - cover.center.X, 0, position.Z - cover.center.Z)
+		if away.Magnitude < cover.radius and away.Magnitude > 0.01 then
+			position += away.Unit * (cover.radius - away.Magnitude)
+		end
+	end
+	local air = math.clamp((now - bot.hopStarted) / HOP_SECONDS, 0, 1)
+	fighter.position = Vector3.new(
+		math.clamp(position.X, bot.minimum.X, bot.maximum.X),
+		bot.home.Y + HOP_HEIGHT * 4 * air * (1 - air),
+		math.clamp(position.Z, bot.minimum.Z, bot.maximum.Z)
+	)
+	bot.folder:SetAttribute("Position", fighter.position)
+	bot.folder:SetAttribute("Charging", action.charging)
+	if action.facing then
+		bot.folder:SetAttribute("Facing", action.facing)
+	end
+
+	if action.shield then
+		shield(fighter)
+	end
+	if action.fire then
+		botFire(fighter, bot, action.fire)
+	end
+	if action.burst then
+		burst(fighter, fighter.damage * Config.BurstPower, ENEMY)
 	end
 end
 
 local function step(elapsed: number)
 	local now = os.clock()
-	for _, fighter in table.clone(fighters) do
+	for key, fighter in table.clone(fighters) do
+		if fighters[key] ~= fighter then
+			continue -- knocked out earlier in this step
+		end
 		local player = fighter.player
+		local before = fighter.position
 		if player then
 			local root = Sessions.rootOf(player)
 			if root then
@@ -361,6 +428,9 @@ local function step(elapsed: number)
 		elseif fighter.bot and not fighter.frozen then
 			moveBot(fighter, fighter.bot, elapsed)
 		end
+		local velocity = (fighter.position - before) * (1 / elapsed)
+		-- Nobody moves this fast, so it was a teleport.
+		fighter.velocity = if velocity.Magnitude < 90 then Vector3.new(velocity.X, 0, velocity.Z) else Vector3.zero
 	end
 	for i = #shots, 1, -1 do
 		local shot = shots[i]

@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Zones = require(Shared:WaitForChild("Zones"))
+local BotBrain = require(script.Parent.BotBrain)
 local Combat = require(script.Parent.Combat)
 local Sessions = require(script.Parent.Sessions)
 
@@ -41,24 +42,25 @@ function spawnBot(slot: number)
 		3.3,
 		minimum.Z + math.random() * (maximum.Z - minimum.Z)
 	)
-	Combat.addBot(
-		ARENA,
-		2,
-		if big then "BRUTE BOT" else "Aura Bot",
-		home,
-		minimum,
-		maximum,
-		if big then 220 else 60,
-		if big then 14 else 7,
-		false,
-		function(bot)
-			botDown(bot)
-			Combat.remove(bot)
-			task.delay(3, function()
-				spawnBot(slot)
-			end)
-		end
-	)
+	Combat.addBot({
+		arena = ARENA,
+		team = 2,
+		name = if big then "Brute " .. BotBrain.name() else BotBrain.name(),
+		home = home,
+		minimum = minimum,
+		maximum = maximum,
+		health = if big then 220 else 60,
+		damage = if big then 10 else 5,
+		skill = if big then 0.45 else 0.1 + math.random() * 0.25,
+		sight = 42, -- so the whole yard doesn't come at you at once
+		big = big,
+	}, function(bot)
+		botDown(bot)
+		Combat.remove(bot)
+		task.delay(3, function()
+			spawnBot(slot)
+		end)
+	end)
 end
 
 local function playerDown(fighter: Combat.Fighter)

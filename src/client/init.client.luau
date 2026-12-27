@@ -17,7 +17,7 @@ local Meditation = require(script.Meditation)
 local Menus = require(script.Menus)
 local Popup = require(script.Popup)
 local Powers = require(script.Powers)
-local Robots = require(script.Robots)
+local Bots = require(script.Bots)
 local Speech = require(script.Speech)
 local Workout = require(script.Workout)
 
@@ -108,7 +108,7 @@ player.AttributeChanged:Connect(refresh)
 refresh()
 Menus.build(hud.gui)
 Fight.start()
-Robots.start()
+Bots.start()
 Meditation.start()
 Powers.start()
 Speech.start(hud.gui)
@@ -268,9 +268,9 @@ local function hintFor(place: string?): string
 	if place == "Strength" then
 		return "Stand on a mat to work out. A full combo pays 3x"
 	elseif place == "Stamina" then
-		return "Dodge the robots. A full combo pays 3x"
+		return "Dodge the runners. A full combo pays 3x"
 	elseif place == "Brawl" then
-		return "Beat robots to train all 3 stats at once"
+		return "Beat fighters to train all 3 stats at once"
 	end
 	for _, arena in Config.Arenas do
 		if arena.zone == place then

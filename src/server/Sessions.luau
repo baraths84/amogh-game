@@ -30,8 +30,8 @@ export type Session = {
 	strengthComboAt: number,
 	staminaCombo: number,
 	staminaComboAt: number,
-	robotsNear: { [number]: boolean },
-	safeUntil: number, -- can't be hit by another robot until then
+	runnersNear: { [number]: boolean },
+	safeUntil: number, -- can't be hit by another runner until then
 	slowUntil: number,
 }
 
@@ -78,7 +78,7 @@ function Sessions.create(data: Stats.Data, canSave: boolean): Session
 		strengthComboAt = 0,
 		staminaCombo = 0,
 		staminaComboAt = 0,
-		robotsNear = {},
+		runnersNear = {},
 		safeUntil = 0,
 		slowUntil = 0,
 	}

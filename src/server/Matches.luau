@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Stats = require(Shared:WaitForChild("Stats"))
+local BotBrain = require(script.Parent.BotBrain)
 local Combat = require(script.Parent.Combat)
 local Sessions = require(script.Parent.Sessions)
 
@@ -133,24 +134,25 @@ local function play(mode: string, court: number, players: { Player })
 	end
 
 	-- Bots are as strong as the average player here.
-	local statEach = 5 * (total / people - 1) ^ 2
+	local level = total / people
+	local statEach = 5 * (level - 1) ^ 2
 	local realRivals = counts[1] > 0 and counts[2] > 0
 	for team = 1, 2 do
 		while counts[team] < size do
 			counts[team] += 1
 			local home = spot(team, counts[team])
-			Combat.addBot(
-				arena,
-				team,
-				if team == 1 then "Ally Bot" else "Rival Bot",
-				Vector3.new(home.X, 3.3, home.Z),
-				Vector3.new(where.x - 30, 0, where.z - 33),
-				Vector3.new(where.x + 30, 0, where.z + 33),
-				Stats.maxHealth(statEach, 0) * 0.8,
-				Stats.damage(statEach, 0),
-				true,
-				onDown
-			)
+			Combat.addBot({
+				arena = arena,
+				team = team,
+				name = BotBrain.name(),
+				home = Vector3.new(home.X, 3.3, home.Z),
+				minimum = Vector3.new(where.x - 30, 0, where.z - 33),
+				maximum = Vector3.new(where.x + 30, 0, where.z + 33),
+				health = Stats.maxHealth(statEach, 0) * 2, -- they miss more than people do
+				damage = Stats.damage(statEach, 0),
+				skill = math.min(0.9, 0.25 + 0.025 * level + math.random() * 0.15),
+				frozen = true,
+			}, onDown)
 		end
 	end
 
