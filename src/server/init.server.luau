@@ -19,11 +19,13 @@ local Guardian = require(script.Guardian)
 local Gym = require(script.Gym)
 local Matches = require(script.Matches)
 local Overhead = require(script.Overhead)
+local Rewards = require(script.Rewards)
 local Saves = require(script.Saves)
 local Sessions = require(script.Sessions)
 local Store = require(script.Store)
 local TestMenu = require(script.TestMenu)
 local Training = require(script.Training)
+require(script.Tower)
 
 local rebirthRemote = Sessions.remote("Rebirth")
 local sparkRemote = Sessions.remote("Spark") -- the first aura, from Kairo
@@ -88,6 +90,7 @@ local function onPlayer(player: Player)
 
 	local session = Sessions.create(data, canSave)
 	Sessions.all[player] = session
+	Rewards.catchUp(session)
 	Store.welcome(player, session)
 	Sessions.publish(player)
 	player:SetAttribute("Loaded", true)
@@ -130,6 +133,7 @@ TestMenu.start()
 Spirits.start()
 Forms.start()
 Matches.start()
+Rewards.start()
 Boards.start()
 
 Players.PlayerAdded:Connect(onPlayer)
@@ -228,6 +232,17 @@ task.spawn(function()
 				end)
 			end
 		end
+	end
+end)
+
+-- Weekends are special: 2x aura all Saturday, and on Sunday bosses wake twice as
+-- often and drop more. Days change at midnight UTC.
+task.spawn(function()
+	while true do
+		local day = (os.time() // 86400 + 4) % 7 -- 0 is Sunday
+		Sessions.event = if day == 6 then "Aura" elseif day == 0 then "Boss" else ""
+		Workspace:SetAttribute("Event", Sessions.event)
+		task.wait(30)
 	end
 end)
 

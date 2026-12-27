@@ -74,11 +74,11 @@ Skills.List = {
 		icon = "☄️",
 		aura = Config.SlamAura,
 		rebirths = 0,
-		about = "Dive from the air and hit the ground with a shockwave",
+		about = "Dive into the ground, any time you're in the air. Long falls slam by themselves",
 		key = "In the air, press C",
 		touch = "In the air, tap SLAM",
-		lesson = "Time for the aura slam! Get up high, then crash down like a comet.",
-		used = "SlamReadyAt",
+		lesson = "Time for the aura slam! Get up high, then crash down like a comet. There's no wait, so do it all day!",
+		used = "Slamming",
 	},
 	{
 		id = "Clone",
@@ -149,11 +149,19 @@ Skills.Places = {
 	{ name = "Aura Arena", x = 110, y = 4, z = -100, rebirths = 0 },
 	{ name = "Aura Plaza", x = 2, y = 4, z = 104, rebirths = 0 },
 	{ name = "AFK Island", x = -90, y = 4, z = 90, rebirths = 0 },
-	{ name = "Stoneheart", x = -188, y = 4, z = 98, rebirths = 0 },
+	{ name = "Boss Lair", x = -188, y = 4, z = 98, rebirths = 0 },
 	{ name = "Sakura Garden", x = 119.5, y = 20.5, z = 146, rebirths = 1 },
 	{ name = "Lava Forge", x = 68.8, y = 36.5, z = 234, rebirths = 2 },
 	{ name = "Ice Temple", x = -31, y = 52.5, z = 252, rebirths = 3 },
 	{ name = "Cosmic Void", x = -108.7, y = 68.5, z = 187, rebirths = 4 },
 } :: { Place }
+
+-- Where wild spirits turn up: these places, by number, a few steps from where you land
+Skills.WildPlaces = { 2, 3, 4, 5, 6, 7 }
+
+function Skills.wildSpot(number: number): Vector3
+	local place = Skills.Places[number]
+	return Vector3.new(place.x, place.y - 0.6, place.z)
+end
 
 return Skills

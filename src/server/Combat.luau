@@ -197,6 +197,11 @@ function Combat.toughen(fighter: Fighter, more: number)
 	show(fighter)
 end
 
+function Combat.heal(fighter: Fighter, amount: number)
+	fighter.health = math.min(fighter.maxHealth, fighter.health + amount)
+	show(fighter)
+end
+
 function Combat.remove(fighter: Fighter)
 	if fighters[fighter.key] ~= fighter then
 		return

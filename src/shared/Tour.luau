@@ -70,7 +70,7 @@ Tour.Stops = {
 				touch = "Hit 500 aura and you can FLY! Tap the FLY button. Flights last 5 seconds, and longer as your aura grows.",
 			},
 			{ text = "At 1,000 you can teleport to any island. At 1,500, slam down from the sky. At 2,500, leave a clone to fool your rivals!" },
-			{ text = "Don't worry, I'll teach you each one when you unlock it. Forgot something? Press the ? button.", point = "Help" },
+			{ text = "Don't worry, I'll teach you each one when you unlock it. Forgot something? The guide is in here.", point = "Settings" },
 		},
 		goal = { text = "Stand still in the plaza and earn 10 aura", stat = "Aura", need = 10, zone = "Aura" },
 		praise = { text = "Feel that? The more aura you have, the cooler you look." },
@@ -81,8 +81,8 @@ Tour.Stops = {
 		path = { { 22, 104 }, { 24, 106 }, { 34, 124 } },
 		lines = {
 			{ text = "Those islands give even more aura. Each rebirth unlocks the next one, and a new power like the Aura Dash." },
-			{ text = "Press REBIRTH by your level to see what you need and what you get." },
-			{ text = "Little spirits are hiding around here too. Find one and it'll follow you and boost your training. It levels up too!" },
+			{ text = "Tap the REBIRTH lantern to see what you need. Watch its little tree grow!", point = "Rebirth" },
+			{ text = "Spirits are hiding around here too. Find one and it'll follow you and boost your training. See them all here!", point = "Spirits" },
 		},
 	},
 	{
@@ -110,12 +110,12 @@ Tour.Stops = {
 		path = { { -90, -90 }, { -24, -30 }, { 0, -20 } },
 		lines = {
 			{ text = "Press BATTLE to fight other players for Ryo, the gold coins of the islands. Pick your element in there too!", point = "Battle" },
-			{ text = "Every 15 minutes the stone guardian wakes up on its island, and we all fight it together!" },
-			{ text = "Every ten minutes an Aura Storm hits, and everyone earns double aura." },
-			{ text = "Going away? Leave yourself on the AFK Island and you'll keep earning." },
+			{ text = "Five bosses take turns waking up, and we all fight them together. The element bosses drop their own spirits!" },
+			{ text = "Want a real test? Climb the Endless Tower. It's under BATTLE too, and nobody has ever reached the top!" },
+			{ text = "Going away? Stay on the AFK Island to keep earning. Even with the game closed, your spirit jar fills up." },
 			{ text = "The best players get their names on those leaderboards." },
-			{ text = "Bring your friends! You train 20% faster for each one playing with you, up to three.", point = "Friends" },
-			{ text = "The SHOP has pets, aura colors and free prizes.", point = "Shop" },
+			{ text = "Bring your friends! You train 20% faster for each one playing with you, up to three. Invite them in here.", point = "Settings" },
+			{ text = "The SHOP has crates, aura colors and free prizes.", point = "Shop" },
 			{ text = "Here's a free code, just for you: TRAINEE", point = "Shop" },
 		},
 		goal = {
@@ -125,7 +125,7 @@ Tour.Stops = {
 			point = "Shop",
 			seconds = 60,
 		},
-		praise = { text = "Come see me every day for new missions. Now go light up the sky, trainee!" },
+		praise = { text = "Light a REWARDS lantern every day, and come see me for new missions. Now go light up the sky, trainee!" },
 	},
 } :: { Stop }
 

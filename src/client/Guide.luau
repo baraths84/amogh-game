@@ -132,7 +132,7 @@ local function pointAt(name: string?)
 	local button = name and (pointer.Parent :: Instance):FindFirstChild(name)
 	if button and button:IsA("GuiObject") then
 		local size = button.Size
-		pointer.Position = UDim2.fromOffset(button.Position.X.Offset + size.X.Offset + 10, button.Position.Y.Offset + (size.Y.Offset - 44) // 2)
+		pointer.Position = UDim2.fromOffset(button.Position.X.Offset + size.X.Offset // 2 - 30, button.Position.Y.Offset + size.Y.Offset + 4)
 		pointer.Visible = true
 	end
 end
@@ -325,12 +325,17 @@ local function skip()
 	end
 end
 
+local drawn = false
 local function drawArrows()
 	local here = playerAt()
 	if not active or not here or player:GetAttribute("Station") or (#route == 0 and not over) then
-		Arrows.hide()
+		if drawn then
+			drawn = false
+			Arrows.hide()
+		end
 		return
 	end
+	drawn = true
 	-- Tick off corners as you pass them, or once you're nearer to the one after
 	while #route > 1 and (distanceTo(route[1]) < 9 or distanceTo(route[2]) < (route[2] - route[1]).Magnitude) do
 		table.remove(route, 1)
@@ -371,7 +376,7 @@ function Guide.update(scale: number): string?
 	return status
 end
 
--- menu is the column of buttons that Kairo points at near the end
+-- menu is the row of lanterns that Kairo points at near the end
 -- openMissions shows the day's missions
 function Guide.start(menu: Frame, openMissions: () -> ())
 	-- Its own layer, so the skip button also shows over the opening animation
@@ -399,8 +404,9 @@ function Guide.start(menu: Frame, openMissions: () -> ())
 	end)
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	pointer = Ui.label("Pointer", UDim2.fromOffset(222, 0), UDim2.fromOffset(90, 46), 34, menu)
-	pointer.Text = "<<<"
+	pointer = Ui.label("Pointer", UDim2.fromOffset(0, 0), UDim2.fromOffset(60, 40), 38, menu)
+	pointer.Text = "▲"
+	pointer.ZIndex = 9
 	pointer.TextColor3 = Ui.Gold
 	pointer.TextStrokeTransparency = 0.2
 	pointer.Visible = false

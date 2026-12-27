@@ -49,12 +49,14 @@ local Config = {
 	-- Aura: stand still anywhere to meditate. Arenas are faster.
 	AuraPerSecond = 1,
 	MeditateAfter = 1, -- seconds of standing still
-	OfflineAuraRate = 0.1, -- aura you earn while away, as a share of AuraPerSecond
-	OfflineHours = 8,
+	-- While you're away, a spirit jar fills at half the AFK island's speed. It holds
+	-- a few hours, and never more than you already have, so nobody skips ahead.
+	JarRate = 0.5,
+	JarHours = 3,
+	JarSmallest = 300, -- it always has room for this much of each
+	JarMinutes = 5, -- it stays empty if you were away for less
 	-- The AFK island pays strength and stamina too, far slower than training.
-	-- If you leave from it, both keep growing while you're away.
 	AfkPerSecond = 0.5,
-	AfkOfflinePerSecond = 0.02,
 	IdleWarning = 18 * 60, -- Roblox disconnects idle players after 20 minutes
 
 	-- Rebirth: resets strength and stamina, keeps aura and cash.
@@ -90,10 +92,12 @@ local Config = {
 	WarpAura = 1000,
 	WarpCooldown = 20,
 
-	-- Diving from the air into a shockwave
+	-- Diving from the air into a shockwave, as often as you like. Falling from
+	-- high up, or landing after a flight, always ends in one too.
 	SlamAura = 1500,
-	SlamCooldown = 12,
 	SlamHeight = 7, -- how high up you have to be
+	SlamFall = 22, -- a fall this far slams by itself. Higher than any jump
+	SlamFull = 45, -- a fall this far makes the biggest one
 	SlamRadius = 14,
 	SlamPower = 1.5, -- times your blast damage
 
@@ -110,9 +114,15 @@ local Config = {
 	FormTraining = 1.5,
 	FormDamage = 1.25,
 
-	-- Stoneheart, the island guardian
+	-- The island bosses, who take turns. See Bosses.luau
+	-- Wild spirits: one turns up on an island for a while, and everyone can catch it
+	WildFirst = 90, -- seconds after a server starts
+	WildEvery = 300,
+	WildSeconds = 150,
+	WildPets = { "kiln", "pip", "gust", "fizz" }, -- they take turns
+
 	GuardianFirst = 240, -- seconds after a server starts
-	GuardianEvery = 900,
+	GuardianEvery = 480,
 	GuardianSeconds = 180, -- how long you have to beat it
 	GuardianHealth = 200,
 	GuardianHits = 160, -- extra health for each fighter, counted in their own blasts
@@ -120,6 +130,15 @@ local Config = {
 	GuardianWaveSpeed = 26,
 	GuardianReward = 60, -- of each stat
 	GuardianCash = 150,
+	GuardianKeys = 1,
+
+	-- The Endless Tower: fighters who get stronger on every floor
+	Tower = { rooms = { { x = 0, z = -300 }, { x = 74, z = -300 }, { x = 148, z = -300 }, { x = 222, z = -300 } }, half = 25 },
+	TowerSeconds = 90, -- for each floor
+	TowerHeal = 0.4, -- of your health, after each floor
+	TowerCash = 8, -- for the first floor, and 1 more for each after it
+	TowerMostCash = 40,
+	TowerKeyEvery = 5, -- a key each time your best passes a multiple of this
 
 	FallHeight = -55, -- fall this far off an island and you go back to the start
 
@@ -161,7 +180,6 @@ local Config = {
 	StormEvery = 600, -- an Aura Storm doubles everyone's aura
 	StormSeconds = 60,
 
-	DailyCash = { 50, 75, 100, 150, 200, 300, 500 },
 	Gifts = { { minutes = 3, cash = 50 }, { minutes = 8, cash = 100 }, { minutes = 15, cash = 175 }, { minutes = 30, cash = 350 } },
 
 	Arenas = {

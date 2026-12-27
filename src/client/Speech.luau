@@ -42,6 +42,11 @@ function Speech.captioned(): boolean
 	return caption.Visible
 end
 
+-- Is anyone talking?
+function Speech.busy(): boolean
+	return speaker ~= nil
+end
+
 function Speech.say(who: string, message: string, seconds: number, head: BasePart)
 	current += 1
 	local id = current
@@ -76,11 +81,11 @@ function Speech.readingTime(message: string): number
 end
 
 function Speech.start(gui: Instance)
-	caption = Ui.frame("Speech", UDim2.new(0.5, 0, 0, 150), UDim2.fromOffset(540, 78), Vector2.new(0.5, 0), gui)
+	caption = Ui.frame("Speech", UDim2.new(0.5, 0, 0, 104), UDim2.fromOffset(460, 72), Vector2.new(0.5, 0), gui)
 	caption.Visible = false
 	nameText = Ui.label("Name", UDim2.fromOffset(18, 6), UDim2.new(1, -36, 0, 18), 14, caption)
 	nameText.TextColor3 = Ui.Gold
-	captionText = Ui.label("Text", UDim2.fromOffset(18, 25), UDim2.new(1, -36, 0, 48), 20, caption)
+	captionText = Ui.label("Text", UDim2.fromOffset(18, 25), UDim2.new(1, -36, 0, 44), 17, caption)
 	captionText.TextWrapped = true
 
 	-- Sized in pixels, so it's as easy to read from far away as up close

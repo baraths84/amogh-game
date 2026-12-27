@@ -31,6 +31,8 @@ export type Data = {
 	dodges: number, -- runners dodged, ever
 	guardians: number,
 	forms: number,
+	catches: number, -- wild spirits caught, ever
+	petUps: number, -- levels your pets have gained, ever
 	pet: string,
 	petXp: { [string]: number }, -- how much each pet has grown
 	element: string,
@@ -41,6 +43,27 @@ export type Data = {
 	missionDone1: number,
 	missionDone2: number,
 	missionDone3: number,
+	found: { [string]: boolean }, -- every pet you've ever had, for the Index
+	spares: { [string]: number },
+	radiant: { [string]: boolean },
+	prizes: { [string]: boolean }, -- Index pages you've been paid for
+	meters: { [string]: number }, -- boss wins since the last drop, by element
+	bossWins: { [string]: number },
+	keys: number,
+	crates: number, -- opened, ever
+	spinDay: number, -- the day of your last free spin
+	eggDay: number, -- the day your egg was laid. It hatches the day after
+	eggPet: string,
+	jarAura: number, -- earned while away, waiting to be collected
+	jarStrength: number,
+	jarStamina: number,
+	jarSeconds: number,
+	towerBest: number,
+	floors: number, -- tower floors won, ever
+	extraDone: number, -- extra missions finished today
+	extraBase: number,
+	hushed: number, -- 1 if chat shouldn't mention you
+	quiet: number, -- 1 if Kairo shouldn't send reminders
 	receipts: { string }, -- Robux purchases already handed out
 }
 
@@ -75,6 +98,8 @@ function Stats.new(): Data
 		dodges = 0,
 		guardians = 0,
 		forms = 0,
+		catches = 0,
+		petUps = 0,
 		pet = "",
 		petXp = {},
 		element = "",
@@ -85,6 +110,27 @@ function Stats.new(): Data
 		missionDone1 = 0,
 		missionDone2 = 0,
 		missionDone3 = 0,
+		found = {},
+		spares = {},
+		radiant = {},
+		prizes = {},
+		meters = {},
+		bossWins = {},
+		keys = 0,
+		crates = 0,
+		spinDay = 0,
+		eggDay = 0,
+		eggPet = "",
+		jarAura = 0,
+		jarStrength = 0,
+		jarStamina = 0,
+		jarSeconds = 0,
+		towerBest = 0,
+		floors = 0,
+		extraDone = 0,
+		extraBase = 0,
+		hushed = 0,
+		quiet = 0,
 		receipts = {},
 	}
 end
@@ -165,6 +211,15 @@ function Stats.auraColor(aura: number, style: string): Color3
 	return if item and item.kind == "Style" then item.color else (Stats.auraTier(aura)).color
 end
 
+-- Past the fifth rebirth, every rebirth has its own pair of colors, forever.
+function Stats.rebirthColors(rebirths: number): (Color3?, Color3?)
+	if rebirths < 5 then
+		return nil, nil
+	end
+	local hue = rebirths * 0.618 % 1 -- steps that never land close to the last few
+	return Color3.fromHSV(hue, 0.6, 1), Color3.fromHSV((hue + 0.12 + rebirths % 3 * 0.14) % 1, 0.38, 1)
+end
+
 -- The aura multiplier for standing in a zone, if you have unlocked it
 function Stats.arenaBonus(zone: string?, rebirths: number): number
 	for _, arena in Config.Arenas do
@@ -182,7 +237,7 @@ end
 
 -- 950 -> "950", 1234 -> "1.23K", 5600000 -> "5.6M"
 function Stats.format(value: number): string
-	local suffixes = { "", "K", "M", "B", "T", "Qa", "Qi" }
+	local suffixes = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc" }
 	local index = 1
 	while value >= 1000 and index < #suffixes do
 		value /= 1000

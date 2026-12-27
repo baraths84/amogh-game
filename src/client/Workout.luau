@@ -248,9 +248,7 @@ local function updateScreen(now: number)
 		table.remove(popTimes, 1)
 	end
 	local current = combo()
-	count.Text = if streak > 0 then `{streak} COMBO` else "POP THE BUBBLES"
-	count.TextSize = 34 + math.min(current, Config.MaxCombo) * 2
-	count.TextColor3 = if current >= Config.MaxCombo then Ui.Gold else Ui.White
+	count.Text = if streak > 0 then "" else "POP THE BUBBLES" -- each pop shows its own number
 	bonus.Text = `{string.format("%.1f", Stats.training(current))}x strength`
 	speed.Text = `{string.format("%.1f", #popTimes / 3)} pops a second`
 end
@@ -508,7 +506,7 @@ function Workout.start(gui: Instance, hide: { GuiObject })
 	area = Ui.frame("Bubbles", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), Vector2.zero, gui)
 	area.BackgroundTransparency = 1
 	area.Visible = false
-	title = Ui.label("Title", UDim2.new(0.5, -300, 0, 84), UDim2.fromOffset(600, 40), 32, area)
+	title = Ui.label("Title", UDim2.new(0.5, -300, 0, 56), UDim2.fromOffset(600, 36), 26, area)
 	count = Ui.label("Count", UDim2.new(0.5, -300, 1, -272), UDim2.fromOffset(600, 60), 34, area)
 	count.TextStrokeTransparency = 0.2
 	bonus = Ui.label("Bonus", UDim2.new(0.5, -300, 1, -216), UDim2.fromOffset(290, 24), 19, area)

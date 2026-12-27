@@ -6,6 +6,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Stats = require(Shared:WaitForChild("Stats"))
+local Items = require(Shared:WaitForChild("Items"))
 local Pets = require(Shared:WaitForChild("Pets"))
 local Overhead = require(script.Parent.Overhead)
 
@@ -41,6 +42,9 @@ export type Session = {
 	flyReady: number,
 	tookOff: CFrame?, -- where to put you back if a flight ends in mid-air
 	slamUntil: number, -- diving, until then at the latest
+	peak: number?, -- the highest you have been since your feet left the ground
+	lastHeight: number,
+	flew: boolean, -- since your feet left the ground
 	cloneUntil: number, -- faster until then
 	toldAsleep: boolean,
 	onTree: boolean, -- been to the top of the Spirit Tree, and not back down yet
@@ -55,6 +59,7 @@ export type Session = {
 local Sessions = {}
 Sessions.all = {} :: { [Player]: Session }
 Sessions.stormUntil = 0
+Sessions.event = "" -- "Aura" on Saturdays, "Boss" on Sundays
 
 local remotes = Instance.new("Folder")
 remotes.Name = "Remotes"
@@ -122,6 +127,9 @@ function Sessions.create(data: Stats.Data, canSave: boolean): Session
 		flyReady = 0,
 		tookOff = nil,
 		slamUntil = 0,
+		peak = nil,
+		lastHeight = 0,
+		flew = false,
 		cloneUntil = 0,
 		toldAsleep = false,
 		onTree = false,
@@ -140,6 +148,25 @@ function Sessions.rootOf(player: Player): BasePart?
 		return nil
 	end
 	return character:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
+-- Attributes can't hold tables, so lists become "a,b" and counts become "a=1,b=2".
+local function listOf(set: { [string]: boolean }): string
+	local list = {}
+	for id in set do
+		table.insert(list, id)
+	end
+	table.sort(list)
+	return table.concat(list, ",")
+end
+
+local function countsOf(counts: { [string]: number }): string
+	local list = {}
+	for id, count in counts do
+		table.insert(list, `{id}={math.floor(count)}`)
+	end
+	table.sort(list)
+	return table.concat(list, ",")
 end
 
 -- Copies progress onto the player, where their screen can read it.
@@ -170,11 +197,7 @@ function Sessions.publish(player: Player)
 	player:SetAttribute("Title", data.title)
 	player:SetAttribute("Pet", data.pet)
 	player:SetAttribute("PetLevel", (Pets.level(data.petXp[data.pet] or 0)))
-	local grown = {}
-	for id, xp in data.petXp do
-		table.insert(grown, `{id}={math.floor(xp)}`)
-	end
-	player:SetAttribute("PetXp", table.concat(grown, ","))
+	player:SetAttribute("PetXp", countsOf(data.petXp))
 	player:SetAttribute("Element", data.element)
 	player:SetAttribute("StrengthCombo", session.strengthCombo)
 	player:SetAttribute("StaminaCombo", session.staminaCombo)
@@ -185,11 +208,26 @@ function Sessions.publish(player: Player)
 	player:SetAttribute("AfkStrength", if afk then afk.strength else nil)
 	player:SetAttribute("AfkStamina", if afk then afk.stamina else nil)
 	player:SetAttribute("AfkAura", if afk then afk.aura else nil)
-	local owned = {}
-	for id in data.owned do
-		table.insert(owned, id)
-	end
-	player:SetAttribute("Owned", table.concat(owned, ","))
+	player:SetAttribute("Owned", listOf(data.owned))
+	player:SetAttribute("Found", listOf(data.found))
+	player:SetAttribute("Radiant", listOf(data.radiant))
+	player:SetAttribute("Prizes", listOf(data.prizes))
+	player:SetAttribute("Spares", countsOf(data.spares))
+	player:SetAttribute("Meters", countsOf(data.meters))
+	player:SetAttribute("BossWins", countsOf(data.bossWins))
+	player:SetAttribute("PetRadiant", data.radiant[data.pet] == true)
+	player:SetAttribute("Keys", data.keys)
+	player:SetAttribute("SpinDay", data.spinDay)
+	player:SetAttribute("LastDaily", data.lastDaily)
+	player:SetAttribute("EggDay", data.eggDay)
+	player:SetAttribute("EggPet", data.eggPet)
+	player:SetAttribute("JarAura", data.jarAura)
+	player:SetAttribute("JarStrength", data.jarStrength)
+	player:SetAttribute("JarStamina", data.jarStamina)
+	player:SetAttribute("JarSeconds", data.jarSeconds)
+	player:SetAttribute("TowerBest", data.towerBest)
+	player:SetAttribute("Hushed", data.hushed)
+	player:SetAttribute("Quiet", data.quiet)
 	for key in session.passes do
 		player:SetAttribute(key, true)
 	end
@@ -199,10 +237,10 @@ function Sessions.publish(player: Player)
 end
 
 -- Everything that speeds up one stat, except combos and arenas
-local function rate(session: Session, pass: string): number
+local function rate(session: Session, pass: string?): number
 	local total = Stats.multiplier(session.data.rebirths)
 	total *= 1 + math.min(Config.MaxFriendBonus, session.friends * Config.FriendBonus)
-	if session.passes[pass] then
+	if pass and session.passes[pass] then
 		total *= 2
 	end
 	if os.time() < session.data.boostUntil then
@@ -214,7 +252,8 @@ local function rate(session: Session, pass: string): number
 	if os.clock() < session.treeUntil then
 		total *= 2
 	end
-	total *= 1 + Pets.boost(session.data.pet, (Pets.level(session.data.petXp[session.data.pet] or 0)))
+	local pet = session.data.pet
+	total *= 1 + Pets.boost(pet, (Pets.level(session.data.petXp[pet] or 0)), session.data.radiant[pet])
 	return total
 end
 
@@ -232,8 +271,14 @@ function Sessions.addAura(session: Session, amount: number)
 	if Workspace:GetServerTimeNow() < Sessions.stormUntil then
 		amount *= 2
 	end
+	if Sessions.event == "Aura" then
+		amount *= 2
+	end
 	session.petFed = math.max(session.petFed, 1)
-	session.data.aura += amount * rate(session, "DoubleAura")
+	amount *= Items.auraBoost(function(key)
+		return session.passes[key] == true
+	end)
+	session.data.aura += amount * rate(session)
 end
 
 -- Cash won by playing. Only this counts on the leaderboard, so it can't be bought.

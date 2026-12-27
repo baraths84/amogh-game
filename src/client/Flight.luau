@@ -14,7 +14,7 @@ local Chrome = require(script.Parent.Chrome)
 local Glow = require(script.Parent.Glow)
 
 local LIFT_SECONDS, LIFT_SPEED = 0.5, 38
-local GLIDE_SPEED = 24 -- the fastest you drop after a flight, until you land
+local GLIDE_SPEED = 24 -- the fastest you drop after a flight that ends over a gap
 local CLEARANCE = 4 -- the closest your middle gets to the ground in flight
 local JUMP_HOLD = 0.2 -- a held jump button asks again at least this often
 
@@ -234,7 +234,7 @@ function Flight.start(notify: (string) -> ())
 			local falling = root.AssemblyLinearVelocity
 			if humanoid.FloorMaterial ~= Enum.Material.Air then
 				gliding = false
-			elseif falling.Y < -GLIDE_SPEED then
+			elseif falling.Y < -GLIDE_SPEED and not Workspace:Raycast(root.Position, Vector3.new(0, -200, 0), mapOnly) then
 				root.AssemblyLinearVelocity = Vector3.new(falling.X, -GLIDE_SPEED, falling.Z)
 			end
 		end

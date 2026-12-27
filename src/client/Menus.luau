@@ -8,22 +8,22 @@ local Workspace = game:GetService("Workspace")
 local SocialService = game:GetService("SocialService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Bosses = require(Shared:WaitForChild("Bosses"))
 local Config = require(Shared:WaitForChild("Config"))
 local Elements = require(Shared:WaitForChild("Elements"))
 local Items = require(Shared:WaitForChild("Items"))
 local Missions = require(Shared:WaitForChild("Missions"))
-local Pets = require(Shared:WaitForChild("Pets"))
 local Skills = require(Shared:WaitForChild("Skills"))
 local Stats = require(Shared:WaitForChild("Stats"))
 local Lettering = require(Shared:WaitForChild("Lettering"))
-local Chrome = require(script.Parent.Chrome)
-local PetBodies = require(script.Parent.Pets)
+local Crates = require(script.Parent.Crates)
+local Index = require(script.Parent.Index)
+local Panels = require(script.Parent.Panels)
+local Treats = require(script.Parent.Treats)
 local Ui = require(script.Parent.Ui)
 
-local CARD_COLOR = Color3.fromRGB(34, 46, 92)
-local RIM = Color3.fromRGB(74, 92, 150) -- quiet edges, so the chosen card stands out
-local SOFT = Color3.fromRGB(196, 208, 236) -- for the small print
-local ROBUX = Color3.fromRGB(28, 140, 84)
+local CARD_COLOR, RIM, SOFT, ROBUX = Panels.Card, Panels.Rim, Panels.Soft, Panels.Robux
+local stat, setTag, heading = Panels.stat, Panels.setTag, Panels.heading
 
 local player = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -32,38 +32,20 @@ local itemRemote = remotes:WaitForChild("Item") :: RemoteEvent
 local buyRemote = remotes:WaitForChild("Buy") :: RemoteEvent
 local giftRemote = remotes:WaitForChild("Gift") :: RemoteEvent
 local codeRemote = remotes:WaitForChild("Code") :: RemoteEvent
-local petRemote = remotes:WaitForChild("Pet") :: RemoteEvent
 local elementRemote = remotes:WaitForChild("Element") :: RemoteEvent
 local visitRemote = remotes:WaitForChild("VisitGuardian") :: RemoteEvent
 local testRemote = remotes:WaitForChild("Test") :: RemoteEvent
 local warpRemote = remotes:WaitForChild("Warp") :: RemoteEvent
+local towerRemote = remotes:WaitForChild("Tower") :: RemoteEvent
+local hushRemote = remotes:WaitForChild("Hush") :: RemoteEvent
 local rebirthRemote = remotes:WaitForChild("Rebirth") :: RemoteEvent
 
 local Menus = {}
-local panels: { [string]: Frame } = {}
-local refreshers: { () -> () } = {}
 local joined = os.clock()
 local showPage: (string) -> () = function() end
 
-local function stat(name: string): number
-	return player:GetAttribute(name) :: number? or 0
-end
-
 local function panel(name: string, title: string, height: number, gui: Instance): Frame
-	local new = Ui.frame(name, UDim2.new(0.5, 0, 0.5, -30), UDim2.fromOffset(620, height), Vector2.new(0.5, 0.5), gui)
-	new.BackgroundTransparency = 0.05
-	new.ZIndex = 10
-	new.Visible = false
-	new.Active = true -- so taps on the panel don't also train
-	Ui.outline(new, Ui.Rim).Thickness = 3
-	Chrome.line("Title", UDim2.fromOffset(20, 4), UDim2.new(1, -40, 0, 46), 34, new)(title)
-	local close = Ui.button("Close", UDim2.new(1, -10, 0, 10), UDim2.fromOffset(40, 40), Vector2.new(1, 0), Ui.Red, new)
-	close.Text = "X"
-	close.Activated:Connect(function()
-		new.Visible = false
-	end)
-	panels[name] = new
-	return new
+	return Panels.new(name, title, 620, height, gui)
 end
 
 -- Is there a playtime gift waiting?
@@ -82,37 +64,11 @@ function Menus.invite(): boolean
 	end)
 end
 
+-- The shop always opens on its first page.
 function Menus.toggle(name: string)
-	for other, frame in panels do
-		frame.Visible = other == name and not frame.Visible
-	end
-	showPage("Free")
-end
-
--- Is a menu open?
-function Menus.isOpen(): boolean
-	for _, frame in panels do
-		if frame.Visible then
-			return true
-		end
-	end
-	return false
-end
-
-function Menus.open(name: string)
-	Menus.close()
-	Menus.toggle(name)
-end
-
-function Menus.close()
-	for _, frame in panels do
-		frame.Visible = false
-	end
-end
-
-function Menus.refresh()
-	for _, refresh in refreshers do
-		refresh()
+	Panels.toggle(name)
+	if name == "Shop" then
+		showPage("Free")
 	end
 end
 
@@ -135,7 +91,7 @@ local function buildBattle(gui: Instance)
 	local prize = Ui.label("Prize", UDim2.fromOffset(20, 212), UDim2.new(1, -40, 0, 40), 16, frame)
 	prize.TextColor3 = Ui.Gold
 	prize.Text = `Win {Config.WinCash} Ryo, lose {Config.LoseCash} Ryo, +{Config.KnockoutCash} Ryo per knockout.\nMatches with no other players pay less.`
-	table.insert(refreshers, function()
+	Panels.onRefresh(function()
 		for mode, button in buttons do
 			button.Text = if player:GetAttribute("Queue") == mode then "LEAVE" else mode
 		end
@@ -149,72 +105,47 @@ local function buildBattle(gui: Instance)
 		button.Activated:Connect(function()
 			elementRemote:FireServer(element.id)
 		end)
-		table.insert(refreshers, function()
+		Panels.onRefresh(function()
 			local chosen = player:GetAttribute("Element") == element.id
 			button.BackgroundColor3 = if chosen then element.color:Lerp(Ui.Panel, 0.3) else Ui.Panel
 			Ui.outline(button, element.color).Thickness = if chosen then 4 else 2
 		end)
 	end
-	table.insert(refreshers, function()
+	Panels.onRefresh(function()
 		local element = Elements.find(player:GetAttribute("Element") :: string? or "")
 		about2.Text = if element then `{element.name}: {element.about}` else "Pick an element for your aura blasts"
 	end)
 
-	local guardian = Ui.button("Guardian", UDim2.fromOffset(20, 368), UDim2.fromOffset(580, 56), Vector2.zero, Ui.Orange, frame)
-	guardian.TextSize = 19
+	local tower = Ui.button("Tower", UDim2.fromOffset(20, 368), UDim2.fromOffset(286, 60), Vector2.zero, Ui.Purple, frame)
+	tower.TextSize = 16
+	tower.Activated:Connect(function()
+		towerRemote:FireServer(true)
+		frame.Visible = false
+	end)
+	local guardian = Ui.button("Guardian", UDim2.fromOffset(314, 368), UDim2.fromOffset(286, 60), Vector2.zero, Ui.Orange, frame)
+	guardian.TextSize = 16
 	guardian.Activated:Connect(function()
 		if Workspace:GetAttribute("GuardianUntil") then
 			visitRemote:FireServer()
 			frame.Visible = false
 		end
 	end)
-	table.insert(refreshers, function()
+	Panels.onRefresh(function()
+		local best = stat("TowerBest")
+		tower.Text = if best == 0 then "ENDLESS TOWER\nHow high can you go?" else `ENDLESS TOWER\nBest floor: {best}`
+		local boss = Bosses.find(Workspace:GetAttribute("Boss") :: string?)
 		local awake = Workspace:GetAttribute("GuardianUntil") ~= nil
 		local wait = math.max(0, math.ceil((Workspace:GetAttribute("GuardianAt") :: number? or 0) - Workspace:GetServerTimeNow()))
 		guardian.Text = if awake
-			then "FIGHT STONEHEART WITH EVERYONE!"
-			else `The guardian Stoneheart wakes in {wait // 60}:{string.format("%02d", wait % 60)}`
+			then `FIGHT {boss.name}\nwith everyone!`
+			else `{boss.name} wakes in\n{wait // 60}:{string.format("%02d", wait % 60)}`
 		guardian.BackgroundTransparency = if awake then 0 else 0.6
 	end)
 end
 
--- A shop card: a picture, a name, one short line, and a button-like tag that
--- says what a tap does. Five fit in a row.
-local CARD = Vector2.new(110, 146)
-type Card = { button: TextButton, picture: Frame, name: TextLabel, line: TextLabel, tag: TextLabel }
-
-local function card(name: string, column: number, y: number, accent: Color3, parent: Instance): Card
-	local button = Ui.button(name, UDim2.fromOffset(20 + (column - 1) * (CARD.X + 7.5), y), UDim2.fromOffset(CARD.X, CARD.Y), Vector2.zero, CARD_COLOR, parent)
-	button.Text = ""
-	local picture = Ui.frame("Picture", UDim2.fromOffset(6, 6), UDim2.new(1, -12, 0, 72), Vector2.zero, button)
-	picture.BackgroundTransparency = 0
-	picture.BackgroundColor3 = accent:Lerp(Ui.Panel, 0.6)
-	picture.Active = false
-	local title = Ui.label("Name", UDim2.fromOffset(4, 80), UDim2.new(1, -8, 0, 20), 16, button)
-	local line = Ui.label("Line", UDim2.fromOffset(4, 98), UDim2.new(1, -8, 0, 16), 13, button)
-	line.TextColor3 = SOFT
-	local tag = Ui.label("Tag", UDim2.fromOffset(8, 118), UDim2.new(1, -16, 0, 22), 13, button)
-	tag.BackgroundTransparency = 0
-	Ui.round(tag, 11)
-	return { button = button, picture = picture, name = title, line = line, tag = tag }
-end
-
-local function setTag(tag: TextLabel, text: string, color: Color3)
-	tag.Text = text
-	tag.BackgroundColor3 = color
-	tag.TextColor3 = if color == Ui.Gold then Ui.Panel else Ui.White
-end
-
-local function heading(text: string, y: number, color: Color3, parent: Instance): TextLabel
-	local new = Ui.label("Heading", UDim2.fromOffset(22, y), UDim2.new(1, -44, 0, 20), 15, parent)
-	new.Text = text
-	new.TextColor3 = color
-	new.TextXAlignment = Enum.TextXAlignment.Left
-	return new
-end
-
-local function owns(key: string): boolean
-	return table.find(string.split(player:GetAttribute("Owned") :: string? or "", ","), key) ~= nil
+-- Five fit in a row.
+local function card(name: string, column: number, y: number, accent: Color3, parent: Instance): Panels.Card
+	return Panels.card(name, UDim2.fromOffset(20 + (column - 1) * 117.5, y), Vector2.new(110, 146), accent, parent)
 end
 
 local function buildItems(page: Frame)
@@ -245,11 +176,11 @@ local function buildItems(page: Frame)
 		new.button.Activated:Connect(function()
 			itemRemote:FireServer(item.id)
 		end)
-		table.insert(refreshers, function()
+		Panels.onRefresh(function()
 			local wearing = player:GetAttribute(item.kind) == item.id
 			if wearing then
 				setTag(new.tag, "WEARING", Ui.Green)
-			elseif owns(item.id) then
+			elseif Panels.has("Owned", item.id) then
 				setTag(new.tag, "WEAR", Ui.Blue)
 			else
 				setTag(new.tag, Stats.format(item.price) .. " Ryo", Ui.Gold)
@@ -259,97 +190,20 @@ local function buildItems(page: Frame)
 	end
 end
 
-local function buildSpirits(page: Frame)
-	heading("LIGHT SPIRITS", 0, Color3.fromRGB(255, 226, 150), page)
-	heading("SHADOW SPIRITS", 180, Color3.fromRGB(196, 150, 255), page)
-	-- One line for everything else, so the cards stay clean
-	local tip = Ui.label("Tip", UDim2.fromOffset(20, 354), UDim2.new(1, -40, 0, 22), 14, page)
-	tip.TextColor3 = SOFT
-	tip.Text = "Your pet boosts all training. It levels up while it's out with you."
-	local places = { Light = 0, Shadow = 0 }
-	for _, pet in Pets.List do
-		local pass: Items.Pass? = nil
-		for _, one in Items.Passes do
-			if one.key == pet.pass then
-				pass = one
-			end
-		end
-		if pass and pass.id == 0 and not RunService:IsStudio() then
-			continue
-		end
-		places[pet.side] += 1
-		local new = card(pet.id, places[pet.side], if pet.side == "Light" then 22 else 202, pet.accent, page)
-		new.name.Text = pet.name
-		local view = Instance.new("ViewportFrame")
-		view.Name = "View"
-		view.Size = UDim2.fromScale(1, 1)
-		view.BackgroundTransparency = 1
-		view.Ambient = Color3.fromRGB(190, 180, 200)
-		view.LightColor = Color3.fromRGB(255, 244, 226)
-		view.LightDirection = Vector3.new(0.5, -1, 0.9)
-		view.Parent = new.picture
-		local bar = Ui.frame("Bar", UDim2.new(0, 6, 1, -8), UDim2.new(1, -12, 0, 4), Vector2.zero, new.picture)
-		local fill = Ui.frame("Fill", UDim2.fromScale(0, 0), UDim2.fromScale(0, 1), Vector2.zero, bar)
-		fill.BackgroundTransparency = 0
-		fill.BackgroundColor3 = Ui.Green
-		local function mine(): boolean
-			return owns(Pets.key(pet)) or (pet.pass ~= nil and player:GetAttribute(pet.pass) == true)
-		end
-		new.button.Activated:Connect(function()
-			if mine() or pet.price then
-				petRemote:FireServer(pet.id)
-			elseif pet.pass then
-				buyRemote:FireServer(pet.pass)
-			elseif pet.where then
-				tip.Text = `Clue: {pet.name} is {pet.where}.`
-				tip.TextColor3 = Ui.Gold
-			end
-		end)
-		local shown = 0
-		table.insert(refreshers, function()
-			local have = mine()
-			local xp = string.match("," .. (player:GetAttribute("PetXp") :: string? or ""), `,{pet.id}=(%d+)`)
-			local level, share = Pets.level(tonumber(xp) or 0)
-			local stage = Pets.stage(level)
-			if stage ~= shown and page.Visible then -- drawn the first time you look
-				shown = stage
-				PetBodies.picture(pet, stage, view)
-			end
-			local percent = math.floor(Pets.boost(pet.id, level) * 100 + 0.5)
-			new.line.Text = if have then `LV {level}   +{percent}%` else `+{percent}%`
-			bar.Visible = have
-			fill.Size = UDim2.fromScale(share, 1)
-			local out = player:GetAttribute("Pet") == pet.id
-			if out then
-				setTag(new.tag, "WITH YOU", Ui.Green)
-			elseif have then
-				setTag(new.tag, "CALL", Ui.Blue)
-			elseif pet.price then
-				setTag(new.tag, Stats.format(pet.price) .. " Ryo", Ui.Gold)
-			elseif pass then
-				setTag(new.tag, `R$ {pass.robux}`, ROBUX)
-			else
-				setTag(new.tag, "FIND IT", Ui.Purple)
-			end
-			Ui.outline(new.button, if out then Ui.Green else RIM)
-		end)
-	end
-end
-
 -- Robux items stay hidden until their ids are set, except in Studio.
 type RobuxItem = { key: string, name: string, about: string, pass: boolean, robux: number }
-local ICONS = { Vip = "👑", DoubleStrength = "💪", DoubleStamina = "👟", DoubleAura = "✨", AutoTrain = "🎯", PetNova = "⭐", Boost = "🚀", CashSmall = "💰", CashBig = "💎" }
+local ICONS = { Vip = "👑", DoubleStrength = "💪", DoubleStamina = "👟", DoubleAura = "✨", AutoTrain = "🎯", PetNova = "⭐", MythicCrate = "🎁", Boost = "🚀", CashSmall = "💰", CashBig = "💎" }
 
 -- The cheapest come first.
 local function robuxItems(): { RobuxItem }
 	local list: { RobuxItem } = {}
 	for _, pass in Items.Passes do
-		if pass.id ~= 0 or RunService:IsStudio() then
+		if (pass.id ~= 0 or RunService:IsStudio()) and (not pass.aura or pass.aura == 2) then -- one card for all the aura upgrades
 			table.insert(list, { key = pass.key, name = pass.name, about = pass.about, pass = true, robux = pass.robux })
 		end
 	end
 	for _, product in Items.Products do
-		if product.id ~= 0 or RunService:IsStudio() then
+		if not product.crate and (product.id ~= 0 or RunService:IsStudio()) then -- crates have their own page
 			table.insert(list, { key = product.key, name = product.name, about = product.about, pass = false, robux = product.robux })
 		end
 	end
@@ -379,10 +233,15 @@ local function buildRobux(page: Frame, robux: { RobuxItem })
 		tag.BackgroundTransparency = 0
 		Ui.round(tag, 12)
 		button.Activated:Connect(function()
-			buyRemote:FireServer(item.key)
+			local step = if item.key == "DoubleAura" then Items.nextAura(Panels.pass) else nil
+			buyRemote:FireServer(if step then step.key else item.key)
 		end)
-		table.insert(refreshers, function()
-			if item.pass and player:GetAttribute(item.key) == true then
+		Panels.onRefresh(function()
+			local step = if item.key == "DoubleAura" then Items.nextAura(Panels.pass) else nil
+			if step then
+				name.Text, about.Text = step.name, step.about
+				setTag(tag, `R$ {step.robux}`, ROBUX)
+			elseif item.pass and player:GetAttribute(item.key) == true then
 				setTag(tag, "OWNED ✓", Ui.Green)
 			else
 				setTag(tag, `R$ {item.robux}`, ROBUX)
@@ -404,7 +263,7 @@ local function buildFree(page: Frame)
 		button.Activated:Connect(function()
 			giftRemote:FireServer()
 		end)
-		table.insert(refreshers, function()
+		Panels.onRefresh(function()
 			local opened = stat("Gifts")
 			local left = math.max(0, gift.minutes * 60 - (os.clock() - joined))
 			local ready = i == opened + 1 and left == 0
@@ -431,7 +290,7 @@ local function buildFree(page: Frame)
 	box.Text = ""
 	box.Parent = page
 	Ui.round(box, 10)
-	table.insert(refreshers, function()
+	Panels.onRefresh(function()
 		box.PlaceholderText = if stat("TourCode") == 0 then "Type your free code: TRAINEE" else "Got another code?"
 	end)
 	local redeem = Ui.button("Redeem", UDim2.fromOffset(432, 186), UDim2.fromOffset(168, 52), Vector2.zero, Ui.Green, page)
@@ -443,13 +302,12 @@ local function buildFree(page: Frame)
 		end
 	end)
 
-	heading("DAILY REWARD", 252, Ui.Orange, page)
-	local daily = Ui.label("Daily", UDim2.fromOffset(22, 276), UDim2.fromOffset(400, 52), 16, page)
-	daily.TextXAlignment = Enum.TextXAlignment.Left
-	table.insert(refreshers, function()
-		local streak = stat("Streak")
-		local cash = Config.DailyCash[streak % #Config.DailyCash + 1]
-		daily.Text = `Daily reward: day {streak} collected.\nCome back tomorrow for {cash} Ryo.`
+	heading("MORE", 252, Ui.Orange, page)
+	local more = Ui.button("More", UDim2.fromOffset(20, 276), UDim2.fromOffset(400, 52), Vector2.zero, Ui.Orange, page)
+	more.Text = "LANTERNS, EGG AND FREE SPIN"
+	more.TextSize = 18
+	more.Activated:Connect(function()
+		Panels.open("Rewards")
 	end)
 	local invite = Ui.button("Invite", UDim2.fromOffset(432, 276), UDim2.fromOffset(168, 52), Vector2.zero, Ui.Blue, page)
 	invite.Text = "INVITE"
@@ -463,7 +321,7 @@ local function buildShop(gui: Instance)
 	local robux = robuxItems()
 	local pages: { [string]: Frame } = {}
 	local tabs: { [string]: TextButton } = {}
-	local names = if #robux > 0 then { "Free", "Items", "Spirits", "Robux" } else { "Free", "Items", "Spirits" }
+	local names = if #robux > 0 then { "Free", "Crates", "Items", "Robux" } else { "Free", "Crates", "Items" }
 	local width = (588 - 8 * #names) / #names
 	for i, name in names do
 		local page = Ui.frame(name, UDim2.fromOffset(0, 114), UDim2.new(1, 0, 1, -114), Vector2.zero, frame)
@@ -478,8 +336,8 @@ local function buildShop(gui: Instance)
 		tabs[name] = tab
 	end
 	tabs.Items.Text = "ITEMS"
-	tabs.Spirits.Text = "SPIRITS"
-	buildSpirits(pages.Spirits)
+	tabs.Crates.Text = "CRATES"
+	Crates.page(pages.Crates)
 	tabs.Free.Text = "FREE PRIZES"
 	if tabs.Robux then
 		tabs.Robux.Text = "ROBUX"
@@ -494,7 +352,7 @@ local function buildShop(gui: Instance)
 			tabs[name].BackgroundColor3 = if name == "Free" then Ui.Red elseif name == chosen then Ui.Orange else CARD_COLOR
 			Ui.outline(tabs[name], if name == chosen then Ui.White else RIM).Thickness = if name == chosen then 3 else 2
 		end
-		Menus.refresh()
+		Panels.refresh()
 	end
 	showPage("Free")
 end
@@ -523,7 +381,7 @@ local function buildRebirth(gui: Instance)
 			frame.Visible = false
 		end
 	end)
-	table.insert(refreshers, function()
+	Panels.onRefresh(function()
 		local strength, stamina, rebirths = stat("Strength"), stat("Stamina"), stat("Rebirths")
 		local need = Stats.rebirthNeed(rebirths)
 		local function progress(name: string, value: number): string
@@ -542,6 +400,9 @@ local function buildRebirth(gui: Instance)
 				table.insert(get, `New island: {arena.name}, {arena.bonus}x aura`)
 			end
 		end
+		if rebirths >= #Config.Arenas then
+			table.insert(get, "A new color mix for your aura and your form")
+		end
 		lines.Get.Text = table.concat(get, "\n")
 		local ready = Stats.canRebirth(strength, stamina, rebirths)
 		go.Text = if ready then "REBIRTH NOW" else "KEEP TRAINING"
@@ -551,7 +412,7 @@ end
 
 -- Kairo's three missions for today
 local function buildMissions(gui: Instance, tour: () -> ())
-	local frame = panel("Missions", "DAILY MISSIONS", 400, gui)
+	local frame = panel("Missions", "MISSIONS", 446, gui)
 	for i = 1, Missions.Count do
 		local y = 62 + (i - 1) * 76
 		local row = Ui.frame("Mission" .. i, UDim2.fromOffset(20, y), UDim2.fromOffset(580, 66), Vector2.zero, frame)
@@ -563,7 +424,7 @@ local function buildMissions(gui: Instance, tour: () -> ())
 		fill.BackgroundColor3 = Ui.Green
 		fill.BackgroundTransparency = 0
 		local prize = Ui.label("Prize", UDim2.fromOffset(446, 0), UDim2.new(1, -456, 1, 0), 17, row)
-		table.insert(refreshers, function()
+		Panels.onRefresh(function()
 			local mission = Missions.today(stat("MissionDay"))[i]
 			local count = stat("Mission" .. i)
 			local done = count >= mission.need
@@ -571,14 +432,25 @@ local function buildMissions(gui: Instance, tour: () -> ())
 			fill.Size = UDim2.fromScale(math.clamp(count / mission.need, 0, 1), 1)
 			prize.Text = if done
 				then "DONE ✓"
-				elseif mission.stat == "timePlayed" then `{count // 60}/{mission.need // 60} min\n+{Missions.Reward} Ryo`
-				else `{Stats.format(count)}/{mission.need}\n+{Missions.Reward} Ryo`
+				elseif mission.stat == "timePlayed" then `{count // 60}/{mission.need // 60} min\n+{Missions.Reward} Ryo, 1 key`
+				else `{Stats.format(count)}/{mission.need}\n+{Missions.Reward} Ryo, 1 key`
 			prize.TextColor3 = if done then Ui.Green else Ui.Gold
 		end)
 	end
-	local all = Ui.label("All", UDim2.fromOffset(20, 292), UDim2.new(1, -40, 0, 26), 16, frame)
+	local all = Ui.label("All", UDim2.fromOffset(20, 292), UDim2.new(1, -40, 0, 82), 16, frame)
 	all.TextColor3 = Ui.Gold
-	all.Text = `Finish all {Missions.Count} for +{Missions.AllReward} Ryo and {Missions.AllBoostMinutes} minutes of 2x. New ones every day!`
+	all.TextWrapped = true
+	Panels.onRefresh(function()
+		if stat("MissionsDone") < Missions.Count then
+			all.Text = `Finish all {Missions.Count} for +{Missions.AllReward} Ryo and {Missions.AllBoostMinutes} minutes of 2x. Then Kairo keeps finding more!`
+			return
+		end
+		local done = stat("ExtraDone")
+		local extra = Missions.extra(stat("MissionDay"), done)
+		local count = stat("ExtraCount")
+		local progress = if extra.stat == "timePlayed" then `{count // 60}/{extra.need // 60} min` else `{count}/{extra.need}`
+		all.Text = `EXTRA MISSION {done + 1}\n{extra.text}: {progress}\n+{Missions.ExtraReward} Ryo, and a key every {Missions.ExtraKeyEvery}`
+	end)
 	local again = Ui.button("Tour", UDim2.new(0.5, 0, 1, -18), UDim2.fromOffset(300, 50), Vector2.new(0.5, 1), Ui.Blue, frame)
 	again.Text = "TAKE THE TOUR"
 	again.TextSize = 18
@@ -625,7 +497,7 @@ local function buildWarp(gui: Instance)
 				frame.Visible = false
 			end
 		end)
-		table.insert(refreshers, function()
+		Panels.onRefresh(function()
 			local open = stat("Rebirths") >= place.rebirths
 			button.Text = if open then place.name else `🔒 {place.name}\nRebirth {place.rebirths}`
 			button.BackgroundTransparency = if open then 0 else 0.35
@@ -640,12 +512,12 @@ local TIPS = {
 	{ "Strength", "Iron Gym. Pop bubbles fast for up to 3x. Your blasts hit harder." },
 	{ "Stamina", "Stamina Track. Dodge runners for up to 3x. You sprint longer and take more hits." },
 	{ "Aura", "Stand still to meditate. The Aura Plaza and rebirth islands pay more." },
-	{ "Fights", "The Brawl Yard trains all three stats. BATTLE wins you Ryo. Burst when it's full, and shield to block." },
-	{ "Rebirth", "Resets strength and stamina for faster training, a new island and a new power." },
-	{ "Stoneheart", "The stone guardian wakes every 15 minutes. Fight it together for Ryo." },
-	{ "Spirits", "Find them on the islands or in the SHOP. They follow you and boost training." },
-	{ "Free stuff", "Time prizes, daily rewards and codes are in the SHOP. Kairo has three missions a day." },
-	{ "AFK Island", "Stand there to keep earning while you're away, even offline." },
+	{ "Fights", "The Brawl Yard trains all three stats. BATTLE has aura battles, the tower and the boss." },
+	{ "Rebirth", "Resets strength and stamina for faster training. There's always another one." },
+	{ "Bosses", "Five of them take turns waking up. The element bosses drop their own spirits." },
+	{ "Spirits", "Find, win, hatch or fuse them. Wild ones turn up on the islands every 5 minutes." },
+	{ "Rewards", "A lantern, an egg and a free spin every day. Missions, bosses and the tower give keys." },
+	{ "AFK Island", "Stand there to keep earning. Away from the game, your spirit jar fills at half speed." },
 	{ "Aura Storm", "Every 10 minutes, everyone earns double aura for a minute." },
 }
 local function buildGuide(gui: Instance)
@@ -684,7 +556,7 @@ local function buildGuide(gui: Instance)
 		for _, line in { title, how, about } do
 			line.TextXAlignment = Enum.TextXAlignment.Left
 		end
-		table.insert(refreshers, function()
+		Panels.onRefresh(function()
 			local has = Skills.has(skill, stat("Aura"), stat("Rebirths"))
 			local coming = Skills.next(stat("Aura")) == skill
 			how.Text = if has
@@ -718,15 +590,19 @@ local TESTS = {
 	{ "Powers", "UNLOCK ALL POWERS" },
 	{ "Pets", "UNLOCK ALL PETS" },
 	{ "Rebirth", "GET READY TO REBIRTH" },
-	{ "Boss", "WAKE THE BOSS NOW" },
+	{ "Boss", "WAKE THE NEXT BOSS" },
+	{ "Wild", "CALL A WILD SPIRIT" },
+	{ "Keys", "+10 KEYS" },
+	{ "NextDay", "SKIP TO TOMORROW" },
+	{ "Jar", "4 HOURS AWAY" },
 	{ "Replay", "REPLAY THE OPENING" },
 	{ "Reset", "BE A NEW PLAYER" },
 }
 local function buildTest(gui: Instance)
-	local frame = panel("Tests", "TEST MENU", 396, gui)
+	local frame = panel("Tests", "TEST MENU", 500, gui)
 	for i, test in TESTS do
 		local column, row = (i - 1) % 2, (i - 1) // 2
-		local button = Ui.button(test[1], UDim2.fromOffset(20 + column * 296, 58 + row * 56), UDim2.fromOffset(284, 46), Vector2.zero, Ui.Panel, frame)
+		local button = Ui.button(test[1], UDim2.fromOffset(20 + column * 296, 58 + row * 54), UDim2.fromOffset(284, 46), Vector2.zero, Ui.Panel, frame)
 		button.Text = test[2]
 		button.TextSize = 17
 		button.Activated:Connect(function()
@@ -736,12 +612,61 @@ local function buildTest(gui: Instance)
 			end
 		end)
 	end
-	local note = Ui.label("Note", UDim2.fromOffset(20, 344), UDim2.new(1, -40, 0, 40), 14, frame)
+	local note = Ui.label("Note", UDim2.fromOffset(20, 446), UDim2.new(1, -40, 0, 40), 14, frame)
 	note.Text = "Only in Roblox Studio. Players never see this. Nothing here is saved: press Play again to get your real progress back."
 	note.TextWrapped = true
 end
 
-function Menus.build(gui: Instance, tour: () -> ())
+-- Things you set once and forget. toggles turn sound on and off, and say which it is now.
+local function buildSettings(gui: Instance, music: () -> boolean, voice: () -> boolean)
+	local frame = panel("Settings", "SETTINGS", 330, gui)
+	local function row(name: string, i: number, press: () -> ()): TextButton
+		local button = Ui.button(name, UDim2.fromOffset(20 + (i - 1) % 2 * 296, 62 + (i - 1) // 2 * 62), UDim2.fromOffset(284, 52), Vector2.zero, Ui.Panel, frame)
+		button.TextSize = 17
+		button.Activated:Connect(function()
+			press()
+		end)
+		return button
+	end
+	local function show(button: TextButton, text: string, on: boolean)
+		button.Text = `{text}: {if on then "ON" else "OFF"}`
+		button.BackgroundColor3 = if on then Ui.Green:Lerp(Ui.Panel, 0.35) else Ui.Panel
+	end
+	for i, sound in { { name = "Music", text = "Music", toggle = music }, { name = "Voice", text = "Voices", toggle = voice } } do
+		local button: TextButton
+		button = row(sound.name, i, function()
+			show(button, sound.text, sound.toggle())
+		end)
+		show(button, sound.text, true)
+	end
+	local tips = row("Tips", 3, function()
+		hushRemote:FireServer("Tips")
+	end)
+	local chat = row("Chat", 4, function()
+		hushRemote:FireServer("Chat")
+	end)
+	row("Guide", 5, function()
+		Panels.open("Guide")
+	end).Text = "GUIDE: HOW TO PLAY"
+	local invite = row("Invite", 6, function()
+		Menus.invite()
+	end)
+	invite.Text = `INVITE A FRIEND: +{math.floor(Config.FriendBonus * 100 + 0.5)}%`
+	invite.BackgroundColor3 = Ui.Blue
+	row("Missions", 7, function()
+		Panels.open("Missions")
+	end).Text = "KAIRO'S MISSIONS"
+	Panels.onRefresh(function()
+		show(tips, "Reminders", stat("Quiet") == 0)
+		show(chat, "My news in chat", stat("Hushed") == 0)
+	end)
+end
+
+function Menus.build(gui: Instance, tour: () -> (), music: () -> boolean, voice: () -> boolean)
+	buildSettings(gui, music, voice)
+	Index.build(gui)
+	Crates.build(gui)
+	Treats.build(gui)
 	buildTest(gui)
 	buildWarp(gui)
 	buildGuide(gui)
@@ -749,7 +674,7 @@ function Menus.build(gui: Instance, tour: () -> ())
 	buildBattle(gui)
 	buildShop(gui)
 	buildRebirth(gui)
-	Menus.refresh()
+	Panels.refresh()
 end
 
 return Menus

@@ -1,11 +1,15 @@
 --!strict
 -- Finding, buying and choosing spirit pets, and choosing an element.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
 local Elements = require(Shared:WaitForChild("Elements"))
 local Pets = require(Shared:WaitForChild("Pets"))
+local Skills = require(Shared:WaitForChild("Skills"))
 local Combat = require(script.Parent.Combat)
+local Rewards = require(script.Parent.Rewards)
 local Sessions = require(script.Parent.Sessions)
 
 local FIND_DISTANCE = 7
@@ -27,15 +31,15 @@ petRemote.OnServerEvent:Connect(function(player: Player, id: unknown)
 	if not mine then
 		local price = pet.price
 		if not price then
-			Sessions.notify(player, pet.where or "Get this one in the ROBUX page", pet.color)
+			Sessions.notify(player, `To meet {pet.name}: {pet.where}`, pet.color)
 			return
 		elseif data.cash < price then
 			Sessions.notify(player, "Win aura battles to get more Ryo")
 			return
 		end
 		data.cash -= price
-		data.owned[key] = true
-		Sessions.notify(player, `{pet.name} is your friend now!`, pet.color)
+		Sessions.notify(player, Rewards.givePet(player, session, pet.id), pet.color)
+		data.pet = "" -- so the new one comes out
 	end
 	data.pet = if data.pet == pet.id then "" else pet.id
 	Sessions.publish(player)
@@ -67,14 +71,53 @@ local function grow(player: Player, session: Sessions.Session)
 	data.petXp[pet.id] = (data.petXp[pet.id] or 0) + fed
 	local after = Pets.level(data.petXp[pet.id])
 	if after > before then
-		local percent = math.floor(Pets.boost(pet.id, after) * 100 + 0.5)
+		data.petUps += after - before
+		local percent = math.floor(Pets.boost(pet.id, after, data.radiant[pet.id]) * 100 + 0.5)
 		local new = if Pets.stage(after) > Pets.stage(before) then " It has a new look!" else ""
 		Sessions.notify(player, `{pet.name} is level {after}! +{percent}% to all training.{new}`, pet.color)
 		Sessions.publish(player)
 	end
 end
 
+-- A wild spirit turns up on one island after another. Everyone who reaches it
+-- in time gets one, so nobody has to race.
+local wild: { pet: Pets.Pet, at: Vector3, caught: { [Player]: boolean } }? = nil
+local turn = 0
+
+function Spirits.showWild()
+	turn += 1
+	local pet = Pets.find(Config.WildPets[turn % #Config.WildPets + 1]) :: Pets.Pet
+	local place = Skills.WildPlaces[math.random(#Skills.WildPlaces)]
+	local new = { pet = pet, at = Skills.wildSpot(place), caught = {} }
+	wild = new
+	Workspace:SetAttribute("Wild", `{pet.id},{place}`)
+	task.delay(Config.WildSeconds, function()
+		if wild == new then
+			wild = nil
+			Workspace:SetAttribute("Wild", nil)
+		end
+	end)
+end
+
+local function catch(player: Player, session: Sessions.Session, root: BasePart)
+	local here = wild
+	if here and not here.caught[player] and not Combat.fighterOf(player) and (root.Position - here.at).Magnitude < FIND_DISTANCE then
+		here.caught[player] = true
+		player:SetAttribute("WildCaught", Workspace:GetAttribute("Wild"))
+		session.data.catches += 1
+		Sessions.notify(player, "Caught it! " .. Rewards.givePet(player, session, here.pet.id), here.pet.accent)
+		Sessions.publish(player)
+	end
+end
+
 function Spirits.start()
+	task.spawn(function()
+		task.wait(Config.WildFirst)
+		while true do
+			Spirits.showWild()
+			task.wait(Config.WildEvery)
+		end
+	end)
 	task.spawn(function()
 		while true do
 			task.wait(1)
@@ -88,14 +131,13 @@ function Spirits.start()
 			task.wait(0.3)
 			for player, session in Sessions.all do
 				local root = Sessions.rootOf(player)
+				if root then
+					catch(player, session, root)
+				end
 				for _, pet in Pets.List do
 					local key = Pets.key(pet)
 					if root and pet.at and not session.data.owned[key] and (root.Position - pet.at).Magnitude < FIND_DISTANCE then
-						session.data.owned[key] = true
-						if session.data.pet == "" then
-							session.data.pet = pet.id
-						end
-						Sessions.notify(player, `You found {pet.name}! +{math.floor(pet.boost * 100 + 0.5)}% to all training`, pet.color)
+						Sessions.notify(player, Rewards.givePet(player, session, pet.id), pet.color)
 						Sessions.publish(player)
 					end
 				end

@@ -106,6 +106,7 @@ cf.__index = function(self, key)
 	if key == "VectorToWorldSpace" then return function(a, v) return rotate(a.r, v) end end
 	-- Good enough here: poses are only checked once fully blended.
 	if key == "Lerp" then return function(a, b, t) return if t >= 0.999 then b else a end end
+	if key == "ToEulerAnglesXYZ" then return function(a) local r = a.r return math.atan2(-r[6], r[9]), math.asin(math.clamp(r[3], -1, 1)), math.atan2(-r[2], r[1]) end end
 	error("CFrame has no " .. key)
 end
 
@@ -161,7 +162,7 @@ end
 
 local EVENTS = { "Activated", "InputBegan", "InputEnded", "AttributeChanged", "CharacterAdded", "PlayerAdded",
 	"PlayerRemoving", "OnServerEvent", "OnClientEvent", "WindowFocusReleased", "Completed", "PreSimulation",
-	"PromptGamePassPurchaseFinished", "JumpRequest", "Triggered", "MouseEnter", "MouseLeave", "Idled", "Destroying" }
+	"PromptGamePassPurchaseFinished", "JumpRequest", "Triggered", "MouseEnter", "MouseLeave", "Idled", "MenuClosed", "Destroying" }
 local function typeof(value) return if getmetatable(value) == v3 then "Vector3" else type(value) end
 local RaycastParams = { new = function() return {} end }
 local PARTS = { Part = true, SpawnLocation = true }

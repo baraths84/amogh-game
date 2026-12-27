@@ -1,0 +1,253 @@
+--!strict
+-- The Index: every spirit there is, a page for each element. Tap one to see
+-- it up close, call it, fuse it, or find out where it lives.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Items = require(Shared:WaitForChild("Items"))
+local Pets = require(Shared:WaitForChild("Pets"))
+local Prizes = require(Shared:WaitForChild("Prizes"))
+local Stats = require(Shared:WaitForChild("Stats"))
+local Panels = require(script.Parent.Panels)
+local Ui = require(script.Parent.Ui)
+
+local MOST = 6 -- pets on the biggest page
+local remotes = ReplicatedStorage:WaitForChild("Remotes")
+local petRemote = remotes:WaitForChild("Pet") :: RemoteEvent
+local buyRemote = remotes:WaitForChild("Buy") :: RemoteEvent
+local fuseRemote = remotes:WaitForChild("Fuse") :: RemoteEvent
+local radiantRemote = remotes:WaitForChild("MakeRadiant") :: RemoteEvent
+local prizeRemote = remotes:WaitForChild("IndexPrize") :: RemoteEvent
+
+local player = game:GetService("Players").LocalPlayer
+local Index = {}
+
+local function passOf(pet: Pets.Pet): Items.Pass?
+	for _, one in Items.Passes do
+		if one.key == pet.pass then
+			return one
+		end
+	end
+	return nil
+end
+
+-- A pet that takes Robux only shows once its pass is for sale.
+local function onSale(pet: Pets.Pet): boolean
+	local pass = passOf(pet)
+	return not pass or pass.id ~= 0 or RunService:IsStudio()
+end
+
+local function mine(pet: Pets.Pet): boolean
+	return Panels.has("Owned", Pets.key(pet)) or (pet.pass ~= nil and player:GetAttribute(pet.pass) == true)
+end
+
+local function recipeFor(pet: Pets.Pet): Pets.Recipe?
+	for _, recipe in Pets.Recipes do
+		if recipe.makes == pet.id then
+			return recipe
+		end
+	end
+	return nil
+end
+
+local function name(id: string): string
+	return (Pets.find(id) :: Pets.Pet).name
+end
+
+-- How many on this page you've found, and how many count
+local function progress(group: string): (number, number)
+	local found, total = 0, 0
+	for _, pet in Pets.of(group) do
+		if not pet.pass then
+			total += 1
+			found += if Panels.has("Found", pet.id) then 1 else 0
+		end
+	end
+	return found, total
+end
+
+-- Is a page finished, with its prize waiting?
+function Index.prizeReady(): boolean
+	for _, group in Pets.Groups do
+		local found, total = progress(group.id)
+		if found == total and not Panels.has("Prizes", group.id) then
+			return true
+		end
+	end
+	return false
+end
+
+function Index.build(gui: Instance)
+	local frame = Panels.new("Spirits", "SPIRITS", 660, 474, gui)
+	local page = Pets.Groups[1]
+	local chosen = Pets.List[1]
+	local sure = 0 -- fusing takes two taps
+
+	local tabs = {}
+	for i, group in Pets.Groups do
+		local tab = Ui.button(group.id .. "Tab", UDim2.fromOffset(18 + (i - 1) * 90, 56), UDim2.fromOffset(84, 34), Vector2.zero, Panels.Card, frame)
+		tab.Text = group.name
+		tab.TextSize = if #group.name > 8 then 12 else 13
+		tab.Activated:Connect(function()
+			page = group
+			chosen = Pets.of(group.id)[1]
+			Panels.refresh()
+		end)
+		tabs[i] = tab
+	end
+
+	-- The page
+	local cards = {}
+	for i = 1, MOST do
+		local column, row = (i - 1) % 3, (i - 1) // 3
+		local card = Panels.card("Card" .. i, UDim2.fromOffset(18 + column * 130, 100 + row * 154), Vector2.new(122, 146), Ui.Panel, frame)
+		local draw = Panels.petView(card.picture)
+		card.button.Activated:Connect(function()
+			local pet = Pets.of(page.id)[i]
+			if pet then
+				chosen, sure = pet, 0
+				Panels.refresh()
+			end
+		end)
+		cards[i] = { card = card, draw = draw }
+	end
+	local prize = Ui.button("Prize", UDim2.fromOffset(18, 414), UDim2.fromOffset(382, 44), Vector2.zero, Panels.Card, frame)
+	prize.TextSize = 15
+	prize.Activated:Connect(function()
+		prizeRemote:FireServer(page.id)
+	end)
+
+	-- The one you tapped
+	local side = Ui.frame("Detail", UDim2.fromOffset(410, 100), UDim2.fromOffset(232, 358), Vector2.zero, frame)
+	side.BackgroundColor3 = Panels.Card
+	side.BackgroundTransparency = 0
+	local rim = Ui.outline(side, Panels.Rim)
+	local picture = Ui.frame("Picture", UDim2.fromOffset(10, 10), UDim2.fromOffset(212, 132), Vector2.zero, side)
+	picture.BackgroundTransparency = 0
+	local drawBig = Panels.petView(picture)
+	local title = Ui.label("Name", UDim2.fromOffset(0, 146), UDim2.new(1, 0, 0, 24), 21, side)
+	local kind = Ui.label("Kind", UDim2.fromOffset(0, 170), UDim2.new(1, 0, 0, 18), 14, side)
+	local about = Ui.label("About", UDim2.fromOffset(12, 192), UDim2.new(1, -24, 0, 66), 14, side)
+	about.TextWrapped = true
+	about.TextColor3 = Panels.Soft
+	local radiant = Ui.button("Radiant", UDim2.fromOffset(12, 264), UDim2.new(1, -24, 0, 36), Vector2.zero, Ui.Purple, side)
+	radiant.TextSize = 14
+	radiant.Activated:Connect(function()
+		radiantRemote:FireServer(chosen.id)
+	end)
+	local go = Ui.button("Go", UDim2.fromOffset(12, 306), UDim2.new(1, -24, 0, 42), Vector2.zero, Ui.Blue, side)
+	go.TextSize = 17
+	go.Activated:Connect(function()
+		local recipe = recipeFor(chosen)
+		if mine(chosen) or chosen.price then
+			petRemote:FireServer(chosen.id)
+		elseif chosen.pass then
+			buyRemote:FireServer(chosen.pass)
+		elseif recipe and Panels.has("Owned", "pet_" .. recipe.light) and Panels.has("Owned", "pet_" .. recipe.shadow) then
+			if os.clock() < sure then
+				sure = 0
+				fuseRemote:FireServer(chosen.id)
+			else
+				sure = os.clock() + 4
+			end
+			Panels.refresh()
+		end
+	end)
+
+	local function detail()
+		local pet = chosen
+		local have, found = mine(pet), Panels.has("Found", pet.id)
+		local level = Pets.level(Panels.count("PetXp", pet.id))
+		local shines = Panels.has("Radiant", pet.id)
+		local spares = Panels.count("Spares", pet.id)
+		drawBig(pet, Pets.stage(level), shines, not found and not have)
+		picture.BackgroundColor3 = pet.accent:Lerp(Ui.Panel, 0.6)
+		rim.Color = Pets.Rarities[pet.rarity]
+		title.Text = if found or have then pet.name else "???"
+		kind.Text = `{string.upper(pet.rarity)}{if found or have then "  •  " .. pet.animal else ""}`
+		kind.TextColor3 = Pets.Rarities[pet.rarity]
+		local percent = math.floor(Pets.boost(pet.id, level, shines) * 100 + 0.5)
+		local recipe = recipeFor(pet)
+		local lines = {}
+		if have then
+			table.insert(lines, `Level {level}  •  +{percent}% to all training`)
+			table.insert(lines, `{spares} {if spares == 1 then "spare" else "spares"}. {Pets.RadiantCost} make it Radiant`)
+		else
+			table.insert(lines, `+{percent}% to all training`)
+			table.insert(lines, string.upper(string.sub(pet.where, 1, 1)) .. string.sub(pet.where, 2))
+			if Prizes.Drops[pet.rarity] and string.find(pet.where, "boss", 1, true) then
+				table.insert(lines, `{Prizes.Drops[pet.rarity]}% chance from each win`)
+			elseif recipe then
+				table.insert(lines, "Fusing uses both of them up")
+			end
+		end
+		about.Text = table.concat(lines, "\n")
+		radiant.Visible = have and not shines and Panels.has("Owned", Pets.key(pet))
+		radiant.Text = `MAKE RADIANT  {math.min(spares, Pets.RadiantCost)}/{Pets.RadiantCost}`
+		radiant.BackgroundTransparency = if spares >= Pets.RadiantCost then 0 else 0.6
+
+		local text, color, faint = "", Ui.Blue, false
+		if player:GetAttribute("Pet") == pet.id then
+			text, color = "WITH YOU ✓", Ui.Green
+		elseif have then
+			text = "CALL"
+		elseif pet.price then
+			text, color = `{Stats.format(pet.price)} Ryo`, Ui.Gold
+		elseif pet.pass then
+			local pass = passOf(pet)
+			text, color = `R$ {if pass then pass.robux else 0}`, Panels.Robux
+		elseif recipe then
+			local ready = Panels.has("Owned", "pet_" .. recipe.light) and Panels.has("Owned", "pet_" .. recipe.shadow)
+			text = if not ready then `NEEDS {string.upper(name(recipe.light))} + {string.upper(name(recipe.shadow))}` elseif os.clock() < sure then "TAP AGAIN TO FUSE" else "FUSE"
+			color, faint = Color3.fromRGB(214, 90, 170), not ready
+		else
+			text, color, faint = "NOT FOUND YET", Ui.Panel, true
+		end
+		go.Text = text
+		go.TextSize = if #text > 16 then 13 else 17
+		go.TextColor3 = if color == Ui.Gold then Ui.Panel else Ui.White
+		go.BackgroundColor3 = color
+		go.BackgroundTransparency = if faint then 0.4 else 0
+	end
+
+	Panels.onRefresh(function()
+		for i, group in Pets.Groups do
+			local on = group == page
+			tabs[i].BackgroundColor3 = if on then group.color else group.color:Lerp(Ui.Panel, 0.72)
+			tabs[i].TextColor3 = if on then Ui.Panel else Ui.White
+			Ui.outline(tabs[i], if on then Ui.White else Panels.Rim)
+		end
+		local list = Pets.of(page.id)
+		for i, slot in cards do
+			local pet = list[i]
+			local shown = pet ~= nil and onSale(pet)
+			slot.card.button.Visible = shown
+			if pet and shown then
+				local card = slot.card
+				local have = mine(pet)
+				local found = have or Panels.has("Found", pet.id)
+				local level = Pets.level(Panels.count("PetXp", pet.id))
+				slot.draw(pet, Pets.stage(level), Panels.has("Radiant", pet.id), not found)
+				card.picture.BackgroundColor3 = pet.accent:Lerp(Ui.Panel, 0.6)
+				card.name.Text = if found then pet.name else "???"
+				card.line.Text = pet.rarity
+				card.line.TextColor3 = Pets.Rarities[pet.rarity]
+				local out = player:GetAttribute("Pet") == pet.id
+				local text = if out then "WITH YOU" elseif have then `LV {level}` elseif found then "FOUND" elseif pet.price then "FOR SALE" else "HIDDEN"
+				Panels.setTag(card.tag, text, if out then Ui.Green elseif have then Ui.Blue elseif pet.price and not found then Ui.Gold else Ui.Panel)
+				Ui.outline(card.button, if pet == chosen then Ui.White elseif out then Ui.Green else Panels.Rim)
+			end
+		end
+		local found, total = progress(page.id)
+		local paid = Panels.has("Prizes", page.id)
+		prize.Text = if paid
+			then "PAGE COMPLETE ✓"
+			elseif found == total then `CLAIM {Stats.format(page.prize)} RYO + 3 KEYS`
+			else `{found}/{total} found  •  Prize: {Stats.format(page.prize)} Ryo + 3 keys`
+		prize.BackgroundColor3 = if found == total and not paid then Ui.Red else Panels.Card
+		detail()
+	end)
+end
+
+return Index

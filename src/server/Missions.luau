@@ -1,5 +1,5 @@
 --!strict
--- Keeps count of the daily missions and pays them out.
+-- Keeps count of the daily missions, and the endless ones after them, and pays them out.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -21,6 +21,8 @@ function Missions.update(player: Player, session: Sessions.Session)
 			data["missionBase" .. i] = data[mission.stat]
 			data["missionDone" .. i] = 0
 		end
+		data.extraDone = 0
+		data.extraBase = -1 -- not started
 	end
 	local done, justDone = 0, false
 	for i, mission in list do
@@ -28,8 +30,9 @@ function Missions.update(player: Player, session: Sessions.Session)
 		if count >= mission.need and data["missionDone" .. i] == 0 then
 			data["missionDone" .. i] = 1
 			data.cash += List.Reward
+			data.keys += 1
 			justDone = true
-			Sessions.notify(player, `MISSION DONE! {mission.text}: +{List.Reward} Ryo`, GOLD)
+			Sessions.notify(player, `MISSION DONE! {mission.text}: +{List.Reward} Ryo and a key`, GOLD)
 		end
 		if data["missionDone" .. i] == 1 then
 			done += 1
@@ -43,6 +46,26 @@ function Missions.update(player: Player, session: Sessions.Session)
 		data.cash += List.AllReward
 		data.boostUntil = math.max(os.time(), data.boostUntil) + List.AllBoostMinutes * 60
 		Sessions.notify(player, `ALL MISSIONS DONE! +{List.AllReward} Ryo and {List.AllBoostMinutes} minutes of 2x`, GOLD)
+	end
+	if done == #list then
+		local extra = List.extra(today, data.extraDone)
+		if data.extraBase < 0 then
+			data.extraBase = data[extra.stat]
+		end
+		local count = data[extra.stat] - data.extraBase
+		if count >= extra.need then
+			data.extraDone += 1
+			data.cash += List.ExtraReward
+			local key = data.extraDone % List.ExtraKeyEvery == 0
+			if key then
+				data.keys += 1
+			end
+			Sessions.notify(player, `MISSION DONE! +{List.ExtraReward} Ryo{if key then " and a key" else ""}. Here's another`, GOLD)
+			data.extraBase = data[List.extra(today, data.extraDone).stat]
+			count = 0
+		end
+		player:SetAttribute("ExtraDone", data.extraDone)
+		player:SetAttribute("ExtraCount", math.floor(math.max(0, count)))
 	end
 end
 

@@ -1,35 +1,113 @@
 --!strict
--- Spirit pets: little animals, good and evil, that follow you and speed up all training.
--- You find some, buy some with Ryo, and pick one with Robux. None are random.
+-- Spirit pets: animals of our own that follow you and speed up all training.
+-- Some you find, buy or hatch, some come from an element's boss, and Twilight
+-- Spirits are made by fusing a Light one with a Shadow one.
 export type Pet = {
 	id: string,
-	side: string, -- Light or Shadow
+	group: string, -- the page of the Index it's on
+	side: string, -- Light or Shadow: a kind face or a fierce one
+	rarity: string,
 	name: string,
+	animal: string,
 	boost: number, -- 0.1 is 10% more from all training
 	color: Color3,
 	accent: Color3,
 	price: number?, -- in Ryo
 	at: Vector3?, -- where to find it. These match scripts/build_map.py
-	where: string?, -- a clue for the shop
+	where: string, -- a clue for the Index
 	pass: string?, -- the Robux pass in Items.Passes that gives it
 }
+export type Group = { id: string, name: string, color: Color3, prize: number }
+export type Recipe = { light: string, shadow: string, makes: string }
 
 local rgb = Color3.fromRGB
 
 local Pets = {}
 
--- Good spirits come first, then evil ones. The sides only change how they look.
+-- The pages of the Index, and the Ryo for finding everyone on one
+Pets.Groups = {
+	{ id = "Light", name = "LIGHT", color = rgb(255, 222, 130), prize = 1500 },
+	{ id = "Shadow", name = "SHADOW", color = rgb(178, 128, 255), prize = 1500 },
+	{ id = "fire", name = "FIRE", color = rgb(255, 132, 70), prize = 2500 },
+	{ id = "water", name = "WATER", color = rgb(84, 178, 255), prize = 2500 },
+	{ id = "wind", name = "WIND", color = rgb(130, 236, 178), prize = 2500 },
+	{ id = "lightning", name = "LIGHTNING", color = rgb(255, 226, 92), prize = 2500 },
+	{ id = "Twilight", name = "TWILIGHT", color = rgb(255, 150, 214), prize = 5000 },
+} :: { Group }
+
+Pets.Rarities = {
+	Common = rgb(176, 190, 214),
+	Rare = rgb(88, 170, 255),
+	Epic = rgb(190, 110, 255),
+	Mythic = rgb(255, 176, 60),
+} :: { [string]: Color3 }
+
+local FIRE, WATER, WIND, STORM = "beat Emberjaw, the fire boss", "beat Tidemaw, the water boss", "beat Galewing, the wind boss", "beat Voltusk, the lightning boss"
+
 Pets.List = {
-	{ id = "sprout", side = "Light", name = "Sprout", boost = 0.05, color = rgb(222, 176, 126), accent = rgb(92, 178, 96), at = Vector3.new(24, 3, 145), where = "hiding near the Spirit Tree" },
-	{ id = "puff", side = "Light", name = "Puff", boost = 0.08, color = rgb(255, 238, 240), accent = rgb(255, 170, 190), at = Vector3.new(-112, 3, 112), where = "napping on the AFK Island" },
-	{ id = "cinder", side = "Light", name = "Cinder", boost = 0.1, color = rgb(255, 172, 112), accent = rgb(255, 112, 60), at = Vector3.new(-160, 3, 34), where = "keeping warm behind the Iron Gym" },
-	{ id = "ripple", side = "Light", name = "Ripple", boost = 0.12, color = rgb(120, 176, 232), accent = rgb(70, 120, 204), price = 400 },
-	{ id = "nova", side = "Light", name = "Nova", boost = 0.3, color = rgb(255, 206, 104), accent = rgb(255, 150, 120), pass = "PetNova" },
-	{ id = "grim", side = "Shadow", name = "Grim", boost = 0.1, color = rgb(44, 40, 60), accent = rgb(196, 48, 66), at = Vector3.new(-262, 3, 98), where = "lurking behind Stoneheart" },
-	{ id = "volt", side = "Shadow", name = "Volt", boost = 0.18, color = rgb(58, 54, 82), accent = rgb(255, 222, 96), price = 1500 },
-	{ id = "luna", side = "Shadow", name = "Hex", boost = 0.25, color = rgb(38, 30, 62), accent = rgb(168, 96, 240), price = 5000 },
-	{ id = "umbra", side = "Shadow", name = "Umbra", boost = 0.28, color = rgb(48, 34, 50), accent = rgb(230, 56, 56), price = 12000 },
+	{ id = "sprout", group = "Light", side = "Light", rarity = "Common", name = "Sprout", animal = "Fawn", boost = 0.05, color = rgb(222, 176, 126), accent = rgb(92, 178, 96), at = Vector3.new(24, 3, 145), where = "hiding near the Spirit Tree" },
+	{ id = "puff", group = "Light", side = "Light", rarity = "Common", name = "Puff", animal = "Bunny", boost = 0.08, color = rgb(255, 238, 240), accent = rgb(255, 170, 190), at = Vector3.new(-112, 3, 112), where = "napping on the AFK Island" },
+	{ id = "cinder", group = "Light", side = "Light", rarity = "Rare", name = "Cinder", animal = "Fox", boost = 0.1, color = rgb(255, 172, 112), accent = rgb(255, 112, 60), at = Vector3.new(-160, 3, 34), where = "keeping warm behind the Iron Gym" },
+	{ id = "ripple", group = "Light", side = "Light", rarity = "Rare", name = "Ripple", animal = "Otter", boost = 0.12, color = rgb(120, 176, 232), accent = rgb(70, 120, 204), price = 400, where = "for sale in the shop" },
+	{ id = "lumi", group = "Light", side = "Light", rarity = "Epic", name = "Lumi", animal = "Moon dove", boost = 0.2, color = rgb(236, 240, 255), accent = rgb(255, 224, 140), where = "waiting at the end of 7 days of lanterns" },
+	{ id = "nova", group = "Light", side = "Light", rarity = "Mythic", name = "Nova", animal = "Winged lion", boost = 0.3, color = rgb(255, 206, 104), accent = rgb(255, 150, 120), pass = "PetNova", where = "in the ROBUX page" },
+
+	{ id = "grim", group = "Shadow", side = "Shadow", rarity = "Common", name = "Grim", animal = "Raven", boost = 0.1, color = rgb(44, 40, 60), accent = rgb(196, 48, 66), at = Vector3.new(-262, 3, 98), where = "lurking behind Stoneheart" },
+	{ id = "echo", group = "Shadow", side = "Shadow", rarity = "Rare", name = "Echo", animal = "Bat", boost = 0.14, color = rgb(74, 54, 96), accent = rgb(255, 120, 190), where = "sleeping inside crates" },
+	{ id = "volt", group = "Shadow", side = "Shadow", rarity = "Rare", name = "Volt", animal = "Storm wolf", boost = 0.18, color = rgb(58, 54, 82), accent = rgb(255, 222, 96), price = 1500, where = "for sale in the shop" },
+	{ id = "luna", group = "Shadow", side = "Shadow", rarity = "Epic", name = "Hex", animal = "Midnight cat", boost = 0.25, color = rgb(38, 30, 62), accent = rgb(168, 96, 240), price = 5000, where = "for sale in the shop" },
+	{ id = "umbra", group = "Shadow", side = "Shadow", rarity = "Mythic", name = "Umbra", animal = "Shadow dragon", boost = 0.28, color = rgb(48, 34, 50), accent = rgb(230, 56, 56), price = 12000, where = "for sale in the shop" },
+
+	{ id = "kiln", group = "fire", side = "Light", rarity = "Common", name = "Kiln", animal = "Red panda", boost = 0.1, color = rgb(206, 96, 56), accent = rgb(255, 180, 96), where = FIRE },
+	{ id = "singe", group = "fire", side = "Light", rarity = "Rare", name = "Singe", animal = "Fire newt", boost = 0.16, color = rgb(255, 128, 72), accent = rgb(255, 214, 96), where = FIRE },
+	{ id = "magmo", group = "fire", side = "Shadow", rarity = "Epic", name = "Magmo", animal = "Lava bull", boost = 0.24, color = rgb(78, 48, 46), accent = rgb(255, 104, 40), where = FIRE },
+	{ id = "solara", group = "fire", side = "Light", rarity = "Mythic", name = "Solara", animal = "Sunbird", boost = 0.36, color = rgb(255, 148, 60), accent = rgb(255, 232, 120), where = FIRE },
+
+	{ id = "pip", group = "water", side = "Light", rarity = "Common", name = "Pip", animal = "Penguin", boost = 0.1, color = rgb(64, 96, 150), accent = rgb(255, 178, 74), where = WATER },
+	{ id = "frill", group = "water", side = "Light", rarity = "Rare", name = "Frill", animal = "Axolotl", boost = 0.16, color = rgb(255, 196, 212), accent = rgb(240, 104, 150), where = WATER },
+	{ id = "mossback", group = "water", side = "Light", rarity = "Epic", name = "Mossback", animal = "Sea turtle", boost = 0.24, color = rgb(112, 192, 168), accent = rgb(48, 124, 132), where = WATER },
+	{ id = "abyss", group = "water", side = "Shadow", rarity = "Mythic", name = "Abyss", animal = "Sea serpent", boost = 0.36, color = rgb(30, 74, 128), accent = rgb(96, 236, 255), where = WATER },
+
+	{ id = "gust", group = "wind", side = "Light", rarity = "Common", name = "Gust", animal = "Flying squirrel", boost = 0.1, color = rgb(186, 200, 190), accent = rgb(120, 206, 160), where = WIND },
+	{ id = "reed", group = "wind", side = "Light", rarity = "Rare", name = "Reed", animal = "Crane", boost = 0.16, color = rgb(248, 252, 250), accent = rgb(226, 72, 72), where = WIND },
+	{ id = "gale", group = "wind", side = "Shadow", rarity = "Epic", name = "Gale", animal = "Cloud ram", boost = 0.24, color = rgb(94, 118, 122), accent = rgb(176, 244, 216), where = WIND },
+	{ id = "cirrus", group = "wind", side = "Light", rarity = "Mythic", name = "Cirrus", animal = "Sky horse", boost = 0.36, color = rgb(232, 250, 246), accent = rgb(120, 226, 196), where = WIND },
+
+	{ id = "fizz", group = "lightning", side = "Light", rarity = "Common", name = "Fizz", animal = "Hedgehog", boost = 0.1, color = rgb(222, 192, 150), accent = rgb(120, 104, 214), where = STORM },
+	{ id = "zapra", group = "lightning", side = "Light", rarity = "Rare", name = "Zapra", animal = "Zebra foal", boost = 0.16, color = rgb(246, 246, 252), accent = rgb(94, 84, 190), where = STORM },
+	{ id = "rumble", group = "lightning", side = "Shadow", rarity = "Epic", name = "Rumble", animal = "Thunder boar", boost = 0.24, color = rgb(66, 60, 92), accent = rgb(255, 216, 84), where = STORM },
+	{ id = "tempest", group = "lightning", side = "Shadow", rarity = "Mythic", name = "Tempest", animal = "Storm tiger", boost = 0.36, color = rgb(238, 240, 255), accent = rgb(104, 96, 236), where = STORM },
+
+	{ id = "dusk", group = "Twilight", side = "Light", rarity = "Epic", name = "Dusk", animal = "Moth", boost = 0.26, color = rgb(206, 176, 232), accent = rgb(255, 178, 122), where = "fuse Sprout with Grim" },
+	{ id = "mirage", group = "Twilight", side = "Shadow", rarity = "Epic", name = "Mirage", animal = "Jackal", boost = 0.28, color = rgb(116, 84, 142), accent = rgb(255, 196, 120), where = "fuse Puff with Echo" },
+	{ id = "eclipse", group = "Twilight", side = "Shadow", rarity = "Mythic", name = "Eclipse", animal = "Panther", boost = 0.34, color = rgb(44, 36, 74), accent = rgb(255, 170, 84), where = "fuse Cinder with Volt" },
+	{ id = "solstice", group = "Twilight", side = "Light", rarity = "Mythic", name = "Solstice", animal = "Owl", boost = 0.38, color = rgb(156, 132, 206), accent = rgb(255, 214, 130), where = "fuse Ripple with Hex" },
+	{ id = "zenith", group = "Twilight", side = "Shadow", rarity = "Mythic", name = "Zenith", animal = "Star dragon", boost = 0.45, color = rgb(74, 58, 134), accent = rgb(255, 168, 220), where = "fuse Lumi with Umbra" },
 } :: { Pet }
+
+-- Fusing uses up both spirits. What you get is always the same, and shown first.
+Pets.Recipes = {
+	{ light = "sprout", shadow = "grim", makes = "dusk" },
+	{ light = "puff", shadow = "echo", makes = "mirage" },
+	{ light = "cinder", shadow = "volt", makes = "eclipse" },
+	{ light = "ripple", shadow = "luna", makes = "solstice" },
+	{ light = "lumi", shadow = "umbra", makes = "zenith" },
+} :: { Recipe }
+
+-- Getting a pet you already have gives you a spare. Three spares make yours Radiant.
+Pets.RadiantCost = 3
+Pets.RadiantBoost = 0.05
+Pets.RadiantChance = 0.02 -- a new pet that is Radiant from the start
+
+function Pets.of(group: string): { Pet }
+	local list = {}
+	for _, pet in Pets.List do
+		if pet.group == group then
+			table.insert(list, pet)
+		end
+	end
+	return list
+end
 
 function Pets.find(id: string): Pet?
 	for _, pet in Pets.List do
@@ -81,9 +159,9 @@ function Pets.stage(level: number): number
 	return stage
 end
 
-function Pets.boost(id: string, level: number): number
+function Pets.boost(id: string, level: number, radiant: boolean?): number
 	local pet = Pets.find(id)
-	return if pet then pet.boost + (level - 1) / 100 else 0
+	return if pet then pet.boost + (level - 1) / 100 + (if radiant then Pets.RadiantBoost else 0) else 0
 end
 
 return Pets

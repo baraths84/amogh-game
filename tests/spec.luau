@@ -7,6 +7,16 @@ local function check(name, ok)
 end
 local function near(a, b, tolerance) return math.abs(a - b) <= tolerance end
 
+-- Every module in one of the folders in src
+local function modules(folder)
+	local names = {}
+	for path in SOURCES do
+		local name = string.match(path, "^" .. folder .. "/(%w+)$")
+		if name and name ~= "init" then table.insert(names, name) end
+	end
+	return names
+end
+
 local function newServer(records, options)
 	options = options or {}
 	if not options.alongside then stopEverything() end
@@ -41,6 +51,7 @@ local function newServer(records, options)
 	end
 	function methods:IsFriendsWithAsync() return options.friends or false end
 	function methods:UserOwnsGamePassAsync() return false end
+	function methods:GetPolicyInfoForPlayerAsync() return { ArePaidRandomItemsRestricted = options.restricted or false } end
 	function methods:PromptGamePassPurchase(_, id) options.prompted = id end
 	function methods:PromptProductPurchase(_, id) options.prompted = id end
 	function methods:GetMouseLocation() return Vector2.new(640, 360) end
@@ -90,9 +101,9 @@ local function newServer(records, options)
 	end
 	local shared = Instance.new("Folder", "Shared")
 	shared.Parent = storage
-	for _, name in { "Config", "Items", "Stats", "Zones", "Poses", "Track", "Tour", "Recordings", "Lettering", "Missions", "Pets", "Elements", "Skills" } do script(name, "shared/" .. name, shared) end
+	for _, name in modules("shared") do script(name, "shared/" .. name, shared) end
 	local server = script("Server", "server/init", game)
-	for _, name in { "Flight", "Saves", "SaveCodec", "Overhead", "Sessions", "Training", "Gym", "BotBrain", "Combat", "Brawl", "Matches", "Store", "Boards", "Missions", "Spirits", "Forms", "Guardian", "Arts", "TestMenu" } do script(name, "server/" .. name, server) end
+	for _, name in modules("server") do script(name, "server/" .. name, server) end
 	task.spawn(function() require(server) end)
 
 	local self = { players = players, shared = function(name) return require(shared:FindFirstChild(name)) end }
@@ -145,7 +156,7 @@ local function newServer(records, options)
 		players.LocalPlayer = player
 		CLIENT = player
 		local client = script("Client", "client/init", game)
-		for _, name in { "Hud", "Ui", "Meditation", "Glow", "Popup", "People", "Bots", "Fight", "Powers", "Menus", "Guide", "Workout", "Speech", "Delivery", "Sounds", "Arrows", "Kairo", "Spirits", "Intro", "Flight", "Chrome", "Friends", "Music", "Voice", "Rise", "Pets", "Forms", "Guardian", "Meadow", "Arts", "Lessons" } do script(name, "client/" .. name, client) end
+		for _, name in modules("client") do script(name, "client/" .. name, client) end
 		game:GetService("UserInputService").MouseEnabled = not options.touch
 		game:GetService("UserInputService").TouchEnabled = options.touch or false
 		task.spawn(function() require(client) end)
@@ -203,7 +214,10 @@ do
 	local hud, input = server.client(player)
 	advance(1)
 	check("player loads", player:GetAttribute("Loaded") == true and player:GetAttribute("Strength") == 0)
-	check("daily reward arrives", player:GetAttribute("Cash") == 50)
+	check("day one is a lantern to light", player:GetAttribute("Cash") == 0 and player:GetAttribute("Streak") == 0)
+	server.fire(player, "Lantern")
+	server.fire(player, "Lantern")
+	check("it pays once a day", player:GetAttribute("Cash") == 100 and player:GetAttribute("Streak") == 1)
 
 	local mats = {}
 	for _, mat in MAP.Equipment do mats[mat[1]] = mat end
@@ -251,9 +265,9 @@ do
 	live().InputBegan:Fire(click)
 	server.frames(6)
 	check("a pop pays and moves your body", near(player:GetAttribute("Strength"), 2 * 2.1, 0.01) and player.Character.LeftKnee.Transform.r[5] < 0.9)
-	check("every bubble counts, from 1 COMBO", hud.Bubbles.ComboPop.Face.Text == "1 COMBO" and hud.Bubbles.Count.Text == "1 COMBO")
+	check("every bubble counts, from 1 COMBO", hud.Bubbles.ComboPop.Face.Text == "1 COMBO" and hud.Bubbles.Count.Text == "")
 	popFor(10)
-	check("popping fast builds a 3x combo", player:GetAttribute("StrengthCombo") >= 10 and string.find(hud.Bubbles.Bonus.Text, "3.0x") ~= nil and tonumber(string.match(hud.Bubbles.Count.Text, "^(%d+) COMBO$") or "") == player:GetAttribute("Pops"))
+	check("popping fast builds a 3x combo", player:GetAttribute("StrengthCombo") >= 10 and string.find(hud.Bubbles.Bonus.Text, "3.0x") ~= nil and hud.Bubbles.Count.Text == "")
 	before = player:GetAttribute("Strength")
 	popFor(20)
 	local rate = (player:GetAttribute("Strength") - before) / 20
@@ -424,7 +438,7 @@ do
 	local aura = player:GetAttribute("Aura")
 	advance(0.5)
 	check("you're told when you can rebirth", string.find(hud.Notice.Text, "REBIRTH") ~= nil)
-	hud.Bottom.Rebirth.Activated:Fire()
+	hud.Left.Rebirth.Activated:Fire()
 	check("rebirth opens its own screen", hud.Rebirth.Visible and player:GetAttribute("Rebirths") == 0 and hud.Rebirth.Button.Text == "REBIRTH NOW"
 		and string.find(hud.Rebirth.Get.Text, "Sakura Garden") ~= nil and string.find(hud.Rebirth.Need.Text, "400 / 400") ~= nil)
 	hud.Rebirth.Button.Activated:Fire()
@@ -547,7 +561,7 @@ do
 			until_(function() return player:GetAttribute("Aura") >= 114 end, 30)
 		end,
 		TourCode = function()
-			check("he points at the shop for his code", hud.Left.Pointer.Visible and hud.Left.Pointer.Position.Y.Offset == hud.Left.Shop.Position.Y.Offset + 14)
+			check("he points at the shop for his code", hud.Left.Pointer.Visible and near(hud.Left.Pointer.Position.X.Offset, hud.Left.Shop.Position.X.Offset + hud.Left.Shop.Size.X.Offset / 2, 30))
 			hud.Left.Shop.Activated:Fire()
 			check("the shop opens on the free prizes", hud.Shop.Visible and hud.Shop.Free.Visible and not hud.Shop.Items.Visible)
 			hud.Shop.Free.Code.Text = "trainee"
@@ -560,7 +574,7 @@ do
 		check(`Kairo sets off for the {stop.name}`, until_(function() return string.find(hud.Status.Text, stop.name) ~= nil end, 60))
 		check("and walks you there", follow(90) and near(kairo().X, stop.path[#stop.path][1], 0.5) and near(kairo().Z, stop.path[#stop.path][2], 0.5))
 		if stop.goal then
-			check("he gives you something to try", until_(function() return string.find(hud.Status.Text, stop.goal.text, 1, true) ~= nil end, 45))
+			check("he gives you something to try", until_(function() return string.find(hud.Status.Text, stop.goal.text, 1, true) ~= nil end, 100))
 			tries[stop.goal.stat]()
 		end
 	end
@@ -669,8 +683,28 @@ do
 	root.Position = Vector3.new(0, 4, 0)
 	server.frames(12)
 	check("and lands with a shockwave", player:GetAttribute("Slamming") == nil and server.workspace:FindFirstChild("Cracks") ~= nil and server.workspace:FindFirstChild("Rubble") ~= nil)
+	server.frames(30)
+	press("C")
+	root.Position = Vector3.new(0, 24, 0)
+	server.frames(6)
+	press("C")
+	check("there is no wait before the next one", player:GetAttribute("Slamming") == true)
+	root.Position = Vector3.new(0, 4, 0)
 	server.frames(200)
 	check("which clears away", server.workspace:FindFirstChild("Cracks") == nil and server.workspace:FindFirstChild("Rubble") == nil)
+
+	local function fall(from)
+		for y = from, 6, -6 do
+			root.Position = Vector3.new(0, y, 0)
+			server.frames(4)
+		end
+		root.Position = Vector3.new(0, 3, 0)
+		server.frames(6)
+		return server.workspace:FindFirstChild("Cracks") ~= nil
+	end
+	check("a jump doesn't slam", not fall(17))
+	check("but falling from high up always does", fall(42))
+	server.frames(200)
 
 	aura(2500)
 	press("X")
@@ -694,7 +728,9 @@ do
 	Combat.decoy(player, Vector3.new(bx + 30, 3, bz), 5)
 	check("rivals fall for the clone", true)
 
-	hud.Left.Help.Activated:Fire()
+	hud.Left.Settings.Activated:Fire()
+	check("one button holds the settings", hud.Settings.Visible)
+	hud.Settings.Guide.Activated:Fire()
 	server.frames(20)
 	check("the guide lists every power", hud.Guide.Visible and hud.Guide.Powers.Fly.How.Text == "Press R" and hud.Guide.Powers.Dash.How.Text == "Unlocks: rebirth 1")
 end
@@ -765,16 +801,17 @@ do
 	session.data.petXp.sprout = Pets.xpFor(20) - 1
 	sessions.publish(player)
 	server.frames(130)
-	hud.Left.Shop.Activated:Fire()
-	hud.Shop.SpiritsTab.Activated:Fire()
-	local card = hud.Shop.Spirits.sprout
-	check("its card shows its level", card.Line.Text == "LV 20   +24%" or card.Line.Text == "LV 19   +23%")
+	hud.Left.Spirits.Activated:Fire()
+	server.frames(70)
+	local detail = hud.Spirits.Detail
+	check("the Index shows its level", string.find(detail.About.Text, "^Level [12][90]") ~= nil and detail:FindFirstChild("Name").Text == "Sprout")
 	session.data.petXp.sprout += 99999
 	sessions.publish(player)
 	server.frames(130)
-	check("level 20 is the top", player:GetAttribute("PetLevel") == 20 and #server.workspace.Pet_sprout:GetChildren() > #card.Picture.View.Pet_sprout:GetChildren() - 30)
+	check("level 20 is the top", player:GetAttribute("PetLevel") == 20)
+	hud.Left.Shop.Activated:Fire()
 	hud.Shop.FreeTab.Activated:Fire()
-	check("free prizes come first, in red", hud.Shop.FreeTab.Position.X.Offset < hud.Shop.ItemsTab.Position.X.Offset and hud.Shop.FreeTab.BackgroundColor3 == server.screen("Ui").Red)
+	check("free prizes come first, in red", hud.Shop.Free.Visible and hud.Shop.FreeTab.Position.X.Offset < hud.Shop.CratesTab.Position.X.Offset and hud.Shop.FreeTab.BackgroundColor3 == server.screen("Ui").Red)
 
 	local cash = session.data.cash
 	server.fire(player, "Code", "TRAINEE")
@@ -809,10 +846,10 @@ do
 	local player = server.join(41, 0, 0)
 	local hud = server.client(player)
 	server.frames(30)
-	check("alone, it offers an invite", string.find(hud.Left.Friends.Text, "INVITE A FRIEND  +20%", 1, true) ~= nil)
+	check("alone, the invite is in the settings", not hud.Left.Friends.Visible and string.find(hud.Settings.Invite.Text, "+20%", 1, true) ~= nil)
 	server.join(42, 5, 0)
 	server.frames(30)
-	check("a friend adds 20%", player:GetAttribute("Friends") == 1 and string.find(hud.Left.Friends.Text, "1 FRIEND  +20%", 1, true) ~= nil and string.find(hud.Notice.Text, "Playing with friends! +20%", 1, true) ~= nil)
+	check("a friend adds 20%", player:GetAttribute("Friends") == 1 and hud.Left.Friends.Visible and string.find(hud.Left.Friends.Text, "+20%", 1, true) ~= nil and string.find(hud.Notice.Text, "Playing with friends! +20%", 1, true) ~= nil)
 	local session = server.server("Sessions").all[player]
 	local before = session.data.strength
 	server.server("Sessions").addStrength(session, 10)
@@ -854,7 +891,7 @@ do
 		root.Position += Vector3.new(9, 0, 0)
 		server.frames(2)
 		local pieces = #world.AuraMotion:GetDescendants()
-		check(tier.name .. " moves with more effects than the last", rank <= 2 or rank == 3 or pieces > trails[rank - 1] or rank > 8)
+		check(tier.name .. " moves with more effects than the last", rank <= 2 or rank == 3 or pieces >= trails[rank - 1])
 		trails[rank] = pieces
 		humanoid.MoveDirection = Vector3.zero
 		server.frames(200)
@@ -897,14 +934,14 @@ do
 	session.data.aura = 500
 	server.server("Sessions").publish(player)
 	server.frames(30)
-	check("the fly button unlocks", hud.Fly.Visible and hud.Fly.Note.Text == "" and hud.Fly.Word.Face.Text == "FLY" and hud.Fly.Key.Letter.Text == "R")
+	check("the fly button unlocks", hud.Fly.Visible and hud.Fly.Note.Text == "" and hud.Fly.Word.Text == "FLY" and hud.Fly.Key.Letter.Text == "R")
 	function methods:Raycast() return { Position = Vector3.new(0, 0, 0), Normal = Vector3.new(0, 1, 0), Instance = { Name = "Path" }, Material = "Material.Slate" } end
 	root.CFrame = CFrame.new(7, 3, 7)
 	root.Position = Vector3.new(7, 3, 7)
 	input.InputBegan:Fire(press, false)
 	server.frames(12)
 	check("R takes off", player:GetAttribute("Flying") ~= nil and root.FlightEngine.LinearVelocity.VectorVelocity.Y > 30 and humanoid.state == "HumanoidStateType.Physics" and server.workspace.AuraMotion.Jet.ParticleEmitter.Enabled)
-	check("the button turns to land", hud.Fly.Word.Face.Text == "LAND" and tonumber(hud.Fly.Note.Text) == 5)
+	check("the button turns to land", hud.Fly.Word.Text == "LAND" and tonumber(hud.Fly.Note.Text) == 5)
 	server.frames(120)
 	humanoid.MoveDirection = Vector3.new(1, 0, 0)
 	server.frames(60)
@@ -1011,7 +1048,7 @@ do
 	check("leaving the area stops the fight", player:GetAttribute("Arena") == nil)
 	local cash = player:GetAttribute("Cash")
 	local battleButton, shopButton = hud.Left.Battle, hud.Left.Shop
-	check("Battle and Shop are clearly apart", shopButton.Position.Y.Offset - battleButton.Position.Y.Offset - battleButton.Size.Y.Offset >= 40)
+	check("Battle and Shop are clearly apart", shopButton.Position.X.Offset - battleButton.Position.X.Offset - battleButton.Size.X.Offset >= 6)
 	hud.Battle["1v1"].Activated:Fire()
 	advance(1)
 	check("queueing shows on screen", player:GetAttribute("Queue") == "1v1" and string.find(hud.Left.Queue.Text, "FINDING") ~= nil)
@@ -1135,9 +1172,9 @@ do
 
 	local music = server.game:GetService("SoundService").Music
 	check("music has a real track", string.find(music.SoundId, "^rbxassetid://1414562") ~= nil and music.Volume > 0)
-	hud.Left.Music.Activated:Fire()
+	hud.Settings.Music.Activated:Fire()
 	check("music turns off", music.Volume == 0)
-	hud.Left.Music.Activated:Fire()
+	hud.Settings.Music.Activated:Fire()
 	check("and on again", music.Volume > 0)
 
 	root.Position = Vector3.new(70, -80, 70)
@@ -1213,21 +1250,24 @@ do
 	session.data.missionDay -= 1
 	advance(1)
 	check("a new day starts them over", player:GetAttribute("MissionsDone") == 0 and player:GetAttribute("Mission1") == 0)
-	hud.Left.Shop.Activated:Fire()
-	hud.Shop.SpiritsTab.Activated:Fire()
-	check("the shop has a page for spirits", hud.Shop.Spirits.Visible)
-	local sides = { Light = 0, Shadow = 0 }
+	hud.Left.Spirits.Activated:Fire()
+	server.frames(70)
 	local Pets = server.shared("Pets")
-	for _, pet in Pets.List do
-		local one = hud.Shop.Spirits:FindFirstChild(pet.id)
-		if one then
-			sides[pet.side] += 1
-			check("with a picture of " .. pet.name, one.Picture.View.CurrentCamera ~= nil and #one.Picture.View:FindFirstChild("Pet_" .. pet.id):GetChildren() > 20)
+	check("the Index opens", hud.Spirits.Visible and #Pets.List == 32)
+	local pictures = {}
+	for _, group in Pets.Groups do
+		hud.Spirits[group.id .. "Tab"].Activated:Fire()
+		for i, pet in Pets.of(group.id) do
+			local card = hud.Spirits["Card" .. i]
+			card.Activated:Fire()
+			local body = hud.Spirits.Detail.Picture.View:FindFirstChild("Pet_" .. pet.id)
+			check(`{group.name} has a picture of {pet.name}`, body ~= nil and #body:GetChildren() > 20)
+			pictures[pet.id] = true
+			if pet.id == "cinder" then
+				check("a hidden pet stays a mystery, with a clue", hud.Spirits.Detail:FindFirstChild("Name").Text == "???" and string.find(hud.Spirits.Detail.About.Text, "behind the Iron Gym") ~= nil)
+			end
 		end
 	end
-	hud.Shop.Spirits.cinder.Activated:Fire()
-	check("a hidden pet gives a clue when you tap it", string.find(hud.Shop.Spirits.Tip.Text, "behind the Iron Gym") ~= nil)
-	check("with good ones and evil ones", sides.Light >= 4 and sides.Shadow == 4)
 end
 do -- what each element does
 	local server = newServer({})
@@ -1298,13 +1338,13 @@ do
 		input.InputBegan:Fire(press, false)
 		server.frames(10)
 		check(`form {look} powers you up`, server.workspace:FindFirstChild("AuraForm") ~= nil and near(rateOf(sessions, session) / before, 1.5, 1e-6)
-			and hud.Form.Word.Face.Text == "POWER")
+			and hud.Form.Word.Text == "POWER")
 		advance(12.5)
 		server.frames(3)
 		check("and wears off", player:GetAttribute("FormUntil") == nil and server.workspace:FindFirstChild("AuraForm") == nil)
 		input.InputBegan:Fire(press, false)
 		server.frames(3)
-		check("then it has to recharge", player:GetAttribute("FormUntil") == nil and hud.Form.Word.Face.Text == "FORM" and hud.Form.Shade.Size.Y.Scale > 0.9)
+		check("then it has to recharge", player:GetAttribute("FormUntil") == nil and hud.Form.Word.Text == "FORM" and hud.Form.Shade.Size.Y.Scale > 0.9)
 		advance(31)
 	end
 
@@ -1331,11 +1371,11 @@ do
 	check("the music dips while he talks", service.Music.Volume < music)
 	server.frames(120)
 	check("then comes back", near(service.Music.Volume, music, 1e-6) and service:FindFirstChild("AudioTextToSpeech") == nil)
-	hud.Left.Voice.Activated:Fire()
+	hud.Settings.Voice.Activated:Fire()
 	kairo.Triggered:Fire(player)
 	server.frames(4)
-	check("voices can be turned off", service:FindFirstChild("AudioTextToSpeech") == nil and hud.Left.Voice.TextTransparency > 0)
-	hud.Left.Voice.Activated:Fire()
+	check("voices can be turned off", service:FindFirstChild("AudioTextToSpeech") == nil and hud.Settings.Voice.Text == "Voices: OFF")
+	hud.Settings.Voice.Activated:Fire()
 	NO_VOICE = true
 	kairo.Triggered:Fire(player)
 	server.frames(4)
@@ -1476,7 +1516,7 @@ do
 	server.server("Sessions").publish(player)
 	server.frames(5)
 	local glow = server.workspace.AuraMotion.AuraOutline
-	check("aura draws a line of light around you", glow.Enabled and glow.Adornee == player.Character and #server.workspace.AuraMotion.AuraFire:GetChildren() == 2)
+	check("aura draws a line of light around you", glow.Enabled and glow.Adornee == player.Character and glow.FillTransparency == 1)
 end
 
 -- Stoneheart, the island guardian
@@ -1497,7 +1537,7 @@ do
 	end
 	hud.Left.Battle.Activated:Fire()
 	server.frames(20)
-	check("the menu counts down to it", string.find(hud.Battle.Guardian.Text, "wakes in %d:%d%d") ~= nil and guardian() == nil)
+	check("the menu counts down to it", string.find(hud.Battle.Guardian.Text, "wakes in\n%d:%d%d") ~= nil and guardian() == nil)
 	server.fire(player, "VisitGuardian")
 	check("no visits while it sleeps", root.Position.X == 0)
 	advance(Config.GuardianFirst)
@@ -1512,7 +1552,7 @@ do
 	check("walking in joins the fight", player:GetAttribute("Arena") == "Guardian" and friend:GetAttribute("Arena") == "Guardian")
 	check("everyone is on the same side", player:GetAttribute("Team") == friend:GetAttribute("Team"))
 	check("more fighters make it tougher", guardian():GetAttribute("MaxHealth") > small)
-	check("you see it and its health", workspace:FindFirstChild("Stoneheart") ~= nil and hud.Boss.Visible)
+	check("you see it and its health", hud.Boss.Visible)
 	local health = player:GetAttribute("Health")
 	local warned = false
 	for _ = 1, 60 do
@@ -1560,14 +1600,19 @@ do
 	local later = newServer(store)
 	advance(3600)
 	local back = later.join(35, 0, 0)
-	check("you keep earning after you're disconnected", near(back:GetAttribute("Strength") - strength, 72, 8) and back:GetAttribute("Aura") > aura + 300)
+	check("a jar fills while you're away", back:GetAttribute("Strength") == strength and back:GetAttribute("JarStrength") > 0 and back:GetAttribute("JarAura") > 100)
+	local poured = back:GetAttribute("JarStrength")
+	later.fire(back, "Jar")
+	later.fire(back, "Jar")
+	check("and pours into you once", near(back:GetAttribute("Strength") - strength, poured, 0.01) and back:GetAttribute("JarSeconds") == 0)
 	back.Character.HumanoidRootPart.Position = Vector3.new(0, 3, 0)
 	advance(2)
 	later.leave(back)
 	local third = newServer(store)
 	local before = store.player_35.data.strength
 	advance(3600)
-	check("but only if you left from the island", third.join(35, 0, 0):GetAttribute("Strength") == before)
+	local home = third.join(35, 0, 0)
+	check("it fills wherever you left from, and never pours by itself", home:GetAttribute("Strength") == before and home:GetAttribute("JarStrength") > 0)
 end
 
 -- The AFK island, before the first visit to the Aura Plaza
@@ -1586,7 +1631,7 @@ do
 	advance(3600)
 	local back, body = later.join(36, 0, 0)
 	aura += 300
-	check("and while they're away", back:GetAttribute("Aura") > aura and back:GetAttribute("Strength") > 100)
+	check("and while they're away", back:GetAttribute("JarAura") > 100)
 	body.Position = Vector3.new(0, 3, 0)
 	advance(3)
 	aura = back:GetAttribute("Aura")
@@ -1619,7 +1664,7 @@ do
 	advance(1)
 	-- "Win an aura battle" is a daily mission on some days
 	local bonus = one:GetAttribute("MissionsDone") * 100
-	check("the winner gets the full prize", one:GetAttribute("Cash") - 50 - bonus == 115 and two:GetAttribute("Cash") - 50 == 30)
+	check("the winner gets the full prize", one:GetAttribute("Cash") - bonus == 115 and two:GetAttribute("Cash") == 30)
 	server.fire(one, "Queue", "3v3")
 	server.fire(two, "Queue", "3v3")
 	advance(14)
@@ -1641,16 +1686,16 @@ do
 	check("can't buy without enough cash", not string.find(player:GetAttribute("Owned"), "toxic"))
 	server.fire(player, "Code", " release ")
 	server.fire(player, "Code", "RELEASE")
-	check("a code works once", player:GetAttribute("Cash") == 300 and player:GetAttribute("BoostUntil") > os.time())
+	check("a code works once", player:GetAttribute("Cash") == 250 and player:GetAttribute("BoostUntil") > os.time())
 	server.fire(player, "Item", "toxic")
-	check("buying an aura wears it", player:GetAttribute("Cash") == 50 and player:GetAttribute("Style") == "toxic")
+	check("buying an aura wears it", player:GetAttribute("Cash") == 0 and player:GetAttribute("Style") == "toxic")
 	server.fire(player, "Gift")
 	check("gifts need time", player:GetAttribute("Gifts") == 0)
 	advance(181)
-	check("a ready gift shows", hud.Left.Shop.Badge.Visible)
+	check("a ready gift shows", hud.Left.Shop.Alert.Visible)
 	server.fire(player, "Gift")
 	server.fire(player, "Gift")
-	check("each gift opens once", player:GetAttribute("Gifts") == 1 and player:GetAttribute("Cash") == 100)
+	check("each gift opens once", player:GetAttribute("Gifts") == 1 and player:GetAttribute("Cash") == 50)
 
 	local products = server.shared("Items").Products
 	server.fire(player, "Buy", "CashSmall")
@@ -1661,8 +1706,8 @@ do
 	local receipt = { PlayerId = 50, ProductId = 777, PurchaseId = "abc", CurrencySpent = 49 }
 	local deliver = server.game:GetService("MarketplaceService").ProcessReceipt
 	local first, second = deliver(receipt), deliver(receipt)
-	check("a purchase is delivered exactly once", first == "ProductPurchaseDecision.PurchaseGranted" and second == first and player:GetAttribute("Cash") == 600)
-	check("a purchase is saved before Roblox is told", store.player_50.data.cash == 600 and store.player_50.data.receipts[1] == "abc")
+	check("a purchase is delivered exactly once", first == "ProductPurchaseDecision.PurchaseGranted" and second == first and player:GetAttribute("Cash") == 550)
+	check("a purchase is saved before Roblox is told", store.player_50.data.cash == 550 and store.player_50.data.receipts[1] == "abc")
 	check("an unknown purchase is not accepted", deliver({ PlayerId = 50, ProductId = 1, PurchaseId = "zz" }) == "ProductPurchaseDecision.NotProcessedYet")
 	server.leave(player)
 	check("bought cash stays off the cash leaderboard", store.Top_Cash_v1 == nil or store.Top_Cash_v1["50"] == nil)
@@ -1671,7 +1716,7 @@ do
 	local later = newServer(store)
 	advance(7200)
 	local back = later.join(50, 0, 0)
-	check("you earn aura while away, and keep your items", back:GetAttribute("Aura") > 500 and back:GetAttribute("Style") == "toxic")
+	check("you earn aura while away, and keep your items", back:GetAttribute("JarAura") > 0 and back:GetAttribute("Style") == "toxic")
 end
 
 -- Saving

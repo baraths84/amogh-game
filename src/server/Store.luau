@@ -8,7 +8,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Items = require(Shared:WaitForChild("Items"))
-local Stats = require(Shared:WaitForChild("Stats"))
+local Rewards = require(script.Parent.Rewards)
 local Saves = require(script.Parent.Saves)
 local Sessions = require(script.Parent.Sessions)
 
@@ -69,13 +69,20 @@ end)
 
 -- Robux: ask Roblox to show its own purchase window
 buyRemote.OnServerEvent:Connect(function(player: Player, key: unknown)
+	local session = Sessions.all[player]
+	if not session then
+		return
+	end
+	local nextAura = Items.nextAura(function(owned)
+		return session.passes[owned] == true
+	end)
 	for _, pass in Items.Passes do
-		if pass.key == key and pass.id ~= 0 then
+		if pass.key == key and pass.id ~= 0 and (not pass.aura or pass == nextAura) then
 			MarketplaceService:PromptGamePassPurchase(player, pass.id)
 		end
 	end
 	for _, product in Items.Products do
-		if product.key == key and product.id ~= 0 then
+		if product.key == key and product.id ~= 0 and (not product.crate or Rewards.mayBuyRandom(player)) then
 			MarketplaceService:PromptProductPurchase(player, product.id)
 		end
 	end
@@ -91,6 +98,10 @@ MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Playe
 			session.passes[pass.key] = true
 			session.data.robuxSpent += pass.robux
 			Sessions.notify(player, `Thank you! {pass.name} is yours`, GOLD)
+			if pass.key == "PetNova" then
+				Rewards.givePet(player, session, "nova")
+			end
+			Rewards.announce(player, `{player.DisplayName} got {pass.name}. Thank you!`)
 			Sessions.publish(player)
 		end
 	end
@@ -107,19 +118,25 @@ local function deliver(receipt: any): Enum.ProductPurchaseDecision
 	end
 	local data = session.data
 	if not table.find(data.receipts, receipt.PurchaseId) then
-		local found = false
+		local found, bought = false, ""
 		for _, product in Items.Products do
 			if product.id ~= 0 and product.id == receipt.ProductId then
 				found = true
 				data.cash += product.cash
 				addBoost(session, product.boostMinutes)
 				data.robuxSpent += receipt.CurrencySpent or 0
-				Sessions.notify(player, `Thank you! {product.name} added`, GOLD)
+				if product.crate then
+					Rewards.open(player, session, product.crate)
+				else
+					Sessions.notify(player, `Thank you! {product.name} added`, GOLD)
+				end
+				bought = product.name
 			end
 		end
 		if not found then
 			return later
 		end
+		Rewards.announce(player, `{player.DisplayName} got {bought}. Thank you!`)
 		table.insert(data.receipts, receipt.PurchaseId)
 		if #data.receipts > 100 then
 			table.remove(data.receipts, 1)
@@ -183,39 +200,13 @@ codeRemote.OnServerEvent:Connect(function(player: Player, text: unknown)
 	end
 end)
 
--- Passes, the daily reward and aura earned while away. Runs once on joining.
+-- Passes, the egg and what was earned while away. Runs once on joining.
 function Store.welcome(player: Player, session: Sessions.Session)
-	local data = session.data
 	local now = os.time()
 
-	if data.lastSeen > 0 then
-		local away = math.min(now - data.lastSeen, Config.OfflineHours * 3600)
-		local gained = if data.awake == 1 or data.afk == 1 then away * Config.OfflineAuraRate else 0
-		if gained >= 10 then
-			local before = data.aura
-			Sessions.addAura(session, gained)
-			local message = `While you were away: +{Stats.format(data.aura - before)} aura`
-			if data.afk == 1 then
-				local strength = data.strength
-				local rest = away * Config.AfkOfflinePerSecond
-				Sessions.addStrength(session, rest)
-				Sessions.addStamina(session, rest)
-				message ..= `, +{Stats.format(data.strength - strength)} strength and stamina`
-			end
-			Sessions.notify(player, message)
-		end
-	end
-
-	local today = now // 86400
-	if today > data.lastDaily then
-		data.streak = if today == data.lastDaily + 1 then data.streak + 1 else 1
-		data.lastDaily = today
-		local cash = Config.DailyCash[(data.streak - 1) % #Config.DailyCash + 1]
-		data.cash += cash
-		task.delay(6, function()
-			Sessions.notify(player, `Day {data.streak} reward: +{cash} Ryo. Come back tomorrow for more!`, GOLD)
-		end)
-	end
+	Rewards.fillJar(session, now)
+	Rewards.layEgg(session, now)
+	Rewards.checkPolicy(player, session)
 
 	for _, pass in Items.Passes do
 		if pass.id ~= 0 then
@@ -225,6 +216,10 @@ function Store.welcome(player: Player, session: Sessions.Session)
 				end)
 				if ok and owns then
 					session.passes[pass.key] = true
+					if pass.key == "PetNova" then
+						session.data.found.nova = true
+						session.data.owned.pet_nova = true
+					end
 					Sessions.publish(player)
 				end
 			end)

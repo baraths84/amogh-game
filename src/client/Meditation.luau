@@ -25,10 +25,8 @@ type Effects = { -- while meditating
 	orbs: { BasePart },
 	bolts: { { Attachment } },
 	back: BasePart?,
-	pillar: BasePart?,
 	nextBolt: number,
 	floor: BasePart, -- sparkles rise from here
-	shell: BasePart?,
 	lotus: { BasePart },
 	sigil: BasePart?,
 	climbers: { BasePart }, -- lights that spiral upward
@@ -78,10 +76,8 @@ local function buildEffects(tier: Config.AuraTier, rank: number, color: Color3, 
 		orbs = {},
 		bolts = {},
 		back = nil,
-		pillar = nil,
 		nextBolt = 0,
 		floor = floor,
-		shell = nil,
 		lotus = {},
 		sigil = nil,
 		climbers = {},
@@ -90,15 +86,13 @@ local function buildEffects(tier: Config.AuraTier, rank: number, color: Color3, 
 		nextWave = 0,
 	}
 	if near then
-		Glow.motes(floor, color, 4 + rank * 4)
-		Glow.blaze(floor, color, math.min(1, rank / 6))
+		Glow.motes(floor, color, 2 + rank)
 		if rank >= 2 then
-			effects.shell = Glow.shell(color, 7, 0.9, folder)
 			table.insert(effects.lotus, Glow.lotus(math.min(5 + rank, 10), 3.4 + rank * 0.15, color, folder))
 			local light = Instance.new("PointLight")
 			light.Color = color
 			light.Range = 10 + rank
-			light.Brightness = 0.8
+			light.Brightness = 0.35
 			light.Parent = floor
 		end
 		if rank >= 3 then
@@ -124,24 +118,19 @@ local function buildEffects(tier: Config.AuraTier, rank: number, color: Color3, 
 			effects.halo = Glow.halo(1.7, color:Lerp(Color3.new(1, 1, 1), 0.3), folder)
 		end
 	end
-	for i = 1, look.rings do
+	for i = 1, math.min(look.rings, 2) do
 		table.insert(effects.rings, Glow.ring(2.6 + i * 0.7, color, folder))
 	end
 	for _ = 1, look.orbs do
-		table.insert(effects.orbs, Glow.orb(color, folder))
+		table.insert(effects.orbs, Glow.orb(color, folder, 0.32))
 	end
-	for _ = 1, look.lightning do
+	for _ = 1, math.min(look.lightning, 2) do
 		table.insert(effects.bolts, Glow.bolt(color, folder))
 	end
 	if look.wings then
 		effects.back = Glow.wings(color, folder)
-		local pillar = Glow.hidden("Pillar", folder)
-		pillar.Shape = Enum.PartType.Cylinder
-		pillar.Material = Enum.Material.Neon
-		pillar.Color = color
-		pillar.Transparency = 0.85
-		effects.pillar = pillar
 	end
+	Glow.calm(folder)
 	folder.Parent = Workspace
 	return effects
 end
@@ -153,18 +142,17 @@ local function buildMotion(character: Model, rank: number, color: Color3, rebirt
 	folder.Name = "AuraMotion"
 	local jet = Glow.hidden("Jet", folder)
 	jet.Size = Vector3.new(1.6, 0.4, 1.6)
-	local stream = Glow.motes(jet, color, 34)
+	local stream = Glow.motes(jet, color, 16)
 	stream.EmissionDirection = Enum.NormalId.Bottom
 	stream.Speed = NumberRange.new(5, 11)
 	stream.Enabled = false
 	local fire = Glow.hidden("AuraFire", folder)
 	fire.Size = Vector3.new(2.6, 0.4, 2.6)
-	-- A line of light around the whole body, brighter with rank
+	-- A line of light around the whole body
 	local outline = Instance.new("Highlight")
 	outline.Name = "AuraOutline"
 	outline.OutlineColor = color
-	outline.FillColor = color
-	outline.FillTransparency = 1 - math.min(rank, 6) * 0.03
+	outline.FillTransparency = 1 -- your own colors always show
 	outline.DepthMode = Enum.HighlightDepthMode.Occluded
 	outline.Enabled = rank >= 2
 	outline.Adornee = character
@@ -179,7 +167,7 @@ local function buildMotion(character: Model, rank: number, color: Color3, rebirt
 		jet = jet,
 		stream = stream,
 		fire = fire,
-		flames = if near and rank >= 2 then Glow.blaze(fire, color, (rank - 2) / 8) else {},
+		flames = if near and rank >= 2 then { Glow.motes(fire, color, 1 + rank) } else {},
 		outline = outline,
 		lastRipple = start,
 		nextBolt = 0,
@@ -203,7 +191,7 @@ local function buildMotion(character: Model, rank: number, color: Color3, rebirt
 		table.insert(motion.trailPoints, bottom)
 	end
 	if rank >= 5 then
-		for _ = 1, rank - 3 do
+		for _ = 1, 2 do
 			table.insert(motion.bolts, Glow.bolt(color, folder))
 		end
 	end
@@ -222,6 +210,7 @@ local function buildMotion(character: Model, rank: number, color: Color3, rebirt
 			table.insert(motion.dragon, piece)
 		end
 	end
+	Glow.calm(folder)
 	folder.Parent = Workspace
 	return motion
 end
@@ -230,11 +219,6 @@ local function animateExtras(effects: Effects, color: Color3, center: Vector3, g
 	local now = os.clock()
 	local under = CFrame.new(center.X, ground, center.Z)
 	effects.floor.CFrame = under * CFrame.new(0, 0.3, 0)
-	if effects.shell then
-		local size = (7 + math.sin(now * 1.6) * 0.5) * blend -- it breathes with you
-		effects.shell.Size = Vector3.new(size, size, size)
-		effects.shell.CFrame = CFrame.new(center)
-	end
 	for i, flower in effects.lotus do
 		-- The big one spreads over the floor, and the small one holds you up.
 		local height = if i == 1 then 0.35 else math.max(0.6, center.Y - ground - 1.6)
@@ -260,8 +244,8 @@ local function animateExtras(effects: Effects, color: Color3, center: Vector3, g
 		effects.halo.CFrame = CFrame.new(center) * facing * CFrame.new(0, 2.1, 1) * CFrame.Angles(math.pi / 2, 0, 0) * CFrame.Angles(0, now * 0.4, 0)
 	end
 	if now >= effects.nextWave and blend >= 1 then
-		effects.nextWave = now + 2.8
-		Glow.ripple(Vector3.new(center.X, ground + 0.18, center.Z), color, 8, 1.8, nil, 0.72)
+		effects.nextWave = now + 4
+		Glow.ripple(Vector3.new(center.X, ground + 0.18, center.Z), color, 8, 1.8, nil, 0.86)
 	end
 end
 
@@ -300,11 +284,6 @@ local function animateEffects(effects: Effects, center: Vector3, ground: number,
 		local flap = 1 + math.sin(now * 2) * 0.06
 		effects.back.CFrame = CFrame.new(center) * facing * CFrame.new(0, 1.2 * flap, 0.8)
 	end
-	if effects.pillar then
-		local width = (6 + math.sin(now * 3) * 0.4) * blend
-		effects.pillar.Size = Vector3.new(70, width, width)
-		effects.pillar.CFrame = CFrame.new(center.X, ground + 35, center.Z) * CFrame.Angles(0, 0, math.pi / 2)
-	end
 end
 
 local FAR_AWAY = CFrame.new(0, -500, 0)
@@ -321,11 +300,10 @@ local function animateMotion(motion: Motion, rank: number, color: Color3, root: 
 	end
 	if rank >= 3 and moving and (center - motion.lastRipple).Magnitude > 7 then
 		motion.lastRipple = center
-		Glow.ripple(Vector3.new(center.X, ground + 0.15, center.Z), color, 2 + rank * 0.5, 0.6)
-		Glow.blast(Vector3.new(center.X, ground + 0.4, center.Z), color, 1 + rank * 0.2)
+		Glow.ripple(Vector3.new(center.X, ground + 0.15, center.Z), color, 2 + rank * 0.4, 0.6, nil, 0.7)
 	end
 	if now >= motion.nextBolt then
-		motion.nextBolt = now + 0.14
+		motion.nextBolt = now + 0.2
 		for _, points in motion.bolts do
 			local angle = math.random() * math.pi * 2
 			local from = if moving then center else Vector3.new(0, -500, 0)
@@ -423,7 +401,10 @@ local function update(player: Player, elapsed: number)
 	local color = Stats.auraColor(aura, style)
 	local rainbow = rebirths >= RAINBOW_REBIRTHS and style == ""
 	if rainbow then
-		color = Color3.fromHSV(os.clock() * 0.15 % 1, 0.75, 1)
+		local first, second = Stats.rebirthColors(rebirths)
+		color = if first and second
+			then first:Lerp(second, (math.sin(os.clock() * 0.7) + 1) / 2)
+			else Color3.fromHSV(os.clock() * 0.1 % 1, 0.6, 1)
 	end
 
 	local current = views[player]
@@ -471,9 +452,9 @@ local function update(player: Player, elapsed: number)
 	(motion :: Motion).stream.Enabled = flying;
 	(motion :: Motion).jet.CFrame = root.CFrame * CFrame.new(0, -2.4, 1);
 	(motion :: Motion).fire.CFrame = CFrame.new(root.Position.X, ground + 0.3, root.Position.Z);
-	(motion :: Motion).outline.OutlineTransparency = 0.4 + math.sin(os.clock() * 2.4) * 0.2
+	(motion :: Motion).outline.OutlineTransparency = 0.6 + math.sin(os.clock() * 1.6) * 0.12
 	for _, emitter in (motion :: Motion).flames do
-		emitter.Enabled = alive and view.blend == 0 -- meditating has its own, bigger fire
+		emitter.Enabled = alive and view.blend == 0 -- meditating has its own
 	end
 
 	if view.blend > 0 then
@@ -487,6 +468,10 @@ local function update(player: Player, elapsed: number)
 		if not effects then
 			effects = buildEffects(tier, rank, color, view.near)
 			view.effects = effects
+			if view.near and rank >= 2 then -- the big moment is when you sit down
+				Glow.ripple(Vector3.new(root.Position.X, ground + 0.2, root.Position.Z), color, 9, 0.9, nil, 0.6)
+				Glow.sparks(root.Position, color, 8 + rank * 2, 16)
+			end
 		end
 		local center = root.Position + Vector3.new(0, lift * ease, 0)
 		animateEffects(effects :: Effects, center, ground, root.CFrame.Rotation, ease)

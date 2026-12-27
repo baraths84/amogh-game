@@ -355,6 +355,25 @@ function Glow.halo(radius: number, color: Color3, parent: Instance): BasePart
 	return anchor
 end
 
+-- Turns down everything in a folder, so the person inside it stays easy to see.
+-- Real Roblox adds overlapping lights together, so many faint ones still get bright.
+function Glow.calm(folder: Instance)
+	for _, item in folder:GetDescendants() do
+		if item:IsA("Beam") then
+			item.LightEmission = 0.25
+			item.Transparency = NumberSequence.new(0.62)
+			item.Width0 *= 0.6
+			item.Width1 *= 0.6
+		elseif item:IsA("Trail") then
+			item.LightEmission = 0.25
+			item.Transparency = NumberSequence.new(0.6, 1)
+		elseif item:IsA("ParticleEmitter") then
+			item.LightEmission = 0.2
+			item.Transparency = NumberSequence.new(0.45, 1)
+		end
+	end
+end
+
 -- Changes the color of effects that already exist
 function Glow.recolor(anchor: Instance, color: Color3)
 	for _, item in anchor:GetDescendants() do

@@ -13,6 +13,7 @@ local Glow = require(script.Parent.Glow)
 local Sounds = require(script.Parent.Sounds)
 
 local POSE_SECONDS = 0.8
+local BURST_SECONDS = 1.1 -- full power, before it settles so you can see
 local VIEW_DISTANCE = 140
 
 type Joint = Motor6D | AnimationConstraint
@@ -21,6 +22,8 @@ type View = {
 	folder: Folder,
 	character: Model,
 	look: number,
+	color: Color3,
+	flames: { ParticleEmitter }, -- only for the burst
 	started: number,
 	joints: { [string]: Joint },
 	flame: BasePart,
@@ -39,6 +42,8 @@ local LOOKS: { Look } = {
 	{ name = "FROST CROWN", color = rgb(130, 214, 255), second = rgb(222, 244, 255) },
 	{ name = "STARFALL", color = rgb(186, 140, 255), second = rgb(255, 224, 130) },
 }
+-- After these, forms take turns, each time with new colors and a new name
+local TITLES = { "RISING", "WILD", "ANCIENT", "ROYAL", "ENDLESS", "SACRED", "COSMIC" }
 -- Chest up, arms down and out, knees bent
 local POWER_UP: { [string]: CFrame } = {
 	Waist = CFrame.Angles(0.18, 0, 0),
@@ -98,13 +103,20 @@ function Forms.use()
 	end
 end
 
-local function lookFor(who: Player): number
-	return math.min(#LOOKS, (who:GetAttribute("Rebirths") :: number? or 0) + 1)
+local function lookFor(who: Player): (number, Look)
+	local rebirths = who:GetAttribute("Rebirths") :: number? or 0
+	local number = rebirths % #LOOKS + 1
+	local look = LOOKS[number]
+	local first, second = Stats.rebirthColors(rebirths)
+	if first and second then
+		local title = TITLES[(rebirths - #LOOKS) % #TITLES + 1]
+		return number, { name = `{title} {look.name}`, color = first, second = second }
+	end
+	return number, look
 end
 
 local function begin(who: Player, character: Model, root: BasePart): View
-	local number = lookFor(who)
-	local look = LOOKS[number]
+	local number, look = lookFor(who)
 	local folder = Instance.new("Folder")
 	folder.Name = "AuraForm"
 	local flame = Glow.hidden("Flame", folder)
@@ -114,12 +126,13 @@ local function begin(who: Player, character: Model, root: BasePart): View
 	stream.Size = NumberSequence.new(1.5, 0)
 	stream.Speed = NumberRange.new(9, 15)
 	stream.Lifetime = NumberRange.new(0.35, 0.7)
-	Glow.blaze(flame, look.color, 0.8)
-	Glow.blaze(flame, look.second, 0)
+	local flames = Glow.blaze(flame, look.color, 0.5)
 	local view: View = {
 		folder = folder,
 		character = character,
 		look = number,
+		color = look.color,
+		flames = flames,
 		started = os.clock(),
 		joints = {},
 		flame = flame,
@@ -162,6 +175,7 @@ local function begin(who: Player, character: Model, root: BasePart): View
 		end
 		view.wings = Glow.wings(look.color, folder)
 	end
+	Glow.calm(folder)
 	folder.Parent = Workspace
 
 	-- The power-up itself
@@ -171,7 +185,7 @@ local function begin(who: Player, character: Model, root: BasePart): View
 			Glow.ripple(floor + Vector3.new(0, i * 0.7, 0), if i % 2 == 0 then look.color else look.second, 9 + i * 3, 0.8, nil, 0.45)
 		end)
 	end
-	Glow.swell(root.Position, look.color, 13, 0.7, 0.6)
+	Glow.swell(root.Position, look.color, 13, 0.7, 0.75)
 	Glow.sparks(root.Position, look.second, 36, 30)
 	Glow.blast(root.Position, look.color, 7)
 	return view
@@ -244,6 +258,14 @@ local function update(elapsed: number)
 			end
 		end
 		local base = CFrame.new(root.Position - Vector3.new(0, 2.9, 0))
+		if #view.flames > 0 and now - view.started > BURST_SECONDS then
+			for _, emitter in view.flames do
+				emitter.Enabled = false
+			end
+			table.clear(view.flames)
+			view.stream.Rate = 7
+			view.stream.Size = NumberSequence.new(0.5, 0)
+		end
 		local age = now - view.started
 		if age < POSE_SECONDS then -- in quickly, and out softly
 			local amount = math.min(1, age * 8, (POSE_SECONDS - age) * 5)
@@ -267,15 +289,16 @@ local function update(elapsed: number)
 			view.wings.CFrame = root.CFrame * CFrame.new(0, 1.2 + math.sin(now * 5) * 0.12, 0.8)
 		end
 		if now >= view.nextPulse then
-			view.nextPulse = now + 0.9
-			Glow.ripple(base.Position + Vector3.new(0, 0.15, 0), LOOKS[view.look].color, 7, 0.8, nil, 0.62)
+			view.nextPulse = now + 2.5
+			Glow.ripple(base.Position + Vector3.new(0, 0.15, 0), view.color, 7, 0.9, nil, 0.82)
 		end
 	end
 end
 
 -- The name of the form you have now
 function Forms.name(): string
-	return LOOKS[lookFor(player)].name
+	local _, look = lookFor(player)
+	return look.name
 end
 
 -- notify shows a message at the top of the screen

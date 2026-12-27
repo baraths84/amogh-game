@@ -66,7 +66,7 @@ function Arts.warpButton(): Chrome.PowerState
 end
 
 function Arts.slamButton(): Chrome.PowerState
-	return state("SLAM", "SlamReadyAt", Config.SlamCooldown)
+	return { word = "SLAM" }
 end
 
 function Arts.cloneButton(): Chrome.PowerState
@@ -78,12 +78,12 @@ function Arts.cloneButton(): Chrome.PowerState
 end
 
 -- Why you can't use a power right now, or nil if you can
-local function problem(aura: number, what: string, readyAt: string): string?
+local function problem(aura: number, what: string, readyAt: string?): string?
 	if stat("Aura") < aura then
 		return `You need {Stats.format(aura)} aura {what}. You have {Stats.format(stat("Aura"))}`
 	elseif player:GetAttribute("Station") then
 		return "Finish your workout first"
-	elseif left(readyAt) > 0 then
+	elseif readyAt and left(readyAt) > 0 then
 		return `Still recharging. {math.ceil(left(readyAt))}s to go`
 	end
 	return nil
@@ -102,7 +102,7 @@ function Arts.warp()
 end
 
 function Arts.slam()
-	local why = problem(Config.SlamAura, "for the aura slam", "SlamReadyAt")
+	local why = problem(Config.SlamAura, "for the aura slam")
 	local root = rootOf(player)
 	if not root then
 		return
@@ -159,19 +159,35 @@ local function onWarp(who: Player, from: Vector3, to: Vector3)
 	end
 end
 
+-- A short, soft knock of the camera
+local function shake(power: number)
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return
+	end
+	task.spawn(function()
+		for i = 1, 8 do
+			humanoid.CameraOffset = Vector3.new(0, (if i % 2 == 0 then 0.35 else -0.5) * power * (1 - i / 8), 0)
+			task.wait(0.03)
+		end
+		humanoid.CameraOffset = Vector3.zero
+	end)
+end
+
 -- Rocks thrown up by a slam. They arc, fall and shrink away.
-local function rubble(at: Vector3, color: Color3)
+local function rubble(at: Vector3, color: Color3, power: number)
 	local rocks = {}
-	for i = 1, 14 do
-		local size = 0.5 + i % 4 * 0.28
+	local count = math.ceil(14 * power)
+	for i = 1, count do
+		local size = (0.5 + i % 4 * 0.28) * (0.5 + power / 2)
 		local rock = Glow.solid("Rubble", Vector3.new(size, size * 0.8, size), Color3.fromRGB(84, 78, 96), Workspace, false)
 		rock.Material = Enum.Material.Slate
 		if i % 4 == 0 then
 			rock.Material = Enum.Material.Neon
 			rock.Color = color
 		end
-		local angle = i * math.pi * 2 / 14 + math.random() * 0.4
-		table.insert(rocks, { part = rock, way = Vector3.new(math.cos(angle), 0, math.sin(angle)) * (9 + math.random() * 9), up = 16 + math.random() * 14 })
+		local angle = i * math.pi * 2 / count + math.random() * 0.4
+		table.insert(rocks, { part = rock, way = Vector3.new(math.cos(angle), 0, math.sin(angle)) * (9 + math.random() * 9) * power, up = (16 + math.random() * 14) * (0.4 + power * 0.6) })
 	end
 	local started = os.clock()
 	local connection: RBXScriptConnection
@@ -192,23 +208,25 @@ local function rubble(at: Vector3, color: Color3)
 	end)
 end
 
-local function onSlam(who: Player, at: Vector3)
+-- power is from 0 to 1. A longer fall makes a bigger one.
+local function onSlam(who: Player, at: Vector3, power: number)
 	if not inView(at) then
 		return
 	end
 	local color = colorOf(who)
 	local floor = at + Vector3.new(0, 0.2, 0)
-	Glow.ripple(floor, color, Config.SlamRadius, 0.6, nil, 0.3)
-	Glow.ripple(floor + Vector3.new(0, 0.15, 0), Color3.fromRGB(255, 236, 200), Config.SlamRadius * 0.6, 0.45, nil, 0.4)
-	Glow.swell(at, color, 16, 0.5, 0.6)
-	Glow.blast(at + Vector3.new(0, 1, 0), color, 9)
-	Glow.sparks(at + Vector3.new(0, 1, 0), color, 40, 44)
-	rubble(floor, color)
+	local wide = Config.SlamRadius * power
+	Glow.ripple(floor, color, wide, 0.6, nil, 0.3)
+	Glow.ripple(floor + Vector3.new(0, 0.15, 0), Color3.fromRGB(255, 236, 200), wide * 0.6, 0.45, nil, 0.4)
+	Glow.swell(at, color, 16 * power, 0.5, 0.6)
+	Glow.blast(at + Vector3.new(0, 1, 0), color, 9 * power)
+	Glow.sparks(at + Vector3.new(0, 1, 0), color, math.ceil(40 * power), 44 * power)
+	rubble(floor, color, power)
 	-- Glowing cracks that cool down
 	local cracks = Glow.hidden("Cracks", Workspace)
 	cracks.CFrame = CFrame.new(floor)
 	for i = 1, 9 do
-		local angle, length = i * math.pi * 2 / 9 + math.random() * 0.3, Config.SlamRadius * (0.45 + math.random() * 0.35)
+		local angle, length = i * math.pi * 2 / 9 + math.random() * 0.3, wide * (0.45 + math.random() * 0.35)
 		local bend = angle + (math.random() - 0.5) * 0.5
 		local middle = Glow.attach(cracks, CFrame.new(math.cos(angle) * length * 0.5, 0, math.sin(angle) * length * 0.5))
 		Glow.beam(Glow.attach(cracks, CFrame.new(0, 0, 0)), middle, color, 0.5, 0, cracks)
@@ -228,6 +246,7 @@ local function onSlam(who: Player, at: Vector3)
 	end)
 	if who == player then
 		thud()
+		shake(power)
 	end
 end
 

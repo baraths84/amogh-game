@@ -1,13 +1,15 @@
 --!strict
 -- Reads the player's input and keeps the on-screen display up to date.
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
-local Missions = require(Shared:WaitForChild("Missions"))
+local Bosses = require(Shared:WaitForChild("Bosses"))
+local Items = require(Shared:WaitForChild("Items"))
 local Skills = require(Shared:WaitForChild("Skills"))
 local Stats = require(Shared:WaitForChild("Stats"))
 local Zones = require(Shared:WaitForChild("Zones"))
@@ -20,6 +22,14 @@ local Guardian = require(script.Guardian)
 local Guide = require(script.Guide)
 local Hud = require(script.Hud)
 local Menus = require(script.Menus)
+local Panels = require(script.Panels)
+local Treats = require(script.Treats)
+local Crates = require(script.Crates)
+local Index = require(script.Index)
+local Finds = require(script.Finds)
+local Festival = require(script.Festival)
+local Kairo = require(script.Kairo)
+local Reminders = require(script.Reminders)
 local Music = require(script.Music)
 local Lessons = require(script.Lessons)
 local Meadow = require(script.Meadow)
@@ -37,12 +47,15 @@ local Workout = require(script.Workout)
 local player = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local sprintRemote = remotes:WaitForChild("Sprint") :: RemoteEvent
+local buyRemote = remotes:WaitForChild("Buy") :: RemoteEvent
+local towerRemote = remotes:WaitForChild("Tower") :: RemoteEvent
 local comboRemote = remotes:WaitForChild("Combo") :: RemoteEvent
 local noticeRemote = remotes:WaitForChild("Notice") :: RemoteEvent
 
 local map = Workspace:WaitForChild("Map")
 local zoneFolder = map:WaitForChild("Zones")
 
+local NUMBER_SECONDS = 4
 local GOLD = Color3.fromRGB(255, 215, 70)
 
 local hud = Hud.build(player:WaitForChild("PlayerGui"))
@@ -58,9 +71,10 @@ local function root(): BasePart?
 	return if found and found:IsA("BasePart") then found else nil
 end
 
+local lastStrength, lastStamina, numbersUntil = 0, 0, 0
 local function refresh()
 	if not player:GetAttribute("Loaded") then
-		hud.setLevel("LOADING")
+		hud.levelText.Text = "LOADING"
 		return
 	end
 	local strength, stamina, aura, rebirths = stat("Strength"), stat("Stamina"), stat("Aura"), stat("Rebirths")
@@ -68,33 +82,44 @@ local function refresh()
 
 	hud.setAura(`{Stats.format(aura)} AURA`)
 	hud.auraRim.Color = Stats.auraColor(aura, player:GetAttribute("Style") :: string? or "")
-	hud.setLevel(`LEVEL {stat("Level")}`)
-	hud.levelFill.Size = UDim2.fromScale(Stats.levelProgress(strength, stamina), 1)
+	local progress = Stats.levelProgress(strength, stamina)
+	hud.levelText.Text = `LEVEL {stat("Level")}   {math.floor(progress * 100)}%`
+	hud.levelFill.Size = UDim2.fromScale(progress, 1)
 	hud.cash.Text = `{Stats.format(stat("Cash"))} Ryo`
+	hud.keys.Text = if stat("Keys") > 0 then `🗝️ {stat("Keys")}` else ""
 
-	hud.strengthText.Text = `STRENGTH  {Stats.format(strength)} / {Stats.format(need)}`
+	-- The numbers show while they're changing, and the names the rest of the time.
+	if strength ~= lastStrength or stamina ~= lastStamina then
+		lastStrength, lastStamina = strength, stamina
+		numbersUntil = os.clock() + NUMBER_SECONDS
+	end
+	local numbers = os.clock() < numbersUntil
+	hud.strengthText.Text = if numbers then `{Stats.format(strength)} / {Stats.format(need)}` else "STRENGTH"
 	hud.strengthFill.Size = UDim2.fromScale(math.clamp(strength / need, 0, 1), 1)
-	hud.staminaText.Text = `STAMINA  {Stats.format(stamina)} / {Stats.format(need)}`
+	hud.staminaText.Text = if numbers then `{Stats.format(stamina)} / {Stats.format(need)}` else "STAMINA"
 	hud.staminaFill.Size = UDim2.fromScale(math.clamp(stamina / need, 0, 1), 1)
 	local energy = math.clamp(stat("Energy") / math.max(1, stat("MaxEnergy")), 0, 1)
-	hud.energyFill.Size = UDim2.new(energy, -10 * energy, 0, 4)
-	local ready = Stats.canRebirth(strength, stamina, rebirths)
-	hud.rebirth.BackgroundColor3 = if ready then Ui.Gold else Ui.Panel
-	hud.rebirth.TextColor3 = if ready then Ui.Panel else Ui.White
+	hud.energyFill.Size = UDim2.new(energy, -6 * energy, 0, 3)
+	local grown = (math.min(strength, need) + math.min(stamina, need)) / (need * 2)
+	hud.growTree(grown)
+	hud.rebirthWord.Text = if grown >= 1 then "REBIRTH" else `{math.floor(grown * 100)}%`
 
 	hud.healthFill.Size = UDim2.fromScale(math.clamp(stat("Health") / math.max(1, stat("MaxHealth")), 0, 1), 1)
-	hud.healthText.Text = `HEALTH  {math.ceil(stat("Health"))} / {math.ceil(stat("MaxHealth"))}`
+	hud.healthText.Text = `{math.ceil(stat("Health"))} / {math.ceil(stat("MaxHealth"))}`
 	local queue = player:GetAttribute("Queue")
 	hud.queue.Text = if queue then `FINDING {queue}...` else ""
 end
 
 player.AttributeChanged:Connect(refresh)
 refresh()
-Menus.build(hud.gui, Guide.tour)
+Menus.build(hud.gui, Guide.tour, Music.toggle, Voice.toggle)
 Fight.start()
 Bots.start()
 Meditation.start()
 Rise.start(hud.top)
+Finds.start()
+Reminders.start()
+Festival.start()
 Pets.start()
 Meadow.start()
 Guardian.start()
@@ -104,33 +129,28 @@ Speech.start(hud.gui)
 Music.start()
 Workout.start(hud.gui, hud.menus)
 Guide.start(hud.left, function()
-	Menus.open("Missions")
+	Panels.open("Missions")
 end)
 
-hud.battle.Activated:Connect(function()
-	Menus.toggle("Battle")
+for name, lantern in hud.lanterns do
+	lantern.button.Activated:Connect(function()
+		Menus.toggle(name)
+	end)
+end
+hud.offer.button.Activated:Connect(function()
+	local step = Items.nextAura(Panels.pass)
+	if step then
+		buyRemote:FireServer(step.key)
+	end
 end)
-hud.shop.Activated:Connect(function()
-	Menus.toggle("Shop")
-end)
-hud.rebirth.Activated:Connect(function()
-	Menus.toggle("Rebirth")
-end)
-hud.music.Activated:Connect(function()
-	hud.music.TextTransparency = if Music.toggle() then 0 else 0.7
+hud.settings.Activated:Connect(function()
+	Menus.toggle("Settings")
 end)
 
 hud.test.Activated:Connect(function()
 	Menus.toggle("Tests")
 end);
 (remotes:WaitForChild("Test") :: RemoteEvent).OnClientEvent:Connect(Guide.replay)
-hud.help.Activated:Connect(function()
-	Menus.toggle("Guide")
-end)
-hud.voice.Activated:Connect(function()
-	hud.voice.TextTransparency = if Voice.toggle() then 0 else 0.7
-end)
-
 local noticeId = 0
 local function notify(message: string, color: Color3?)
 	noticeId += 1
@@ -181,7 +201,7 @@ player:GetAttributeChangedSignal("Aura"):Connect(function()
 	end
 	local head = player.Character and player.Character:FindFirstChild("Head")
 	if math.floor(aura) > math.floor(before) and head and head:IsA("BasePart") then
-		Popup.over(head, `+{Stats.format(math.floor(aura) - math.floor(before))} AURA`, tier.color)
+		Popup.over(head, `+{Stats.format(math.floor(aura) - math.floor(before))}`, tier.color)
 	end
 end)
 
@@ -202,7 +222,7 @@ local function resize()
 	local camera = Workspace.CurrentCamera
 	if camera then
 		local view = camera.ViewportSize
-		hud.scale.Scale = math.clamp(math.min(view.X / 1280, view.Y / 720), 0.55, 1.3)
+		hud.scale.Scale = math.clamp(math.min(view.X / 1280, view.Y / 720), 0.5, 1.3)
 	end
 end
 if Workspace.CurrentCamera then
@@ -238,7 +258,21 @@ hud.form.Activated:Connect(Forms.use)
 hud.warp.Activated:Connect(Arts.warp)
 hud.slam.Activated:Connect(Arts.slam)
 hud.clone.Activated:Connect(Arts.clone)
-hud.stop.Activated:Connect(Workout.leave)
+hud.stop.Activated:Connect(function()
+	if player:GetAttribute("TowerFloor") then
+		towerRemote:FireServer(false)
+	else
+		Workout.leave()
+	end
+end)
+
+-- Using any power brings the row back to full brightness for a while.
+local awakeUntil = 0
+for _, name in { "FlyReadyAt", "FormUntil", "WarpReadyAt", "Slamming", "CloneReadyAt" } do
+	player:GetAttributeChangedSignal(name):Connect(function()
+		awakeUntil = os.clock() + 6
+	end)
+end
 
 local touchSprint = false
 hud.sprint.Activated:Connect(function()
@@ -299,7 +333,7 @@ local function hintFor(place: string?): string
 	elseif place == "Brawl" then
 		return "Beat fighters to train all 3 stats at once"
 	elseif place == "Guardian" then
-		return "Stoneheart is asleep. Press BATTLE to see when it wakes"
+		return `{Bosses.find(Workspace:GetAttribute("Boss") :: string?).name} is asleep. Press BATTLE to see when it wakes`
 	elseif place == "Afk" then
 		if not player:GetAttribute("AfkSeconds") then
 			return "Stand still to earn while you're away"
@@ -327,17 +361,35 @@ local function statusText(): string
 	end
 	local guardian = (Workspace:GetAttribute("GuardianUntil") :: number? or 0) - Workspace:GetServerTimeNow()
 	if guardian > 0 then
-		table.insert(parts, `STONEHEART AWAKE {math.floor(guardian / 60)}:{string.format("%02d", math.floor(guardian % 60))}`)
+		table.insert(parts, `{Bosses.find(Workspace:GetAttribute("Boss") :: string?).name} AWAKE {math.floor(guardian / 60)}:{string.format("%02d", math.floor(guardian % 60))}`)
 	end
 	local boost = stat("BoostUntil") - os.time()
 	if boost > 0 then
 		table.insert(parts, `2x BOOST {boost // 60}:{string.format("%02d", boost % 60)}`)
 	end
-	if player:GetAttribute("MissionsDone") and stat("MissionsDone") < Missions.Count then
-		table.insert(parts, `MISSIONS {stat("MissionsDone")}/{Missions.Count}`)
+	local event = Workspace:GetAttribute("Event")
+	if event == "Aura" then
+		table.insert(parts, "AURA SATURDAY 2x aura")
+	elseif event == "Boss" then
+		table.insert(parts, "BOSS SUNDAY more spirits")
 	end
 	return table.concat(parts, "   •   ")
 end
+
+-- The next aura upgrade is the one thing sold on the main screen.
+local function forSale(): boolean
+	local step = Items.nextAura(Panels.pass)
+	if not step or (step.id == 0 and not RunService:IsStudio()) then
+		return false
+	end
+	hud.offerBig.Text = `{step.aura}x`
+	hud.offerTag.Text = `R$ {step.robux}`
+	return true
+end
+
+Treats.start(function()
+	return not Fight.active() and not Workout.active() and not Guide.touring()
+end)
 
 local nextSlow = 0
 local toldReady, wasFighting = false, false
@@ -349,12 +401,13 @@ while true do
 
 	hud.action.Visible = fighting
 	hud.action.Text = "BLAST"
-	hud.stop.Visible = gym
+	local floor = player:GetAttribute("TowerFloor")
+	hud.stop.Visible = gym or floor ~= nil
+	hud.stop.Position = UDim2.new(0.5, if floor then hud.shield.Position.X.Offset * 2 - hud.stop.Size.X.Offset / 2 - 8 else 0, 1, -58)
 	hud.health.Visible = fighting
 	hud.left.Visible = not fighting and not gym
-	hud.rebirth.Visible = not fighting and not gym
 	if fighting and not wasFighting then
-		Menus.close()
+		Panels.close()
 	end
 	wasFighting = fighting
 	hud.burst.Visible = fighting
@@ -381,11 +434,12 @@ while true do
 	Speech.update()
 	hud.notice.Visible = not Speech.captioned() -- one message at a time
 	if Workout.active() then
-		Menus.close() -- the workout gets the whole screen
+		Panels.close() -- the workout gets the whole screen
 	end
-	local menu = Menus.isOpen()
+	local menu = Panels.isOpen()
 	hud.top.Visible = not menu -- menus get the whole middle of the screen
-	hud.notice.Position = UDim2.new(0.5, -350, 0, if menu then 24 else 84)
+	hud.notice.Position = UDim2.new(0.5, -350, 0, if menu then 4 else 50)
+	hud.left.Visible = hud.left.Visible and not menu
 	Fight.updateShields()
 	Workout.update()
 	if holding and fighting then
@@ -398,8 +452,10 @@ while true do
 		local bossHealth = if player:GetAttribute("Arena") == "Guardian" then Guardian.health() else nil
 		hud.boss.Visible = bossHealth ~= nil
 		hud.bossFill.Size = UDim2.fromScale(bossHealth or 1, 1)
+		hud.bossText.Text = Bosses.find(Workspace:GetAttribute("Boss") :: string?).name
 		hud.hint.Text = if bossHealth
 			then "Get out of the red circles, and jump over the shockwave"
+			elseif floor then `FLOOR {floor}   •   best {stat("TowerBest")}`
 			elseif fighting or gym then ""
 			else hintFor(zone)
 		local goal = guide or Lessons.status()
@@ -419,19 +475,41 @@ while true do
 		hud.clone.Visible = stat("Aura") >= Config.CloneAura and not gym
 		hud.showClone(Arts.cloneButton())
 		hud.arrange()
+		-- Powers you aren't using fade back.
+		for _, button in hud.powers do
+			local busy = fighting or player:GetAttribute("Flying") ~= nil or os.clock() < awakeUntil
+			button.BackgroundTransparency = if busy then 0.1 else 0.6
+		end
+		refresh()
 		local friends = stat("Friends")
 		local bonus = math.floor(math.min(Config.MaxFriendBonus, math.max(1, friends) * Config.FriendBonus) * 100 + 0.5)
-		hud.friends.Text = if friends == 0 then `👥 INVITE A FRIEND  +{bonus}%` else `👥 {friends} {if friends == 1 then "FRIEND" else "FRIENDS"}  +{bonus}%`
-		hud.friends.TextColor3 = if friends == 0 then Ui.White else Ui.Green
-		hud.badge.Visible = Menus.giftReady()
+		hud.friends.Visible = friends > 0
+		hud.friends.Text = `👥 {friends}  +{bonus}%`
+		hud.friends.TextColor3 = Ui.Green
+		local free = not fighting and not gym and not Guide.touring() and not Speech.busy() and player:GetAttribute("Queue") == nil
+		if free then
+			Treats.greet()
+		end
+		Reminders.update(free and not Panels.isOpen() and Lessons.status() == nil, function(message)
+			Kairo.say(message)
+		end)
+		local spot = root()
+		Reminders.trail(if free and spot then spot.Position else nil)
+		local spirits = Index.prizeReady()
+		hud.lanterns.Battle.alert(if Workspace:GetAttribute("GuardianUntil") then "!" else nil)
+		hud.lanterns.Shop.alert(if Menus.giftReady() or Crates.canOpenFree() then "!" else nil)
+		hud.lanterns.Spirits.alert(if spirits then "!" else nil)
+		hud.lanterns.Rewards.alert(if Treats.waiting() > 0 then tostring(Treats.waiting()) else nil)
+		hud.offer.button.Visible = forSale() and not fighting and not gym and not Panels.isOpen() and not Guide.touring()
 		local ready = Stats.canRebirth(stat("Strength"), stat("Stamina"), stat("Rebirths"))
+		hud.lanterns.Rebirth.alert(if ready then "!" else nil)
 		if ready and not toldReady and not fighting and not gym then
 			toldReady = true
-			notify("You can REBIRTH! Press the gold button by your level", Ui.Gold)
+			notify("You can REBIRTH! Tap the REBIRTH lantern", Ui.Gold)
 		elseif not ready then
 			toldReady = false
 		end
-		Menus.refresh()
+		Panels.refresh()
 	end
 	task.wait(0.03)
 end

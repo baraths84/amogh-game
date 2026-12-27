@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Bosses = require(Shared:WaitForChild("Bosses"))
 local Pets = require(Shared:WaitForChild("Pets"))
 local Skills = require(Shared:WaitForChild("Skills"))
 local Stats = require(Shared:WaitForChild("Stats"))
@@ -14,7 +15,9 @@ local Combat = require(script.Parent.Combat)
 local Flight = require(script.Parent.Flight)
 local Guardian = require(script.Parent.Guardian)
 local Matches = require(script.Parent.Matches)
+local Rewards = require(script.Parent.Rewards)
 local Sessions = require(script.Parent.Sessions)
+local Spirits = require(script.Parent.Spirits)
 
 local COLOR = Color3.fromRGB(120, 230, 160)
 local AURA, RYO, GYM = 1000, 5000, 1000
@@ -78,6 +81,7 @@ end
 function actions.Pets(_, session)
 	for _, pet in Pets.List do
 		session.data.owned[Pets.key(pet)] = true
+		session.data.found[pet.id] = true
 	end
 	return "Every pet is yours. Choose one in the SHOP"
 end
@@ -89,8 +93,41 @@ function actions.Rebirth(_, session)
 	return "Ready to rebirth"
 end
 
+-- Each press wakes the next boss, so you can try them all.
+local nextBoss = 0
 function actions.Boss()
-	return if Guardian.wakeNow() then "Waking Stoneheart" else "Stoneheart is already awake"
+	local boss = Bosses.List[nextBoss % #Bosses.List + 1]
+	if not Guardian.wakeNow(boss.id) then
+		return "Beat the boss that's awake first"
+	end
+	nextBoss += 1
+	return `Waking {boss.name}`
+end
+
+function actions.Wild()
+	Spirits.showWild()
+	return "A wild spirit is out"
+end
+
+function actions.Keys(_, session)
+	session.data.keys += 10
+	return "+10 keys"
+end
+
+-- Tomorrow, for everything that waits a day
+function actions.NextDay(_, session)
+	local data = session.data
+	data.lastDaily -= 1
+	data.spinDay = 0
+	data.eggDay -= 1
+	data.missionDay = 0
+	return "The lantern, wheel, egg and missions are ready again"
+end
+
+function actions.Jar(_, session)
+	session.data.lastSeen = os.time() - 4 * 3600
+	Rewards.fillJar(session, os.time())
+	return "Your jar is as full as after 4 hours away"
 end
 
 function actions.Replay(player, session)

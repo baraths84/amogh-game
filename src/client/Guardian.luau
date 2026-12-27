@@ -1,18 +1,21 @@
 --!strict
--- Draws Stoneheart, a horned giant of black rock, bone and fire: asleep on its
--- island, awake and fighting, and where each of its attacks is about to land.
+-- Draws the island bosses, giants of rock and bone who share one skeleton: asleep
+-- in the lair, awake and fighting, and where each attack is about to land.
+-- Bosses.luau has their colors, and FEATURES below makes each one its own beast.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local Bosses = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Bosses"))
 local Glow = require(script.Parent.Glow)
 local Sounds = require(script.Parent.Sounds)
 
 local rgb = Color3.fromRGB
-local STONE, DARK, BONE, SOOT = rgb(74, 64, 74), rgb(42, 36, 46), rgb(206, 190, 164), rgb(20, 16, 22)
-local AWAKE, ASLEEP, DANGER = rgb(255, 78, 28), rgb(88, 28, 26), rgb(255, 60, 44)
+local SOOT, DANGER = rgb(20, 16, 22), rgb(255, 60, 44)
+local who = Bosses.List[1] -- the boss in the lair, and its colors
+local STONE, DARK, BONE, AWAKE = who.rock, who.dark, who.bone, who.color
 local VIEW_DISTANCE = 330
 local HIP = 9.4
 local FLOOR = 0.62
@@ -52,7 +55,7 @@ local thud: () -> ()
 
 -- kind is light for burning cracks, round for smooth shapes, or nothing for rock.
 local function add(bone: string, size: Vector3, offset: CFrame, color: Color3, kind: string?): BasePart
-	local part: BasePart = Glow.solid("Stoneheart", size, color, folder :: Folder, kind ~= nil and string.find(kind, "round") ~= nil)
+	local part: BasePart = Glow.solid("Boss", size, color, folder :: Folder, kind ~= nil and string.find(kind, "round") ~= nil)
 	if kind and string.find(kind, "light") then
 		part.Material = Enum.Material.Neon
 		table.insert(lights, part)
@@ -75,9 +78,85 @@ local function spike(bone: string, base: CFrame, long: number, thick: number, cu
 	end
 end
 
+local function wing(side: number, bone: string, root: CFrame, feathers: number, long: number, color: Color3, tip: Color3)
+	for i = 1, feathers do
+		local rise = 1.15 - i * 0.28
+		local length = long * (1.05 - i * 0.07)
+		local at = root * CFrame.Angles(0, side * -0.5, side * rise)
+		add(bone, Vector3.new(length, 2.1, 0.5), at * CFrame.new(side * length * 0.5, 0, i * 0.12), color, "round")
+		add(bone, Vector3.new(length * 0.34, 1.5, 0.56), at * CFrame.new(side * length * 0.86, 0, i * 0.12), tip, "round")
+	end
+end
+
+-- What each boss has that the others don't
+local FEATURES: { [string]: () -> () } = {
+	Stone = function()
+		for _, side in { -1, 1 } do -- great curling horns
+			spike("head", CFrame.new(side * 1.7, 3.1, 0) * CFrame.Angles(0, 0, side * -1.25), 7.4, 1.6, CFrame.Angles(-0.08, 0, side * 0.36), DARK, BONE, 6)
+			spike("head", CFrame.new(side * 2, 1, 0.2) * CFrame.Angles(-0.5, 0, side * -1.9), 2.6, 0.8, CFrame.Angles(-0.2, 0, side * 0.5), DARK, BONE, 3)
+		end
+	end,
+	Fire = function()
+		for i = -3, 3 do -- a crown of flames, and fangs like sabers
+			spike("head", CFrame.new(i * 0.62, 3.6 - math.abs(i) * 0.2, 0.2) * CFrame.Angles(0.35, 0, i * -0.2), 4.6 - math.abs(i) * 0.6, 1, CFrame.Angles(0.12, 0, i * 0.03), AWAKE, rgb(255, 226, 120), 4)
+		end
+		for _, side in { -1, 1 } do
+			spike("head", CFrame.new(side * 1.25, 0.5, -2.3) * CFrame.Angles(math.pi, 0, side * 0.1), 3.4, 0.8, CFrame.Angles(-0.14, 0, 0), BONE, rgb(250, 236, 210), 4)
+			spike("jaw", CFrame.new(side * 1.5, 0, -1.4) * CFrame.Angles(-0.4, 0, side * -0.7), 3, 0.8, CFrame.Angles(0, 0, side * 0.3), DARK, BONE, 3)
+			for i = 1, 3 do -- vents that glow on its forearms
+				add(if side == -1 then "leftHand" else "rightHand", Vector3.new(2.6, 0.4, 0.5), CFrame.new(side * 0.6, -0.4 - i * 1.1, -1.75), AWAKE, "light round")
+			end
+		end
+	end,
+	Water = function()
+		for _, side in { -1, 1 } do -- fins that fan out from its head, back and arms
+			for i = -2, 2 do
+				local at = CFrame.new(side * 2.1, 2 + i * 0.3, 0.5) * CFrame.Angles(0, side * -0.35, side * i * 0.42)
+				add("head", Vector3.new(4.4 - math.abs(i) * 0.6, 0.5, 0.5), at * CFrame.new(side * 1.9, 0, 0), STONE, "round")
+				add("head", Vector3.new(3.6 - math.abs(i) * 0.5, 1.5, 0.2), at * CFrame.new(side * 1.8, 0.6, 0.1), AWAKE:Lerp(STONE, 0.45), "round")
+			end
+			local arm = if side == -1 then "leftHand" else "rightHand"
+			for i = 1, 4 do
+				add(arm, Vector3.new(3 - i * 0.4, 0.4, 1.6), CFrame.new(side * (2.8 - i * 0.1), -i * 1.1, 0.8) * CFrame.Angles(0, side * 0.3, side * 0.55), AWAKE:Lerp(STONE, 0.45), "round")
+			end
+		end
+		for i = 1, 7 do -- a sail down its back, and a beard of feelers
+			add("torso", Vector3.new(0.4, 5.4 - math.abs(i - 3) * 0.7, 2), CFrame.new(0, 11.4 - i * 1.5, 4.2) * CFrame.Angles(0.7, 0, 0), if i % 2 == 0 then AWAKE:Lerp(STONE, 0.35) else STONE, "round")
+			spike("jaw", CFrame.new((i - 4) * 0.42, -0.6, -1.9 + math.abs(i - 4) * 0.22) * CFrame.Angles(math.pi, 0, (i - 4) * 0.08), 4.2 - math.abs(i - 4) * 0.5, 0.62, CFrame.Angles(-0.22 + i % 2 * 0.36, 0, 0), STONE, AWAKE, 5)
+		end
+	end,
+	Wind = function()
+		for _, side in { -1, 1 } do
+			wing(side, "torso", CFrame.new(side * 2.6, 8.2, 3.2), 7, 15, STONE, BONE)
+			for i = 1, 3 do -- swept-back crest
+				spike("head", CFrame.new(side * (0.5 + i * 0.5), 3.4 - i * 0.5, 0.8) * CFrame.Angles(1 + i * 0.14, 0, side * -0.2 * i), 5.4 - i * 0.8, 0.95, CFrame.Angles(-0.1, 0, 0), STONE, AWAKE, 4)
+			end
+		end
+		spike("head", CFrame.new(0, 1.7, -2.1) * CFrame.Angles(-math.pi / 2 + 0.1, 0, 0), 3.8, 2.3, CFrame.Angles(-0.34, 0, 0), rgb(232, 190, 104), rgb(150, 110, 60), 4) -- a hooked beak
+	end,
+	Storm = function()
+		for _, side in { -1, 1 } do -- two pairs of tusks
+			spike("jaw", CFrame.new(side * 1.4, 0, -1.9) * CFrame.Angles(-0.9, 0, side * -0.75), 7, 1.25, CFrame.Angles(0.26, 0, side * 0.2), BONE, rgb(255, 250, 230), 6)
+			spike("jaw", CFrame.new(side * 1.7, 0, -0.7) * CFrame.Angles(-0.4, 0, side * -1.2), 3.6, 0.8, CFrame.Angles(0.16, 0, side * 0.26), BONE, rgb(255, 250, 230), 4)
+			for bolt = 0, 1 do -- bolts standing off its shoulders
+				local at = CFrame.new(side * (3 + bolt * 2.4), 9.4, 1.6) * CFrame.Angles(0.1, 0, side * (-0.25 - bolt * 0.4))
+				for i = 0, 3 do
+					add("torso", Vector3.new(0.62 - i * 0.1, 2.3, 0.5), at * CFrame.new((i % 2 - 0.5) * 0.9, 1 + i * 1.7, 0) * CFrame.Angles(0, 0, (i % 2 - 0.5) * 1.1), AWAKE, "light")
+				end
+			end
+		end
+		for i = -2, 2 do -- raised bristles
+			spike("head", CFrame.new(i * 0.55, 3.4, 0.6) * CFrame.Angles(0.7, 0, i * -0.16), 3.4 - math.abs(i) * 0.4, 0.8, CFrame.Angles(0.08, 0, 0), DARK, AWAKE, 3)
+		end
+	end,
+}
+
 local function build()
+	who = Bosses.find(Workspace:GetAttribute("Boss") :: string?)
+	STONE, DARK, BONE, AWAKE = who.rock, who.dark, who.bone, who.color
+	pieces, lights, fumes = {}, {}, {}
 	local new = Instance.new("Folder")
-	new.Name = "Stoneheart"
+	new.Name = "Boss"
 	folder = new
 	local v, at, turn = Vector3.new, CFrame.new, CFrame.Angles
 	-- A narrow waist under a huge chest, with a furnace burning behind its ribs
@@ -122,8 +201,6 @@ local function build()
 		add("head", v(1.5, 1.2, 0.8), at(side * 1.05, 1.95, -1.75) * turn(0, side * -0.25, side * 0.35), SOOT, "round")
 		add("head", v(0.85, 0.42, 0.4), at(side * 1.02, 1.92, -2.12) * turn(0, side * -0.25, side * 0.45), AWAKE, "light round")
 		add("head", v(2.1, 0.62, 0.9), at(side * 1.05, 2.62, -2) * turn(0, side * -0.2, side * 0.45), DARK) -- a furious brow
-		spike("head", at(side * 1.7, 3.1, 0) * turn(0, 0, side * -1.25), 7.4, 1.6, turn(-0.08, 0, side * 0.36), DARK, BONE, 6)
-		spike("head", at(side * 2, 1, 0.2) * turn(-0.5, 0, side * -1.9), 2.6, 0.8, turn(-0.2, 0, side * 0.5), DARK, BONE, 3)
 	end
 	for _, side in { "left", "right" } do
 		local x = if side == "left" then -1 else 1
@@ -146,6 +223,7 @@ local function build()
 			spike(side .. "Foot", at(i * 1.35, -4.1, -2.7) * turn(-math.pi / 2 - 0.1, 0, i * -0.15), 1.9, 0.95, turn(-0.15, 0, 0), BONE, BONE, 2)
 		end
 	end
+	FEATURES[who.id]()
 	local glow = Instance.new("PointLight")
 	glow.Color = AWAKE
 	glow.Range = 34
@@ -154,7 +232,7 @@ local function build()
 	glow.Parent = heart
 	heartLight = glow
 	-- Smoke pours off its back, and fire leaks from its chest.
-	local back = Glow.hidden("Stoneheart", new)
+	local back = Glow.hidden("Boss", new)
 	back.Size = v(8, 2, 3)
 	table.insert(pieces, { part = back, bone = "torso", offset = at(0, 9, 1.6) })
 	table.insert(fumes, Glow.mist(back, SOOT, 16, 6))
@@ -176,7 +254,7 @@ local function light(on: boolean)
 		emitter.Enabled = on
 	end
 	for _, part in lights do
-		TweenService:Create(part, TweenInfo.new(1.2), { Color = if on then AWAKE else ASLEEP, Transparency = if on then 0 else 0.35 }):Play()
+		TweenService:Create(part, TweenInfo.new(1.2), { Color = if on then AWAKE else AWAKE:Lerp(DARK, 0.7), Transparency = if on then 0 else 0.35 }):Play()
 	end
 end
 
@@ -271,8 +349,8 @@ end
 
 local function nearestPlayer(): Vector3?
 	local best: Vector3?, reach = nil, 60
-	for _, who in Players:GetPlayers() do
-		local root = who.Character and who.Character:FindFirstChild("HumanoidRootPart")
+	for _, someone in Players:GetPlayers() do
+		local root = someone.Character and someone.Character:FindFirstChild("HumanoidRootPart")
 		if root and root:IsA("BasePart") and (root.Position - center).Magnitude < reach then
 			best, reach = root.Position, (root.Position - center).Magnitude
 		end
@@ -311,13 +389,17 @@ local function update(elapsed: number)
 	if not camera or (camera.CFrame.Position - center).Magnitude > VIEW_DISTANCE then
 		return
 	end
+	local now = os.clock()
+	local health = Guardian.health()
+	local awake = health ~= nil
+	if folder and Workspace:GetAttribute("Boss") ~= who.id and not awake then -- the next one moves in
+		folder:Destroy()
+		folder = nil
+	end
 	if not folder then
 		build()
 		light(false)
 	end
-	local now = os.clock()
-	local health = Guardian.health()
-	local awake = health ~= nil
 	if awake ~= lit then
 		light(awake)
 		if awake then

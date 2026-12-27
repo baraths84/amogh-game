@@ -1627,6 +1627,38 @@ arena_lot += street_sign("south", 0, 16.4, -221, 56, 2.6, "1v1   2v2   3v3   Win
 moved(arena_lot, ARENA_X, 0, ARENA_Z + 272)
 moved(cover[8:], ARENA_X, 0, ARENA_Z + 272)
 
+# The Endless Tower: a tall pagoda far ahead, with four rooftop rings round it
+# where people climb. The only way in is the BATTLE menu. Config.Tower matches.
+TOWER_X, TOWER_Z = 111, -300
+tower = []
+for room, off in enumerate((-111, -37, 37, 111)):
+    x, z = TOWER_X + off, TOWER_Z
+    tint = [RED, UMBER, STEEL, PURPLE][room]
+    tower.append(part("RingFloor", (x, -0.4, z), (54, 1.6, 54), rgb(150, 104, 76), "WoodPlanks"))
+    tower.append(part("RingUnder", (x, -3.6, z), (46, 5, 46), rgb(108, 84, 92), "Slate"))
+    tower.append(part("RingFoot", (x, -9.5, z), (30, 7, 30), rgb(92, 74, 84), "Slate"))
+    tower.append(part("RingTip", (x, -16, z), (14, 7, 14), rgb(80, 66, 78), "Slate"))
+    ring = Spot(tower, x, z)
+    for n in range(5):
+        ring.add("Plank", 0, 0.43, -20 + n * 10, 53, 0.06, 0.25, rgb(118, 80, 60))
+    tower.append(disc("RingCircle", x, z, 0.45, 9, 0.1, tint, "SmoothPlastic", CanCollide=False))
+    tower.append(disc("RingCircleIn", x, z, 0.48, 8.2, 0.1, rgb(150, 104, 76), "WoodPlanks", CanCollide=False))
+    for wx, wz, w, d in [(x, z - 27, 55, 1), (x, z + 27, 55, 1), (x - 27, z, 1, 55), (x + 27, z, 1, 55)]:
+        tower += [part("RingWall", (wx, 25, wz), (w, 50, d), STEEL, Transparency=1, CastShadow=False),
+                  part("RingRail", (wx, 2.6, wz), (w, 0.5, 0.5 if d == 1 else d) if w > 1 else (0.5, 0.5, d), RED, "Wood"),
+                  part("RingRailLow", (wx, 1.4, wz), (w, 0.3, 0.3) if w > 1 else (0.3, 0.3, d), RED, "Wood")]
+    for dx in (-27, 27):
+        for dz in (-27, 27):
+            ring.add("RingPost", dx, 5, dz, 1.4, 10, 1.4, RED, "Wood", solid=True)
+            curved_roof(tower, x + dx, z + dz, 10, 5, 5, DARK)
+            tower.append(part("RingLantern", (x + dx, 8.2, z + dz), (1.2, 1.6, 1.2), rgb(255, 206, 140), "Neon", CanCollide=False, CastShadow=False,
+                              children=[light(rgb(255, 190, 120), 20, 0.6)]))
+    for dx, dz in ((-10, -2), (10, -2), (0, 8)):
+        block = cover_block(x + dx, z + dz, 6, 3, STONE, "Slate")
+        block.add("CoverFoot", 0, 0.8, 0, 6.8, 0.8, 3.8, SLATE, "Slate")
+        block.add("CoverCap", 0, 5.7, 0, 6.8, 0.5, 3.8, tint, "Wood")
+tower += round_island(TOWER_X, TOWER_Z - 62, 24) + pagoda(TOWER_X, TOWER_Z - 62, 0, 7)
+
 # Leaderboards on the start island. The server fills in the names.
 boards = []
 for name, title, x, z, tint in [("AuraBoard", "Most Aura", -8.3, -42, PURPLE), ("CashBoard", "Most Ryo Won", 8.3, -42, AMBER),
@@ -1669,7 +1701,7 @@ model = {"className": "Folder", "children": [
     folder("Islands", ground), folder("Bridges", bridges), folder("Waterfalls", falls), folder("Trees", trees), folder("Sky", sky),
     folder("IronGym", gym), folder("Equipment", equipment), folder("Weights", weights), folder("Coach", coach),
     folder("StaminaTrack", track), folder("AuraPlaza", aura), folder("SpiritTree", elder), folder("Arenas", arenas), folder("Gates", gates),
-    folder("BotBattle", brawl), folder("Cover", cover), folder("AuraArena", arena_lot), folder("Boards", boards),
+    folder("BotBattle", brawl), folder("Cover", cover), folder("AuraArena", arena_lot), folder("Tower", tower), folder("Boards", boards),
     folder("AfkIsland", afk), folder("GuardianIsland", guard),
     folder("Zones", zones)]}
 made_solid = sum(solidify(one["name"], one["children"]) for one in model["children"])

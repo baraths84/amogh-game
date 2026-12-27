@@ -7,262 +7,24 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local List = require(Shared:WaitForChild("Pets"))
+local Skills = require(Shared:WaitForChild("Skills"))
+local Animals = require(script.Parent.Animals)
+local Fur = require(script.Parent.Fur)
 local Glow = require(script.Parent.Glow)
-
--- swing is how a leg moves while the pet runs. Opposite legs use 1 and -1.
-type Piece = { part: BasePart, offset: CFrame, wiggle: number, swing: number, orbit: boolean? }
-type Body = {
-	folder: Folder,
-	pet: List.Pet,
-	stage: number,
-	pieces: { Piece },
-	eyes: { { part: BasePart, size: Vector3 } },
-	at: Vector3,
-	yaw: number,
-	seed: number,
-	hopAt: number,
-	gains: number,
-	pace: number, -- 0 is still, 1 is running
-}
 
 local VIEW_DISTANCE = 130
 local GROWTH = { 1, 1.12, 1.25, 1.4 } -- how big a pet is at each stage
 local INK, WHITE = Color3.fromRGB(30, 26, 48), Color3.new(1, 1, 1)
-local CREAM, ROSE = Color3.fromRGB(255, 244, 226), Color3.fromRGB(255, 160, 160)
+local ROSE = Color3.fromRGB(255, 160, 160)
+local SHADOW = Color3.fromRGB(26, 24, 40)
 local rgb, v, tilt = Color3.fromRGB, Vector3.new, CFrame.Angles
 
 local player = Players.LocalPlayer
+type Body = Fur.Body
+local add, HEAD = Fur.add, Fur.Head
 local Pets = {}
 local following: { [Player]: Body } = {}
 local waiting: { [string]: Body } = {}
-
-local function add(body: Body, size: Vector3, color: Color3, offset: CFrame, wiggle: number?, neon: boolean?): BasePart
-	local part = Glow.solid("Spirit", size, color, body.folder, true)
-	if neon then
-		part.Material = Enum.Material.Neon
-	end
-	table.insert(body.pieces, { part = part, offset = offset, wiggle = wiggle or 0, swing = 0 })
-	return part
-end
-
--- The parts most animals share. Forward is -Z, and the head sits above the front.
-local HEAD = CFrame.new(0, 0.78, -0.42)
-
-local function ear(body: Body, side: number, wide: number, tall: number, lean: number, outer: Color3, inner: Color3, high: number?)
-	local at = HEAD * CFrame.new(side * 0.5, high or 0.62, 0.08) * tilt(0.05, side * -0.25, side * -lean) * CFrame.new(0, tall * 0.32, 0)
-	add(body, v(wide, tall, wide * 0.42), outer, at, 0.05)
-	add(body, v(wide * 0.62, tall * 0.76, wide * 0.3), inner, at * CFrame.new(0, -tall * 0.05, -wide * 0.1), 0.05)
-end
-
--- A bushy tail that curls up behind, with a different color at the end
-local function brush(body: Body, side: number, size: number, color: Color3, tip: Color3, neonTip: boolean?)
-	local at = CFrame.new(side * 0.2, -0.45, 0.6) * tilt(0, side * -0.55, 0)
-	for i, step in { { 0.02, 0.3, 0.5 }, { 0.22, 0.68, 0.72 }, { 0.62, 0.9, 0.84 }, { 1.06, 0.9, 0.7 }, { 1.4, 0.72, 0.46 }, { 1.62, 0.5, 0.26 } } do
-		local wide = step[3] * size
-		add(body, v(wide, wide * 1.15, wide), if i >= 4 then tip else color, at * CFrame.new(0, step[1] * size, step[2] * size), 0.05 + i * 0.015, neonTip and i >= 5)
-	end
-end
-
--- A thick ruff of fur around the neck
-local function ruff(body: Body, color: Color3, size: number)
-	for i = -2, 2 do
-		add(body, v(0.42, 0.66, 0.34) * size, color, CFrame.new(i * 0.24 * size, 0.2 - (2 - math.abs(i)) * 0.09, -0.56 + math.abs(i) * 0.13) * tilt(-0.25, 0, i * 0.3), 0.03)
-	end
-	add(body, v(0.62, 0.72, 0.4) * size, color, CFrame.new(0, 0.02, -0.52), 0.02)
-end
-
-local function wings(body: Body, color: Color3, edge: Color3, feathers: number, long: number, neon: boolean?)
-	for _, side in { -1, 1 } do
-		for i = 1, feathers do
-			local rise = 1.05 - i * 0.42
-			local length = long * (1.1 - i * 0.1)
-			add(body, v(length, 0.32, 0.12), if i == 1 then edge else color, CFrame.new(side * 0.3, 0.25, 0.3) * tilt(0, side * -0.35, side * rise) * CFrame.new(side * length * 0.5, 0, 0), 0.22, neon and i == 1)
-		end
-	end
-end
-
-type Coat = {
-	belly: Color3, -- also the cheeks and muzzle
-	paws: Color3,
-	eyes: Color3,
-	bird: boolean?,
-	extras: (Body, Color3, Color3) -> (),
-}
-
-local COATS: { [string]: Coat } = {
-	-- Light Spirits
-	sprout = { -- a fawn with leafy antlers
-		belly = CREAM, paws = rgb(120, 84, 62), eyes = rgb(86, 170, 96),
-		extras = function(body, color, accent)
-			for _, side in { -1, 1 } do
-				ear(body, side, 0.44, 0.86, 1.15, color, ROSE, 0.5)
-				local base = HEAD * CFrame.new(side * 0.26, 0.72, -0.05)
-				add(body, v(0.13, 0.75, 0.13), rgb(130, 92, 64), base * tilt(0, 0, side * -0.3) * CFrame.new(0, 0.25, 0))
-				add(body, v(0.11, 0.5, 0.11), rgb(130, 92, 64), base * CFrame.new(side * 0.3, 0.52, 0) * tilt(0, 0, side * -1))
-				for i, leaf in { { 0.24, 0.72 }, { 0.52, 0.66 }, { 0.36, 0.42 } } do
-					add(body, v(0.34, 0.16, 0.24), if i % 2 == 0 then accent:Lerp(WHITE, 0.25) else accent, base * CFrame.new(side * leaf[1], leaf[2], 0) * tilt(0.3, 0, side * 0.5), 0.12)
-				end
-			end
-			for i = 1, 6 do -- spots
-				local side = if i % 2 == 0 then 1 else -1
-				add(body, v(0.08, 0.17, 0.17), CREAM, CFrame.new(side * (0.5 + i % 3 * 0.035), 0.12 - i * 0.07, 0.05 + i * 0.09))
-			end
-			add(body, v(0.36, 0.42, 0.36), CREAM, CFrame.new(0, -0.1, 0.78), 0.2)
-			ruff(body, CREAM, 0.8)
-		end,
-	},
-	puff = { -- a long-eared bunny
-		belly = rgb(255, 214, 224), paws = rgb(255, 250, 250), eyes = rgb(230, 110, 150),
-		extras = function(body, color, accent)
-			ear(body, -1, 0.42, 1.55, 0.18, color, accent)
-			ear(body, 1, 0.42, 1.55, 0.7, color, accent) -- one flops over
-			add(body, v(0.62, 0.62, 0.62), WHITE, CFrame.new(0, -0.5, 0.86), 0.12)
-			ruff(body, WHITE, 1.05)
-			for i = 0, 4 do -- a little flower
-				local angle = i * math.pi * 2 / 5
-				add(body, v(0.17, 0.17, 0.1), accent, HEAD * CFrame.new(-0.46 + math.cos(angle) * 0.13, 0.52 + math.sin(angle) * 0.13, -0.42))
-			end
-			add(body, v(0.13, 0.13, 0.13), rgb(255, 222, 120), HEAD * CFrame.new(-0.46, 0.52, -0.47))
-		end,
-	},
-	cinder = { -- a two-tailed fox
-		belly = CREAM, paws = rgb(112, 72, 70), eyes = rgb(56, 176, 184),
-		extras = function(body, color, accent)
-			for _, side in { -1, 1 } do
-				ear(body, side, 0.74, 1.3, 0.42, color, INK)
-				add(body, v(0.3, 0.4, 0.16), ROSE, HEAD * CFrame.new(side * 0.56, 0.66, -0.12) * tilt(0, 0, side * -0.4))
-				brush(body, side * 1.6, 0.95, color, CREAM)
-			end
-			ruff(body, CREAM, 1.12)
-			for i = -1, 1 do -- a tuft on top
-				add(body, v(0.2, 0.56, 0.2), CREAM, HEAD * CFrame.new(i * 0.13, 0.76, -0.18) * tilt(-0.4, 0, i * -0.45), 0.06)
-			end
-			add(body, v(0.15, 0.24, 0.1), accent, HEAD * CFrame.new(0, 0.42, -0.6), 0, true)
-		end,
-	},
-	ripple = { -- an otter with a pearl of water
-		belly = rgb(232, 246, 255), paws = rgb(52, 84, 140), eyes = rgb(50, 120, 220),
-		extras = function(body, color, accent)
-			for _, side in { -1, 1 } do
-				ear(body, side, 0.36, 0.38, 0.7, color, accent, 0.5)
-				for i = -1, 1 do -- whiskers
-					add(body, v(0.4, 0.03, 0.03), WHITE, HEAD * CFrame.new(side * 0.56, -0.18 + i * 0.07, -0.5) * tilt(0, 0, side * i * 0.2))
-				end
-			end
-			for i = 1, 6 do -- a long, thick tail
-				local wide = 0.62 - i * 0.07
-				add(body, v(wide * 1.3, wide * 0.8, 0.6), if i > 4 then accent else color, CFrame.new(0, -0.68 + i * i * 0.028, 0.55 + i * 0.3) * tilt(-i * 0.09, 0, 0), 0.05 + i * 0.02)
-			end
-			add(body, v(0.5, 0.5, 0.5), color:Lerp(WHITE, 0.45), CFrame.new(0, 0.02, -0.92), 0.05, true)
-			for i = -1, 1 do
-				add(body, v(0.16, 0.34, 0.14), accent, HEAD * CFrame.new(i * 0.14, 0.7, -0.12) * tilt(-0.5, 0, i * -0.4), 0.05)
-			end
-		end,
-	},
-	nova = { -- a winged lion cub with a mane of light
-		belly = rgb(255, 250, 236), paws = rgb(255, 252, 240), eyes = rgb(255, 170, 60),
-		extras = function(body, color, accent)
-			for i = 0, 11 do
-				local angle = i * math.pi / 6
-				add(body, v(0.58, 0.84, 0.46), if i % 2 == 0 then color else accent:Lerp(color, 0.45), HEAD * CFrame.new(0, 0, 0.18) * tilt(0, 0, angle) * CFrame.new(0, 0.72, 0), 0.04)
-			end
-			ear(body, -1, 0.42, 0.46, 0.6, WHITE, ROSE, 0.62)
-			ear(body, 1, 0.42, 0.46, 0.6, WHITE, ROSE, 0.62)
-			wings(body, WHITE, color, 4, 1.6)
-			for i = 0, 9 do -- a halo
-				local angle = i * math.pi / 5
-				add(body, v(0.3, 0.09, 0.12), rgb(255, 236, 150), HEAD * CFrame.new(math.cos(angle) * 0.46, 1.36, math.sin(angle) * 0.46 + 0.1) * tilt(0, -angle + math.pi / 2, 0), 0, true)
-			end
-			for i = 1, 5 do
-				add(body, v(0.2, 0.2, 0.42), WHITE, CFrame.new(0, -0.62 + i * i * 0.05, 0.6 + i * 0.24) * tilt(-i * 0.16, 0, 0), 0.08)
-			end
-			add(body, v(0.46, 0.56, 0.46), color, CFrame.new(0, 0.86, 1.92), 0.14, true)
-		end,
-	},
-	-- Shadow Spirits
-	grim = { -- a hooded raven
-		belly = rgb(66, 58, 84), paws = rgb(150, 116, 74), eyes = rgb(255, 64, 64), bird = true,
-		extras = function(body, color, accent)
-			add(body, v(0.36, 0.34, 0.86), rgb(188, 146, 84), HEAD * CFrame.new(0, -0.1, -0.84) * tilt(-0.16, 0, 0))
-			add(body, v(0.26, 0.2, 0.5), rgb(130, 96, 58), HEAD * CFrame.new(0, -0.25, -0.72) * tilt(0.12, 0, 0))
-			wings(body, color, color:Lerp(accent, 0.35), 5, 1.9)
-			for i = -2, 2 do -- a ragged crest, and tail feathers
-				add(body, v(0.2, 0.7 - math.abs(i) * 0.1, 0.16), if i % 2 == 0 then accent else color, HEAD * CFrame.new(i * 0.17, 0.72, 0.2) * tilt(-0.8, 0, i * -0.25), 0.05)
-				add(body, v(0.3, 0.12, 1.15), color, CFrame.new(i * 0.17, -0.52, 0.95) * tilt(0.25, i * 0.2, 0), 0.05)
-			end
-			ruff(body, rgb(58, 50, 78), 1.15)
-		end,
-	},
-	volt = { -- a storm wolf
-		belly = rgb(94, 88, 122), paws = rgb(30, 28, 44), eyes = rgb(255, 226, 90),
-		extras = function(body, color, accent)
-			for _, side in { -1, 1 } do
-				ear(body, side, 0.56, 1.1, 0.26, color, rgb(130, 90, 220))
-				for i, turn in { 0.8, -0.7, 0.8 } do -- a jagged mark down each side
-					add(body, v(0.1, 0.36, 0.09), accent, CFrame.new(side * (0.52 + i % 2 * 0.03), 0.26 - i * 0.2, 0.2 + i * 0.05) * tilt(turn, 0, 0), 0, true)
-				end
-				add(body, v(0.09, 0.3, 0.08), accent, HEAD * CFrame.new(side * 0.6, -0.05, -0.36) * tilt(0, 0, side * 0.5), 0, true)
-				add(body, v(0.08, 0.2, 0.08), WHITE, HEAD * CFrame.new(side * 0.14, -0.42, -0.72)) -- fangs
-			end
-			ruff(body, rgb(76, 70, 108), 1.25)
-			brush(body, 0.4, 1.05, color, rgb(130, 90, 220))
-			for i = -2, 2 do -- raised hackles
-				add(body, v(0.2, 0.62, 0.2), if i % 2 == 0 then rgb(130, 90, 220) else color, CFrame.new(0, 0.66 - math.abs(i) * 0.05, 0.25 + i * 0.16) * tilt(0.75, 0, i * 0.2), 0.05)
-			end
-		end,
-	},
-	luna = { -- a midnight cat
-		belly = rgb(58, 46, 92), paws = rgb(20, 16, 36), eyes = rgb(206, 130, 255),
-		extras = function(body, color, accent)
-			for _, side in { -1, 1 } do
-				ear(body, side, 0.6, 0.88, 0.36, color, accent)
-				for i = 0, 1 do
-					add(body, v(0.46, 0.03, 0.03), rgb(170, 150, 220), HEAD * CFrame.new(side * 0.6, -0.16 - i * 0.1, -0.46) * tilt(0, 0, side * (0.1 - i * 0.2)))
-				end
-			end
-			for i = 1, 8 do -- a tail like a question mark
-				local bend = i * 0.36
-				add(body, v(0.24, 0.4, 0.24), color, CFrame.new(0, -0.62 + i * 0.27, 0.72 + math.sin(bend) * 0.62) * tilt(math.cos(bend) * 0.8, 0, 0), 0.04 + i * 0.01)
-			end
-			for i = -2, 2 do -- with a crescent moon at its end
-				local angle = i * 0.62
-				local thick = 0.2 - math.abs(i) * 0.04
-				add(body, v(thick, 0.3, thick), rgb(255, 238, 176), CFrame.new(math.cos(angle) * 0.36 - 0.16, 1.98 + math.sin(angle) * 0.36, 0.9) * tilt(0, 0, angle), 0, true)
-				add(body, v(0.12, 0.13, 0.08), accent, HEAD * CFrame.new(i * 0.1, 0.4 + (2 - math.abs(i)) * 0.05, -0.56), 0, true)
-			end
-			add(body, v(0.86, 0.2, 0.8), accent, CFrame.new(0, 0.26, -0.3)) -- a collar and bell
-			add(body, v(0.24, 0.24, 0.24), rgb(255, 214, 110), CFrame.new(0, 0.14, -0.72))
-		end,
-	},
-	umbra = { -- a shadow dragon
-		belly = rgb(120, 34, 48), paws = rgb(22, 16, 26), eyes = rgb(255, 88, 40),
-		extras = function(body, color, accent)
-			for _, side in { -1, 1 } do
-				local horn = HEAD * CFrame.new(side * 0.4, 0.55, 0.1) * tilt(-0.5, 0, side * -0.4)
-				add(body, v(0.3, 0.62, 0.3), rgb(74, 62, 70), horn * CFrame.new(0, 0.2, 0))
-				add(body, v(0.2, 0.6, 0.2), rgb(210, 196, 180), horn * CFrame.new(0, 0.55, 0.1) * tilt(0.5, 0, 0))
-				ear(body, side, 0.36, 0.7, 1.3, color, accent, 0.25)
-				add(body, v(0.08, 0.2, 0.08), WHITE, HEAD * CFrame.new(side * 0.16, -0.42, -0.74))
-				-- Bat wings: one long bone, then skin hanging from it
-				local root = CFrame.new(side * 0.3, 0.3, 0.3) * tilt(0, side * -0.4, side * 0.75)
-				add(body, v(2, 0.16, 0.18), rgb(74, 62, 70), root * CFrame.new(side * 0.95, 0, 0), 0.24)
-				for i = 1, 4 do
-					local length = 1.35 - i * 0.16
-					add(body, v(0.62, length, 0.08), accent:Lerp(color, 0.35), root * CFrame.new(side * (i * 0.44 - 0.1), -length * 0.42, 0.02) * tilt(0, 0, side * (0.4 - i * 0.24)), 0.24)
-				end
-			end
-			for i = 1, 7 do
-				local wide = 0.6 - i * 0.06
-				add(body, v(wide, wide, 0.52), color, CFrame.new(0, -0.66 + i * i * 0.026, 0.5 + i * 0.3) * tilt(-i * 0.1, 0, 0), 0.04 + i * 0.02)
-				add(body, v(0.12, 0.36, 0.22), accent, CFrame.new(0, -0.66 + i * i * 0.026 + wide * 0.55, 0.5 + i * 0.3) * tilt(-0.4, 0, 0), 0.04 + i * 0.02, true)
-			end
-			for i = 1, 3 do -- belly plates, and spines on its head
-				add(body, v(0.56, 0.2, 0.2), rgb(166, 60, 62), CFrame.new(0, 0.12 - i * 0.2, -0.46 + i * 0.03))
-				add(body, v(0.14, 0.42, 0.24), accent, HEAD * CFrame.new(0, 0.72 - i * 0.12, -0.15 + i * 0.26) * tilt(0.6, 0, 0), 0, true)
-			end
-		end,
-	},
-}
 
 -- What a pet gains at levels 5, 10 and 20: a gem, circling lights, then a crown
 local function grown(body: Body, stage: number)
@@ -296,11 +58,26 @@ local function grown(body: Body, stage: number)
 	end
 end
 
-local function build(pet: List.Pet, stage: number, at: Vector3, near: boolean): Body
+-- Radiant pets are paler, and little stars of every color drift around them.
+local function shine(body: Body)
+	for _, piece in body.pieces do
+		if piece.part.Material ~= Enum.Material.Neon and piece.part.Color ~= INK then
+			piece.part.Color = piece.part.Color:Lerp(rgb(255, 250, 226), 0.3)
+		end
+	end
+	for i = 1, 8 do
+		local angle = i / 8 * math.pi * 2
+		local tint = Color3.fromHSV(i / 8, 0.4, 1)
+		add(body, v(0.15, 0.4, 0.15), tint, CFrame.new(math.cos(angle) * 1.7, math.sin(i * 2.4) * 0.7, math.sin(angle) * 1.7) * tilt(0, -angle, math.pi / 4), 0, true)
+		body.pieces[#body.pieces].orbit = true
+	end
+end
+
+local function build(pet: List.Pet, stage: number, at: Vector3, near: boolean, radiant: boolean): Body
 	local folder = Instance.new("Folder")
 	folder.Name = "Pet_" .. pet.id
-	local body: Body = { folder = folder, pet = pet, stage = stage, pieces = {}, eyes = {}, at = at, yaw = 0, seed = math.random() * 6, hopAt = -10, gains = 0, pace = 0 }
-	local coat = COATS[pet.id]
+	local body: Body = { folder = folder, pet = pet, stage = stage, radiant = radiant, pieces = {}, eyes = {}, at = at, yaw = 0, seed = math.random() * 6, hopAt = -10, gains = 0, pace = 0 }
+	local coat = Animals[pet.id]
 	local dark = pet.side == "Shadow"
 	local color = pet.color
 	-- Body, sitting up
@@ -348,6 +125,9 @@ local function build(pet: List.Pet, stage: number, at: Vector3, near: boolean): 
 		end
 	end
 	coat.extras(body, color, pet.accent)
+	if radiant then
+		shine(body)
+	end
 	grown(body, stage)
 	if near then
 		if dark then
@@ -385,6 +165,7 @@ local function place(body: Body, at: Vector3, yaw: number, parts: { BasePart }, 
 	end
 end
 
+local wild: Body? = nil
 local function update(elapsed: number)
 	local camera = Workspace.CurrentCamera
 	if not camera then
@@ -401,8 +182,9 @@ local function update(elapsed: number)
 			and who:GetAttribute("Station") == nil -- out of the way of the workout screen
 			and (camera.CFrame.Position - root.Position).Magnitude < VIEW_DISTANCE
 		local stage = List.stage(who:GetAttribute("PetLevel") :: number? or 1)
-		if body and (not wanted or body.pet ~= pet or body.stage ~= stage) then
-			if wanted and body.pet == pet and stage > body.stage then
+		local radiant = who:GetAttribute("PetRadiant") == true
+		if body and (not wanted or body.pet ~= pet or body.stage ~= stage or body.radiant ~= radiant) then
+			if wanted and body.pet == pet and (stage > body.stage or radiant) then
 				Glow.sparks(body.at, body.pet.accent, 40, 22) -- grown up
 			end
 			body.folder:Destroy()
@@ -411,7 +193,7 @@ local function update(elapsed: number)
 		end
 		if wanted and pet and root and root:IsA("BasePart") then
 			local goal = (root.CFrame * CFrame.new(2.8, 1.3, 2.4)).Position
-			local mine = body or build(pet, stage, goal, who == player)
+			local mine = body or build(pet, stage, goal, who == player, radiant)
 			following[who] = mine
 			if (mine.at - goal).Magnitude > 40 then
 				mine.at = goal
@@ -431,6 +213,26 @@ local function update(elapsed: number)
 			place(mine, mine.at, mine.yaw, parts, places)
 		end
 	end
+	local id, spot = string.match(Workspace:GetAttribute("Wild") :: string? or "", "^(.-),(%d+)$")
+	local loose = if id and player:GetAttribute("WildCaught") ~= Workspace:GetAttribute("Wild") then List.find(id) else nil
+	if wild and wild.pet ~= loose then
+		Glow.sparks(wild.at, wild.pet.accent, 24, 18)
+		wild.folder:Destroy()
+		wild = nil
+	end
+	if loose and spot then
+		-- It hovers in small circles, and glows so you can spot it.
+		local turn = os.clock() * 0.7
+		local at = Skills.wildSpot(tonumber(spot) or 1) + Vector3.new(math.cos(turn) * 2.5, 0.6, math.sin(turn) * 2.5)
+		local mine = wild or build(loose, 2, at, true, false)
+		if not wild then
+			Glow.motes(mine.pieces[1].part, loose.accent, 14)
+			wild = mine
+		end
+		mine.at = at
+		mine.pace = 0.5
+		place(mine, at, math.atan2(math.sin(turn), -math.cos(turn)), parts, places)
+	end
 	local owned = "," .. (player:GetAttribute("Owned") :: string? or "") .. ","
 	for _, pet in List.List do
 		local at = pet.at
@@ -444,7 +246,7 @@ local function update(elapsed: number)
 			body.folder:Destroy()
 			waiting[pet.id] = nil
 		elseif wanted and at then
-			local mine = body or build(pet, 1, at, true)
+			local mine = body or build(pet, 1, at, true, false)
 			waiting[pet.id] = mine
 			local toward = camera.CFrame.Position - at
 			place(mine, at, math.atan2(-toward.X, -toward.Z), parts, places)
@@ -455,12 +257,16 @@ local function update(elapsed: number)
 	end
 end
 
--- A picture of a pet, for the shop
-function Pets.picture(pet: List.Pet, stage: number, view: ViewportFrame)
+-- A picture of a pet, for the menus. A hidden one is only a dark shape.
+function Pets.picture(pet: List.Pet, stage: number, view: ViewportFrame, radiant: boolean?, hidden: boolean?)
 	view:ClearAllChildren()
-	local body = build(pet, stage, Vector3.zero, false)
+	local body = build(pet, stage, Vector3.zero, false, radiant == true)
 	for _, piece in body.pieces do
 		piece.part.CFrame = piece.offset
+		if hidden then
+			piece.part.Color = SHADOW
+			piece.part.Material = Enum.Material.SmoothPlastic
+		end
 	end
 	body.folder.Parent = view
 	local camera = Instance.new("Camera")

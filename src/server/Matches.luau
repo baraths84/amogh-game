@@ -34,7 +34,7 @@ end
 queueRemote.OnServerEvent:Connect(function(player: Player, mode: unknown)
 	Matches.leaveQueue(player)
 	local fighter = Combat.fighterOf(player)
-	local inMatch = fighter ~= nil and fighter.arena ~= "Brawl"
+	local inMatch = fighter ~= nil and fighter.arena ~= "Brawl" -- a match, a boss or the tower
 	if type(mode) == "string" and Config.Modes[mode] and Sessions.all[player] and not inMatch then
 		table.insert(waiting, { player = player, mode = mode, since = os.clock() })
 		player:SetAttribute("Queue", mode)

@@ -1,19 +1,21 @@
 --!strict
--- Stoneheart, the island guardian. It wakes every fifteen minutes, and everyone
--- on the server fights it together. It shows where each attack will land first,
+-- The island bosses. They take turns waking in the lair, and everyone on the
+-- server fights each one together. An element's boss drops that element's pets. It shows where each attack will land first,
 -- so every hit can be dodged. src/client/Guardian.luau draws it.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Bosses = require(Shared:WaitForChild("Bosses"))
 local Config = require(Shared:WaitForChild("Config"))
 local Zones = require(Shared:WaitForChild("Zones"))
 local Combat = require(script.Parent.Combat)
+local Rewards = require(script.Parent.Rewards)
 local Sessions = require(script.Parent.Sessions)
 
 local ARENA = "Guardian"
-local GOLD, STONE = Color3.fromRGB(255, 215, 70), Color3.fromRGB(255, 190, 120)
+local GOLD = Color3.fromRGB(255, 215, 70)
 local WAVE_THICK = 2.4
 local JUMP_HEIGHT = 4.6 -- your middle has to be this high to clear the shockwave
 
@@ -27,6 +29,7 @@ local visitRemote = Sessions.remote("VisitGuardian")
 local Guardian = {}
 local boss: Combat.Fighter? = nil
 local hurry = false
+local turn = 1 -- whose turn it is in Bosses.List
 local joined: { [Player]: boolean } = {}
 
 local function playerDown(fighter: Combat.Fighter)
@@ -48,7 +51,7 @@ local function fightersHere(): { Combat.Fighter }
 	return list
 end
 
-local function reward(down: Combat.Fighter)
+local function reward(down: Combat.Fighter, who: Bosses.Boss)
 	for player in down.helpers do
 		local session = Sessions.all[player]
 		if session then
@@ -57,7 +60,12 @@ local function reward(down: Combat.Fighter)
 			Sessions.addStamina(session, Config.GuardianReward)
 			Sessions.addAura(session, Config.GuardianReward)
 			local cash = Sessions.winCash(player, Config.GuardianCash)
-			Sessions.notify(player, `STONEHEART IS BEATEN! +{cash} Ryo and lots of training`, GOLD)
+			session.data.keys += Config.GuardianKeys
+			Sessions.notify(player, `{who.name} IS BEATEN! +{cash} Ryo, a key and lots of training`, GOLD)
+			if who.element then
+				Rewards.drop(player, session, who.element :: string)
+			end
+			Sessions.publish(player)
 		end
 	end
 end
@@ -83,14 +91,14 @@ local function slam(from: Combat.Fighter, places: { Vector3 }, seconds: number, 
 	end)
 end
 
-local function wave(from: Combat.Fighter, seconds: number)
-	fxRemote:FireAllClients("Wave", { center }, seconds, Config.GuardianWaveSpeed)
+local function wave(from: Combat.Fighter, seconds: number, speed: number)
+	fxRemote:FireAllClients("Wave", { center }, seconds, speed)
 	task.delay(seconds, function()
 		local hit: { [string]: boolean } = {}
 		local started = os.clock()
 		local radius = 0
 		while boss == from and radius < 46 do
-			radius = (os.clock() - started) * Config.GuardianWaveSpeed
+			radius = (os.clock() - started) * speed
 			for _, fighter in fightersHere() do
 				local flat = Vector3.new(fighter.position.X - center.X, 0, fighter.position.Z - center.Z)
 				if not hit[fighter.key] and math.abs(flat.Magnitude - radius) < WAVE_THICK and fighter.position.Y < JUMP_HEIGHT then
@@ -103,19 +111,19 @@ local function wave(from: Combat.Fighter, seconds: number)
 	end)
 end
 
-local function attack(from: Combat.Fighter, number: number)
+local function attack(from: Combat.Fighter, number: number, who: Bosses.Boss)
 	local targets = fightersHere()
 	if #targets == 0 then
 		return
 	end
 	local angry = from.health < from.maxHealth / 2
-	local slow = if angry then 0.75 else 1
+	local slow = who.quick * (if angry then 0.75 else 1)
 	local target = targets[math.random(#targets)].position
-	local kind = number % 3
-	if kind == 1 then
+	local kind = who.attacks[(number - 1) % #who.attacks + 1]
+	if kind == "Slam" then
 		slam(from, { Vector3.new(target.X, 0, target.Z) }, 1.5 * slow, 11)
-	elseif kind == 2 then
-		wave(from, 1.3 * slow)
+	elseif kind == "Wave" then
+		wave(from, 1.3 * slow, Config.GuardianWaveSpeed * who.wave)
 	else -- boulders: one on each player, and a few more to run between
 		local places = {}
 		for i, fighter in targets do
@@ -132,6 +140,7 @@ local function attack(from: Combat.Fighter, number: number)
 end
 
 local function wake()
+	local who = Bosses.List[turn]
 	local time = Workspace:GetServerTimeNow()
 	Workspace:SetAttribute("GuardianUntil", time + Config.GuardianSeconds)
 	table.clear(joined)
@@ -139,21 +148,21 @@ local function wake()
 	local guardian = Combat.addBot({
 		arena = ARENA,
 		team = 2,
-		name = "STONEHEART",
+		name = who.name,
 		home = center + Vector3.new(0, 11, 0),
 		minimum = center,
 		maximum = center,
-		health = Config.GuardianHealth,
+		health = Config.GuardianHealth * who.health,
 		damage = 10,
 		skill = 0,
 		kind = "Guardian",
 	}, function(down)
 		beaten = true
-		reward(down)
+		reward(down, who)
 	end)
 	boss = guardian
 	for player in Sessions.all do
-		Sessions.notify(player, "STONEHEART IS AWAKE! Press BATTLE to join the fight", STONE)
+		Sessions.notify(player, `{who.name} IS AWAKE! Press BATTLE to join the fight`, who.color)
 	end
 
 	local ends = os.clock() + Config.GuardianSeconds
@@ -169,7 +178,7 @@ local function wake()
 				if new and not joined[player] then
 					-- More fighters, and stronger ones, make a tougher guardian.
 					joined[player] = true
-					Combat.toughen(guardian, new.damage * Config.GuardianHits)
+					Combat.toughen(guardian, new.damage * Config.GuardianHits * who.health)
 				end
 			elseif fighter and fighter.arena == ARENA and not inside then
 				Combat.remove(fighter)
@@ -177,7 +186,7 @@ local function wake()
 		end
 		if not beaten and os.clock() >= nextAttack then
 			number += 1
-			attack(guardian, number)
+			attack(guardian, number, who)
 			nextAttack = os.clock() + (if guardian.health < guardian.maxHealth / 2 then 2.6 else 3.6)
 		end
 	end
@@ -190,7 +199,7 @@ local function wake()
 	if not beaten then
 		for player in joined do
 			if player.Parent == Players then
-				Sessions.notify(player, "Stoneheart went back to sleep. Get it next time!", STONE)
+				Sessions.notify(player, `{who.name} went back to sleep. Get it next time!`, who.color)
 			end
 		end
 	end
@@ -204,16 +213,27 @@ visitRemote.OnServerEvent:Connect(function(player: Player)
 	end
 end)
 
--- Skips the wait, for testing. Returns false if it's already awake.
-function Guardian.wakeNow(): boolean
-	hurry = boss == nil
-	return hurry
+-- Skips the wait, for testing: wakes this boss, or whoever is next. Returns
+-- false if one is already awake.
+function Guardian.wakeNow(id: string?): boolean
+	if boss then
+		return false
+	end
+	for i, who in Bosses.List do
+		if who.id == id then
+			turn = i
+			Workspace:SetAttribute("Boss", who.id)
+		end
+	end
+	hurry = true
+	return true
 end
 
 function Guardian.start()
 	task.spawn(function()
 		local wait = Config.GuardianFirst
 		while true do
+			Workspace:SetAttribute("Boss", Bosses.List[turn].id) -- the one asleep in the lair, up next
 			Workspace:SetAttribute("GuardianAt", Workspace:GetServerTimeNow() + wait)
 			local due = os.clock() + wait
 			hurry = false
@@ -229,7 +249,9 @@ function Guardian.start()
 					Combat.remove(fighter)
 				end
 			end
-			wait = Config.GuardianEvery
+			task.wait(6) -- it lies there for a moment before the next one moves in
+			turn = turn % #Bosses.List + 1
+			wait = if Sessions.event == "Boss" then Config.GuardianEvery / 2 else Config.GuardianEvery
 		end
 	end)
 end

@@ -56,6 +56,12 @@ function SaveCodec.sanitize(raw: any): Stats.Data
 	data.owned = flags(source.owned)
 	data.codes = flags(source.codes)
 	data.petXp = numbers(source.petXp)
+	data.found = flags(source.found)
+	data.radiant = flags(source.radiant)
+	data.prizes = flags(source.prizes)
+	data.spares = numbers(source.spares)
+	data.meters = numbers(source.meters)
+	data.bossWins = numbers(source.bossWins)
 	if type(source.receipts) == "table" then
 		for _, id in source.receipts do
 			if type(id) == "string" then

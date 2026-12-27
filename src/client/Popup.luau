@@ -11,10 +11,9 @@ local Popup = {}
 function Popup.over(part: BasePart, message: string, color: Color3)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Popup"
-	gui.Size = UDim2.fromScale(4, 1)
+	gui.Size = UDim2.fromScale(2.2, 0.6)
 	gui.LightInfluence = 0
-	gui.Brightness = 2
-	gui.StudsOffset = Vector3.new((math.random() - 0.5) * 5, 1, 0)
+	gui.StudsOffset = Vector3.new((if math.random() < 0.5 then -1 else 1) * (3.2 + math.random()), 0.5, 0) -- beside, never over
 	gui.Adornee = part
 	local text = Instance.new("TextLabel")
 	text.Size = UDim2.fromScale(1, 1)
@@ -26,7 +25,7 @@ function Popup.over(part: BasePart, message: string, color: Color3)
 	text.TextStrokeTransparency = 0.3
 	text.Parent = gui
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-	TweenService:Create(gui, RISE, { StudsOffset = gui.StudsOffset + Vector3.new(0, 4, 0) }):Play()
+	TweenService:Create(gui, RISE, { StudsOffset = gui.StudsOffset + Vector3.new(0, 2.5, 0) }):Play()
 	TweenService:Create(text, RISE, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 	task.delay(1.2, function()
 		gui:Destroy()

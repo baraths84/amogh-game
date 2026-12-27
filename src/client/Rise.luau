@@ -37,10 +37,10 @@ end
 
 -- Lights curl in from around you and sink into your chest.
 local function small(root: BasePart, color: Color3)
-	for i = 1, 6 do
-		local orb = Glow.orb(color, Workspace, 0.28, 0.3)
+	for i = 1, 4 do
+		local orb = Glow.orb(color, Workspace, 0.2, 0.25)
 		orb.Name = "AuraIn"
-		local angle, started = i * math.pi / 3 + math.random(), os.clock()
+		local angle, started = i * math.pi / 2 + math.random(), os.clock()
 		task.spawn(function()
 			while root.Parent do
 				local along = (os.clock() - started) / (0.45 + i * 0.03)
@@ -57,7 +57,7 @@ local function small(root: BasePart, color: Color3)
 	end
 	task.delay(0.5, function()
 		if root.Parent then
-			Glow.swell(root.Position, color, 4, 0.35, 0.78)
+			Glow.swell(root.Position, color, 3.4, 0.35, 0.88)
 		end
 	end)
 end
@@ -68,7 +68,7 @@ local function big(root: BasePart, color: Color3)
 	pillar.Shape = Enum.PartType.Cylinder
 	pillar.Material = Enum.Material.Neon
 	pillar.Color = color
-	pillar.Transparency = 0.6
+	pillar.Transparency = 0.75
 	pillar.Size = Vector3.new(2, 9, 9)
 	pillar.CFrame = CFrame.new(floor) * CFrame.Angles(0, 0, math.pi / 2)
 	TweenService:Create(pillar, TweenInfo.new(1.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
@@ -89,7 +89,7 @@ local function big(root: BasePart, color: Color3)
 	local fire = Glow.hidden("RiseFire", Workspace)
 	fire.Size = Vector3.new(6, 0.4, 6)
 	fire.CFrame = CFrame.new(floor)
-	local flames = Glow.blaze(fire, color, 1)
+	local flames = Glow.blaze(fire, color, 0.4)
 	task.delay(0.9, function()
 		for _, emitter in flames do
 			emitter.Enabled = false
