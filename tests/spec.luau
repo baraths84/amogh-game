@@ -583,7 +583,7 @@ do
 	local session = server.server("Sessions").all[player]
 	local trails, last = {}, -100
 	for rank, tier in server.shared("Config").AuraTiers do
-		for _, power in { 100, 500 } do -- these have their own messages, about forms and flying
+		for _, power in { 100, 250, 500 } do -- these have their own messages, about forms and flying
 			if tier.min > power and session.data.aura < power then
 				session.data.aura = power
 				server.server("Sessions").publish(player)
@@ -1044,6 +1044,54 @@ do
 			check(`{sound.Name} is phonk`, string.find(sound.SoundId, "electronicpingshort") ~= nil or string.find(sound.SoundId, "bass") ~= nil)
 		end
 	end
+end
+
+-- Jumping again in the air
+do
+	local server = newServer({})
+	local player, root, humanoid = server.join(66, 0, 0)
+	local hud, input = server.client(player)
+	local sessions = server.server("Sessions")
+	local session = sessions.all[player]
+	local jumps = 0
+	-- Leaves the ground and presses jump this many times, holding each press for a moment
+	local function press(times)
+		jumps = 0
+		humanoid.FloorMaterial = "Material.Slate"
+		server.frames(10)
+		humanoid.FloorMaterial = "Material.Air"
+		for _ = 1, times do
+			server.frames(15)
+			for _ = 1, 12 do
+				humanoid.state = nil
+				input.JumpRequest:Fire()
+				if humanoid.state == "HumanoidStateType.Jumping" then jumps += 1 end
+				server.frames(1)
+			end
+		end
+		return jumps
+	end
+	local function set(aura, rebirths)
+		session.data.aura, session.data.rebirths = aura, rebirths
+		sessions.publish(player)
+		server.frames(2)
+	end
+	set(240, 0)
+	check("no double jump before 250 aura", press(3) == 0)
+	set(251, 0)
+	check("250 aura unlocks it", string.find(hud.Notice.Text, "DOUBLE JUMP") ~= nil)
+	check("one extra jump, and holding the button doesn't use it up", press(3) == 1)
+	check("landing gives it back", press(1) == 1)
+	set(251, 2)
+	check("the second rebirth adds another", press(4) == 2)
+	player:SetAttribute("Flying", 1e9)
+	check("not while flying", press(2) == 0)
+	player:SetAttribute("Flying", nil)
+	set(251, 0)
+	local lx, lz = zoneCenter("Arena1")
+	root.Position = Vector3.new(lx, 30, lz)
+	server.frames(20)
+	check("jumping over a gate doesn't get you in", not near(root.Position.X, lx, 5) and string.find(hud.Notice.Text, "unlocks at rebirth 1") ~= nil)
 end
 
 -- Stoneheart, the island guardian

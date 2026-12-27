@@ -78,6 +78,7 @@ Tour.Stops = {
 				text = "At 100 aura you unlock your aura form. Press T to power up for a few seconds!",
 				touch = "At 100 aura you unlock your aura form. Tap FORM to power up for a few seconds!",
 			},
+			{ text = "At 250 aura you get a double jump. Just jump again in the air!" },
 			{
 				text = "Hit 500 aura and you can FLY! Press R to take off. Flights last 5 seconds, and longer as your aura grows.",
 				touch = "Hit 500 aura and you can FLY! Tap the FLY button. Flights last 5 seconds, and longer as your aura grows.",

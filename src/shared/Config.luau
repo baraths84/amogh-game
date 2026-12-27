@@ -80,6 +80,8 @@ local Config = {
 	FlyTop = 125, -- the highest you can go
 	FlyReach = 330, -- the farthest from the start
 
+	DoubleJumpAura = 250,
+
 	-- Aura forms: a few seconds of extra power
 	FormAura = 100,
 	FormSeconds = 12,
@@ -151,7 +153,7 @@ local Config = {
 
 	Perks = {
 		{ rebirths = 1, name = "Aura Dash", how = "Press Q to dash" },
-		{ rebirths = 2, name = "Double Jump", how = "Jump again in the air" },
+		{ rebirths = 2, name = "Extra Jump", how = "Jump one more time in the air" },
 		{ rebirths = 3, name = "Aura Dragon", how = "A dragon circles you" },
 		{ rebirths = 4, name = "Rainbow Aura", how = "Your aura changes color" },
 	} :: { Perk },

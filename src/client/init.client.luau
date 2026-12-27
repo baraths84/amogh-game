@@ -158,6 +158,9 @@ player:GetAttributeChangedSignal("Aura"):Connect(function()
 	if before < Config.FormAura and aura >= Config.FormAura then
 		notify(`NEW POWER: {Forms.name()} FORM! {if UserInputService.TouchEnabled then "Tap FORM" else "Press T"} to power up`, Ui.Gold)
 	end
+	if before < Config.DoubleJumpAura and aura >= Config.DoubleJumpAura then
+		notify("DOUBLE JUMP! Jump again while you're in the air", Ui.Gold)
+	end
 	if before < Config.FlyAura and aura >= Config.FlyAura then
 		notify(if UserInputService.TouchEnabled then "YOU CAN FLY! Tap the FLY button" else "YOU CAN FLY! Press R to take off", Ui.Gold)
 	end

@@ -17,7 +17,7 @@ Ready to publish? See [LAUNCH.md](LAUNCH.md).
 
 Kairo gives the tour, then three daily missions. Spirit pets boost training: find three, buy three with Ryo, or get Nova with Robux. Elements change your blasts.
 
-Powers: blast (click), burst (E), shield (F), dash (Q, 1 rebirth), double jump (2 rebirths), aura form (T, 100 aura), fly (R, 500 aura).
+Powers: blast (click), burst (E), shield (F), dash (Q, 1 rebirth), extra jump (2 rebirths), aura form (T, 100 aura), double jump (250 aura), fly (R, 500 aura).
 
 ## Change it
 - `src/shared/Config.luau` holds every balance number.

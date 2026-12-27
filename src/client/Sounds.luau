@@ -70,6 +70,7 @@ local MIXES: { [string]: Mix } = {
 	Burst = { cowbell = 0.25, pitch = 0.5, bass = 0.9, depth = 0.45 },
 	Shield = { cowbell = 0.25, pitch = 0.42, bass = 0, depth = 1 },
 	Thud = { cowbell = 0, pitch = 1, bass = 1, depth = 0.38 },
+	Jump = { cowbell = 0.14, pitch = 0.85, bass = 0.3, depth = 1.1 },
 	Deep = { cowbell = 0.3, pitch = 0.56, bass = 0.9, depth = 0.5 },
 }
 
