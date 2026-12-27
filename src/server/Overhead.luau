@@ -74,9 +74,11 @@ function Overhead.refresh(character: Model, player: Player)
 	local aura = player:GetAttribute("Aura") :: number? or 0
 	local tier = Stats.auraTier(aura)
 	local color = Stats.auraColor(aura, player:GetAttribute("Style") :: string? or "")
+	local training = player:GetAttribute("Station") ~= nil -- no aura while working out
 	for _, name in { "Aura", "AuraGlow" } do
 		local text = character:FindFirstChild(name, true)
 		if text and text:IsA("TextLabel") then
+			text.Visible = not training
 			text.Text = `{tier.name} • {Stats.format(aura)} Aura`
 			text.TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.55)
 		end
@@ -94,13 +96,13 @@ function Overhead.refresh(character: Model, player: Player)
 	end
 	local particles = character:FindFirstChild("AuraParticles", true)
 	if particles and particles:IsA("ParticleEmitter") then
-		particles.Rate = tier.rate
+		particles.Rate = if training then 0 else tier.rate
 		particles.Color = ColorSequence.new(color)
 	end
 	local light = character:FindFirstChild("AuraLight", true)
 	if light and light:IsA("PointLight") then
 		light.Color = color
-		light.Brightness = if tier.rate > 0 then 2 else 0
+		light.Brightness = if tier.rate > 0 and not training then 2 else 0
 	end
 end
 

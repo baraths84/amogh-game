@@ -277,6 +277,7 @@ local function update(player: Player, elapsed: number)
 		or not root:IsA("BasePart")
 		or not camera
 		or (camera.CFrame.Position - root.Position).Magnitude > VIEW_DISTANCE
+		or player:GetAttribute("Station") -- no aura while working out
 	then
 		drop(player)
 		return

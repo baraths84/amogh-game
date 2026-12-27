@@ -55,7 +55,6 @@ local function newServer(records, options)
 	end
 	function methods:Create(target, _, goal)
 		local tween = Instance.new("Tween")
-		function methods:Play() tween.Completed:Fire() end
 		return tween
 	end
 	local storage, workspace, players = game:GetService("ReplicatedStorage"), game:GetService("Workspace"), game:GetService("Players")
@@ -200,7 +199,15 @@ do
 	local function live()
 		for _, b in hud.Bubbles:GetChildren() do if b.Text == "" then return b end end
 	end
+	local session = server.server("Sessions").all[player]
+	session.data.aura = 7000
+	server.server("Sessions").publish(player)
+	server.frames(3)
+	check("aura shows before a set", server.workspace:FindFirstChild("AuraMotion") ~= nil and root.AuraParticles.Rate > 0)
 	step("Squat1")
+	local auraBefore = player:GetAttribute("Aura")
+	check("no aura shows during a set", server.workspace:FindFirstChild("AuraMotion") == nil and root.AuraParticles.Rate == 0
+		and root.AuraLight.Brightness == 0 and not player.Character.Head.NameTag.Aura.Visible and not hud.Top.Aura.Visible)
 	check("stopping on a mat starts a set", player:GetAttribute("Station") == "Squat1" and root.Anchored == true and hud.Stop.Visible)
 	check("the workout screen opens", player.PlayerGui.WorkoutDim.Enabled and hud.Bubbles.Visible and not hud.Left.Visible
 		and hud.Bubbles.Title.Text == "SQUAT RACK" and server.workspace.CurrentCamera.CameraType == "CameraType.Scriptable")
@@ -246,12 +253,15 @@ do
 	advance(0.6)
 	check("a slow pop is worth 1", gain() == 1)
 	advance(5)
+	check("pops, fast pops, misses and full combos sound different", hud.Kerplunk.plays and hud.electronicpingshort.plays
+		and hud.splat.plays and hud.victory.plays and hud.electronicpingshort.PlaybackSpeed ~= hud.splat.PlaybackSpeed)
 	check("a combo runs out", player:GetAttribute("StrengthCombo") == 0)
 	advance(1)
 	before = player:GetAttribute("Strength")
 	for _ = 1, 500 do server.fire(player, "Pop", true) end
 	check("spam is capped", player:GetAttribute("Strength") - before <= 4 * 2 * 3)
 
+	check("no aura is earned during a set", player:GetAttribute("Aura") == auraBefore)
 	humanoid.MoveDirection = Vector3.new(1, 0, 0)
 	advance(0.3)
 	humanoid.MoveDirection = Vector3.zero
@@ -260,6 +270,9 @@ do
 	check("walking ends the set, and it doesn't restart under you", player:GetAttribute("Station") == nil and root.Anchored == false
 		and bubble() == nil and hud.Left.Visible and not player.PlayerGui.WorkoutDim.Enabled
 		and server.workspace.CurrentCamera.CameraType == "CameraType.Custom" and server.workspace.Map.Weights.Squat1.Transparency == 0)
+	check("aura comes back after", server.workspace:FindFirstChild("AuraMotion") ~= nil and root.AuraParticles.Rate > 0 and hud.Top.Aura.Visible)
+	session.data.aura = 0
+	server.server("Sessions").publish(player)
 	before = player:GetAttribute("Strength")
 	server.fire(player, "Pop", true)
 	check("no strength away from a mat", player:GetAttribute("Strength") == before)

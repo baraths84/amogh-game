@@ -1,6 +1,7 @@
 --!strict
 -- Working out in the Iron Gym: the bubbles you pop, what the coach says, and
 -- everyone's lifting animation. The server decides how much strength it earns.
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -113,7 +114,11 @@ local bonus: TextLabel
 local speed: TextLabel
 local hiddenWhileTraining: { GuiObject } = {}
 local popTimes: { number } = {}
-local sound: Sound
+local popSound: Sound
+local fastSound: Sound
+local missSound: Sound
+local comboSound: Sound
+local NOTES = { 0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24 } -- a scale, in semitones
 local bubbles: { Bubble } = {}
 local nextBubble = 0
 local myStation: string? = nil
@@ -136,6 +141,31 @@ local function remove(bubble: Bubble)
 	end
 end
 
+-- These sounds come with Roblox. Some versions of it use the other file type.
+local function newSound(name: string, volume: number, parent: Instance): Sound
+	local sound = Instance.new("Sound")
+	sound.Name = name
+	sound.SoundId = `rbxasset://sounds/{name}.mp3`
+	sound.Volume = volume
+	sound.Parent = parent
+	task.spawn(function()
+		ContentProvider:PreloadAsync({ sound }, function(_, status)
+			if status == Enum.AssetFetchStatus.Failure then
+				sound.SoundId = `rbxasset://sounds/{name}.wav`
+			end
+		end)
+	end)
+	return sound
+end
+
+-- Each pop plays the next note up, so a growing combo sounds like one.
+local function playPop(fast: boolean)
+	local note = NOTES[math.min(combo(), Config.MaxCombo) + 1]
+	local sound = if fast then fastSound else popSound
+	sound.PlaybackSpeed = 2 ^ (note / 12) * (0.98 + math.random() * 0.04)
+	sound:Play()
+end
+
 local function pop(bubble: Bubble)
 	if not table.find(bubbles, bubble) then
 		return
@@ -147,8 +177,7 @@ local function pop(bubble: Bubble)
 	local last = popTimes[#popTimes]
 	local fast = last ~= nil and now - last <= Config.FastPopSeconds
 	table.insert(popTimes, now)
-	sound.PlaybackSpeed = 0.9 + math.min(combo(), Config.MaxCombo) * 0.07
-	sound:Play()
+	playPop(fast)
 	bubble.ring.Visible = false
 	bubble.button.Text = if fast then "FAST!" else "+1"
 	local burst = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -313,6 +342,7 @@ function Workout.update()
 			remove(bubble)
 			bubble.button:Destroy()
 			popRemote:FireServer(false)
+			missSound:Play()
 		else
 			local size = 1.8 - 0.8 * age / bubble.life
 			bubble.ring.Size = UDim2.fromScale(size, size)
@@ -328,6 +358,7 @@ function Workout.update()
 	updateScreen(now)
 	if combo() >= Config.MaxCombo and bestSaid < Config.MaxCombo then
 		bestSaid = Config.MaxCombo
+		comboSound:Play()
 		say("Full combo! That's 3x. Don't stop!", 3)
 	end
 end
@@ -513,10 +544,10 @@ function Workout.start(gui: Instance, hide: { GuiObject })
 	bonus = Ui.label("Bonus", UDim2.new(0.5, -300, 1, -216), UDim2.fromOffset(290, 24), 19, area)
 	bonus.TextColor3 = Ui.Gold
 	speed = Ui.label("Speed", UDim2.new(0.5, 10, 1, -216), UDim2.fromOffset(290, 24), 19, area)
-	sound = Instance.new("Sound")
-	sound.SoundId = "rbxasset://sounds/electronicpingshort.wav"
-	sound.Volume = 0.35
-	sound.Parent = gui
+	popSound = newSound("Kerplunk", 0.4, gui)
+	fastSound = newSound("electronicpingshort", 0.35, gui)
+	missSound = newSound("splat", 0.25, gui)
+	comboSound = newSound("victory", 0.3, gui)
 	buildSpeech(gui)
 	-- PreSimulation runs after Roblox's own animations, so our pose wins.
 	RunService.PreSimulation:Connect(function(elapsed)

@@ -208,7 +208,11 @@ function methods:FireClient(player, ...)
 	if player == CLIENT then self.OnClientEvent:Fire(...) end
 end
 function methods:FireAllClients(...) self.OnClientEvent:Fire(...) end
-function methods:Play() end
+function methods:Play()
+	if self.ClassName == "Tween" then self.Completed:Fire() return end
+	self.plays = (rawget(self, "props").plays or 0) + 1
+end
+function methods:PreloadAsync(list, done) done(list[1].SoundId, "AssetFetchStatus.Success") end
 function methods:GetServerTimeNow() return clock + 1000000 end
 function methods:Raycast() return nil end
 function methods:PivotTo(where)

@@ -100,7 +100,7 @@ function Hud.build(parent: Instance)
 	gui.Parent = parent
 	return {
 		gui = gui,
-		menus = { left, panel, notice } :: { GuiObject },
+		menus = { left, panel, notice, aura } :: { GuiObject },
 		scale = scale,
 		playerName = playerName,
 		aura = aura,
