@@ -50,6 +50,9 @@ local function newServer(records, options)
 		return nil
 	end
 	function methods:IsFriendsWithAsync() return options.friends or false end
+	function methods:GetProductInfoAsync(id)
+		return (options.sale or error("no answer"))[id] or { IsForSale = true }
+	end
 	function methods:UserOwnsGamePassAsync(_, id) return options.passes ~= nil and options.passes[id] == true end
 	function methods:GetPolicyInfoForPlayerAsync() return { ArePaidRandomItemsRestricted = options.restricted or false, IsPaidItemTradingAllowed = options.noTrades ~= true } end
 	function methods:PromptGamePassPurchase(_, id) options.prompted = id end
@@ -1597,6 +1600,35 @@ do
 	cash = data.cash
 	rewards.give(player, session, { cash = 500 })
 	check("prizes from crates stay what they say", data.cash == cash + 500)
+end
+
+-- Prices come from Roblox, and items that aren't on sale say so
+do
+	local sale = {}
+	local server = newServer({}, { sale = sale })
+	local Items = server.shared("Items")
+	local function id(key) for _, pass in Items.Passes do if pass.key == key then return pass.id end end end
+	sale[id("Vip")] = { IsForSale = false }
+	sale[id("DoubleStrength")] = { IsForSale = true, PriceInRobux = 12 }
+	sale[id("DoubleAura")] = { IsForSale = false }
+	local player = server.join(71, 0, 0)
+	local hud = server.client(player)
+	player:SetAttribute("Tutorial", 1)
+	advance(2)
+	for _, item in player.PlayerGui.Hud:GetChildren() do if item:FindFirstChild("Close") and item.Visible then item.Close.Activated:Fire() end end
+	advance(0.6)
+	check("2x Aura isn't offered on screen while it's off sale", not hud.OfferAura.Visible)
+	hud.Left.Shop.Activated:Fire()
+	hud.Shop.RobuxTab.Activated:Fire()
+	advance(0.6)
+	server.frames(40)
+	local tags = {}
+	for _, card in hud.Shop.Robux.List:GetChildren() do tags[card:FindFirstChild("Name").Text] = card.Tag.Text end
+	check("a pass that's off sale says so", tags.VIP == "NOT ON SALE YET")
+	check("the price is the one set on Roblox", tags["2x Strength"] == "R$ 12")
+	check("and the listed one if Roblox gives none", tags["Bigger Jar"] == "R$ 25")
+	local ids = {}
+	for _, pass in Items.Passes do check(pass.name .. " has its own id", pass.id ~= 0 and not ids[pass.id]); ids[pass.id] = true end
 end
 
 -- The small islands: chest, sky rings, targets and the quiet shrine

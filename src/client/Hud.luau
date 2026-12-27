@@ -4,6 +4,7 @@ local Items = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"
 local Chrome = require(script.Parent.Chrome)
 local Icons = require(script.Parent.Icons)
 local Lanterns = require(script.Parent.Lanterns)
+local Sale = require(script.Parent.Sale)
 local Ui = require(script.Parent.Ui)
 
 type Offer = { line: Items.Line, button: TextButton, big: TextLabel, price: TextLabel }
@@ -244,7 +245,7 @@ function Hud.build(parent: Instance)
 			offer.button.Visible = step ~= nil
 			if step then
 				offer.big.Text = `{step.times}x`
-				offer.price.Text = `R$ {step.robux}`
+				offer.price.Text = Sale.tag(step.key, step.robux)
 				offer.button.Position = UDim2.new(1, -14 - charm - count * (charm + 10), 0.5, -90)
 				count += 1
 			end

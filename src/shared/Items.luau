@@ -41,10 +41,10 @@ local Items = {
 	} :: { Item },
 
 	Passes = {
-		{ key = "Vip", name = "VIP", about = "Gold VIP tag and +25% battle Ryo", robux = 149, id = 0 },
+		{ key = "Vip", name = "VIP", about = "Gold VIP tag and +25% battle Ryo", robux = 149, id = 2134195122 },
 		-- Bundles hold other passes, for less than they cost one by one. Nothing in them is random.
-		{ key = "StarterBundle", name = "Starter Bundle", about = "2x Strength, 2x Stamina and 3,000 Ryo", robux = 15, id = 0, gives = { "DoubleStrength", "DoubleStamina" }, cash = 3000 },
-		{ key = "HeroBundle", name = "Hero Bundle", about = "VIP, Auto Train and the Nova Spirit", robux = 249, id = 0, gives = { "Vip", "AutoTrain", "PetNova" } },
+		{ key = "StarterBundle", name = "Starter Bundle", about = "2x Strength, 2x Stamina and 3,000 Ryo", robux = 15, id = 2134354389, gives = { "DoubleStrength", "DoubleStamina" }, cash = 3000 },
+		{ key = "HeroBundle", name = "Hero Bundle", about = "VIP, Auto Train and the Nova Spirit", robux = 249, id = 2134167625, gives = { "Vip", "AutoTrain", "PetNova" } },
 		{ key = "DoubleStrength", name = "2x Strength", about = "Double strength forever", robux = 10, id = 2134095507 },
 		{ key = "DoubleStamina", name = "2x Stamina", about = "Double stamina forever", robux = 10, id = 2133652062 },
 		-- The 2x upgrades on the side of the screen. Each goes away once you own it.
@@ -52,8 +52,8 @@ local Items = {
 		{ key = "DoubleRyo", name = "2x Ryo", about = "Double the Ryo you earn, forever", robux = 5, id = 2133971559, line = "Ryo", times = 2 },
 		{ key = "DoubleKeys", name = "2x Keys", about = "Double the keys you earn, forever", robux = 5, id = 2134000002, line = "Keys", times = 2 },
 		{ key = "AutoTrain", name = "Auto Train", about = "Pops the gym bubbles for you", robux = 79, id = 2134173268 },
-		{ key = "BigJar", name = "Bigger Jar", about = "Your spirit jar fills for 8 hours, not 3", robux = 25, id = 0 },
-		{ key = "PetNova", name = "Nova Spirit", about = "Star spirit pet, +30% training", robux = 79, id = 0 },
+		{ key = "BigJar", name = "Bigger Jar", about = "Your spirit jar fills for 8 hours, not 3", robux = 25, id = 2134320402 },
+		{ key = "PetNova", name = "Nova Spirit", about = "Star spirit pet, +30% training", robux = 79, id = 2133758062 },
 	} :: { Pass },
 
 	Products = {

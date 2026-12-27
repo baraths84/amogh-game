@@ -32,6 +32,8 @@ In the [Creator Dashboard](https://create.roblox.com/dashboard/creations), open 
 | Developer product | 1 Extra Spin | 9 |
 | Developer product | 5 Extra Spins | 35 |
 
+The ids of all 11 passes are already saved in the code. The 6 developer products still need theirs. The game shows the price you set on Roblox, and an item that's off sale says NOT ON SALE YET.
+
 The 2x Aura button on the main screen goes away once a player owns it. Then 2x Ryo and 2x Keys show up there, until they own those too.
 
 Spirit Crates (Ryo, which Robux can buy), Mythic Crates and extra wheel spins (Robux) are [paid random items](https://create.roblox.com/docs/production/monetization/paid-random-items). The game shows every prize and its chance before you open one, and turns them off for players Roblox says can't buy them. The 2x Keys pass is hidden from those players too, because keys open crates. Say yes to paid random items in the content questionnaire.

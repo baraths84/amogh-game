@@ -10,6 +10,7 @@ local Pets = require(Shared:WaitForChild("Pets"))
 local Prizes = require(Shared:WaitForChild("Prizes"))
 local Stats = require(Shared:WaitForChild("Stats"))
 local Panels = require(script.Parent.Panels)
+local Sale = require(script.Parent.Sale)
 local Ui = require(script.Parent.Ui)
 
 local MOST = 6 -- pets on the biggest page
@@ -197,7 +198,8 @@ function Index.build(gui: Instance)
 			text, color = `{Stats.format(pet.price)} Ryo`, Ui.Gold
 		elseif pet.pass then
 			local pass = passOf(pet)
-			text, color = `R$ {if pass then pass.robux else 0}`, Panels.Robux
+			faint = not pass or not Sale.open(pass.key)
+			text, color = if pass then Sale.tag(pass.key, pass.robux) else "NOT ON SALE YET", Panels.Robux
 		elseif recipe then
 			local ready = Panels.has("Owned", "pet_" .. recipe.light) and Panels.has("Owned", "pet_" .. recipe.shadow)
 			text = if not ready then `NEEDS {string.upper(name(recipe.light))} + {string.upper(name(recipe.shadow))}` elseif os.clock() < sure then "TAP AGAIN TO FUSE" else "FUSE"

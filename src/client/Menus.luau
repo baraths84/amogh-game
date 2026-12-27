@@ -27,6 +27,7 @@ local Chrome = require(script.Parent.Chrome)
 local Lanterns = require(script.Parent.Lanterns)
 local Reborn = require(script.Parent.Reborn)
 local Panels = require(script.Parent.Panels)
+local Sale = require(script.Parent.Sale)
 local Trades = require(script.Parent.Trades)
 local Sounds = require(script.Parent.Sounds)
 local Season = require(script.Parent.Season)
@@ -313,6 +314,9 @@ local function buildRobux(whole: Frame, robux: { RobuxItem })
 		Ui.round(tag, 12)
 		button.Activated:Connect(function()
 			local step = if item.line then Items.next(item.line, Panels.pass) else nil
+			if not Sale.open(item.key) then
+				return
+			end
 			buyRemote:FireServer(if step then step.key else item.key)
 		end)
 		Panels.onRefresh(function()
@@ -321,13 +325,13 @@ local function buildRobux(whole: Frame, robux: { RobuxItem })
 				setTag(tag, "NOT IN YOUR REGION", Ui.Panel)
 			elseif step then
 				name.Text, about.Text = step.name, step.about
-				setTag(tag, `R$ {step.robux}`, ROBUX)
+				setTag(tag, Sale.tag(step.key, step.robux), if Sale.open(step.key) then ROBUX else Ui.Panel)
 			elseif item.gives and not Items.bundleOpen(item.gives :: { string }, Panels.pass) and player:GetAttribute(item.key) ~= true then
 				setTag(tag, "YOU HAVE PART OF IT", Ui.Panel)
 			elseif item.line or (item.pass and player:GetAttribute(item.key) == true) then
 				setTag(tag, "OWNED ✓", Ui.Green)
 			else
-				setTag(tag, `R$ {item.robux}`, ROBUX)
+				setTag(tag, Sale.tag(item.key, item.robux), if Sale.open(item.key) then ROBUX else Ui.Panel)
 			end
 		end)
 	end

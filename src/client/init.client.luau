@@ -25,6 +25,7 @@ local Guide = require(script.Guide)
 local Hud = require(script.Hud)
 local Menus = require(script.Menus)
 local Panels = require(script.Panels)
+local Sale = require(script.Sale)
 local Treats = require(script.Treats)
 local Crates = require(script.Crates)
 local Index = require(script.Index)
@@ -404,7 +405,7 @@ local function forSale(): { [string]: Items.Pass }
 	local steps = {}
 	for _, offer in hud.offers do
 		local step = Items.next(offer.line, Panels.pass)
-		if step and (step.id ~= 0 or RunService:IsStudio()) and Items.offered(offer.line, Panels.pass, player:GetAttribute("MayBuyRandom") == true) then
+		if step and Sale.open(step.key) and (step.id ~= 0 or RunService:IsStudio()) and Items.offered(offer.line, Panels.pass, player:GetAttribute("MayBuyRandom") == true) then
 			steps[offer.line] = step
 		end
 	end
@@ -412,6 +413,7 @@ local function forSale(): { [string]: Items.Pass }
 end
 
 Tower.start(hud.gui)
+Sale.start()
 Treats.start(function()
 	return not Fight.active() and not Workout.active() and not Guide.touring()
 end)

@@ -12,6 +12,7 @@ local Prizes = require(Shared:WaitForChild("Prizes"))
 local Stats = require(Shared:WaitForChild("Stats"))
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
+local Sale = require(script.Parent.Sale)
 local Sounds = require(script.Parent.Sounds)
 local Ui = require(script.Parent.Ui)
 
@@ -91,7 +92,10 @@ local function price(crate: Prizes.Crate): (string, Color3, string?)
 		return `{Stats.format(crate.price)} Ryo`, Ui.Gold, if Panels.stat("Cash") < crate.price then "Win aura battles to get more Ryo" else nil
 	end
 	local product = productOf(crate)
-	return `R$ {if product then product.robux else 0}`, Panels.Robux, nil
+	if not product or not Sale.open(product.key) then
+		return "NOT ON SALE YET", Ui.Panel, "Come back for this one soon"
+	end
+	return Sale.tag(product.key, product.robux), Panels.Robux, nil
 end
 
 -- What you have to spend on it

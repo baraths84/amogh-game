@@ -18,6 +18,7 @@ local Stats = require(Shared:WaitForChild("Stats"))
 local Icons = require(script.Parent.Icons)
 local Lanterns = require(script.Parent.Lanterns)
 local Panels = require(script.Parent.Panels)
+local Sale = require(script.Parent.Sale)
 local Season = require(script.Parent.Season)
 local Sounds = require(script.Parent.Sounds)
 local Ui = require(script.Parent.Ui)
@@ -288,11 +289,10 @@ local function buildWheel(gui: Instance)
 		if product.spins then
 			local buy = Ui.button(product.key, UDim2.new(0.5, 0, 0, 232 + #more * 62), UDim2.fromOffset(188, 54), Vector2.new(0.5, 0), Panels.Robux, side)
 			buy.TextSize = 17
-			buy.Text = `+{product.spins} {if product.spins == 1 then "SPIN" else "SPINS"}   R$ {product.robux}`
 			buy.Activated:Connect(function()
 				buyRemote:FireServer(product.key)
 			end)
-			table.insert(more, { buy = buy, sold = product.id ~= 0 or RunService:IsStudio() })
+			table.insert(more, { buy = buy, product = product, sold = product.id ~= 0 or RunService:IsStudio() })
 		end
 	end
 	local note = Ui.label("Note", UDim2.new(0, 10, 1, -58), UDim2.new(1, -20, 0, 50), 13, side)
@@ -358,7 +358,9 @@ local function buildWheel(gui: Instance)
 			else `Free spin in {untilTomorrow()}`
 		local allowed = player:GetAttribute("MayBuyRandom") == true
 		for _, item in more do
-			item.buy.Visible = item.sold and allowed
+			local product = item.product
+			item.buy.Visible = item.sold and allowed and Sale.open(product.key)
+			item.buy.Text = `+{product.spins} {if product.spins == 1 then "SPIN" else "SPINS"}   {Sale.tag(product.key, product.robux)}`
 		end
 		note.Text = if allowed then "Every chance is on the wheel. A pet you have becomes a spare." else "One free spin every day. Every chance is on the wheel."
 	end)
