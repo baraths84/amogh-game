@@ -334,7 +334,7 @@ local function hintFor(place: string?): string
 		return "Dodge the runners. A full combo pays 3x"
 	elseif place == "Brawl" then
 		return "Beat fighters to train all 3 stats at once"
-	elseif place == "Guardian" then
+	elseif place and string.sub(place, 1, 8) == "Guardian" then
 		return `{Bosses.find(Workspace:GetAttribute("Boss") :: string?).name} is asleep. Press BATTLE to see when it wakes`
 	elseif place == "Afk" then
 		if not player:GetAttribute("AfkSeconds") then

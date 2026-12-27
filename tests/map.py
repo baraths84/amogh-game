@@ -108,5 +108,23 @@ for (x1, z1), (x2, z2) in zip(points, points[1:]):
         if held:
             bad.append((round(x), round(z), held))
 check("the tour's paths are clear", not bad, bad[:8])
+
+# Teleport spots, and a walk out to every boss's island
+skills = open(os.path.join(HERE, "..", "src", "shared", "Skills.luau")).read()
+places = {n: (float(x), float(y), float(z)) for n, x, y, z in re.findall(r'name = "([^"]+)", x = (-?[\d.]+), y = (-?[\d.]+), z = (-?[\d.]+)', skills)}
+bad = [n for n, (x, y, z) in places.items() if (g := floor_under(x, y, z)) is None or blockers(x, g, z)]
+check("you can teleport to every island safely", len(places) == 16 and not bad, bad)
+walks = [[(-108, 98), (-222, 98), (-236, -12), (-252, -134)], [(110, -98), (118, -92), (216, -92), (232, -118), (302, -124), (306, -4)]]
+bad = []
+for walk in walks:
+    for (x1, z1), (x2, z2) in zip(walk, walk[1:]):
+        strides = int(math.hypot(x2 - x1, z2 - z1) / 2)
+        for t in range(strides + 1):
+            x, z = x1 + (x2 - x1) * t / strides, z1 + (z2 - z1) * t / strides
+            ground = floor_under(x, 3, z)
+            held = blockers(x, ground, z) if ground is not None else ["nothing to stand on"]
+            if held:
+                bad.append((round(x), round(z), held))
+check("you can walk to every boss's island", not bad, bad[:12])
 print(f"{len(solids)} solid parts")
 sys.exit(1 if failed else 0)

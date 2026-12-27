@@ -35,8 +35,8 @@ local SLEEP: Pose = {
 }
 
 local map = Workspace:WaitForChild("Map")
-local zone = map:WaitForChild("Zones"):WaitForChild("Guardian") :: BasePart
-local center = Vector3.new(zone.Position.X, 1.1, zone.Position.Z)
+local zones = map:WaitForChild("Zones")
+local center = Vector3.zero -- where the boss lives
 
 local Guardian = {}
 local folder: Folder? = nil
@@ -385,17 +385,22 @@ local function boom(seconds: number)
 end
 
 local function update(elapsed: number)
+	local health = Guardian.health()
+	local awake = health ~= nil
+	local next = Bosses.find(Workspace:GetAttribute("Boss") :: string?)
+	if folder and next.id ~= who.id and not awake then -- the next one wakes on its own island
+		folder:Destroy()
+		folder = nil
+	end
+	if not folder then
+		local home = (zones:WaitForChild(Bosses.zone(next)) :: BasePart).Position
+		center = Vector3.new(home.X, 1.1, home.Z)
+	end
 	local camera = Workspace.CurrentCamera
 	if not camera or (camera.CFrame.Position - center).Magnitude > VIEW_DISTANCE then
 		return
 	end
 	local now = os.clock()
-	local health = Guardian.health()
-	local awake = health ~= nil
-	if folder and Workspace:GetAttribute("Boss") ~= who.id and not awake then -- the next one moves in
-		folder:Destroy()
-		folder = nil
-	end
 	if not folder then
 		build()
 		light(false)

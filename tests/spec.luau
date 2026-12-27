@@ -1664,6 +1664,12 @@ do
 		advance(1)
 	end
 	check("it wakes again later", guardian() ~= nil)
+	local ex, ez = zoneCenter("GuardianFire")
+	local at = guardian():GetAttribute("Position")
+	check("the next boss wakes on its own island", near(at.X, ex, 1) and near(at.Z, ez, 1) and math.abs(ex - gx) + math.abs(ez - gz) > 60)
+	server.fire(player, "VisitGuardian")
+	server.frames(30)
+	check("and the Battle menu takes you there", near(root.CFrame.Position.X, ex + 30, 2) or near(root.Position.X, ex + 30, 2))
 	root.Position = Vector3.new(0, 3, 0)
 	advance(Config.GuardianSeconds + 9)
 	check("and goes back to sleep if nobody beats it", guardian() == nil and workspace:GetAttribute("GuardianAt") > workspace:GetServerTimeNow())

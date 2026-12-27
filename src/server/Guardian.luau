@@ -1,5 +1,5 @@
 --!strict
--- The island bosses. They take turns waking in the lair, and everyone on the
+-- The island bosses. They take turns waking, each on its own island, and everyone on the
 -- server fights each one together. An element's boss drops that element's pets. It shows where each attack will land first,
 -- so every hit can be dodged. src/client/Guardian.luau draws it.
 local Players = game:GetService("Players")
@@ -19,9 +19,16 @@ local GOLD = Color3.fromRGB(255, 215, 70)
 local WAVE_THICK = 2.4
 local JUMP_HEIGHT = 4.6 -- your middle has to be this high to clear the shockwave
 
-local zone = Workspace:WaitForChild("Map"):WaitForChild("Zones"):WaitForChild(ARENA) :: BasePart
-local center = Vector3.new(zone.Position.X, 0, zone.Position.Z)
-local ENTRANCE = CFrame.lookAt(center + Vector3.new(34, 4, 0), center + Vector3.new(0, 4, 0))
+local zones = Workspace:WaitForChild("Map"):WaitForChild("Zones")
+-- Where the boss that's awake, or next to wake, lives
+local zone: BasePart, center: Vector3, entrance: CFrame
+
+local function moveTo(who: Bosses.Boss)
+	zone = zones:WaitForChild(Bosses.zone(who)) :: BasePart
+	center = Vector3.new(zone.Position.X, 0, zone.Position.Z)
+	entrance = CFrame.lookAt(center + Vector3.new(30, 4, 0), center + Vector3.new(0, 4, 0))
+end
+moveTo(Bosses.List[1])
 
 local fxRemote = Sessions.remote("GuardianFx") -- the attack, the places it lands, seconds until then, size
 local visitRemote = Sessions.remote("VisitGuardian")
@@ -36,7 +43,7 @@ local function playerDown(fighter: Combat.Fighter)
 	Combat.remove(fighter)
 	local player = fighter.player
 	if player and player.Character then
-		player.Character:PivotTo(ENTRANCE)
+		player.Character:PivotTo(entrance)
 		Sessions.notify(player, "Knocked out! Jump back in and keep fighting")
 	end
 end
@@ -141,6 +148,7 @@ end
 
 local function wake()
 	local who = Bosses.List[turn]
+	moveTo(who)
 	local time = Workspace:GetServerTimeNow()
 	Workspace:SetAttribute("GuardianUntil", time + Config.GuardianSeconds)
 	table.clear(joined)
@@ -209,7 +217,7 @@ end
 visitRemote.OnServerEvent:Connect(function(player: Player)
 	local session = Sessions.all[player]
 	if boss and session and not session.station and not Combat.fighterOf(player) and Sessions.rootOf(player) then
-		(player.Character :: Model):PivotTo(ENTRANCE)
+		(player.Character :: Model):PivotTo(entrance)
 	end
 end)
 

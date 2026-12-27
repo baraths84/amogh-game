@@ -305,6 +305,12 @@ PLAZA_Z = 128  # the Aura Plaza, behind
 AFK_X, AFK_Z = -96, 96  # the AFK island, behind on the left
 GUARD_X, GUARD_Z, GUARD_RADIUS = -222, 98, 44
 AFK_RADIUS = 30
+# Each element boss has an island of its own. Two are past Stoneheart's lair, and two past the battle courts.
+EMBER_X, EMBER_Z = -236, -12
+GALE_X, GALE_Z = -252, -134
+STORM_X, STORM_Z = 302, -124
+TIDE_X, TIDE_Z = 306, -4
+LAIR_RADIUS = 46
 BRAWL_X, BRAWL_Z = -110, -200  # the Brawl Yard, ahead on the left
 ARENA_X, ARENA_Z = 110, -156  # the battle courts, ahead on the right
 CLIMB = [(120 * math.cos(math.radians(a)), PLAZA_Z + 120 * math.sin(math.radians(a)), 16 + 16 * i)
@@ -740,12 +746,15 @@ ground += wide_island(BRAWL_X, BRAWL_Z + 6, 150, 214)
 ground += wide_island(ARENA_X, ARENA_Z + 4, 254, 134)
 ground += round_island(0, PLAZA_Z, 43) + round_island(AFK_X, AFK_Z, AFK_RADIUS)
 ground += round_island(GUARD_X, GUARD_Z, GUARD_RADIUS, grass=SCORCHED, top="Basalt")
+SAND, ASHEN, MEADOW, DUSK = rgb(236, 214, 170), rgb(92, 66, 62), rgb(160, 190, 110), rgb(98, 92, 134)
+ground += round_island(EMBER_X, EMBER_Z, LAIR_RADIUS, grass=ASHEN, top="Basalt") + round_island(TIDE_X, TIDE_Z, LAIR_RADIUS, grass=SAND, top="Sand")
+ground += round_island(GALE_X, GALE_Z, LAIR_RADIUS, grass=MEADOW) + round_island(STORM_X, STORM_Z, LAIR_RADIUS, grass=DUSK, top="Slate")
 for x, z, y in CLIMB:
     ground += round_island(x, z, CLIMB_RADIUS, y)
 
 for points, y in [(round_edge(0, 0, START_RADIUS, 22), 0), (wide_edge(GYM_X + 2, 0, 88, 82), 0), (wide_edge(TRACK_X, 0, 168, 118), 0),
                   (wide_edge(BRAWL_X, BRAWL_Z + 6, 150, 214, gap=17), 0), (wide_edge(ARENA_X, ARENA_Z + 4, 254, 134, gap=17), 0),
-                  (round_edge(0, PLAZA_Z, 43, 18), 0), (round_edge(AFK_X, AFK_Z, AFK_RADIUS, 14), 0), (round_edge(GUARD_X, GUARD_Z, GUARD_RADIUS, 18), 0)] + [(round_edge(x, z, CLIMB_RADIUS, 14), y) for x, z, y in CLIMB]:
+                  (round_edge(0, PLAZA_Z, 43, 18), 0), (round_edge(AFK_X, AFK_Z, AFK_RADIUS, 14), 0), (round_edge(GUARD_X, GUARD_Z, GUARD_RADIUS, 18), 0), (round_edge(GALE_X, GALE_Z, LAIR_RADIUS, 20), 0)] + [(round_edge(x, z, CLIMB_RADIUS, 14), y) for x, z, y in CLIMB]:
     ground += fringe(points, y)
 
 # Bridges from the start island, and the climb to the rebirth islands
@@ -874,6 +883,303 @@ for side in (-1, 1):
 bridges += shrine_gate(GUARD_X + 39, GUARD_Z, 90)
 trees += tree(GUARD_X - 30, GUARD_Z + 27, 11, rgb(92, 26, 34), 0) + tree(GUARD_X - 30, GUARD_Z - 27, 10, rgb(70, 24, 34), 0)
 
+# The element islands -----------------------------------------------------------
+# Each has a clear, round floor to fight on, a gate for every bridge, and its
+# landmark on the far side, tall enough to see from the start.
+def ways_between(x1, z1, x2, z2, r1=LAIR_RADIUS, r2=LAIR_RADIUS):
+    """A bridge between two round islands, with a gate at each end."""
+    global bridges
+    gap = math.dist((x1, z1), (x2, z2))
+    dx, dz = (x2 - x1) / gap, (z2 - z1) / gap
+    bridges += bridge((x1 + dx * (r1 - 2), 0.06, z1 + dz * (r1 - 2)), (x2 - dx * (r2 - 2), 0.06, z2 - dz * (r2 - 2)))
+    turn = math.degrees(math.atan2(dx, dz))
+    if r2 == LAIR_RADIUS:
+        bridges += shrine_gate(x2 - dx * (r2 - 5), z2 - dz * (r2 - 5), turn)
+
+
+def lair(x, z, floor, trim, glow, material, title, words):
+    """The floor of a boss's island: rings of stone, and glowing lines running out from its seat."""
+    items = [disc("Arena", x, z, 0.12, 37, 0.4, trim, material), disc("ArenaRing", x, z, 0.18, 24.4, 0.4, glow, "SmoothPlastic"),
+             disc("ArenaFloor", x, z, 0.22, 23, 0.4, floor, material), disc("SeatRim", x, z, 0.55, 9, 0.9, trim, material), disc("Seat", x, z, 0.7, 8, 0.9, glow, "SmoothPlastic"),
+             sign(x, 36, z, title, words, glow)]
+    for n in range(12):
+        line = Spot(items, x, z, 30 * n + 15)
+        line.add("Crack", 0, 0.25, 16, 0.5, 0.08, 9, glow, "SmoothPlastic", CanQuery=False)
+        line.add("ArenaTile", 0, 0.2, 30.5, 11, 0.2, 0.4, floor, material, CanQuery=False)
+        line.add("ArenaTile", 7.4, 0.2, 29.5, 0.4, 0.2, 11, floor, material, turn=-15, CanQuery=False)
+    return items
+
+
+def clear_of(a, gaps, room=17):
+    return all(abs((a - gap + 180) % 360 - 180) > room for gap in gaps)
+
+
+def slope(items, x, z, y, low, high, tall, sides, color, material, turn=0):
+    """One tier of a mountain: slabs leaning in, all the way round."""
+    lean = math.degrees(math.atan2(low - high, tall))
+    long = math.hypot(low - high, tall)
+    for n in range(sides):
+        side = Spot(items, x, z, turn + 360 * n / sides)
+        wide = 2 * math.tan(math.pi / sides) * low * 1.04
+        c, s = math.cos(math.radians(lean)), math.sin(math.radians(lean))
+        a, _, b, _, _, _, e, _, f = yaw(turn + 360 * n / sides)
+        rot = [a, -b * s, b * c, 0, c, s, e, -f * s, f * c]
+        side.add("Slope", 0, y + tall / 2, (low + high) / 2 - 1.4, wide, long + 0.6, 3.4, tone(color, 0.05 if n % 2 else -0.06), material, solid=True, rot=[round(v, 5) for v in rot])
+
+
+def crystal(items, x, z, y, height, wide, color, lean=0, turn=0, solid=True):
+    """A six-sided crystal with a point, and a bright heart you can just see."""
+    here = Spot(items, x, z, turn)
+    for spin in (0, 60, 120):
+        frame = tilt(lean, turn)
+        c, s = math.cos(math.radians(spin)), math.sin(math.radians(spin))
+        a, b, cc, d, e, f, g, h, i = frame
+        rot = [round(v, 5) for v in (a * c - cc * s, b, a * s + cc * c, d * c - f * s, e, d * s + f * c, g * c - i * s, h, g * s + i * c)]
+        way = (-math.sin(math.radians(lean)), math.cos(math.radians(lean)))
+        for up, tall, share, tint in ((height * 0.38, height * 0.8, 1, color), (height * 0.84, height * 0.18, 0.66, tone(color, 0.15)), (height * 0.96, height * 0.13, 0.33, tone(color, 0.35))):
+            here.add("Crystal", way[0] * up, y + way[1] * up, 0, wide * share, tall, wide * share * 0.577, tint, "Glass", solid=solid and spin == 0, rot=rot, Transparency=0.12)
+
+
+ways_between(GUARD_X, GUARD_Z, EMBER_X, EMBER_Z, GUARD_RADIUS)
+ways_between(EMBER_X, EMBER_Z, GALE_X, GALE_Z)
+ways_between(STORM_X, STORM_Z, TIDE_X, TIDE_Z)
+bridges += bridge((235, 0.06, -118), (STORM_X - LAIR_RADIUS + 2, 0.06, -120)) + shrine_gate(STORM_X - LAIR_RADIUS + 5, -120, 90)
+
+# Ember Isle: a volcano, and the forges at its foot
+LAVA, MAGMA, IRON = rgb(255, 122, 40), rgb(226, 78, 34), rgb(96, 88, 96)
+CRAG = rgb(104, 72, 66)
+ember = lair(EMBER_X, EMBER_Z, rgb(112, 76, 68), rgb(84, 58, 56), rgb(255, 150, 70), "Basalt", "EMBER ISLE", "Home of EMBERJAW")
+VX, VZ = EMBER_X - 74, EMBER_Z
+ember += round_island(VX, VZ, 34, -2, ASHEN, "Basalt")
+slope(ember, VX, VZ, -3, 31, 20, 20, 12, CRAG, "Basalt")
+slope(ember, VX, VZ, 16, 21, 12, 18, 12, tone(CRAG, -0.08), "Basalt", 15)
+slope(ember, VX, VZ, 33, 13, 8.5, 13, 10, tone(CRAG, -0.16), "Basalt", 8)
+ember += [disc("LavaLake", VX, VZ, 44, 8, 1.5, LAVA, "Neon", children=[light(rgb(255, 150, 80), 50, 1)])]
+for a, bend in ((62, 9), (100, -8), (146, 10), (250, -7)):  # lava running down it
+    for (r1, y1), (r2, y2), wide in (((7.4, 45.5), (12.4, 33), 1.3), ((12.4, 33), (20.6, 16), 1.7), ((20.6, 16), (30.6, -1.4), 2.1)):
+        p, q = Spot([], VX, VZ, a + bend * (r1 / 30)), Spot([], VX, VZ, a + bend * (r2 / 30))
+        (px, pz), (qx, qz) = p.where(0, r1 + 0.6), q.where(0, r2 + 0.6)
+        flow = limb("LavaFlow", (px, y1, pz), (qx, y2, qz), wide, LAVA)
+        flow["properties"].update(Material="Neon", CastShadow=False, CanQuery=False)
+        ember.append(flow)
+for n, (dx, up, dz, wide) in enumerate(((0, 56, 0, 16), (-6, 65, 4, 21), (-15, 75, 7, 27), (-27, 85, 11, 33))):  # its smoke
+    ember.append(puff("CloudSmoke", VX + dx, up, VZ + dz, wide, wide * 0.7, wide, tone(rgb(150, 112, 118), n * 0.09), Transparency=0.2 + n * 0.08))
+for a in (292, 248, 214, 326):  # forges with glowing mouths
+    if not clear_of(a, (7, 188, 90), 18):
+        continue
+    hut = Spot(ember, EMBER_X, EMBER_Z, a)
+    hut.add("Forge", 0, 3, 41, 9, 6, 6, CRAG, "Brick", solid=True)
+    hut.add("ForgeTop", 0, 6.4, 41, 10, 0.9, 7, IRON, "DiamondPlate", solid=True)
+    hut.add("ForgeArch", 0, 2.6, 37.9, 5, 5, 0.6, IRON, "Metal")
+    hut.add("ForgeFire", 0, 2.3, 37.6, 3.8, 3.8, 0.3, LAVA, "Neon")
+    for dx in (-1.2, 0, 1.2):
+        hut.add("ForgeGrate", dx, 2.3, 37.4, 0.25, 3.9, 0.25, IRON, "Metal")
+    hut.post("Chimney", 2.6, 42, 6, 8, 1.3, CRAG, "Brick", solid=True)
+    hut.post("ChimneyRim", 2.6, 42, 13.6, 0.9, 1.6, IRON, "Metal")
+    hx, hz = hut.where(2.6, 42)
+    ember.append(puff("CloudSmoke", hx, 17, hz, 3.4, 3, 3.4, rgb(196, 164, 160), Transparency=0.3))
+    ember.append(puff("CloudSmoke", hx - 1, 20, hz + 0.8, 4.8, 4, 4.8, rgb(206, 176, 170), Transparency=0.45))
+for a in (60, 122, 160, 232, 308, 34):  # anvils on stumps, and piles of glowing coal
+    spot = Spot(ember, EMBER_X, EMBER_Z, a)
+    spot.post("AnvilStump", 0, 40.5, 0, 1.6, 1.3, WOOD, "Wood", solid=True)
+    spot.add("Anvil", 0, 2.1, 40.5, 1.3, 1, 1.1, IRON, "Metal")
+    spot.add("AnvilTop", 0, 2.8, 40.5, 3.4, 0.7, 1.4, tone(IRON, 0.15), "Metal", solid=True)
+    spot.post("AnvilHorn", 2.1, 40.5, 2.55, 0.5, 0.45, tone(IRON, 0.15), "Metal")
+    spot.add("Hammer", -0.4, 3.35, 40.5, 0.3, 0.3, 2.4, WOOD, "Wood")
+    spot.add("HammerHead", -0.4, 3.4, 39.4, 1.3, 0.6, 0.6, tone(IRON, -0.2), "Metal")
+    for n, (dx, dz, wide) in enumerate(((4, 40, 2.2), (5.6, 41.4, 1.7), (4.9, 38.6, 1.4))):
+        spot.add("Coal", dx, wide * 0.3, dz, wide, wide * 0.8, wide, rgb(70, 48, 48) if n % 2 == 0 else MAGMA, "Basalt" if n % 2 == 0 else "Neon", shape="Ball")
+for a in (16, 75, 106, 178, 200, 270):
+    rock = Spot(ember, EMBER_X, EMBER_Z, a)
+    if clear_of(a, (7, 188, 90), 12):
+        rock.add("Fang", 0, 4, 44, 4, 11, 3, CRAG, "Basalt", solid=True, rot=tilt(9, a))
+        rock.add("FangTip", -1.4, 10.6, 44, 2.2, 5, 1.8, tone(CRAG, -0.14), "Basalt", rot=tilt(17, a))
+lavafall = waterfall(EMBER_X + 15, EMBER_Z + 41, 22, 6)
+for item in lavafall:
+    tint = {"Stream": LAVA, "Pool": LAVA, "Sheet": MAGMA, "Lip": rgb(255, 176, 90)}.get(item["name"])
+    if tint:
+        item["properties"].update(Color=tint, Material="Neon", Transparency=0.05)
+    if item["name"] == "Mist":
+        item["properties"]["Color"] = rgb(226, 160, 140)
+# Its pool would cover the floor, so only the fall itself stays.
+ember += [item for item in lavafall if item["name"] not in ("Stream", "Pool", "Bank")]
+
+# Tide Isle: coral gardens, and waterfalls from twin peaks
+SEA, DEEP = rgb(112, 206, 214), rgb(70, 150, 176)
+REEF = [rgb(250, 134, 124), rgb(250, 176, 96), rgb(202, 132, 214), rgb(250, 160, 190), rgb(110, 206, 180)]
+tide = lair(TIDE_X, TIDE_Z, rgb(242, 226, 192), rgb(214, 196, 164), rgb(120, 220, 226), "Limestone", "TIDE ISLE", "Home of TIDEMAW")
+TX, TZ = TIDE_X + 70, TIDE_Z + 4
+tide += round_island(TX, TZ, 32, -2, SAND, "Sand") + [disc("Pool", TX - 4, TZ, -1.7, 24, 0.6, SEA, "Glass", Transparency=0.15, CanCollide=False), disc("PoolFloor", TX - 4, TZ, -1.96, 24.6, 0.4, DEEP, "Sand")]
+for dz, tall, turn in ((-13, 42, 0), (14, 32, 20)):
+    slope(tide, TX + 9, TZ + dz, -3, 13, 9, tall * 0.55, 9, ROCK, "Slate", turn)
+    slope(tide, TX + 9, TZ + dz, -3 + tall * 0.53, 9.4, 5, tall * 0.5, 9, tone(ROCK, 0.08), "Slate", turn + 20)
+    tide += [disc("PeakGrass", TX + 9, TZ + dz, tall - 1.6, 6.2, 1.6, GRASS, "Grass", **GRASSY)] + tree(TX + 10, TZ + dz + 1, 8, LEAF_TEAL, tall - 1.7)
+    for out, top, low, wide in ((-9.8, tall - 1.2, tall * 0.5, 4.4), (-13.8, tall * 0.5, -2, 5.6)):
+        tide.append(part("Sheet", (TX + 9 + out, (top + low) / 2, TZ + dz), (0.8, top - low, wide), rgb(170, 226, 236), "Glass", CanCollide=False, CanQuery=False, CastShadow=False, Transparency=0.25))
+        tide.append(part("Lip", (TX + 9 + out + 1.4, top + 0.1, TZ + dz), (4, 0.4, wide), FOAM, CanCollide=False, CanQuery=False, CastShadow=False, Transparency=0.2))
+        for n in range(3):
+            tide.append(puff("Mist", TX + 8 + out, low + 0.8, TZ + dz + (n - 1) * 2.4, 3.6, 2.4, 3.6, FOAM, Transparency=0.4))
+
+
+def coral(items, x, z, size, color, kind):
+    """Branching coral, a cluster of tubes, or a round brain coral."""
+    if kind == 0:
+        for n in range(5):
+            a = 72 * n + size * 40
+            mid = around(x, z, a, size * 0.32, size * 0.8)
+            items.append(limb("Coral", (x, -0.2, z), mid, size * 0.16, color, True))
+            for m in (-1, 1):
+                end = around(mid[0], mid[2], a + m * 42, size * 0.3, size * (1.35 + 0.12 * n))
+                items += [limb("Coral", mid, end, size * 0.1, tone(color, 0.12)),
+                          part("CoralTip", end, (size * 0.26,) * 3, tone(color, 0.4), "SmoothPlastic", "Ball", CanCollide=False, CanQuery=False, CastShadow=False)]
+    elif kind == 1:
+        for n in range(7):
+            px, _, pz = around(x, z, 52 * n, size * 0.42 * (n > 0), 0)
+            tall = size * (0.7 + n * 3 % 5 * 0.2)
+            items += [column("CoralTube", px, pz, -0.2, tall, size * 0.2, tone(color, -0.05 * (n % 2)), "Sandstone"),
+                      disc("CoralMouth", px, pz, tall - 0.12, size * 0.13, 0.1, tone(color, -0.45), CanCollide=False, CanQuery=False)]
+    else:
+        items.append(part("CoralDome", (x, size * 0.2, z), (size * 1.5,) * 3, color, "Sandstone", "Ball"))
+        for n in range(4):
+            items.append(part("CoralRidge", (x, size * 0.2, z), (0.22, size * 1.54, size * 1.54), tone(color, 0.3), "SmoothPlastic", "Cylinder", rot=yaw(45 * n), CanCollide=False, CanQuery=False, CastShadow=False))
+
+
+for n in range(22):
+    a = 360 * n / 22 + 4
+    if clear_of(a, (182, 90, 270), 13):
+        x, z = Spot([], TIDE_X, TIDE_Z, a).where(0, 41 + n % 3 * 1.2)
+        coral(tide, x, z, 2.4 + n * 7 % 4 * 0.5, REEF[n % 5], n % 3)
+for a in (38, 142, 318, 222):  # giant shells with a pearl
+    shell = Spot(tide, TIDE_X, TIDE_Z, a)
+    for n in range(7):
+        ray = (n - 3) * 13
+        shell.add("ShellRib", math.sin(math.radians(ray)) * 2.6, 0.7 + math.cos(math.radians(ray)) * 2.4, 40.4, 1.4, 5, 0.6, [PALE, rgb(250, 200, 190)][n % 2], "Limestone", solid=True, rot=tilt(-ray, a))
+    shell.post("ShellBase", 0, 39, 0, 0.7, 3.1, PALE, "Limestone", solid=True)
+    shell.add("Pearl", 0, 1.7, 38.6, 1.9, 1.9, 1.9, rgb(236, 246, 255), "SmoothPlastic", shape="Ball", Reflectance=0.2)
+for z in (-26, 26):  # a rock arch each side, dripping
+    span = Spot(tide, TIDE_X + 34, TIDE_Z + z, 0)
+    for side in (-1, 1):
+        span.add("ArchRock", side * 6, 5, 0, 4.4, 11, 4.4, ROCK, "Slate", solid=True, rot=tilt(side * 7))
+    span.add("ArchRock", 0, 11.2, 0, 13, 3.6, 4.2, tone(ROCK, 0.08), "Slate", solid=True)
+    span.add("ArchMoss", 0, 13.1, 0, 11, 0.6, 3.8, GRASS, "Grass", solid=True)
+    span.add("Sheet", 0, 5, 0, 7, 9.2, 0.3, rgb(180, 230, 238), "Glass", Transparency=0.45)
+tide += waterfall(TIDE_X - 17, TIDE_Z + 40, -23, 7)[-7:]
+
+# Gale Isle: windmills, and kites on the breeze
+CANVAS, MINT = rgb(250, 240, 214), rgb(126, 214, 178)
+gale = lair(GALE_X, GALE_Z, rgb(212, 216, 190), rgb(176, 186, 156), MINT, "Cobblestone", "GALE ISLE", "Home of GALEWING")
+
+
+def windmill(items, x, z, y, height, degrees):
+    """A round tower that narrows, with four canvas sails that face the way it looks."""
+    here = Spot(items, x, z, degrees)
+    wide = height * 0.2
+    for n in range(4):
+        here.post("MillWall", 0, 0, y + height * 0.2 * n, height * 0.21, wide * (1 - n * 0.11), PALE if n % 2 == 0 else tone(PALE, -0.06), "Plaster", solid=True)
+        here.post("MillBand", 0, 0, y + height * 0.2 * (n + 1) - 0.3, 0.6, wide * (1 - n * 0.11) + 0.2, WOOD, "Wood")
+    here.add("MillDoor", 0, y + 2.4, wide + 0.05, 3, 4.8, 0.5, WOOD, "WoodPlanks")
+    for up in (0.36, 0.58):
+        here.add("MillWindow", 0, y + height * up, wide * 0.87, 1.5, 1.9, 0.5, rgb(255, 214, 140), "Neon")
+        here.add("MillSill", 0, y + height * up - 1.1, wide * 0.92, 2.1, 0.3, 0.7, WOOD, "Wood")
+    curved_roof(items, x, z, y + height * 0.81, wide * 2.3, wide * 2.3, VERMILION, degrees)
+    hub = y + height * 0.76
+    here.add("MillAxle", 0, hub, wide * 0.95, 0.9, 0.9, wide * 0.9, WOOD, "Wood")
+    here.add("MillHub", 0, hub, wide * 1.42, 1.6, 1.6, 1, tone(WOOD, -0.2), "Wood", shape="Ball")
+    long = height * 0.44
+    for n in range(4):
+        roll = 90 * n + 22
+        c, s = math.cos(math.radians(roll)), math.sin(math.radians(roll))
+        here.add("SailArm", -s * long / 2, hub + c * long / 2, wide * 1.45, 0.4, long, 0.4, WOOD, "Wood", rot=tilt(roll, degrees))
+        here.add("SailCloth", -s * long * 0.6 + c * 1.5, hub + c * long * 0.6 + s * 1.5, wide * 1.42, 2.6, long * 0.7, 0.16, CANVAS if n % 2 else rgb(250, 186, 150), "Fabric", rot=tilt(roll, degrees))
+        for k in range(3):
+            up = long * (0.36 + 0.24 * k)
+            here.add("SailLath", -s * up + c * 1.5, hub + c * up + s * 1.5, wide * 1.47, 2.8, 0.16, 0.16, WOOD, "Wood", rot=tilt(roll, degrees))
+
+
+GX, GZ = GALE_X - 66, GALE_Z - 2
+gale += round_island(GX, GZ, 28, -1, MEADOW)
+slope(gale, GX, GZ, -2, 24, 15, 7, 12, GRASS, "Grass")
+gale.append(disc("HillTop", GX, GZ, 4.8, 15.6, 3, MEADOW, "Grass", **GRASSY))
+windmill(gale, GX, GZ, 4.6, 40, 90)
+for a, tall in ((318, 24), (232, 20)):
+    x, z = Spot([], GALE_X, GALE_Z, a).where(0, 41)
+    windmill(gale, x, z, 0, tall, a + 180)
+
+
+def kite(items, x, y, z, degrees, size, color, foot):
+    """A diamond kite with a ribbon tail, tied to a peg in the grass."""
+    here = Spot(items, x, z, degrees)
+    here.add("KiteCloth", 0, y, 0, size, size, 0.12, color, "Fabric", rot=tilt(45, degrees))
+    here.add("KiteCloth", 0, y, 0.08, size * 0.56, size * 0.56, 0.12, CANVAS, "Fabric", rot=tilt(45, degrees))
+    here.add("KiteSpar", 0, y, -0.1, 0.16, size * 1.4, 0.16, WOOD, "Wood")
+    here.add("KiteSpar", 0, y, -0.1, size * 1.4, 0.16, 0.16, WOOD, "Wood")
+    for n in range(5):
+        here.add("KiteTailFlag", math.sin(n * 1.1) * 0.8, y - size * 0.8 - n * 1.25, -0.2, 1.2 - n * 0.12, 0.9, 0.1, [color, CANVAS][n % 2], "Fabric", rot=tilt(35 if n % 2 else -35, degrees))
+    line = limb("KiteString", (x, y, z), (foot[0], 0.2, foot[1]), 0.05, PALE)
+    line["properties"].update(CastShadow=False, CanQuery=False, CanCollide=False)
+    items += [line, column("KitePeg", foot[0], foot[1], 0, 1, 0.25, WOOD, "Wood")]
+
+
+for n, (a, far, up) in enumerate(((52, 48, 26), (126, 50, 32), (160, 46, 23), (274, 50, 30), (346, 47, 25), (206, 50, 36))):
+    x, z = Spot([], GALE_X, GALE_Z, a).where(0, far)
+    kite(gale, x, up, z, a + 180, 5 + n % 3, [RED, STEEL, AMBER, PURPLE, LEAF_PINK, MINT][n], Spot([], GALE_X, GALE_Z, a).where(3, 41))
+for n in range(12):  # posts of ribbons and bells round the edge
+    a = 30 * n + 15
+    if clear_of(a, (8, 90, 318, 232), 12):
+        pole = Spot(gale, GALE_X, GALE_Z, a)
+        pole.post("RibbonPole", 0, 42.5, 0, 9, 0.28, WOOD, "Wood", solid=True)
+        pole.add("RibbonArm", 0, 8.4, 42.5, 4.4, 0.35, 0.35, WOOD, "Wood")
+        for dx, tint in ((-1.8, VERMILION), (0, CANVAS), (1.8, MINT)):
+            pole.add("BannerRibbon", dx, 6.4, 42.5, 0.9, 3.8, 0.1, tint, "Fabric", rot=tilt(6 if n % 2 else -6, a))
+        pole.add("WindBell", 0, 9.4, 42.5, 0.9, 1, 0.9, AMBER, "Metal", shape="Ball")
+for n in range(9):  # rocks the wind holds up
+    a = 40 * n + 20
+    x, z = Spot([], GALE_X, GALE_Z, a).where(0, 60 + n % 3 * 7)
+    y, wide = 6 + n * 5 % 4 * 5, 4 + n % 3 * 1.6
+    gale += [disc("DriftGrass", x, z, y, wide, 1, MEADOW, "Grass", **GRASSY), part("DriftRock", (x, y - 2, z), (wide * 1.4, 2.8, wide * 1.4), ROCK, "Slate", rot=yaw(a)),
+             part("DriftRock", (x, y - 4.2, z), (wide * 0.7, 2.4, wide * 0.7), ROCK_DARK, "Slate", rot=yaw(a + 40))]
+gale += tree(*Spot([], GALE_X, GALE_Z, 60).where(0, 41), 9, LEAF_GOLD) + tree(*Spot([], GALE_X, GALE_Z, 150).where(0, 41), 10, LEAF_TEAL)
+
+# Storm Isle: crystals under a dark cloud. The lightning is still, never flashing.
+VOLT, AMETHYST, INDIGO = rgb(255, 226, 120), rgb(156, 128, 230), rgb(104, 112, 214)
+storm = lair(STORM_X, STORM_Z, rgb(122, 114, 160), rgb(92, 86, 128), VOLT, "Slate", "STORM ISLE", "Home of VOLTUSK")
+SX2, SZ2 = STORM_X + 68, STORM_Z - 6
+storm += round_island(SX2, SZ2, 28, -2, DUSK, "Slate")
+crystal(storm, SX2, SZ2, -3, 74, 13, AMETHYST)
+for n, (a, far, tall, lean) in enumerate(((20, 11, 44, 9), (95, 13, 34, 14), (165, 11, 50, 8), (230, 13, 30, 16), (300, 12, 40, 11), (60, 21, 18, 22), (200, 21, 20, 20), (330, 21, 16, 24), (130, 21, 15, 24))):
+    x, z = Spot([], SX2, SZ2, a).where(0, far)
+    crystal(storm, x, z, -3, tall, 4 + tall * 0.08, [INDIGO, AMETHYST, tone(AMETHYST, 0.2)][n % 3], -lean, a - 90)
+storm.append(part("SpireHeart", (SX2, 26, SZ2), (4, 44, 4), rgb(226, 208, 255), "Neon", CanCollide=False, CanQuery=False, CastShadow=False, children=[light(rgb(190, 160, 255), 55, 0.9)]))
+for n in range(16):
+    a = 22.5 * n + 8
+    if clear_of(a, (2, 274, 90), 15):
+        x, z = Spot([], STORM_X, STORM_Z, a).where(0, 42)
+        crystal(storm, x, z, -0.6, 8 + n * 5 % 4 * 3, 2.6, [AMETHYST, INDIGO][n % 2], (n % 3 - 1) * 9, a)
+        for m, (dx, dz, tall) in enumerate(((3, -1, 4.5), (-2.6, -1.4, 3.4))):
+            x, z = Spot([], STORM_X, STORM_Z, a).where(dx, 42 + dz)
+            crystal(storm, x, z, -0.4, tall, 1.3, tone(INDIGO, 0.2), 18 - 36 * m, a, solid=False)
+for a in (45, 135, 225, 315):  # iron rods that hold a steady spark
+    rod_at = Spot(storm, STORM_X, STORM_Z, a)
+    rod_at.post("RodFoot", 0, 38.6, 0, 1.4, 1.6, SLATE, "Slate", solid=True)
+    rod_at.post("Rod", 0, 38.6, 1.2, 10, 0.3, IRON, "Metal", solid=True)
+    for up in (4, 6.4, 8.8):
+        rod_at.post("RodCoil", 0, 38.6, up, 0.5, 0.9, AMBER, "Metal")
+    rod_at.add("RodSpark", 0, 12, 38.6, 1.7, 1.7, 1.7, VOLT, "Neon", shape="Ball")
+for n in range(15):  # the storm cloud over the spire
+    a, far = 137.5 * n, math.sqrt(n) * 8.4
+    x, z = Spot([], SX2, SZ2, a).where(0, far)
+    wide = 34 - n * 0.9
+    storm.append(puff("Cloud", x, 88 + n % 3 * 4, z, wide, wide * 0.5, wide * 0.9, [rgb(112, 96, 146), rgb(134, 110, 160), rgb(94, 84, 130)][n % 3]))
+for a, reach in ((20, 19), (150, 22), (265, 20)):  # lightning, as a painter would draw it
+    points = []
+    for n, (share, up) in enumerate(((1.1, 80), (0.86, 70), (1.0, 66), (0.7, 53), (0.84, 50), (0.5, 38))):
+        x, z = Spot([], SX2, SZ2, a + n * 3).where(0, reach * share)
+        points.append((x, up, z))
+    for n, (p, q) in enumerate(zip(points, points[1:])):
+        bolt = limb("StarBolt", p, q, 0.55 - n * 0.07, VOLT)
+        bolt["properties"].update(Material="Neon", CastShadow=False, CanQuery=False, CanCollide=False)
+        storm.append(bolt)
+
 # Clouds below and around, and small islands in the distance
 sky = []
 for n in range(54):
@@ -899,7 +1205,7 @@ for n in range(11):
     a, far = math.tau * n / 11 + rng.uniform(-0.15, 0.15), rng.uniform(560, 680)
     sky += cumulus(far * math.cos(a), rng.uniform(-60, 10), far * math.sin(a), rng.uniform(110, 170))
 sky += round_island(0, -345, 27, 18) + pagoda(0, -345, 18) + tree(20, -334, 12, LEAF_PINK, 18) + tree(-20, -336, 11, LEAF, 18)
-for x, y, z, r in [(-262, 22, 30, 15), (-235, 60, -50, 11), (300, 40, 110, 18), (290, 66, -60, 12), (150, 74, -350, 20), (-150, 38, -360, 12),
+for x, y, z, r in [(-330, 22, 90, 15), (-175, 62, 40, 11), (300, 40, 110, 18), (240, 66, -60, 12), (150, 74, -350, 20), (-150, 38, -360, 12),
                    (-230, -30, 190, 20), (240, -34, 220, 22), (-300, 10, -200, 16), (330, 6, -230, 18)]:
     sky += round_island(x, z, r, y) + tree(x + r * 0.2, z, r * 0.6, [LEAF, LEAF_TEAL][r % 2], y)
     if r >= 17:
@@ -1681,6 +1987,8 @@ for name, title, x, z, tint in [("AuraBoard", "Most Aura", -8.3, -42, PURPLE), (
 zones = [zone("Strength", SX, 0, 60, 50), zone("Aura", 0, PLAZA_Z, 34, 34)]
 zones += [moved([zone(f"Arena{i + 1}", x, z, 28, 28)], 0, y, 0)[0] for i, (x, z, y) in enumerate(CLIMB)]
 zones.append(zone("Guardian", GUARD_X, GUARD_Z, 62, 62, 60))
+zones += [zone("GuardianFire", EMBER_X, EMBER_Z, 62, 62, 60), zone("GuardianWater", TIDE_X, TIDE_Z, 62, 62, 60),
+          zone("GuardianWind", GALE_X, GALE_Z, 62, 62, 60), zone("GuardianStorm", STORM_X, STORM_Z, 62, 62, 60)]
 zones.append(zone("Afk", AFK_X, AFK_Z, 40, 40))
 zones.append(zone("Brawl", BRAWL_X, BRAWL_Z, BW - 2, BD - 2, 60))
 zones += [zone("Stamina", x, z, w, d) for x, z, w, d in rims]
@@ -1702,7 +2010,7 @@ model = {"className": "Folder", "children": [
     folder("IronGym", gym), folder("Equipment", equipment), folder("Weights", weights), folder("Coach", coach),
     folder("StaminaTrack", track), folder("AuraPlaza", aura), folder("SpiritTree", elder), folder("Arenas", arenas), folder("Gates", gates),
     folder("BotBattle", brawl), folder("Cover", cover), folder("AuraArena", arena_lot), folder("Tower", tower), folder("Boards", boards),
-    folder("AfkIsland", afk), folder("GuardianIsland", guard),
+    folder("AfkIsland", afk), folder("GuardianIsland", guard), folder("EmberIsle", ember), folder("TideIsle", tide), folder("GaleIsle", gale), folder("StormIsle", storm),
     folder("Zones", zones)]}
 made_solid = sum(solidify(one["name"], one["children"]) for one in model["children"])
 out = Path(__file__).resolve().parent.parent / "map" / "Map.model.json"

@@ -482,24 +482,30 @@ local function buildWarp(gui: Instance)
 		{ at = 1, color = Color3.fromRGB(240, 156, 92) },
 	})
 	Ui.outline(sea, Ui.Rim)
-	local function spot(x: number, z: number): UDim2
-		return UDim2.fromOffset(294 + x * 1.12, 56 + (z + 100) * 0.89)
+	-- The outer islands are drawn closer in, so the middle has room.
+	local function spot(x: number, z: number): Vector2
+		return Vector2.new(294 + math.sign(x) * 248 * (math.abs(x) / 306) ^ 0.75, 64 + (z + 100) * 0.87)
 	end
-	-- Bridges, from the start island to everything it joins
-	for _, place in Skills.Places do
+	for _, place in Skills.Places do -- bridges
 		if place.rebirths == 0 and place.name ~= "Start" then
-			local from, to = Vector2.new(0, 0), Vector2.new(place.x * 1.12, (place.z + 8) * 0.89)
-			local gap = to - from
-			local middle = spot(place.x / 2, (place.z - 8) / 2)
-			local bridge = Ui.frame("Bridge", middle, UDim2.fromOffset(gap.Magnitude, 5), Vector2.new(0.5, 0.5), sea)
+			local from = Skills.Places[1]
+			for _, other in Skills.Places do
+				if other.name == place.from then
+					from = other
+				end
+			end
+			local a, b = spot(from.x, from.z), spot(place.x, place.z)
+			local gap = b - a
+			local bridge = Ui.frame("Bridge", UDim2.fromOffset((a.X + b.X) / 2, (a.Y + b.Y) / 2), UDim2.fromOffset(gap.Magnitude, 5), Vector2.new(0.5, 0.5), sea)
 			bridge.BackgroundColor3 = Color3.fromRGB(255, 226, 180)
 			bridge.BackgroundTransparency = 0.55
 			bridge.Rotation = math.deg(math.atan2(gap.Y, gap.X))
 		end
 	end
 	for number, place in Skills.Places do
-		local button = Ui.button("Place" .. number, spot(place.x, place.z), UDim2.fromOffset(102, 42), Vector2.new(0.5, 0.5), Ui.Panel, sea)
-		button.TextSize = 13
+		local at = spot(place.x, place.z)
+		local button = Ui.button("Place" .. number, UDim2.fromOffset(at.X, at.Y), UDim2.fromOffset(74, 42), Vector2.new(0.5, 0.5), Ui.Panel, sea)
+		button.TextSize = 12
 		button.TextWrapped = true
 		button.Activated:Connect(function()
 			if stat("Rebirths") >= place.rebirths then

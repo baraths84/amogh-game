@@ -1,5 +1,5 @@
 --!strict
--- The island bosses. They take turns waking up in the lair, and an element's
+-- The island bosses. They take turns waking up, each on its own island, and an element's
 -- boss drops that element's pets.
 export type Boss = {
 	id: string,
@@ -33,6 +33,11 @@ function Bosses.find(id: string?): Boss
 		end
 	end
 	return Bosses.List[1]
+end
+
+-- The zone on the map where a boss lives: every one has its own island.
+function Bosses.zone(boss: Boss): string
+	return if boss.id == "Stone" then "Guardian" else "Guardian" .. boss.id
 end
 
 return Bosses

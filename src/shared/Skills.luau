@@ -15,7 +15,7 @@ export type Skill = {
 	lesson: string, -- what Kairo says before you try it
 	used: string, -- an attribute that changes when you use it
 }
-export type Place = { name: string, x: number, y: number, z: number, rebirths: number }
+export type Place = { name: string, x: number, y: number, z: number, rebirths: number, from: string? }
 
 local Skills = {}
 
@@ -149,15 +149,19 @@ Skills.Places = {
 	{ name = "Aura Arena", x = 110, y = 4, z = -100, rebirths = 0 },
 	{ name = "Aura Plaza", x = 2, y = 4, z = 104, rebirths = 0 },
 	{ name = "AFK Island", x = -90, y = 4, z = 90, rebirths = 0 },
-	{ name = "Boss Lair", x = -188, y = 4, z = 98, rebirths = 0 },
+	{ name = "Boss Lair", x = -188, y = 4, z = 98, rebirths = 0, from = "AFK Island" },
 	{ name = "Sakura Garden", x = 119.5, y = 20.5, z = 146, rebirths = 1 },
 	{ name = "Lava Forge", x = 68.8, y = 36.5, z = 234, rebirths = 2 },
 	{ name = "Ice Temple", x = -31, y = 52.5, z = 252, rebirths = 3 },
 	{ name = "Cosmic Void", x = -108.7, y = 68.5, z = 187, rebirths = 4 },
+	{ name = "Ember Isle", x = -206, y = 4, z = -12, rebirths = 0, from = "Boss Lair" },
+	{ name = "Gale Isle", x = -222, y = 4, z = -134, rebirths = 0, from = "Ember Isle" },
+	{ name = "Storm Isle", x = 272, y = 4, z = -124, rebirths = 0, from = "Aura Arena" },
+	{ name = "Tide Isle", x = 276, y = 4, z = -4, rebirths = 0, from = "Storm Isle" },
 } :: { Place }
 
 -- Where wild spirits turn up: these places, by number, a few steps from where you land
-Skills.WildPlaces = { 2, 3, 4, 5, 6, 7 }
+Skills.WildPlaces = { 2, 3, 4, 5, 6, 7, 13, 14, 15, 16 }
 
 function Skills.wildSpot(number: number): Vector3
 	local place = Skills.Places[number]
