@@ -17,6 +17,7 @@ local Skills = require(Shared:WaitForChild("Skills"))
 local Stats = require(Shared:WaitForChild("Stats"))
 local Lettering = require(Shared:WaitForChild("Lettering"))
 local Crates = require(script.Parent.Crates)
+local Icons = require(script.Parent.Icons)
 local Index = require(script.Parent.Index)
 local Panels = require(script.Parent.Panels)
 local Treats = require(script.Parent.Treats)
@@ -101,7 +102,9 @@ local function buildBattle(gui: Instance)
 	for i, element in Elements.List do
 		local button = Ui.button(element.id, UDim2.fromOffset(20 + (i - 1) * 147, 286), UDim2.fromOffset(139, 66), Vector2.zero, Ui.Panel, frame)
 		button.TextSize = 16
-		button.Text = `{element.icon}\n{element.name}`
+		button.Text = ""
+		Ui.label("Word", UDim2.new(0, 0, 1, -24), UDim2.new(1, 0, 0, 18), 14, button).Text = element.name
+		Icons.draw(element.icon, UDim2.new(0.5, 0, 0, 24), 32, button)
 		button.Activated:Connect(function()
 			elementRemote:FireServer(element.id)
 		end)
@@ -192,7 +195,7 @@ end
 
 -- Robux items stay hidden until their ids are set, except in Studio.
 type RobuxItem = { key: string, name: string, about: string, pass: boolean, robux: number }
-local ICONS = { Vip = "👑", DoubleStrength = "💪", DoubleStamina = "👟", DoubleAura = "✨", AutoTrain = "🎯", PetNova = "⭐", MythicCrate = "🎁", Boost = "🚀", CashSmall = "💰", CashBig = "💎" }
+local ICONS = { Vip = "Crown", DoubleStrength = "Dumbbell", DoubleStamina = "Shoe", DoubleAura = "Spark", AutoTrain = "Target", PetNova = "Star", Boost = "Rocket", CashSmall = "Coins", CashBig = "Pile" }
 
 -- The cheapest come first.
 local function robuxItems(): { RobuxItem }
@@ -219,8 +222,7 @@ local function buildRobux(page: Frame, robux: { RobuxItem })
 		local button = Ui.button("Card" .. i, UDim2.fromOffset(20 + column * 196, 4 + row * 122), UDim2.fromOffset(188, 114), Vector2.zero, CARD_COLOR, page)
 		button.Text = ""
 		Ui.outline(button, RIM)
-		local icon = Ui.label("Icon", UDim2.fromOffset(8, 8), UDim2.fromOffset(34, 34), 26, button)
-		icon.Text = ICONS[item.key] or "🎁"
+		Icons.draw(ICONS[item.key] or "Gift", UDim2.fromOffset(27, 26), 34, button)
 		local name = Ui.label("Name", UDim2.fromOffset(48, 8), UDim2.new(1, -54, 0, 34), 17, button)
 		name.TextXAlignment = Enum.TextXAlignment.Left
 		name.Text = item.name
@@ -255,7 +257,7 @@ local function buildFree(page: Frame)
 	for i, gift in Config.Gifts do
 		local button = Ui.button("Gift" .. i, UDim2.fromOffset(20 + (i - 1) * 147, 24), UDim2.fromOffset(139, 124), Vector2.zero, CARD_COLOR, page)
 		button.Text = ""
-		Ui.label("Icon", UDim2.fromOffset(0, 8), UDim2.new(1, 0, 0, 44), 34, button).Text = "🎁"
+		Icons.draw("Gift", UDim2.new(0.5, 0, 0, 32), 46, button)
 		Ui.label("Prize", UDim2.fromOffset(0, 56), UDim2.new(1, 0, 0, 24), 18, button).Text = `{gift.cash} Ryo`
 		local tag = Ui.label("Tag", UDim2.fromOffset(10, 90), UDim2.new(1, -20, 0, 26), 15, button)
 		tag.BackgroundTransparency = 0
@@ -499,7 +501,7 @@ local function buildWarp(gui: Instance)
 		end)
 		Panels.onRefresh(function()
 			local open = stat("Rebirths") >= place.rebirths
-			button.Text = if open then place.name else `🔒 {place.name}\nRebirth {place.rebirths}`
+			button.Text = if open then place.name else `{place.name}\nRebirth {place.rebirths}`
 			button.BackgroundTransparency = if open then 0 else 0.35
 			button.TextTransparency = if open then 0 else 0.3
 			Ui.outline(button, if open then Ui.Orange else Ui.Rim)
@@ -545,8 +547,7 @@ local function buildGuide(gui: Instance)
 		local column, row = (i - 1) % 2, (i - 1) // 2
 		local card = Ui.frame(skill.id, UDim2.fromOffset(20 + column * 296, 6 + row * 94), UDim2.fromOffset(284, 86), Vector2.zero, pages.Powers)
 		card.BackgroundColor3 = Color3.fromRGB(34, 46, 92)
-		local icon = Ui.label("Icon", UDim2.fromOffset(6, 0), UDim2.new(0, 52, 1, 0), 32, card)
-		icon.Text = skill.icon
+		local icon = Icons.draw(skill.icon, UDim2.new(0, 33, 0.5, 0), 44, card)
 		local title = Ui.label("Title", UDim2.fromOffset(62, 8), UDim2.new(1, -70, 0, 20), 17, card)
 		title.Text = skill.name
 		local how = Ui.label("How", UDim2.fromOffset(62, 28), UDim2.new(1, -70, 0, 18), 14, card)
@@ -556,6 +557,7 @@ local function buildGuide(gui: Instance)
 		for _, line in { title, how, about } do
 			line.TextXAlignment = Enum.TextXAlignment.Left
 		end
+		local faded = false
 		Panels.onRefresh(function()
 			local has = Skills.has(skill, stat("Aura"), stat("Rebirths"))
 			local coming = Skills.next(stat("Aura")) == skill
@@ -564,7 +566,10 @@ local function buildGuide(gui: Instance)
 				else `{if coming then "NEXT" else "Unlocks"}: {Skills.need(skill)}`
 			how.TextColor3 = if has then Ui.Green else Ui.Gold
 			card.BackgroundTransparency = if has or coming then 0 else 0.55
-			icon.TextTransparency = if has then 0 else 0.55
+			if faded ~= not has then
+				faded = not has
+				Icons.fade(icon, if has then 0 else 0.55)
+			end
 			Ui.outline(card, if coming then Ui.Gold elseif has then Ui.Green else Ui.Rim).Transparency = if has or coming then 0 else 0.7
 		end)
 	end

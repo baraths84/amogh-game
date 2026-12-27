@@ -70,6 +70,20 @@ function Ui.button(name: string, position: UDim2, size: UDim2, anchor: Vector2, 
 	Ui.style(new, 22)
 	Ui.round(new, 12)
 	Ui.outline(new, color:Lerp(Ui.White, 0.45))
+	-- Lit from above, with a darker lip at the bottom, like something you can press
+	local light = Instance.new("UIGradient")
+	light.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Ui.White),
+		ColorSequenceKeypoint.new(0.5, Color3.new(0.95, 0.95, 0.95)),
+		ColorSequenceKeypoint.new(1, Color3.new(0.76, 0.76, 0.8)),
+	})
+	light.Rotation = 90
+	light.Parent = new
+	if size.Y.Offset >= 34 then
+		local lip = Ui.frame("Lip", UDim2.new(0, 7, 1, -5), UDim2.new(1, -14, 0, 3), Vector2.zero, new)
+		lip.BackgroundColor3 = Color3.new(0, 0, 0)
+		lip.BackgroundTransparency = 0.72
+	end
 	return new
 end
 

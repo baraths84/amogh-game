@@ -2,6 +2,7 @@
 -- Big words, changing lines and glossy bars in the style of the game's lettering.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Lettering = require(Shared:WaitForChild("Lettering"))
+local Icons = require(script.Parent.Icons)
 local Ui = require(script.Parent.Ui)
 
 local Chrome = {}
@@ -91,9 +92,7 @@ function Chrome.power(name: string, icon: string, key: string?, color: Color3, p
 	button.BackgroundTransparency = 0.1
 	local rim = button:FindFirstChildOfClass("UIStroke") :: UIStroke
 	rim.Color = WHITE
-	local picture = Ui.label("Icon", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), math.floor(size * 0.56), button)
-	picture.Text = icon
-	picture.ZIndex = 3
+	local picture = Icons.draw(icon, UDim2.fromScale(0.5, 0.5), math.floor(size * 0.72), button)
 
 	local shade = Ui.frame("Shade", UDim2.fromScale(0, 1), UDim2.fromScale(1, 0), Vector2.new(0, 1), button)
 	shade.BackgroundColor3 = rgb(8, 12, 34)
@@ -126,12 +125,16 @@ function Chrome.power(name: string, icon: string, key: string?, color: Color3, p
 		word.Visible = false
 	end)
 
+	local faded = false
 	return button, function(state: PowerState)
 		local seconds = state.seconds
 		word.Text = state.word
 		note.Text = if seconds then tostring(math.ceil(seconds)) else ""
 		note.TextColor3 = if state.active then Ui.Gold else WHITE
-		picture.TextTransparency = if seconds then 0.55 else 0
+		if (seconds ~= nil) ~= faded then
+			faded = seconds ~= nil
+			Icons.fade(picture, if faded then 0.6 else 0)
+		end
 		shade.Size = UDim2.fromScale(1, if state.active then 0 else math.clamp(state.share or 0, 0, 1))
 		rim.Thickness = if state.active then 3 else 1.5
 		rim.Color = if state.active then Ui.Gold else WHITE

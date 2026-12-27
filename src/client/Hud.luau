@@ -1,6 +1,7 @@
 --!strict
 -- Builds the main on-screen display. init.client.luau fills in the numbers.
 local Chrome = require(script.Parent.Chrome)
+local Icons = require(script.Parent.Icons)
 local Lanterns = require(script.Parent.Lanterns)
 local Ui = require(script.Parent.Ui)
 
@@ -109,10 +110,16 @@ function Hud.build(parent: Instance)
 		return new
 	end
 	local cash = count("Cash", 22, 92, Ui.Gold)
-	local keys = count("Keys", 118, 56, Ui.White)
+	local keys = count("Keys", 142, 40, Ui.White)
+	local keyIcon = Icons.draw("Key", UDim2.fromOffset(128, under + 12), 21, left)
 	local friends = Ui.button("Friends", UDim2.fromOffset(178, under - 1), UDim2.fromOffset(if touch then 130 else 92, if touch then 40 else 24), Vector2.zero, Ui.Panel, left)
 	friends.TextSize = if touch then 18 else 13
 	friends.BackgroundTransparency = 0.35
+	friends.TextXAlignment = Enum.TextXAlignment.Right
+	local space = Instance.new("UIPadding")
+	space.PaddingRight = UDim.new(0, 8)
+	space.Parent = friends
+	Icons.draw("Friends", UDim2.new(0, if touch then 20 else 14, 0.5, 0), if touch then 28 else 18, friends)
 	local queue = Ui.label("Queue", UDim2.fromOffset(2, under + (if touch then 44 else 28)), UDim2.fromOffset(260, 20), 14, left)
 	queue.TextColor3 = Ui.Gold
 	queue.TextStrokeTransparency = 0.2
@@ -121,8 +128,8 @@ function Hud.build(parent: Instance)
 	-- Sound, voices, the guide and everything else you rarely need
 	local small = if touch then 60 else 32
 	local settings = Ui.button("Settings", UDim2.fromOffset(step * 5, 12), UDim2.fromOffset(small, small), Vector2.zero, Ui.Panel, left)
-	settings.Text = "⚙️"
-	settings.TextSize = math.floor(small * 0.56)
+	settings.Text = ""
+	Icons.draw("Gear", UDim2.fromScale(0.5, 0.5), math.floor(small * 0.68), settings)
 	settings.BackgroundTransparency = 0.35
 	Ui.outline(settings, Ui.Rim).Thickness = 1.5
 	-- Only in Roblox Studio
@@ -157,15 +164,15 @@ function Hud.build(parent: Instance)
 		table.insert(order, button)
 		return button, show
 	end
-	local sprint, showSprint = power("Sprint", "👟", nil, Ui.Green)
+	local sprint, showSprint = power("Sprint", "Shoe", nil, Ui.Green)
 	showSprint({ word = "SPRINT" })
-	local dash, showDash = power("Dash", "💨", nil, Ui.Purple)
+	local dash, showDash = power("Dash", "Wind", nil, Ui.Purple)
 	showDash({ word = "DASH" })
-	local form, showForm = power("Form", "⚡", "T", Ui.Orange)
-	local fly, showFly = power("Fly", "🦅", "R", Ui.Blue)
-	local warp, showWarp = power("Warp", "✨", "G", Ui.Purple)
-	local slam, showSlam = power("Slam", "☄️", "C", Ui.Red)
-	local clone, showClone = power("Clone", "👥", "X", Ui.Green)
+	local form, showForm = power("Form", "Flame", "T", Ui.Orange)
+	local fly, showFly = power("Fly", "Wing", "R", Ui.Blue)
+	local warp, showWarp = power("Warp", "Warp", "G", Ui.Purple)
+	local slam, showSlam = power("Slam", "Slam", "C", Ui.Red)
+	local clone, showClone = power("Clone", "Twins", "X", Ui.Green)
 	local function arrange()
 		local count = 0
 		for _, button in order do
@@ -218,6 +225,7 @@ function Hud.build(parent: Instance)
 		left = left,
 		cash = cash,
 		keys = keys,
+		keyIcon = keyIcon,
 		lanterns = lanterns,
 		growTree = growTree,
 		rebirthWord = words.Rebirth,

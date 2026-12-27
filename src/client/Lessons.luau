@@ -102,7 +102,7 @@ function Lessons.start()
 			local count = #waiting
 			table.clear(waiting)
 			if not busy() then
-				Kairo.say(`{count} new powers! Tap ⚙️, then GUIDE, to see how to use them.`)
+				Kairo.say(`{count} new powers! Tap the gear, then GUIDE, to see how to use them.`)
 			end
 		elseif #waiting > 0 then
 			work()

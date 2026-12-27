@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Items = require(Shared:WaitForChild("Items"))
+local Lettering = require(Shared:WaitForChild("Lettering"))
 local Pets = require(Shared:WaitForChild("Pets"))
 local Prizes = require(Shared:WaitForChild("Prizes"))
 local Stats = require(Shared:WaitForChild("Stats"))
@@ -32,25 +33,38 @@ local function chest(size: number, color: Color3, parent: Instance): (Frame, Fra
 		new.BackgroundColor3 = tint
 		new.BackgroundTransparency = 0
 		Ui.round(new, corner)
+		-- lit from above
+		Lettering.shade(new, { { at = 0, color = Ui.White }, { at = 1, color = Color3.new(0.7, 0.68, 0.76) } })
 		return new
 	end
 	local glow = part("Glow", 0.5, 0.44, 0.66, 0.3, color:Lerp(Ui.White, 0.6), 30, box)
 	glow.BackgroundTransparency = 1
 	part("Body", 0.5, 0.7, 0.78, 0.42, WOOD, 6, box)
 	part("Panel", 0.5, 0.7, 0.64, 0.3, color:Lerp(WOOD, 0.35), 4, box)
+	for _, x in { 0.3, 0.7 } do -- planks and rivets
+		part("Seam", x, 0.7, 0.012, 0.3, WOOD, 0, box)
+	end
 	for _, x in { 0.15, 0.85 } do
 		part("Corner", x, 0.7, 0.08, 0.46, GOLD, 3, box)
+		for _, y in { 0.53, 0.86 } do
+			part("Rivet", x, y, 0.035, 0.035, WOOD, 20, box)
+		end
 	end
 	part("Foot", 0.5, 0.92, 0.9, 0.07, WOOD:Lerp(Ui.Panel, 0.4), 3, box)
 	local lid = Ui.frame("Lid", UDim2.fromScale(0.5, 0.36), UDim2.fromScale(1, 0.3), Vector2.new(0.5, 0.5), box)
 	lid.BackgroundTransparency = 1
 	part("Roof", 0.5, 0.66, 1, 0.36, color:Lerp(Ui.Panel, 0.35), 8, lid)
 	part("Top", 0.5, 0.38, 0.72, 0.42, color:Lerp(Ui.Panel, 0.2), 8, lid)
+	for i = -4, 4 do -- tiles
+		part("Tile", 0.5 + i * 0.105, 0.68, 0.014, 0.3, Ui.Panel, 0, lid).BackgroundTransparency = 0.6
+	end
 	part("Ridge", 0.5, 0.14, 0.4, 0.16, GOLD, 4, lid)
 	for side = -1, 1, 2 do
 		part("Tip", 0.5 + side * 0.49, 0.5, 0.12, 0.24, GOLD, 6, lid).Rotation = side * -30
 	end
-	part("Seal", 0.5, 0.62, 0.2, 0.2, GOLD, 40, box)
+	part("Seal", 0.5, 0.62, 0.22, 0.22, WOOD, 60, box)
+	part("Seal", 0.5, 0.62, 0.18, 0.18, GOLD, 60, box)
+	part("Seal", 0.5, 0.62, 0.08, 0.08, color:Lerp(Ui.White, 0.5), 60, box)
 	return lid, glow
 end
 
@@ -67,7 +81,7 @@ end
 local function price(crate: Prizes.Crate): (string, Color3, string?)
 	if crate.keys then
 		local have = Panels.stat("Keys")
-		return `🗝️ {have}/{crate.keys}`, Ui.Blue, if have < crate.keys then "Earn keys from missions, bosses and lanterns" else nil
+		return `{have}/{crate.keys} KEY`, Ui.Blue, if have < crate.keys then "Earn keys from missions, bosses and lanterns" else nil
 	elseif player:GetAttribute("MayBuyRandom") ~= true then
 		return "NOT IN YOUR REGION", Ui.Panel, "Island Crates are for everyone"
 	elseif crate.price then

@@ -12,6 +12,7 @@ local Missions = require(Shared:WaitForChild("Missions"))
 local Pets = require(Shared:WaitForChild("Pets"))
 local Prizes = require(Shared:WaitForChild("Prizes"))
 local Stats = require(Shared:WaitForChild("Stats"))
+local Icons = require(script.Parent.Icons)
 local Lanterns = require(script.Parent.Lanterns)
 local Panels = require(script.Parent.Panels)
 local Sounds = require(script.Parent.Sounds)
@@ -63,7 +64,8 @@ function Treats.waiting(): number
 end
 
 local function icon(prize: Prizes.Day | Prizes.Prize): string
-	return if prize.pet then "🥚" elseif prize.keys then "🗝️" elseif prize.boost then "⚡" else "🪙"
+	local cash = prize.cash or 0
+	return if prize.pet then "Egg" elseif prize.keys then "Key" elseif prize.boost then "Bolt" elseif cash >= 1000 then "Pile" elseif cash >= 250 then "Coins" else "Coin"
 end
 
 local function buildRewards(gui: Instance)
@@ -82,7 +84,7 @@ local function buildRewards(gui: Instance)
 			spot.BackgroundTransparency = 1
 			Panels.petView(spot)(pet, 1)
 		else
-			Ui.label("Icon", UDim2.fromScale(0, 0.08), UDim2.fromScale(1, 0.56), 26, lantern.body).Text = icon(day)
+			Icons.draw(icon(day), UDim2.fromScale(0.5, 0.36), 32, lantern.body)
 		end
 		local text = Ui.label("Text", UDim2.new(0, -8, 1, 2), UDim2.new(1, 16, 0, 16), 13, lantern.button)
 		text.Text = Prizes.name(day)
@@ -139,13 +141,13 @@ local function buildRewards(gui: Instance)
 		end
 	end)
 	local wheel, wheelLine, wheelTag = box("Wheel", 224, "LANTERN WHEEL")
-	Ui.label("Icon", UDim2.fromOffset(0, 32), UDim2.new(1, 0, 0, 78), 56, wheel).Text = "🏮"
+	Icons.draw("Lantern", UDim2.new(0.5, 0, 0, 72), 74, wheel)
 	wheelLine.Text = "One free spin every day"
 	wheel.Activated:Connect(function()
 		Panels.open("Wheel")
 	end)
 	local jobs, jobsLine, jobsTag = box("Jobs", 428, "MISSIONS")
-	Ui.label("Icon", UDim2.fromOffset(0, 32), UDim2.new(1, 0, 0, 78), 56, jobs).Text = "📜"
+	Icons.draw("Scroll", UDim2.new(0.5, 0, 0, 72), 72, jobs)
 	jobs.Activated:Connect(function()
 		Panels.open("Missions")
 	end)
@@ -165,22 +167,21 @@ end
 
 -- Eight lanterns in a ring. The light runs around them and slows down on your prize.
 local function buildWheel(gui: Instance)
-	local frame = Panels.new("Wheel", "LANTERN WHEEL", 460, 500, gui)
+	local frame = Panels.new("Wheel", "LANTERN WHEEL", 560, 560, gui)
 	local lights = {}
 	for i, prize in Prizes.Wheel do
 		local angle = (i - 1) / #Prizes.Wheel * math.pi * 2 - math.pi / 2
-		local lantern = Lanterns.new("Light" .. i, UDim2.fromOffset(230 + math.cos(angle) * 158 - 36, 262 + math.sin(angle) * 150 - 42), 72, LIT, frame)
-		Ui.label("Icon", UDim2.fromScale(0, 0.06), UDim2.fromScale(1, 0.4), 22, lantern.body).Text = icon(prize)
-		local text = Ui.label("Text", UDim2.fromScale(-0.1, 0.44), UDim2.fromScale(1.2, 0.24), 12, lantern.body)
+		local lantern = Lanterns.new("Light" .. i, UDim2.fromOffset(280 + math.cos(angle) * 204 - 32, 278 + math.sin(angle) * 178 - 46), 64, LIT, frame)
+		Icons.draw(icon(prize), UDim2.fromScale(0.5, 0.5), 38, lantern.body)
+		local text = Ui.label("Text", UDim2.new(0.5, -60, 1, 4), UDim2.fromOffset(120, 16), 15, lantern.button)
 		text.Text = Prizes.name(prize)
-		text.TextStrokeTransparency = 0.3
-		local chance = Ui.label("Chance", UDim2.fromScale(0, 0.66), UDim2.fromScale(1, 0.22), 11, lantern.body)
+		local chance = Ui.label("Chance", UDim2.new(0.5, -60, 1, 20), UDim2.fromOffset(120, 14), 13, lantern.button)
 		chance.Text = Prizes.chance(Prizes.Wheel, prize)
-		chance.TextStrokeTransparency = 0.4
+		chance.TextColor3 = Ui.Gold
 		lantern.light(false)
 		lights[i] = lantern
 	end
-	local go = Ui.button("Spin", UDim2.fromOffset(230, 262), UDim2.fromOffset(130, 60), Vector2.new(0.5, 0.5), Ui.Red, frame)
+	local go = Ui.button("Spin", UDim2.fromOffset(280, 290), UDim2.fromOffset(150, 66), Vector2.new(0.5, 0.5), Ui.Red, frame)
 	go.Activated:Connect(function()
 		if Treats.spinReady() then
 			spinRemote:FireServer()

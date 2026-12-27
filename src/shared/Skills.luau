@@ -23,7 +23,7 @@ Skills.List = {
 	{
 		id = "Form",
 		name = "Aura Form",
-		icon = "⚡",
+		icon = "Flame",
 		aura = Config.FormAura,
 		rebirths = 0,
 		about = "Train faster and hit harder for a few seconds",
@@ -35,7 +35,7 @@ Skills.List = {
 	{
 		id = "DoubleJump",
 		name = "Double Jump",
-		icon = "🌀",
+		icon = "Jump",
 		aura = Config.DoubleJumpAura,
 		rebirths = 0,
 		about = "Jump a second time in the air",
@@ -47,7 +47,7 @@ Skills.List = {
 	{
 		id = "Fly",
 		name = "Fly",
-		icon = "🦅",
+		icon = "Wing",
 		aura = Config.FlyAura,
 		rebirths = 0,
 		about = "Look where you want to go. Hold jump to climb",
@@ -59,7 +59,7 @@ Skills.List = {
 	{
 		id = "Warp",
 		name = "Teleport",
-		icon = "✨",
+		icon = "Warp",
 		aura = Config.WarpAura,
 		rebirths = 0,
 		about = "Pick an island on the map and appear there",
@@ -71,7 +71,7 @@ Skills.List = {
 	{
 		id = "Slam",
 		name = "Aura Slam",
-		icon = "☄️",
+		icon = "Slam",
 		aura = Config.SlamAura,
 		rebirths = 0,
 		about = "Dive into the ground, any time you're in the air. Long falls slam by themselves",
@@ -83,7 +83,7 @@ Skills.List = {
 	{
 		id = "Clone",
 		name = "Aura Clone",
-		icon = "👥",
+		icon = "Twins",
 		aura = Config.CloneAura,
 		rebirths = 0,
 		about = "Leave a copy of yourself behind and speed away",
@@ -95,7 +95,7 @@ Skills.List = {
 	{
 		id = "Dash",
 		name = "Aura Dash",
-		icon = "💨",
+		icon = "Wind",
 		aura = 0,
 		rebirths = 1,
 		about = "A quick burst of speed",
@@ -107,7 +107,7 @@ Skills.List = {
 	{
 		id = "ExtraJump",
 		name = "Extra Jump",
-		icon = "🪽",
+		icon = "Jump",
 		aura = 0,
 		rebirths = 2,
 		about = "One more jump in the air",

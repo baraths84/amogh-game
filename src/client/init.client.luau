@@ -86,7 +86,8 @@ local function refresh()
 	hud.levelText.Text = `LEVEL {stat("Level")}   {math.floor(progress * 100)}%`
 	hud.levelFill.Size = UDim2.fromScale(progress, 1)
 	hud.cash.Text = `{Stats.format(stat("Cash"))} Ryo`
-	hud.keys.Text = if stat("Keys") > 0 then `🗝️ {stat("Keys")}` else ""
+	hud.keys.Text = if stat("Keys") > 0 then tostring(stat("Keys")) else ""
+	hud.keyIcon.Visible = stat("Keys") > 0
 
 	-- The numbers show while they're changing, and the names the rest of the time.
 	if strength ~= lastStrength or stamina ~= lastStamina then
@@ -484,7 +485,7 @@ while true do
 		local friends = stat("Friends")
 		local bonus = math.floor(math.min(Config.MaxFriendBonus, math.max(1, friends) * Config.FriendBonus) * 100 + 0.5)
 		hud.friends.Visible = friends > 0
-		hud.friends.Text = `👥 {friends}  +{bonus}%`
+		hud.friends.Text = `+{bonus}%`
 		hud.friends.TextColor3 = Ui.Green
 		local free = not fighting and not gym and not Guide.touring() and not Speech.busy() and player:GetAttribute("Queue") == nil
 		if free then

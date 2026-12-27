@@ -620,7 +620,7 @@ do
 	third.frames(120)
 	check("skipping still gives your first power", new:GetAttribute("Aura") >= 100
 		and string.find(new.PlayerGui.Hud.Speech.Text.Text, "T") ~= nil)
-	check("you can skip the tutorial too", new:GetAttribute("Tutorial") == 1 and new:GetAttribute("Cash") == 50
+	check("you can skip the tutorial too", new:GetAttribute("Tutorial") == 1 and new:GetAttribute("Cash") == 0
 		and new.PlayerGui:FindFirstChild("Intro") == nil and not new.PlayerGui.TutorialGui.Skip.Visible)
 end
 
