@@ -99,22 +99,24 @@ def neon_sign(side, x, y, z, width, height, text, color):
             part("SignBoard", (x, y, z), size, rgb(24, 20, 38), children=[gui])]
 
 
-def building(x, z, w, d, h, color, sides, sign_text=None, accent=PINK, material="Brick", roof=None):
+def building(x, z, w, d, h, color, sides, sign_text=None, accent=PINK, material="Brick", roof=None, pitch=8, shop=True):
     """A city building. Windows go on `sides`; the first one is the shop front."""
     parts = [part("Walls", (x, h / 2, z), (w, h, d), color, material),
              part("Cornice", (x, h + 0.6, z), (w + 1.6, 1.2, d + 1.6), CREAM, "Concrete")]
     for side in sides:
         length = w if SIDES[side][2] else d
-        columns = max(1, int((length - 3) // 8))
+        columns = max(1, int((length - 3) // pitch))
         for floor in range(max(0, int((h - 11.5) // 9))):
             for c in range(columns):
-                px, pz, sx, sz = on_side(side, x, z, w, d, (c - (columns - 1) / 2) * 8, 0.1, 4, 0.4)
+                px, pz, sx, sz = on_side(side, x, z, w, d, (c - (columns - 1) / 2) * pitch, 0.1, pitch / 2, 0.4)
                 glow = rng.random()
                 tint = rgb(255, 214, 130) if glow < 0.4 else CYAN if glow < 0.45 else PINK if glow < 0.5 else rgb(46, 54, 84)
                 parts.append(part("Window", (px, 17 + floor * 9, pz), (sx, 5, sz), tint, "Neon" if glow < 0.5 else "Glass",
                                   CanCollide=False, CastShadow=False))
     front = sides[0]
     length = w if SIDES[front][2] else d
+    if not shop:
+        return parts
     for along, width, y, tall, tint, mat in [(0, 4.5, 4, 8, rgb(60, 38, 34), "Wood"),
                                              (-length / 4 - 1, length / 2 - 6, 4.6, 5.6, rgb(255, 224, 160), "Neon"),
                                              (length / 4 + 1, length / 2 - 6, 4.6, 5.6, rgb(255, 224, 160), "Neon")]:
@@ -174,7 +176,7 @@ def road(x, z, w, d):
     return parts
 
 
-HALF = 180
+HALF = 360
 ground = [part("Pavement", (0, -4, 0), (HALF * 2, 8, HALF * 2), WALK, "Pavement")]
 for i, (x, z, w, d) in enumerate([(0, -HALF, HALF * 2, 4), (0, HALF, HALF * 2, 4), (-HALF, 0, 4, HALF * 2), (HALF, 0, 4, HALF * 2)]):
     ground.append(part(f"Border{i}", (x, 60, z), (w, 120, d), [1, 1, 1], Transparency=1))
@@ -187,7 +189,21 @@ for i in range(9):
         ground.append(part("Tile", ((i - 4) * 4, 0.12, (j - 4) * 4), (4, 0.6, 4), CREAM if (i + j) % 2 else rgb(34, 34, 44)))
 ground.append(part("Spawn", (0, 0.5, 0), (10, 0.4, 10), CYAN, "Neon", cls="SpawnLocation", Neutral=True, Duration=0, Transparency=0.4))
 
-streets = road(0, 62, 252, 24) + road(-138, -36, 24, 240) + road(138, -36, 24, 240)
+CROSS_X, CROSS_Z = (-138, 138), (-200, 62, 200)
+streets = []
+for x in CROSS_X:
+    streets += road(x, 0, 24, 672)
+for z in CROSS_Z:
+    streets += road(0, z, 672, 24)
+    for x in CROSS_X:
+        streets.append(part("Junction", (x, -0.3, z), (24, 1, 24), ASPHALT, "Asphalt"))
+for a in (-290, -215, -60, 60, 215, 290):
+    streets += lamp(a, -184) + lamp(a, 184)
+for x in (-122, 122):
+    for z in (-300, -240, 130, 240, 300):
+        streets += lamp(x, z)
+for x in (-300, -220, 220, 300):
+    streets += lamp(x, 46)
 for x in (-24, 24):
     for i in range(6):
         streets.append(part("Crosswalk", (x, 0.13, 52 + i * 4), (8, 0.1, 2), CREAM, CanCollide=False))
@@ -199,7 +215,9 @@ for x in (-122, 122):
 for x, z in [(-26, -24), (26, -24), (-26, 24), (26, 24)]:
     streets += lamp(x, z, PINK)
 for x, z, tint, along_x in [(-70, 55, TEAL, True), (-2, 69, BRICK, True), (62, 55, MUSTARD, True), (104, 69, rgb(235, 140, 160), True),
-                            (-145, -60, CREAM, False), (-131, 10, NAVY, False), (145, -20, TEAL, False), (131, -110, BRICK, False)]:
+                            (-145, -60, CREAM, False), (-131, 10, NAVY, False), (145, -20, TEAL, False), (131, -110, BRICK, False),
+                            (-240, 55, MUSTARD, True), (250, 69, NAVY, True), (-70, -207, RED, True), (80, -193, CREAM, True),
+                            (-90, 193, TEAL, True), (60, 207, MUSTARD, True), (-145, 280, PINK, False), (131, -290, TEAL, False)]:
     streets += car(x, z, tint, along_x)
 for x, z in [(-48, 45), (48, 45), (-122, -20), (122, -20)]:
     streets += [column("Hydrant", x, z, 0, 2.4, 0.7, RED), part("HydrantCap", (x, 2.5, z), (1.3, 1.3, 1.3), RED, shape="Ball")]
@@ -212,21 +230,57 @@ city = []
 shops = [("DINER", CYAN, TEAL, 20), ("RECORDS", PINK, BRICK, 30), ("ARCADE", CYAN, NAVY, 26), ("CINEMA", GOLD, BROWN, 38),
          ("PIZZA", RED, CREAM, 22), ("VIDEO", PINK, MUSTARD, 32), ("BARBER", CYAN, BRICK, 24)]
 for i, (name, accent, tint, h) in enumerate(shops):
+    if i in (0, 6):
+        continue  # the side streets run through here
     x = (i - 3) * 44
     city += building(x, 104, 42, 38, h, tint, ["north"], name, accent, roof="vents" if i % 2 else None)
-    city += building(x + 6, 154, 42, 44, 62 + (i * 29) % 45, [BROWN, NAVY, BRICK, TEAL][i % 4], ["north"], roof="tower" if i % 3 == 1 else None)
+    city += building(x + 6, 154, 42, 44, 62 + (i * 29) % 45, [BROWN, NAVY, BRICK, TEAL][i % 4], ["north", "south"], roof="tower" if i % 3 == 1 else None)
 # A giant record above the record shop
 for radius, tint, mat in [(8, rgb(22, 22, 28), "SmoothPlastic"), (3, PINK, "Neon"), (0.8, CREAM, "SmoothPlastic")]:
     city.append(part("Vinyl", (-88, 38, 90 - (8 - radius) * 0.05), (1, radius * 2, radius * 2), tint, mat, "Cylinder", TURNED))
-# City blocks around the edge
-for i, z in enumerate(range(-134, 83, 43)):
-    for x, side in ((-168, "east"), (168, "west")):
+for i, x in ((0, -190), (6, 190)):
+    name, accent, tint, h = shops[i]
+    city += building(x, 104, 56, 38, h, tint, ["north"], name, accent, roof="vents")
+# City blocks around the training areas
+for i, z in enumerate((-134, -91, -48, -5)):
+    for x, side, back in ((-168, "east", "west"), (168, "west", "east")):
         n = i + (3 if x > 0 else 0)
-        city += building(x, z, 24, 41, 40 + (n * 23) % 42, [BRICK, TEAL, BROWN, MUSTARD, NAVY][n % 5], [side],
+        city += building(x, z, 24, 41, 40 + (n * 23) % 42, [BRICK, TEAL, BROWN, MUSTARD, NAVY][n % 5], [side, back],
                          accent=[PINK, CYAN, GOLD][n % 3], roof="tower" if n % 3 == 0 else "vents")
-for i in range(7):
-    city += building((i - 3) * 44, -168, 42, 22, 46 + (i * 31) % 44, [NAVY, BRICK, MUSTARD, BROWN][i % 4], ["south"],
+for i in range(1, 6):
+    city += building((i - 3) * 44, -168, 42, 22, 46 + (i * 31) % 44, [NAVY, BRICK, MUSTARD, BROWN][i % 4], ["south", "north"],
                      accent=[CYAN, PINK][i % 2], roof="tower" if i % 3 == 0 else None)
+# Corner blocks, with shops facing the outer streets
+corners = [("MOTEL", CYAN), ("BOWLING", PINK), ("TOYS", GOLD), ("DONUTS", PINK), ("RADIO SHOP", CYAN), ("SKATES", GOLD), ("COMICS", RED), ("KARAOKE", PINK)]
+for i, (name, accent) in enumerate(corners):
+    x = (-1 if i % 4 < 2 else 1) * (184 if i % 2 else 266)
+    z, side = (-242, "south") if i < 4 else (242, "north")
+    city += building(x, z, 62, 44, 28 + (i * 17) % 30, [TEAL, BRICK, MUSTARD, NAVY, BROWN][i % 5], [side], name, accent,
+                     roof="tower" if i % 3 == 0 else "vents")
+# The far skyline
+for i in range(9):
+    a, h = (i - 4) * 78, 70 + (i * 37) % 60
+    tint = [NAVY, BROWN, TEAL, BRICK][i % 4]
+    for x, z, w, d, side in [(a, -346, 76, 24, "south"), (a, 346, 76, 24, "north"), (-346, a, 24, 76, "east"), (346, a, 24, 76, "west")]:
+        if abs(a) > 300 and side in ("east", "west"):
+            continue  # the north and south rows already fill the corners
+        city += building(x, z, w, d, h, tint, [side], pitch=14, shop=False, roof="tower" if i % 4 == 1 else None)
+
+# Open lots, saved for new ideas
+lots = []
+for name, x, z, w, d in [("NorthLot", 0, -272, 220, 100), ("SouthLot", 0, 272, 220, 100),
+                         ("WestLot", -256, -68, 130, 210), ("EastLot", 256, -68, 130, 210)]:
+    items = [part("Ground", (x, 0.05, z), (w, 0.4, d), rgb(104, 100, 112), "Concrete")]
+    for px, pz, sx, sz in [(x, z - d / 2, w, 0.6), (x, z + d / 2, w, 0.6), (x - w / 2, z, 0.6, d), (x + w / 2, z, 0.6, d)]:
+        items.append(part("Outline", (px, 0.3, pz), (sx, 0.3, sz), GOLD, "Neon", CanCollide=False))
+    side = "south" if z < -200 else "north" if z > 200 else "east" if x < 0 else "west"
+    _, dx, dz = SIDES[side]
+    bx, bz = x - dx * (w / 2 - 8), z - dz * (d / 2 - 8)
+    for offset in (-14, 14):
+        items.append(part("BillboardPost", (bx + offset * abs(dz), 7, bz + offset * abs(dx)), (1.4, 14, 1.4), DARK, "Metal"))
+    items += neon_sign(side, bx, 19, bz, 40, 11, "COMING SOON", GOLD)
+    lots.append(folder(name, items))
+
 # Blocks beside the running street
 for x, side in ((-98, "east"), (98, "west")):
     city += building(x, -58, 36, 40, 34, BRICK if x < 0 else NAVY, ["south", side], "HOTEL" if x < 0 else "RADIO", GOLD if x < 0 else CYAN, roof="tower")
@@ -303,7 +357,7 @@ zones += [zone("Stamina", x, z, w, d) for x, z, w, d in rims]
 
 model = {"className": "Folder", "children": [
     folder("Ground", ground), folder("Streets", streets), folder("City", city), folder("StrengthYard", strength),
-    folder("Bags", bags), folder("StaminaTrack", track), folder("AuraTemple", aura), folder("Trees", trees),
+    folder("Bags", bags), folder("StaminaTrack", track), folder("AuraTemple", aura), folder("Trees", trees), folder("OpenLots", lots),
     folder("Zones", zones)]}
 out = Path(__file__).resolve().parent.parent / "map" / "Map.model.json"
 out.write_text(json.dumps(model, separators=(",", ":")) + "\n")
