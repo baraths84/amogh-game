@@ -1534,6 +1534,48 @@ do
 	check("jumping over a gate doesn't get you in", not near(root.Position.X, lx, 5) and string.find(hud.Notice.Text, "unlocks at rebirth 1") ~= nil)
 end
 
+-- Ryo and keys upgrades
+do
+	local server = newServer({}, { studio = true })
+	local player = server.join(70, 0, 0)
+	local hud = server.client(player)
+	local sessions, rewards = server.server("Sessions"), server.server("Rewards")
+	local session, data = sessions.all[player], sessions.all[player].data
+	player:SetAttribute("Tutorial", 1)
+	local function showing()
+		player:SetAttribute("MayBuyRandom", player:GetAttribute("MayBuyRandom"))
+		sessions.publish(player)
+		for _, item in player.PlayerGui.Hud:GetChildren() do if item:FindFirstChild("Close") and item.Visible then item.Close.Activated:Fire() end end
+		advance(0.6)
+		server.frames(40)
+		return hud.OfferAura.Visible, hud.OfferRyo.Visible, hud.OfferKeys.Visible
+	end
+	player:SetAttribute("MayBuyRandom", true)
+	local aura, ryo, keys = showing()
+	check("only 2x Aura is offered at first", aura and not ryo and not keys)
+	session.passes.DoubleAura = true
+	aura, ryo, keys = showing()
+	check("owning it brings Ryo and Keys next to it, and offers 4x", aura and ryo and keys and hud.OfferAura.Body.Big.Text == "4x"
+		and hud.OfferRyo.Position.X.Offset < hud.OfferAura.Position.X.Offset)
+	player:SetAttribute("MayBuyRandom", false)
+	aura, ryo, keys = showing()
+	check("keys aren't offered where random items can't be bought", ryo and not keys)
+
+	session.passes.Ryo4, session.passes.Keys16 = true, true
+	local cash, earned = data.cash, data.cashEarned
+	check("4x Ryo pays four times", sessions.winCash(player, 100) == 400 and data.cash == cash + 400)
+	check("but the leaderboard counts what was won", data.cashEarned == earned + 100)
+	local before = data.keys
+	sessions.earnKeys(player, 1)
+	check("the keys upgrade does nothing there either", data.keys == before + 1)
+	player:SetAttribute("MayBuyRandom", true)
+	sessions.earnKeys(player, 1)
+	check("and gives 16 where it may", data.keys == before + 17)
+	cash = data.cash
+	rewards.give(player, session, { cash = 500 })
+	check("prizes from crates stay what they say", data.cash == cash + 500)
+end
+
 -- The small islands: chest, sky rings, targets and the quiet shrine
 do
 	local server = newServer({})

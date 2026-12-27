@@ -67,8 +67,8 @@ local function reward(down: Combat.Fighter, who: Bosses.Boss)
 			Sessions.addStamina(session, Config.GuardianReward)
 			Sessions.addAura(session, Config.GuardianReward)
 			local cash = Sessions.winCash(player, Config.GuardianCash)
-			session.data.keys += Config.GuardianKeys
-			Sessions.notify(player, `{who.name} IS BEATEN! +{cash} Ryo, a key and lots of training`, GOLD)
+			local keys = Sessions.earnKeys(player, Config.GuardianKeys)
+			Sessions.notify(player, `{who.name} IS BEATEN! +{cash} Ryo, {if keys == 1 then "a key" else `{keys} keys`} and lots of training`, GOLD)
 			if who.element then
 				Rewards.drop(player, session, who.element :: string)
 			end

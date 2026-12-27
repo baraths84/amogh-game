@@ -202,20 +202,20 @@ local function buildItems(page: Frame)
 end
 
 -- Robux items stay hidden until their ids are set, except in Studio.
-type RobuxItem = { key: string, name: string, about: string, pass: boolean, robux: number }
-local ICONS = { Vip = "Crown", DoubleStrength = "Dumbbell", DoubleStamina = "Shoe", DoubleAura = "Spark", AutoTrain = "Target", PetNova = "Star", Boost = "Rocket", CashSmall = "Coins", CashBig = "Pile" }
+type RobuxItem = { key: string, name: string, about: string, pass: boolean, robux: number, line: Items.Line? }
+local ICONS = { Vip = "Crown", DoubleStrength = "Dumbbell", DoubleStamina = "Shoe", DoubleAura = "Spark", DoubleRyo = "Coins", DoubleKeys = "Key", AutoTrain = "Target", PetNova = "Star", Boost = "Rocket", CashSmall = "Coins", CashBig = "Pile" }
 
 -- The cheapest come first.
 local function robuxItems(): { RobuxItem }
 	local list: { RobuxItem } = {}
 	for _, pass in Items.Passes do
-		if (pass.id ~= 0 or RunService:IsStudio()) and (not pass.aura or pass.aura == 2) then -- one card for all the aura upgrades
-			table.insert(list, { key = pass.key, name = pass.name, about = pass.about, pass = true, robux = pass.robux })
+		if (pass.id ~= 0 or RunService:IsStudio()) and (not pass.line or pass.times == 2) then -- one card for all the steps
+			table.insert(list, { key = pass.key, name = pass.name, about = pass.about, pass = true, robux = pass.robux, line = pass.line })
 		end
 	end
 	for _, product in Items.Products do
 		if not product.crate and (product.id ~= 0 or RunService:IsStudio()) then -- crates have their own page
-			table.insert(list, { key = product.key, name = product.name, about = product.about, pass = false, robux = product.robux })
+			table.insert(list, { key = product.key, name = product.name, about = product.about, pass = false, robux = product.robux, line = nil })
 		end
 	end
 	table.sort(list, function(a: RobuxItem, b: RobuxItem): boolean
@@ -224,7 +224,15 @@ local function robuxItems(): { RobuxItem }
 	return list
 end
 
-local function buildRobux(page: Frame, robux: { RobuxItem })
+local function buildRobux(whole: Frame, robux: { RobuxItem })
+	local page = Instance.new("ScrollingFrame")
+	page.Name = "List"
+	page.Size = UDim2.new(1, 0, 1, -8)
+	page.BackgroundTransparency = 1
+	page.BorderSizePixel = 0
+	page.ScrollBarThickness = 6
+	page.CanvasSize = UDim2.fromOffset(0, math.ceil(#robux / 3) * 122 + 8)
+	page.Parent = whole
 	for i, item in robux do
 		local column, row = (i - 1) % 3, (i - 1) // 3
 		local button = Ui.button("Card" .. i, UDim2.fromOffset(20 + column * 196, 4 + row * 122), UDim2.fromOffset(188, 114), Vector2.zero, CARD_COLOR, page)
@@ -243,15 +251,17 @@ local function buildRobux(page: Frame, robux: { RobuxItem })
 		tag.BackgroundTransparency = 0
 		Ui.round(tag, 12)
 		button.Activated:Connect(function()
-			local step = if item.key == "DoubleAura" then Items.nextAura(Panels.pass) else nil
+			local step = if item.line then Items.next(item.line, Panels.pass) else nil
 			buyRemote:FireServer(if step then step.key else item.key)
 		end)
 		Panels.onRefresh(function()
-			local step = if item.key == "DoubleAura" then Items.nextAura(Panels.pass) else nil
-			if step then
+			local step = if item.line then Items.next(item.line, Panels.pass) else nil
+			if item.line == "Keys" and player:GetAttribute("MayBuyRandom") ~= true then
+				setTag(tag, "NOT IN YOUR REGION", Ui.Panel)
+			elseif step then
 				name.Text, about.Text = step.name, step.about
 				setTag(tag, `R$ {step.robux}`, ROBUX)
-			elseif item.pass and player:GetAttribute(item.key) == true then
+			elseif item.line or (item.pass and player:GetAttribute(item.key) == true) then
 				setTag(tag, "OWNED ✓", Ui.Green)
 			else
 				setTag(tag, `R$ {item.robux}`, ROBUX)

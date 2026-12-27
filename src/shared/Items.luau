@@ -4,7 +4,9 @@
 -- Robux items need an id from create.roblox.com. An id of 0 keeps the item
 -- hidden from players until it is set up (see LAUNCH.md).
 export type Item = { id: string, kind: "Style" | "Title", name: string, price: number, color: Color3 }
-export type Pass = { key: string, name: string, about: string, robux: number, id: number, aura: number? }
+-- Upgrades you can only take one step at a time
+export type Line = "Aura" | "Ryo" | "Keys"
+export type Pass = { key: string, name: string, about: string, robux: number, id: number, line: Line?, times: number? }
 export type Product = { key: string, name: string, about: string, robux: number, id: number, cash: number, boostMinutes: number, crate: string? }
 
 local Items = {
@@ -24,11 +26,19 @@ local Items = {
 		{ key = "Vip", name = "VIP", about = "Gold VIP tag and +25% battle Ryo", robux = 149, id = 0 },
 		{ key = "DoubleStrength", name = "2x Strength", about = "Double strength forever", robux = 10, id = 0 },
 		{ key = "DoubleStamina", name = "2x Stamina", about = "Double stamina forever", robux = 10, id = 0 },
-		-- Aura upgrades. Each one replaces the one before it, and only the next is offered.
-		{ key = "DoubleAura", name = "2x Aura", about = "2x aura forever. Next: 4x", robux = 5, id = 0, aura = 2 },
-		{ key = "Aura4", name = "4x Aura", about = "4x aura forever, instead of 2x", robux = 10, id = 0, aura = 4 },
-		{ key = "Aura8", name = "8x Aura", about = "8x aura forever, instead of 4x", robux = 20, id = 0, aura = 8 },
-		{ key = "Aura16", name = "16x Aura", about = "16x aura forever, instead of 8x", robux = 40, id = 0, aura = 16 },
+		-- Upgrades in steps. Each one replaces the one before it, and only the next is offered.
+		{ key = "DoubleAura", name = "2x Aura", about = "2x aura forever. Next: 4x", robux = 5, id = 0, line = "Aura", times = 2 },
+		{ key = "Aura4", name = "4x Aura", about = "4x aura forever, instead of 2x", robux = 10, id = 0, line = "Aura", times = 4 },
+		{ key = "Aura8", name = "8x Aura", about = "8x aura forever, instead of 4x", robux = 20, id = 0, line = "Aura", times = 8 },
+		{ key = "Aura16", name = "16x Aura", about = "16x aura forever, instead of 8x", robux = 40, id = 0, line = "Aura", times = 16 },
+		{ key = "DoubleRyo", name = "2x Ryo", about = "2x Ryo you earn, forever. Next: 4x", robux = 5, id = 0, line = "Ryo", times = 2 },
+		{ key = "Ryo4", name = "4x Ryo", about = "4x Ryo you earn, forever, instead of 2x", robux = 10, id = 0, line = "Ryo", times = 4 },
+		{ key = "Ryo8", name = "8x Ryo", about = "8x Ryo you earn, forever, instead of 4x", robux = 20, id = 0, line = "Ryo", times = 8 },
+		{ key = "Ryo16", name = "16x Ryo", about = "16x Ryo you earn, forever, instead of 8x", robux = 40, id = 0, line = "Ryo", times = 16 },
+		{ key = "DoubleKeys", name = "2x Keys", about = "2x keys you earn, forever. Next: 4x", robux = 5, id = 0, line = "Keys", times = 2 },
+		{ key = "Keys4", name = "4x Keys", about = "4x keys you earn, forever, instead of 2x", robux = 10, id = 0, line = "Keys", times = 4 },
+		{ key = "Keys8", name = "8x Keys", about = "8x keys you earn, forever, instead of 4x", robux = 20, id = 0, line = "Keys", times = 8 },
+		{ key = "Keys16", name = "16x Keys", about = "16x keys you earn, forever, instead of 8x", robux = 40, id = 0, line = "Keys", times = 16 },
 		{ key = "AutoTrain", name = "Auto Train", about = "Pops the gym bubbles for you", robux = 79, id = 0 },
 		{ key = "PetNova", name = "Nova Spirit", about = "Star spirit pet, +30% training", robux = 79, id = 0 },
 	} :: { Pass },
@@ -41,26 +51,32 @@ local Items = {
 	} :: { Product },
 }
 
--- The best aura upgrade someone has, from a way to check for a pass. 1 is none.
-function Items.auraBoost(owns: (string) -> boolean): number
+-- How much an upgrade line multiplies by, from a way to check for a pass. 1 is none.
+function Items.times(line: Line, owns: (string) -> boolean): number
 	local best = 1
 	for _, pass in Items.Passes do
-		if pass.aura and owns(pass.key) then
-			best = math.max(best, pass.aura)
+		if pass.line == line and pass.times and owns(pass.key) then
+			best = math.max(best, pass.times)
 		end
 	end
 	return best
 end
 
--- The aura upgrade to offer next, or nil if they have the last one
-function Items.nextAura(owns: (string) -> boolean): Pass?
-	local best = Items.auraBoost(owns)
+-- The step of an upgrade line to offer next, or nil if they have the last one
+function Items.next(line: Line, owns: (string) -> boolean): Pass?
+	local best = Items.times(line, owns)
 	for _, pass in Items.Passes do -- in order
-		if pass.aura and pass.aura > best then
+		if pass.line == line and pass.times and pass.times > best then
 			return pass
 		end
 	end
 	return nil
+end
+
+-- Is an upgrade line shown to this player yet? Ryo and keys wait for 2x Aura, and
+-- keys are only for players who may buy random items, because they open crates.
+function Items.offered(line: Line, owns: (string) -> boolean, mayBuyRandom: boolean): boolean
+	return line == "Aura" or (Items.times("Aura", owns) > 1 and (line ~= "Keys" or mayBuyRandom))
 end
 
 function Items.find(id: string): Item?

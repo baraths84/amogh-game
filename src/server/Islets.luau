@@ -64,8 +64,8 @@ local function openChest(player: Player, session: Sessions.Session)
 	end
 	session.data.chestAt = now
 	player:SetAttribute("ChestAt", now)
-	Rewards.give(player, session, { cash = Config.ChestCash })
-	Rewards.give(player, session, { keys = 1 })
+	Rewards.give(player, session, { cash = Config.ChestCash }, true)
+	Rewards.give(player, session, { keys = 1 }, true)
 end
 
 local function stopRings(player: Player, play: Play)
@@ -103,7 +103,7 @@ local function flyRings(player: Player, session: Sessions.Session, play: Play, r
 	Sessions.notify(player, string.format("All %d rings in %.1f seconds!%s", Places.RingCount, tenths / 10, if record then " New best!" else ""), GOLD)
 	if data.ringsDay < today() then
 		data.ringsDay = today()
-		Rewards.give(player, session, { cash = Config.RingCash })
+		Rewards.give(player, session, { cash = Config.RingCash }, true)
 	end
 end
 
@@ -127,7 +127,7 @@ local function endRange(player: Player, session: Sessions.Session, play: Play)
 	Sessions.notify(player, `{play.hits} targets!{if record then " New best!" else ` Your best is {data.rangeBest}.`}`, GOLD)
 	if play.hits >= Config.RangeGoal and data.rangeDay < today() then
 		data.rangeDay = today()
-		Rewards.give(player, session, { cash = Config.RangeCash })
+		Rewards.give(player, session, { cash = Config.RangeCash }, true)
 	end
 end
 

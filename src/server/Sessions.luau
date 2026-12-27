@@ -275,6 +275,12 @@ function Sessions.addStamina(session: Session, amount: number)
 	session.data.stamina += amount * rate(session, "DoubleStamina")
 end
 
+local function upgrade(session: Session, line: Items.Line): number
+	return Items.times(line, function(key)
+		return session.passes[key] == true
+	end)
+end
+
 function Sessions.addAura(session: Session, amount: number)
 	if Workspace:GetServerTimeNow() < Sessions.stormUntil then
 		amount *= 2
@@ -283,23 +289,49 @@ function Sessions.addAura(session: Session, amount: number)
 		amount *= 2
 	end
 	session.petFed = math.max(session.petFed, 1)
-	amount *= Items.auraBoost(function(key)
-		return session.passes[key] == true
-	end)
+	amount *= upgrade(session, "Aura")
 	session.data.aura += amount * rate(session)
 end
 
--- Cash won by playing. Only this counts on the leaderboard, so it can't be bought.
+-- Ryo earned by playing, with the Ryo upgrade. Returns how much it came to.
+-- Prizes from crates and the wheel, and Ryo bought in packs, don't come through
+-- here: they are worth exactly what they say.
+function Sessions.earnCash(player: Player, amount: number): number
+	local session = Sessions.all[player]
+	if not session then
+		return 0
+	end
+	amount = math.floor(amount * upgrade(session, "Ryo"))
+	session.data.cash += amount
+	return amount
+end
+
+-- Keys earned by playing. More keys means more crates, so the paid upgrade only
+-- counts for players who may buy random items.
+function Sessions.earnKeys(player: Player, amount: number): number
+	local session = Sessions.all[player]
+	if not session then
+		return 0
+	end
+	if player:GetAttribute("MayBuyRandom") == true then
+		amount *= upgrade(session, "Keys")
+	end
+	session.data.keys += amount
+	return amount
+end
+
+-- Ryo won in battle. The leaderboard counts it before the Ryo upgrade, so a
+-- better place can't be bought.
 function Sessions.winCash(player: Player, amount: number): number
 	local session = Sessions.all[player]
 	if not session then
 		return 0
 	end
 	amount = math.floor(amount * (if session.passes.Vip then 1.25 else 1))
-	session.data.cash += amount
 	session.data.cashEarned += amount
+	local earned = Sessions.earnCash(player, amount)
 	Sessions.publish(player)
-	return amount
+	return earned
 end
 
 -- Someone passing overhead isn't in the place below them until they land.

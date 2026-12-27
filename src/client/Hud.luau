@@ -1,9 +1,12 @@
 --!strict
 -- Builds the main on-screen display. init.client.luau fills in the numbers.
+local Items = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Items"))
 local Chrome = require(script.Parent.Chrome)
 local Icons = require(script.Parent.Icons)
 local Lanterns = require(script.Parent.Lanterns)
 local Ui = require(script.Parent.Ui)
+
+type Offer = { line: Items.Line, button: TextButton, big: TextLabel, price: TextLabel }
 
 local Hud = {}
 
@@ -208,20 +211,44 @@ function Hud.build(parent: Instance)
 	Ui.outline(test, Ui.Green).Thickness = 1.5
 	bar.Parent = parent
 
-	-- Right side: the one thing for sale on the main screen, gone once you own it
-	local offer = Lanterns.new("Offer", UDim2.new(1, -(if touch then 84 else 58) - 14, 0.5, -90), if touch then 84 else 58, Color3.fromRGB(255, 176, 48), gui)
-	local offerBig = Ui.label("Big", UDim2.fromScale(0, 0.1), UDim2.fromScale(1, 0.4), if touch then 30 else 21, offer.body)
-	offerBig.Text = "2x"
-	local offerWord = Ui.label("Word", UDim2.fromScale(0, 0.46), UDim2.fromScale(1, 0.22), if touch then 16 else 11, offer.body)
-	offerWord.Text = "AURA"
-	local offerTag = Ui.label("Price", UDim2.fromScale(0.08, 0.68), UDim2.fromScale(0.84, 0.24), if touch then 16 else 11, offer.body)
-	offerTag.BackgroundTransparency = 0
-	offerTag.BackgroundColor3 = Color3.fromRGB(28, 140, 84)
-	Ui.round(offerTag, 8)
-	for _, text in { offerBig, offerWord } do
-		text.TextStrokeTransparency = 0.2
+	-- Right side: the upgrades for sale. Ryo and keys appear once you own 2x Aura,
+	-- hanging next to it, and each one goes when you have its last step.
+	local charm = if touch then 84 else 58
+	local offers: { Offer } = {}
+	for _, info in
+		{
+			{ line = "Aura" :: Items.Line, color = Color3.fromRGB(255, 176, 48) },
+			{ line = "Ryo" :: Items.Line, color = Color3.fromRGB(40, 176, 120) },
+			{ line = "Keys" :: Items.Line, color = Color3.fromRGB(70, 132, 226) },
+		}
+	do
+		local lantern = Lanterns.new("Offer" .. info.line, UDim2.new(1, -charm - 14, 0.5, -90), charm, info.color, gui)
+		local big = Ui.label("Big", UDim2.fromScale(0, 0.1), UDim2.fromScale(1, 0.4), if touch then 30 else 21, lantern.body)
+		local word = Ui.label("Word", UDim2.fromScale(0, 0.46), UDim2.fromScale(1, 0.22), if touch then 16 else 11, lantern.body)
+		word.Text = string.upper(info.line)
+		big.TextStrokeTransparency = 0.2
+		word.TextStrokeTransparency = 0.2
+		local price = Ui.label("Price", UDim2.fromScale(0.08, 0.68), UDim2.fromScale(0.84, 0.24), if touch then 16 else 11, lantern.body)
+		price.BackgroundTransparency = 0
+		price.BackgroundColor3 = Color3.fromRGB(28, 140, 84)
+		Ui.round(price, 8)
+		lantern.button.Visible = false
+		table.insert(offers, { line = info.line, button = lantern.button, big = big, price = price })
 	end
-	offer.button.Visible = false
+	-- Shows the ones in the list, side by side from the edge. nil hides one.
+	local function showOffers(steps: { [string]: Items.Pass })
+		local count = 0
+		for _, offer in offers do
+			local step = steps[offer.line]
+			offer.button.Visible = step ~= nil
+			if step then
+				offer.big.Text = `{step.times}x`
+				offer.price.Text = `R$ {step.robux}`
+				offer.button.Position = UDim2.new(1, -14 - charm - count * (charm + 10), 0.5, -90)
+				count += 1
+			end
+		end
+	end
 
 	-- Powers, shown once you unlock them: one slim row in the corner. On a phone
 	-- it sits left of the jump button.
@@ -304,9 +331,8 @@ function Hud.build(parent: Instance)
 		rebirthWord = rebirthWord,
 		rebirthFill = rebirthFill,
 		queue = queue,
-		offer = offer,
-		offerBig = offerBig,
-		offerTag = offerTag,
+		offers = offers,
+		showOffers = showOffers,
 		powers = order,
 		settings = settings,
 		sprint = sprint,

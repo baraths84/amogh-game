@@ -106,8 +106,7 @@ local function climb(player: Player, room: number)
 		if number > session.data.towerBest then
 			session.data.towerBest = number
 			if number % Config.TowerKeyEvery == 0 then
-				keys += 1
-				session.data.keys += 1
+				keys += Sessions.earnKeys(player, 1)
 			end
 		end
 		Combat.heal(me, me.maxHealth * Config.TowerHeal)

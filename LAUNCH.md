@@ -21,6 +21,14 @@ In the [Creator Dashboard](https://create.roblox.com/dashboard/creations), open 
 | Pass | 4x Aura | 10 |
 | Pass | 8x Aura | 20 |
 | Pass | 16x Aura | 40 |
+| Pass | 2x Ryo | 5 |
+| Pass | 4x Ryo | 10 |
+| Pass | 8x Ryo | 20 |
+| Pass | 16x Ryo | 40 |
+| Pass | 2x Keys | 5 |
+| Pass | 4x Keys | 10 |
+| Pass | 8x Keys | 20 |
+| Pass | 16x Keys | 40 |
 | Pass | Auto Train | 79 |
 | Pass | Nova Spirit | 79 |
 | Developer product | 2x Everything (15 min) | 19 |
@@ -28,11 +36,11 @@ In the [Creator Dashboard](https://create.roblox.com/dashboard/creations), open 
 | Developer product | 2,500 Ryo | 39 |
 | Developer product | Mythic Crate | 49 |
 
-Each aura pass replaces the one before it, and the game only offers the next one.
+Each Aura, Ryo and Keys pass replaces the one before it, and the game only offers the next one. Ryo and Keys are offered on the main screen once a player owns 2x Aura.
 
-Spirit Crates (Ryo, which Robux can buy) and Mythic Crates (Robux) are [paid random items](https://create.roblox.com/docs/production/monetization/paid-random-items). The game shows every prize and its chance before you open one, and turns both off for players Roblox says can't buy them. Say yes to paid random items in the content questionnaire.
+Spirit Crates (Ryo, which Robux can buy) and Mythic Crates (Robux) are [paid random items](https://create.roblox.com/docs/production/monetization/paid-random-items). The game shows every prize and its chance before you open one, and turns both off for players Roblox says can't buy them. The Keys passes are hidden from those players too, because keys open crates. Say yes to paid random items in the content questionnaire.
 
-Ryo bought with Robux doesn't count on the Ryo leaderboard.
+Ryo bought with Robux, and the extra from the Ryo passes, doesn't count on the Ryo leaderboard.
 
 ## 4. Who can play
 Roblox's rules as of December 2026, from [Roblox Kids and Select](https://create.roblox.com/docs/production/publishing/kids-and-select). Check the page, because they change.

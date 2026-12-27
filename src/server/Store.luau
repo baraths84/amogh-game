@@ -77,11 +77,16 @@ buyRemote.OnServerEvent:Connect(function(player: Player, key: unknown)
 	if not session then
 		return
 	end
-	local nextAura = Items.nextAura(function(owned)
-		return session.passes[owned] == true
-	end)
+	local function owns(other: string): boolean
+		return session.passes[other] == true
+	end
 	for _, pass in Items.Passes do
-		if pass.key == key and pass.id ~= 0 and (not pass.aura or pass == nextAura) then
+		if
+			pass.key == key
+			and pass.id ~= 0
+			and (not pass.line or pass == Items.next(pass.line, owns))
+			and (pass.line ~= "Keys" or Rewards.mayBuyRandom(player)) -- more keys means more crates
+		then
 			MarketplaceService:PromptGamePassPurchase(player, pass.id)
 		end
 	end
@@ -180,8 +185,7 @@ giftRemote.OnServerEvent:Connect(function(player: Player)
 		return
 	end
 	session.gifts += 1
-	session.data.cash += gift.cash
-	Sessions.notify(player, `Gift opened! +{gift.cash} Ryo`, GOLD)
+	Sessions.notify(player, `Gift opened! +{Sessions.earnCash(player, gift.cash)} Ryo`, GOLD)
 	Sessions.publish(player)
 end)
 

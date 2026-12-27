@@ -13,6 +13,7 @@ local Pets = require(Shared:WaitForChild("Pets"))
 local Prizes = require(Shared:WaitForChild("Prizes"))
 local Combat = require(script.Parent.Combat)
 local Sessions = require(script.Parent.Sessions)
+local Stats = require(Shared:WaitForChild("Stats"))
 
 local GOLD, PINK = Color3.fromRGB(255, 215, 70), Color3.fromRGB(255, 170, 214)
 local DAY = 86400
@@ -83,12 +84,18 @@ function Rewards.givePet(player: Player, session: Sessions.Session, id: string):
 	return `{if radiant then "RADIANT! " else ""}You got {pet.name} the {pet.animal}! +{math.floor(Pets.boost(id, 1, radiant) * 100 + 0.5)}% training`
 end
 
-function Rewards.give(player: Player, session: Sessions.Session, prize: Prizes.Day): string
+-- earned means it's for playing, so the Ryo and key upgrades count.
+function Rewards.give(player: Player, session: Sessions.Session, prize: Prizes.Day, earned: boolean?): string
 	local data = session.data
 	local color, message = GOLD, `+{Prizes.name(prize)}`
 	if prize.pet then
 		message = Rewards.givePet(player, session, prize.pet :: string)
 		color = (Pets.find(prize.pet :: string) :: Pets.Pet).accent
+	elseif earned and prize.cash then
+		message = `+{Stats.format(Sessions.earnCash(player, prize.cash :: number))} Ryo`
+	elseif earned and prize.keys then
+		local keys = Sessions.earnKeys(player, prize.keys :: number)
+		message = `+{keys} {if keys == 1 then "key" else "keys"}`
 	elseif prize.cash then
 		data.cash += prize.cash :: number
 	elseif prize.keys then
@@ -187,7 +194,7 @@ dayRemote.OnServerEvent:Connect(function(player: Player)
 	local data = session.data
 	data.lastDaily = today()
 	data.streak += 1
-	Rewards.give(player, session, Prizes.Days[(data.streak - 1) % #Prizes.Days + 1])
+	Rewards.give(player, session, Prizes.Days[(data.streak - 1) % #Prizes.Days + 1], true)
 end)
 
 -- There is always one egg. You can see who's inside while you wait.
@@ -307,8 +314,8 @@ pageRemote.OnServerEvent:Connect(function(player: Player, id: unknown)
 				end
 			end
 			session.data.prizes[group.id] = true
-			session.data.keys += 3
-			Rewards.give(player, session, { cash = group.prize })
+			Rewards.give(player, session, { keys = 3 }, true)
+			Rewards.give(player, session, { cash = group.prize }, true)
 			Rewards.announce(player, `{player.DisplayName} finished the {group.name} page of the Index!`)
 		end
 	end

@@ -139,12 +139,14 @@ for name, lantern in hud.lanterns do
 		Menus.toggle(name)
 	end)
 end
-hud.offer.button.Activated:Connect(function()
-	local step = Items.nextAura(Panels.pass)
-	if step then
-		buyRemote:FireServer(step.key)
-	end
-end)
+for _, offer in hud.offers do
+	offer.button.Activated:Connect(function()
+		local step = Items.next(offer.line, Panels.pass)
+		if step then
+			buyRemote:FireServer(step.key)
+		end
+	end)
+end
 hud.settings.Activated:Connect(function()
 	Menus.toggle("Settings")
 end)
@@ -378,15 +380,16 @@ local function statusText(): string
 	return table.concat(parts, "\n")
 end
 
--- The next aura upgrade is the one thing sold on the main screen.
-local function forSale(): boolean
-	local step = Items.nextAura(Panels.pass)
-	if not step or (step.id == 0 and not RunService:IsStudio()) then
-		return false
+-- The next step of each upgrade, for the side of the screen. Aura comes first.
+local function forSale(): { [string]: Items.Pass }
+	local steps = {}
+	for _, offer in hud.offers do
+		local step = Items.next(offer.line, Panels.pass)
+		if step and (step.id ~= 0 or RunService:IsStudio()) and Items.offered(offer.line, Panels.pass, player:GetAttribute("MayBuyRandom") == true) then
+			steps[offer.line] = step
+		end
 	end
-	hud.offerBig.Text = `{step.aura}x`
-	hud.offerTag.Text = `R$ {step.robux}`
-	return true
+	return steps
 end
 
 Treats.start(function()
@@ -503,7 +506,7 @@ while true do
 		hud.lanterns.Shop.alert(if Menus.giftReady() or Crates.canOpenFree() then "!" else nil)
 		hud.lanterns.Spirits.alert(if spirits then "!" else nil)
 		hud.lanterns.Rewards.alert(if Treats.waiting() > 0 then tostring(Treats.waiting()) else nil)
-		hud.offer.button.Visible = forSale() and not fighting and not gym and not Panels.isOpen() and not Guide.touring()
+		hud.showOffers(if fighting or gym or Panels.isOpen() or Guide.touring() then {} else forSale())
 		local ready = Stats.canRebirth(stat("Strength"), stat("Stamina"), stat("Rebirths"))
 		hud.lanterns.Rebirth.alert(if ready then "!" else nil)
 		if ready and not toldReady and not fighting and not gym then
