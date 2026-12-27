@@ -13,7 +13,7 @@ local Sounds = require(script.Parent.Sounds)
 
 local SMALL_EVERY = 0.8
 local VIEW_DISTANCE = 120
-local MILESTONES = { Config.FormAura, Config.DoubleJumpAura, Config.FlyAura, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 1000000 }
+local MILESTONES = { Config.FormAura, Config.DoubleJumpAura, Config.FlyAura, Config.WarpAura, Config.SlamAura, Config.CloneAura, 5000, 10000, 25000, 50000, 100000, 250000, 1000000 }
 
 local player = Players.LocalPlayer
 local Rise = {}

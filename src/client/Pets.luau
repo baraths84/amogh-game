@@ -10,10 +10,11 @@ local List = require(Shared:WaitForChild("Pets"))
 local Glow = require(script.Parent.Glow)
 
 -- swing is how a leg moves while the pet runs. Opposite legs use 1 and -1.
-type Piece = { part: BasePart, offset: CFrame, wiggle: number, swing: number }
+type Piece = { part: BasePart, offset: CFrame, wiggle: number, swing: number, orbit: boolean? }
 type Body = {
 	folder: Folder,
 	pet: List.Pet,
+	stage: number,
 	pieces: { Piece },
 	eyes: { { part: BasePart, size: Vector3 } },
 	at: Vector3,
@@ -25,6 +26,7 @@ type Body = {
 }
 
 local VIEW_DISTANCE = 130
+local GROWTH = { 1, 1.12, 1.25, 1.4 } -- how big a pet is at each stage
 local INK, WHITE = Color3.fromRGB(30, 26, 48), Color3.new(1, 1, 1)
 local CREAM, ROSE = Color3.fromRGB(255, 244, 226), Color3.fromRGB(255, 160, 160)
 local rgb, v, tilt = Color3.fromRGB, Vector3.new, CFrame.Angles
@@ -262,10 +264,42 @@ local COATS: { [string]: Coat } = {
 	},
 }
 
-local function build(pet: List.Pet, at: Vector3, near: boolean): Body
+-- What a pet gains at levels 5, 10 and 20: a gem, circling lights, then a crown
+local function grown(body: Body, stage: number)
+	local accent = body.pet.accent
+	if stage >= 2 then
+		add(body, v(0.24, 0.32, 0.14), accent:Lerp(WHITE, 0.25), HEAD * CFrame.new(0, 0.4, -0.58) * tilt(0.5, 0, 0), 0, true)
+	end
+	if stage >= 3 then
+		for i = 1, 3 do
+			local angle = i / 3 * math.pi * 2
+			add(body, v(0.24, 0.24, 0.24), accent:Lerp(WHITE, 0.3), CFrame.new(math.cos(angle) * 1.5, 0, math.sin(angle) * 1.5), 0, true)
+			body.pieces[#body.pieces].orbit = true
+		end
+	end
+	if stage >= 4 then
+		local gold = rgb(255, 208, 84)
+		for i = 1, 6 do
+			local around = HEAD * CFrame.new(0, 0.72, 0) * tilt(0, i / 6 * math.pi * 2, 0)
+			add(body, v(0.34, 0.14, 0.1), gold, around * CFrame.new(0, 0, -0.32))
+			add(body, v(0.13, 0.4, 0.1), gold, around * CFrame.new(0, 0.18, -0.32))
+			add(body, v(0.12, 0.12, 0.12), accent, around * CFrame.new(0, 0.4, -0.32), 0, true)
+		end
+	end
+	local size = GROWTH[stage]
+	for _, piece in body.pieces do
+		piece.part.Size *= size
+		piece.offset = piece.offset - piece.offset.Position * (1 - size)
+	end
+	for _, eye in body.eyes do
+		eye.size *= size
+	end
+end
+
+local function build(pet: List.Pet, stage: number, at: Vector3, near: boolean): Body
 	local folder = Instance.new("Folder")
 	folder.Name = "Pet_" .. pet.id
-	local body: Body = { folder = folder, pet = pet, pieces = {}, eyes = {}, at = at, yaw = 0, seed = math.random() * 6, hopAt = -10, gains = 0, pace = 0 }
+	local body: Body = { folder = folder, pet = pet, stage = stage, pieces = {}, eyes = {}, at = at, yaw = 0, seed = math.random() * 6, hopAt = -10, gains = 0, pace = 0 }
 	local coat = COATS[pet.id]
 	local dark = pet.side == "Shadow"
 	local color = pet.color
@@ -314,11 +348,12 @@ local function build(pet: List.Pet, at: Vector3, near: boolean): Body
 		end
 	end
 	coat.extras(body, color, pet.accent)
+	grown(body, stage)
 	if near then
 		if dark then
-			Glow.mist(main, pet.accent:Lerp(INK, 0.35), 5, 1.5)
+			Glow.mist(main, pet.accent:Lerp(INK, 0.35), 3 + stage * 2, 1.5)
 		else
-			Glow.motes(main, pet.color:Lerp(WHITE, 0.5), 4)
+			Glow.motes(main, pet.color:Lerp(WHITE, 0.5), stage * 4)
 		end
 	end
 	folder.Parent = Workspace
@@ -335,7 +370,9 @@ local function place(body: Body, at: Vector3, yaw: number, parts: { BasePart }, 
 	for i, piece in body.pieces do
 		table.insert(parts, piece.part)
 		local spot = base * piece.offset
-		if piece.wiggle ~= 0 then
+		if piece.orbit then
+			spot = base * tilt(0, now * 1.6, 0) * piece.offset * CFrame.new(0, math.sin(now * 2 + i) * 0.3, 0)
+		elseif piece.wiggle ~= 0 then
 			spot *= tilt(0, 0, math.sin(now * 4 + i) * piece.wiggle)
 		elseif piece.swing ~= 0 then
 			spot = base * CFrame.new(0, 0, math.sin(now * 14) * piece.swing * 0.28 * body.pace) * piece.offset
@@ -363,14 +400,18 @@ local function update(elapsed: number)
 			and root:IsA("BasePart")
 			and who:GetAttribute("Station") == nil -- out of the way of the workout screen
 			and (camera.CFrame.Position - root.Position).Magnitude < VIEW_DISTANCE
-		if body and (not wanted or body.pet ~= pet) then
+		local stage = List.stage(who:GetAttribute("PetLevel") :: number? or 1)
+		if body and (not wanted or body.pet ~= pet or body.stage ~= stage) then
+			if wanted and body.pet == pet and stage > body.stage then
+				Glow.sparks(body.at, body.pet.accent, 40, 22) -- grown up
+			end
 			body.folder:Destroy()
 			following[who] = nil
 			body = nil
 		end
 		if wanted and pet and root and root:IsA("BasePart") then
 			local goal = (root.CFrame * CFrame.new(2.8, 1.3, 2.4)).Position
-			local mine = body or build(pet, goal, who == player)
+			local mine = body or build(pet, stage, goal, who == player)
 			following[who] = mine
 			if (mine.at - goal).Magnitude > 40 then
 				mine.at = goal
@@ -403,7 +444,7 @@ local function update(elapsed: number)
 			body.folder:Destroy()
 			waiting[pet.id] = nil
 		elseif wanted and at then
-			local mine = body or build(pet, at, true)
+			local mine = body or build(pet, 1, at, true)
 			waiting[pet.id] = mine
 			local toward = camera.CFrame.Position - at
 			place(mine, at, math.atan2(-toward.X, -toward.Z), parts, places)
@@ -412,6 +453,21 @@ local function update(elapsed: number)
 	if #parts > 0 then
 		Workspace:BulkMoveTo(parts, places, Enum.BulkMoveMode.FireCFrameChanged)
 	end
+end
+
+-- A picture of a pet, for the shop
+function Pets.picture(pet: List.Pet, stage: number, view: ViewportFrame)
+	view:ClearAllChildren()
+	local body = build(pet, stage, Vector3.zero, false)
+	for _, piece in body.pieces do
+		piece.part.CFrame = piece.offset
+	end
+	body.folder.Parent = view
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 30
+	camera.CFrame = CFrame.lookAt(Vector3.new(-2.4, 1.1, -6.2) * GROWTH[stage], Vector3.new(0, 0.18, 0) * GROWTH[stage])
+	camera.Parent = view
+	view.CurrentCamera = camera
 end
 
 function Pets.start()

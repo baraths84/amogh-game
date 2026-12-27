@@ -15,7 +15,8 @@ local Sessions = require(script.Parent.Sessions)
 
 type Session = Sessions.Session
 
-local zoneFolder = Workspace:WaitForChild("Map"):WaitForChild("Zones")
+local map = Workspace:WaitForChild("Map")
+local zoneFolder = map:WaitForChild("Zones")
 local sprintRemote = Sessions.remote("Sprint")
 local comboRemote = Sessions.remote("Combo") -- tells the player "Dodge" or "Hit"
 
@@ -40,6 +41,12 @@ local function rest(session: Session, elapsed: number)
 	total.stamina += data.stamina - stamina
 	total.aura += data.aura - aura
 	session.afk = total
+end
+
+local function crownOf(): BasePart?
+	local tree = map:FindFirstChild("SpiritTree")
+	local crown = tree and tree:FindFirstChild("TreeCrown")
+	return if crown and crown:IsA("BasePart") then crown else nil
 end
 
 local function train(player: Player, session: Session, elapsed: number)
@@ -85,6 +92,23 @@ local function train(player: Player, session: Session, elapsed: number)
 	elseif session.data.awake == 0 and meditating and zone ~= "Afk" and not session.toldAsleep and session.data.tutorial == 1 then
 		session.toldAsleep = true
 		Sessions.notify(player, "Visit the Aura Plaza to wake up your aura", Color3.fromRGB(120, 230, 220))
+	end
+
+	-- Reaching the lookout in the Spirit Tree doubles everything you earn for a few seconds.
+	-- Come back down before you can do it again.
+	local crown = crownOf()
+	if crown then
+		local away = position - crown.Position
+		local up = away.Y > 0 and away.Y < 8 and Vector3.new(away.X, 0, away.Z).Magnitude < 8
+		if up and not session.onTree and session.flyUntil == 0 and now >= session.treeReady then
+			session.onTree = true
+			session.treeUntil = now + Config.TreeSeconds
+			session.treeReady = now + Config.TreeCooldown
+			player:SetAttribute("TreeUntil", Workspace:GetServerTimeNow() + Config.TreeSeconds)
+			Sessions.notify(player, `TOP OF THE TREE! 2x everything for {Config.TreeSeconds} seconds`, Color3.fromRGB(255, 214, 120))
+		elseif away.Y < -12 then
+			session.onTree = false
+		end
 	end
 
 	if zone ~= "Afk" then
@@ -162,6 +186,7 @@ local function updateSprint(player: Player, session: Session, elapsed: number)
 	humanoid.WalkSpeed = if fighter and fighter.frozen
 		then 0
 		elseif os.clock() < session.slowUntil then Config.WalkSpeed * 0.4
+		elseif os.clock() < session.cloneUntil then Config.CloneSpeed
 		elseif sprinting then Config.SprintSpeed
 		else Config.WalkSpeed
 	player:SetAttribute("Energy", session.energy)

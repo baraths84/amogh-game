@@ -5,6 +5,8 @@ import math
 import random
 from pathlib import Path
 
+from solid import solidify
+
 FLAT = [1, 0, 0, 0, 1, 0, 0, 0, 1]
 UPRIGHT = [0, -1, 0, 1, 0, 0, 0, 0, 1]  # stands a cylinder on its end
 
@@ -357,6 +359,8 @@ def canopy(x, y, z, size, color, bumps, turn=0):
     items = items + [
              puff("Leaves", x, y + size * 0.05, z, size * 0.94, size * 0.46, size * 0.94, color),
              puff("LeavesTop", x + size * 0.04, y + size * 0.17, z - size * 0.03, size * 0.64, size * 0.36, size * 0.64, tone(color, 0.16))]
+    # What you land on. It can't be seen, so the camera ignores it.
+    items.append(disc("Treetop", x, z, y + size * 0.11, size * 0.35, size * 0.36, color, Transparency=1, CastShadow=False))
     for n in range(bumps):
         px, py, pz = around(x, z, turn + 360 * n / bumps, size * 0.4, y - size * 0.02)
         wide = size * (0.42 if n % 2 else 0.36)
@@ -417,16 +421,32 @@ def spirit_flower(x, z, size, bottom=0):
     return items
 
 
+# The stairway up the Spirit Tree: planks one stud apart in height
+TREE_STEPS, TREE_TURN, TREE_OUT, TREE_START = 58, 17.5, 9.2, -100
+
+
 def spirit_tree(x, z, bottom):
     """The giant tree in the Aura Plaza. src/client/Spirits.luau adds what flies around it."""
     bark, deep = WOOD, tone(WOOD, -0.2)
-    items = [column("SpiritTrunk", x, z, bottom, 27, 4.6, deep, "Wood")]
-    # Strands that wind around each other, from the roots to the branches
-    heights = [(0, 7.4, 1.7), (4, 5.2, 1.9), (10, 4.3, 1.8), (17, 4.2, 1.7), (24, 5, 1.6), (30, 9.5, 1.3), (35, 17, 1.0)]
+    items = [column("SpiritTrunk", x, z, bottom, 47, 4.6, deep, "Wood")]
+    # Strands that wind around each other, from the roots to the crown
+    heights = [(0, 7.0, 1.7), (4, 5.0, 1.9), (10, 4.3, 1.8), (20, 4.2, 1.7), (31, 4.1, 1.6), (42, 3.9, 1.4), (49, 5.4, 1.1)]
     for k in range(9):
-        points = [around(x, z, 40 * k + 5.5 * up * (1 if k % 3 else 0.6), out, bottom + up) for up, out, _ in heights]
+        points = [around(x, z, 40 * k + 4 * up * (1 if k % 3 else 0.6), out, bottom + up) for up, out, _ in heights]
         for i in range(len(points) - 1):
             items.append(limb("Strand", points[i], points[i + 1], heights[i][2] * (1 if k % 2 else 0.8), bark if (k + i) % 3 else tone(bark, 0.1)))
+    # A stairway of planks winds up to a lookout in the crown. TREE_* is checked by tests/map.py.
+    for n in range(TREE_STEPS):
+        a, top = TREE_START + TREE_TURN * n, bottom + 1 + n
+        px, _, pz = around(x, z, a, TREE_OUT, 0)
+        items.append(part("TreeStep", (px, top - 0.3, pz), (4.6, 0.6, 3.6), tone(WOOD, 0.24 if n % 2 else 0.18), "WoodPlanks", rot=yaw(-a)))
+        if n % 4 == 1:
+            items.append(limb("StepBrace", around(x, z, a, 4, top - 2.6), around(x, z, a, TREE_OUT + 1, top - 0.7), 0.5, bark))
+        if n % 6 == 3:
+            items.append(part("StepGlow", around(x, z, a, TREE_OUT + 2.1, top + 0.3), (0.5, 0.5, 0.5), rgb(255, 214, 120), "Neon", "Ball", CanCollide=False, CanQuery=False, CanTouch=False, CastShadow=False))
+    crown = bottom + TREE_STEPS + 1
+    items.append(disc("Lookout", x, z, crown, 6.6, 0.8, tone(WOOD, 0.2), "WoodPlanks"))
+    items.append(disc("TreeCrown", x, z, crown + 0.06, 2.2, 0.12, rgb(255, 214, 120), "Neon", CanCollide=False, CanQuery=False, CanTouch=False, CastShadow=False))
     # Roots that wander out over the plaza
     for k in range(11):
         a, reach = 360 / 11 * k + 9, 1.15 if k % 3 == 0 else 0.85
@@ -458,10 +478,18 @@ def spirit_tree(x, z, bottom):
     # Clouds of leaves, low and wide outside, higher in the middle
     greens = [LEAF, tone(LEAF, -0.1), tone(LEAF_TEAL, 0.04)]
     for n in range(9):
-        items += canopy(*around(x, z, 40 * n + 12, 27 if n % 2 else 24, bottom + (33 if n % 2 else 37)), 17 if n % 2 else 19, greens[n % 3], 7, 40 * n)
+        angle, out, up = 40 * n + 12, 27 if n % 2 else 24, bottom + (33 if n % 2 else 37)
+        # Each branch leaves the trunk right under a stair, so it never blocks the way up
+        step = (angle - TREE_START) % 360 / TREE_TURN
+        while step < 17:
+            step += 360 / TREE_TURN
+        under = bottom + step - 1.2
+        items.append(limb("Bough", around(x, z, angle, 3.5, under - 1.2), around(x, z, angle, TREE_OUT + 3, under - 0.6), 1.5, bark))
+        items.append(limb("Bough", around(x, z, angle, TREE_OUT + 3, under - 0.6), around(x, z, angle, out - 2, up - 1), 1.2, bark))
+        items += canopy(*around(x, z, angle, out, up), 17 if n % 2 else 19, greens[n % 3], 7, 40 * n)
     for n in range(6):
-        items += canopy(*around(x, z, 60 * n + 30, 13, bottom + 43 + n % 2 * 2), 19, greens[(n + 1) % 3], 6, 60 * n)
-    items += canopy(x, bottom + 50, z, 22, tone(LEAF, 0.06), 8)
+        items += canopy(*around(x, z, 60 * n + 30, 19, bottom + 44 + n % 2 * 2), 17, greens[(n + 1) % 3], 6, 60 * n)
+    items += canopy(x, bottom + TREE_STEPS - 7, z, 19, tone(LEAF, 0.06), 6)
     # Warm light under the leaves
     for n in range(16):
         px, py, pz = around(x, z, 137.5 * n, 8 + n * 1.1, bottom + 29 + n % 4 * 1.6)
@@ -1644,6 +1672,7 @@ model = {"className": "Folder", "children": [
     folder("BotBattle", brawl), folder("Cover", cover), folder("AuraArena", arena_lot), folder("Boards", boards),
     folder("AfkIsland", afk), folder("GuardianIsland", guard),
     folder("Zones", zones)]}
+made_solid = sum(solidify(one["name"], one["children"]) for one in model["children"])
 out = Path(__file__).resolve().parent.parent / "map" / "Map.model.json"
 out.write_text(json.dumps(model, separators=(",", ":")) + "\n")
 

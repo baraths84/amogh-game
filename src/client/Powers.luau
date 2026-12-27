@@ -41,6 +41,7 @@ function Powers.dash()
 		return
 	end
 	dashReady = os.clock() + DASH_COOLDOWN
+	player:SetAttribute("Dashed", os.clock()) -- for Kairo's lesson
 	local way = if humanoid.MoveDirection.Magnitude > 0.1 then humanoid.MoveDirection.Unit else root.CFrame.LookVector
 	Glow.ripple(root.Position - Vector3.new(0, 2.8, 0), Color3.new(1, 1, 1), 5, 0.4)
 	local ends = os.clock() + DASH_SECONDS
@@ -80,6 +81,7 @@ UserInputService.JumpRequest:Connect(function()
 		return
 	end
 	used += 1
+	player:SetAttribute("AirJumped", os.clock())
 	humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
 	local color = Stats.auraColor(player:GetAttribute("Aura") :: number? or 0, player:GetAttribute("Style") :: string? or "")
 	local feet = root.Position - Vector3.new(0, 3, 0)

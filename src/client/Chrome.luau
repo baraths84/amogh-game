@@ -11,9 +11,9 @@ local rgb = Color3.fromRGB
 -- How wide each capital is, as a share of the text size
 local WIDTHS: { [string]: number } = { A = 0.8, B = 0.76, E = 0.68, H = 0.82, L = 0.62, O = 0.85, P = 0.74, S = 0.7, T = 0.68 }
 
--- What a power button shows. locked is what you need to unlock it. share is how
--- much of the wait, or of the power, is left.
-export type PowerState = { word: string, locked: string?, seconds: number?, share: number?, active: boolean? }
+-- What a power button shows. share is how much of
+-- the wait, or of the power, is left.
+export type PowerState = { word: string, seconds: number?, share: number?, active: boolean? }
 
 local function holder(name: string, parent: Instance): Frame
 	local new = Instance.new("Frame")
@@ -156,11 +156,10 @@ function Chrome.power(name: string, icon: string, key: string?, color: Color3, p
 	return button, function(state: PowerState)
 		local seconds = state.seconds
 		setWord(state.word)
-		note.Text = if state.locked then state.locked elseif seconds then tostring(math.ceil(seconds)) else ""
-		note.TextSize = math.floor(size * (if state.locked then 0.17 else 0.36))
-		note.TextColor3 = if state.active or state.locked then Ui.Gold else WHITE
-		picture.TextTransparency = if state.locked then 0.65 elseif seconds then 0.55 else 0
-		shade.Size = UDim2.fromScale(1, if state.locked then 1 elseif state.active then 0 else math.clamp(state.share or 0, 0, 1))
+		note.Text = if seconds then tostring(math.ceil(seconds)) else ""
+		note.TextColor3 = if state.active then Ui.Gold else WHITE
+		picture.TextTransparency = if seconds then 0.55 else 0
+		shade.Size = UDim2.fromScale(1, if state.active then 0 else math.clamp(state.share or 0, 0, 1))
 		rim.Thickness = if state.active then 5 else 2.5
 		rim.Color = if state.active then Ui.Gold else WHITE
 	end

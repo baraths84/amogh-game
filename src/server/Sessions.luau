@@ -11,6 +11,7 @@ local Overhead = require(script.Parent.Overhead)
 
 export type Session = {
 	data: Stats.Data,
+	real: Stats.Data?, -- your own progress, kept safe while you use the test menu
 	canSave: boolean,
 	passes: { [string]: boolean },
 	friends: number,
@@ -21,7 +22,9 @@ export type Session = {
 	exhausted: boolean,
 	station: string?, -- the gym mat you are training on
 	stationRoot: BasePart?,
-	onMat: boolean, -- has to step off a mat before the next set starts
+	matSince: number?, -- standing still on a mat since then
+	matRest: boolean, -- a set just ended by itself, so take a step before the next
+	matTold: boolean, -- knows someone else is using this mat
 	popTokens: number,
 	lastPop: number,
 	lastPosition: Vector3?,
@@ -37,9 +40,15 @@ export type Session = {
 	flyUntil: number,
 	flyReady: number,
 	tookOff: CFrame?, -- where to put you back if a flight ends in mid-air
+	slamUntil: number, -- diving, until then at the latest
+	cloneUntil: number, -- faster until then
 	toldAsleep: boolean,
+	onTree: boolean, -- been to the top of the Spirit Tree, and not back down yet
+	treeUntil: number, -- earning double until then
+	treeReady: number,
 	formUntil: number,
 	formReady: number,
+	petFed: number, -- how much your pet has grown since the last look
 	afk: { seconds: number, strength: number, stamina: number, aura: number }?, -- earned this time on the AFK island
 }
 
@@ -63,12 +72,31 @@ function Sessions.notify(player: Player, message: string, color: Color3?)
 	noticeRemote:FireClient(player, message, color)
 end
 
+-- From here on you're testing: what gets saved is your progress as it is now.
+function Sessions.stopSaving(session: Session)
+	if not session.real then
+		local copy: any = table.clone(session.data)
+		for key, value in copy do
+			if type(value) == "table" then
+				copy[key] = table.clone(value)
+			end
+		end
+		session.real = copy
+	end
+end
+
+-- What to save for this player
+function Sessions.toSave(session: Session): Stats.Data
+	return session.real or session.data
+end
+
 function Sessions.create(data: Stats.Data, canSave: boolean): Session
 	return {
 		data = data,
 		canSave = canSave,
 		passes = {},
 		friends = 0,
+		petFed = 0,
 		joined = os.clock(),
 		gifts = 0,
 		energy = Stats.maxEnergy(data.stamina),
@@ -76,7 +104,8 @@ function Sessions.create(data: Stats.Data, canSave: boolean): Session
 		exhausted = false,
 		station = nil,
 		stationRoot = nil,
-		onMat = false,
+		matRest = false,
+		matTold = false,
 		popTokens = Config.MaxPopsPerSecond,
 		lastPop = 0,
 		lastPosition = nil,
@@ -92,7 +121,12 @@ function Sessions.create(data: Stats.Data, canSave: boolean): Session
 		flyUntil = 0,
 		flyReady = 0,
 		tookOff = nil,
+		slamUntil = 0,
+		cloneUntil = 0,
 		toldAsleep = false,
+		onTree = false,
+		treeUntil = 0,
+		treeReady = 0,
 		formUntil = 0,
 		formReady = 0,
 		afk = nil,
@@ -126,6 +160,7 @@ function Sessions.publish(player: Player)
 	player:SetAttribute("Knockouts", data.kos)
 	player:SetAttribute("Pops", data.pops)
 	player:SetAttribute("Tutorial", data.tutorial)
+	player:SetAttribute("Sparked", data.sparked)
 	player:SetAttribute("Awake", data.awake)
 	player:SetAttribute("Matches", data.matches)
 	player:SetAttribute("Streak", data.streak)
@@ -134,6 +169,12 @@ function Sessions.publish(player: Player)
 	player:SetAttribute("Style", data.style)
 	player:SetAttribute("Title", data.title)
 	player:SetAttribute("Pet", data.pet)
+	player:SetAttribute("PetLevel", (Pets.level(data.petXp[data.pet] or 0)))
+	local grown = {}
+	for id, xp in data.petXp do
+		table.insert(grown, `{id}={math.floor(xp)}`)
+	end
+	player:SetAttribute("PetXp", table.concat(grown, ","))
 	player:SetAttribute("Element", data.element)
 	player:SetAttribute("StrengthCombo", session.strengthCombo)
 	player:SetAttribute("StaminaCombo", session.staminaCombo)
@@ -170,15 +211,20 @@ local function rate(session: Session, pass: string): number
 	if session.formUntil > 0 then
 		total *= Config.FormTraining
 	end
-	total *= 1 + Pets.boost(session.data.pet)
+	if os.clock() < session.treeUntil then
+		total *= 2
+	end
+	total *= 1 + Pets.boost(session.data.pet, (Pets.level(session.data.petXp[session.data.pet] or 0)))
 	return total
 end
 
 function Sessions.addStrength(session: Session, amount: number)
+	session.petFed = 2
 	session.data.strength += amount * rate(session, "DoubleStrength")
 end
 
 function Sessions.addStamina(session: Session, amount: number)
+	session.petFed = 2
 	session.data.stamina += amount * rate(session, "DoubleStamina")
 end
 
@@ -186,6 +232,7 @@ function Sessions.addAura(session: Session, amount: number)
 	if Workspace:GetServerTimeNow() < Sessions.stormUntil then
 		amount *= 2
 	end
+	session.petFed = math.max(session.petFed, 1)
 	session.data.aura += amount * rate(session, "DoubleAura")
 end
 

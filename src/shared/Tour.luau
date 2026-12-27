@@ -23,27 +23,74 @@ Tour.Home = { 0, -20 }
 Tour.Cash = 100 -- for finishing. Skipping gives nothing.
 
 Tour.Hello = {
-	{ text = "Yo, trainee! I'm {guide}, master of aura. I felt your energy from across the sky!" },
-	{ text = "Run with me and I'll turn that spark into a storm. Ready?" },
+	{ text = "Yo, trainee! I'm {guide}, master of aura. Hold still, I'm giving you a spark of mine!" },
 } :: { Line }
+
+-- When you ask for the tour a second time
+Tour.Again = { text = "Another look around? You got it. Follow me!" } :: Line
+
+-- Your first power, a minute into the game
+Tour.Spark = {
+	goal = { text = "Press T to power up!", touch = "Tap FORM to power up!", stat = "Form", need = 1, seconds = 20 } :: Goal,
+	praise = { text = "THAT'S an aura form! You train faster and hit harder in it. Now let's make you strong." } :: Line,
+}
 
 Tour.Stops = {
 	{
 		name = "Iron Gym",
-		walk = { text = "First stop, the Iron Gym. Keep up if you can!" },
-		path = { { -50, -2 }, { -90, 0 } },
+		walk = { text = "To the Iron Gym. Keep up if you can!" },
+		path = { { -48, -2 }, { -90, 0 } },
 		lines = {
-			{ text = "This is where you build strength. It makes your aura blasts hit harder." },
+			{ text = "This is where you train STRENGTH. More strength means your blasts hit harder." },
 		},
 		goal = { text = "Stop on a mat and pop 8 bubbles", stat = "Pops", need = 8, zone = "Strength", mat = true },
 		praise = { text = "Nice! Pop faster to build a combo, up to 3x. Press STOP and follow me." },
 	},
 	{
-		name = "Brawl Yard",
-		walk = { text = "Let's test that strength. Hold Shift to sprint!", touch = "Let's test that strength. Press SPRINT to go faster!" },
-		path = { { -46, -2 }, { -32, -10 }, { -30, -12 }, { -34, -32 }, { -90, -90 }, { -110, -96 } },
+		name = "Stamina Track",
+		walk = { text = "Next up, the Stamina Track. Hold Shift to sprint!", touch = "Next up, the Stamina Track. Press SPRINT to go faster!" },
+		path = { { 84, 2 }, { 86, 4 }, { 88, 6 } },
 		lines = {
-			{ text = "This is the Brawl Yard. Beating these fighters trains strength, stamina and aura all at once!" },
+			{ text = "This is where you train STAMINA. More stamina means you sprint longer and take more hits." },
+		},
+		goal = { text = "Run on the track and dodge the runners", stat = "Stamina", need = 40, zone = "Stamina" },
+		praise = { text = "Good moves! Dodge a few in a row for a combo, up to 3x." },
+	},
+	{
+		name = "Aura Plaza",
+		walk = { text = "Now for my favorite part. AURA!" },
+		path = { { 86, 4 }, { 84, 2 }, { 46, 2 }, { 6, 42 }, { 2, 46 }, { 2, 90 }, { 8, 102 } },
+		lines = {
+			{ text = "This is where you train AURA, the power behind everything you do." },
+			{ text = "Being near the Spirit Tree wakes up your aura! Now stand still anywhere to meditate and earn more. It's twice as fast here!" },
+			{ text = "Climb the stairs to the top of the tree and you earn double for 5 seconds!" },
+			{ text = "Aura unlocks powers. At 250 you get a double jump. Just jump again in the air!" },
+			{
+				text = "Hit 500 aura and you can FLY! Press R to take off. Flights last 5 seconds, and longer as your aura grows.",
+				touch = "Hit 500 aura and you can FLY! Tap the FLY button. Flights last 5 seconds, and longer as your aura grows.",
+			},
+			{ text = "At 1,000 you can teleport to any island. At 1,500, slam down from the sky. At 2,500, leave a clone to fool your rivals!" },
+			{ text = "Don't worry, I'll teach you each one when you unlock it. Forgot something? Press the ? button.", point = "Help" },
+		},
+		goal = { text = "Stand still in the plaza and earn 10 aura", stat = "Aura", need = 10, zone = "Aura" },
+		praise = { text = "Feel that? The more aura you have, the cooler you look." },
+	},
+	{
+		name = "Rebirth Islands",
+		walk = { text = "Now look up!" },
+		path = { { 22, 104 }, { 24, 106 }, { 34, 124 } },
+		lines = {
+			{ text = "Those islands give even more aura. Each rebirth unlocks the next one, and a new power like the Aura Dash." },
+			{ text = "Press REBIRTH by your level to see what you need and what you get." },
+			{ text = "Little spirits are hiding around here too. Find one and it'll follow you and boost your training. It levels up too!" },
+		},
+	},
+	{
+		name = "Brawl Yard",
+		walk = { text = "You know strength, stamina and aura. Time to use all three!" },
+		path = { { 24, 106 }, { 22, 104 }, { 4, 90 }, { 2, 88 }, { -2, 46 }, { -34, -30 }, { -34, -32 }, { -90, -90 }, { -110, -96 } },
+		lines = {
+			{ text = "This is the Brawl Yard. Beating these fighters trains all three at once!" },
 		},
 		goal = {
 			text = "Go in and beat a fighter. Aim and click to fire!",
@@ -58,47 +105,17 @@ Tour.Stops = {
 		},
 	},
 	{
-		name = "Stamina Track",
-		walk = { text = "Next up, the Stamina Track." },
-		path = { { -90, -90 }, { -30, -36 }, { 26, -16 }, { 30, -12 }, { 32, -10 }, { 48, -2 }, { 84, 2 }, { 86, 4 }, { 88, 6 } },
+		name = "Start Island",
+		walk = { text = "That's the training. Let's head back, I have a gift for you." },
+		path = { { -90, -90 }, { -24, -30 }, { 0, -20 } },
 		lines = {
-			{ text = "Running builds stamina, so you can sprint longer and take more hits." },
-			{ text = "The best players get their name on the leaderboards at the start island." },
-		},
-		goal = { text = "Run on the track and dodge the runners", stat = "Stamina", need = 40, zone = "Stamina" },
-		praise = { text = "Good moves! Dodge a few in a row for a combo, up to 3x." },
-	},
-	{
-		name = "Aura Plaza",
-		walk = { text = "Now for my favorite part. AURA!" },
-		path = { { 86, 4 }, { 82, 2 }, { 46, 2 }, { 6, 42 }, { 2, 48 }, { 2, 90 }, { 8, 102 } },
-		lines = {
-			{ text = "This is the Spirit Tree. Just coming here wakes up your aura! Now stand still anywhere to meditate and earn more. It's twice as fast here!" },
-			{
-				text = "At 100 aura you unlock your aura form. Press T to power up for a few seconds!",
-				touch = "At 100 aura you unlock your aura form. Tap FORM to power up for a few seconds!",
-			},
-			{ text = "At 250 aura you get a double jump. Just jump again in the air!" },
-			{
-				text = "Hit 500 aura and you can FLY! Press R to take off. Flights last 5 seconds, and longer as your aura grows.",
-				touch = "Hit 500 aura and you can FLY! Tap the FLY button. Flights last 5 seconds, and longer as your aura grows.",
-			},
-		},
-		goal = { text = "Stand still in the plaza and earn 10 aura", stat = "Aura", need = 10, zone = "Aura" },
-		praise = { text = "Feel that? The more aura you have, the cooler you look." },
-	},
-	{
-		name = "Rebirth Islands",
-		walk = { text = "One last thing to show you. Look up!" },
-		path = { { 18, 106 }, { 34, 124 } },
-		lines = {
-			{ text = "Those islands give even more aura. Each rebirth unlocks the next one." },
-			{ text = "Little spirits are hiding around here too. Find one and it'll follow you and boost your training." },
-			{ text = "Press REBIRTH by your level to see what you need and what you get." },
-			{ text = "Going away? Leave yourself on the AFK Island and you'll keep earning." },
 			{ text = "Press BATTLE to fight other players for Ryo, the gold coins of the islands. Pick your element in there too!", point = "Battle" },
 			{ text = "Every 15 minutes the stone guardian wakes up on its island, and we all fight it together!" },
-			{ text = "The SHOP has new auras and titles. Time prizes and codes are in there too.", point = "Shop" },
+			{ text = "Every ten minutes an Aura Storm hits, and everyone earns double aura." },
+			{ text = "Going away? Leave yourself on the AFK Island and you'll keep earning." },
+			{ text = "The best players get their names on those leaderboards." },
+			{ text = "Bring your friends! You train 20% faster for each one playing with you, up to three.", point = "Friends" },
+			{ text = "The SHOP has pets, aura colors and free prizes.", point = "Shop" },
 			{ text = "Here's a free code, just for you: TRAINEE", point = "Shop" },
 		},
 		goal = {

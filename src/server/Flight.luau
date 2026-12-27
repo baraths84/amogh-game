@@ -15,15 +15,15 @@ local Sessions = require(script.Parent.Sessions)
 local map = Workspace:WaitForChild("Map")
 local zoneFolder = map:WaitForChild("Zones")
 local flyRemote = Sessions.remote("Fly") -- true to take off, false to land early
-local START = CFrame.new(0, 5, 0)
 
 local mapOnly = RaycastParams.new()
 mapOnly.FilterType = Enum.RaycastFilterType.Include
 mapOnly.FilterDescendantsInstances = { map }
 
 local Flight = {}
+Flight.Start = CFrame.new(0, 5, 0) -- where everyone starts
 
-local function land(player: Player, session: Sessions.Session)
+function Flight.land(player: Player, session: Sessions.Session)
 	session.flyUntil = 0
 	session.flyReady = os.clock() + Config.FlyCooldown
 	player:SetAttribute("Flying", nil)
@@ -39,7 +39,7 @@ flyRemote.OnServerEvent:Connect(function(player: Player, wants: unknown)
 	local now = os.clock()
 	if wants ~= true then
 		if session.flyUntil > 0 then
-			land(player, session)
+			Flight.land(player, session)
 		end
 		return
 	end
@@ -61,7 +61,7 @@ function Flight.rescue(session: Sessions.Session): (CFrame, string)
 		session.tookOff = nil
 		return spot, "Out of aura! Back to where you took off"
 	end
-	return START, "Whoops! Back to the start island"
+	return Flight.Start, "Whoops! Back to the start island"
 end
 
 -- Flying over a gate doesn't open it.
@@ -86,15 +86,15 @@ function Flight.start()
 					continue
 				end
 				if session.flyUntil > 0 and (os.clock() >= session.flyUntil or not root or session.station or Combat.fighterOf(player)) then
-					land(player, session)
+					Flight.land(player, session)
 				end
 				local locked = root and lockedOut(root.Position, session.data.rebirths)
 				if root and locked then
 					if session.flyUntil > 0 then
-						land(player, session)
+						Flight.land(player, session)
 					end
 					root.AssemblyLinearVelocity = Vector3.zero;
-					(player.Character :: Model):PivotTo(session.tookOff or START)
+					(player.Character :: Model):PivotTo(session.tookOff or Flight.Start)
 					Sessions.notify(player, locked, Color3.fromRGB(255, 200, 70))
 				end
 			end

@@ -82,6 +82,27 @@ local Config = {
 
 	DoubleJumpAura = 250,
 
+	-- Reaching the top of the Spirit Tree doubles everything you earn for a moment
+	TreeSeconds = 5,
+	TreeCooldown = 30,
+
+	-- Teleporting between islands
+	WarpAura = 1000,
+	WarpCooldown = 20,
+
+	-- Diving from the air into a shockwave
+	SlamAura = 1500,
+	SlamCooldown = 12,
+	SlamHeight = 7, -- how high up you have to be
+	SlamRadius = 14,
+	SlamPower = 1.5, -- times your blast damage
+
+	-- A copy of you that draws fire while you run faster
+	CloneAura = 2500,
+	CloneSeconds = 5,
+	CloneCooldown = 25,
+	CloneSpeed = 40,
+
 	-- Aura forms: a few seconds of extra power
 	FormAura = 100,
 	FormSeconds = 12,
@@ -135,8 +156,8 @@ local Config = {
 	BotMatchCash = 0.6, -- share of the prize when no real players were against you
 	Courts = { { x = 37, z = -168 }, { x = 110, z = -168 }, { x = 183, z = -168 } },
 
-	FriendBonus = 0.1, -- per friend in your server
-	MaxFriendBonus = 0.5,
+	FriendBonus = 0.2, -- per friend in your server
+	MaxFriendBonus = 0.6,
 	StormEvery = 600, -- an Aura Storm doubles everyone's aura
 	StormSeconds = 60,
 

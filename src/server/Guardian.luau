@@ -26,6 +26,7 @@ local visitRemote = Sessions.remote("VisitGuardian")
 
 local Guardian = {}
 local boss: Combat.Fighter? = nil
+local hurry = false
 local joined: { [Player]: boolean } = {}
 
 local function playerDown(fighter: Combat.Fighter)
@@ -203,12 +204,22 @@ visitRemote.OnServerEvent:Connect(function(player: Player)
 	end
 end)
 
+-- Skips the wait, for testing. Returns false if it's already awake.
+function Guardian.wakeNow(): boolean
+	hurry = boss == nil
+	return hurry
+end
+
 function Guardian.start()
 	task.spawn(function()
 		local wait = Config.GuardianFirst
 		while true do
 			Workspace:SetAttribute("GuardianAt", Workspace:GetServerTimeNow() + wait)
-			task.wait(wait)
+			local due = os.clock() + wait
+			hurry = false
+			while os.clock() < due and not hurry do
+				task.wait(0.5)
+			end
 			local ok, err = pcall(wake)
 			if not ok then
 				warn("Guardian stopped:", err)

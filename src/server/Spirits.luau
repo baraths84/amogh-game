@@ -51,7 +51,38 @@ elementRemote.OnServerEvent:Connect(function(player: Player, id: unknown)
 	Sessions.publish(player)
 end)
 
+-- Once a second, a pet that was out while you trained grows a little.
+local function grow(player: Player, session: Sessions.Session)
+	local data = session.data
+	local pet = Pets.find(data.pet)
+	local fed = session.petFed
+	session.petFed = 0
+	if not pet or fed == 0 then
+		return
+	end
+	local before = Pets.level(data.petXp[pet.id] or 0)
+	if before == Pets.MaxLevel then
+		return
+	end
+	data.petXp[pet.id] = (data.petXp[pet.id] or 0) + fed
+	local after = Pets.level(data.petXp[pet.id])
+	if after > before then
+		local percent = math.floor(Pets.boost(pet.id, after) * 100 + 0.5)
+		local new = if Pets.stage(after) > Pets.stage(before) then " It has a new look!" else ""
+		Sessions.notify(player, `{pet.name} is level {after}! +{percent}% to all training.{new}`, pet.color)
+		Sessions.publish(player)
+	end
+end
+
 function Spirits.start()
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			for player, session in Sessions.all do
+				grow(player, session)
+			end
+		end
+	end)
 	task.spawn(function()
 		while true do
 			task.wait(0.3)

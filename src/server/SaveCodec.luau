@@ -30,6 +30,18 @@ local function flags(raw: any): { [string]: boolean }
 	return result
 end
 
+local function numbers(raw: any): { [string]: number }
+	local result = {}
+	if type(raw) == "table" then
+		for key, value in raw do
+			if type(key) == "string" then
+				result[key] = clean(value)
+			end
+		end
+	end
+	return result
+end
+
 function SaveCodec.sanitize(raw: any): Stats.Data
 	local source = if type(raw) == "table" then raw else {}
 	local data = Stats.new()
@@ -43,6 +55,7 @@ function SaveCodec.sanitize(raw: any): Stats.Data
 	data.rebirths = math.floor(data.rebirths)
 	data.owned = flags(source.owned)
 	data.codes = flags(source.codes)
+	data.petXp = numbers(source.petXp)
 	if type(source.receipts) == "table" then
 		for _, id in source.receipts do
 			if type(id) == "string" then

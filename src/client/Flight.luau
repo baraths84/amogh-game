@@ -51,9 +51,7 @@ end
 -- How the fly button should look
 function Flight.button(): Chrome.PowerState
 	local flying, wait = left("Flying"), left("FlyReadyAt")
-	if not Flight.unlocked() then
-		return { word = "FLY", locked = `{Config.FlyAura} AURA` }
-	elseif flying > 0 then
+	if flying > 0 then
 		return { word = "LAND", seconds = flying, share = flying / Stats.flySeconds(stat("Aura")), active = true }
 	elseif wait > 0 then
 		return { word = "FLY", seconds = wait, share = wait / Config.FlyCooldown }
@@ -232,7 +230,7 @@ function Flight.start(notify: (string) -> ())
 		end
 		if player:GetAttribute("Flying") then
 			steer(humanoid, root, elapsed)
-		elseif gliding then
+		elseif gliding and not player:GetAttribute("Slamming") then
 			local falling = root.AssemblyLinearVelocity
 			if humanoid.FloorMaterial ~= Enum.Material.Air then
 				gliding = false

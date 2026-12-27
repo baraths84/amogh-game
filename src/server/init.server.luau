@@ -9,6 +9,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Spirits = require(script.Spirits)
 local Stats = require(Shared:WaitForChild("Stats"))
 local Tour = require(Shared:WaitForChild("Tour"))
+local Arts = require(script.Arts)
 local Boards = require(script.Boards)
 local Brawl = require(script.Brawl)
 local Combat = require(script.Combat)
@@ -21,9 +22,11 @@ local Overhead = require(script.Overhead)
 local Saves = require(script.Saves)
 local Sessions = require(script.Sessions)
 local Store = require(script.Store)
+local TestMenu = require(script.TestMenu)
 local Training = require(script.Training)
 
 local rebirthRemote = Sessions.remote("Rebirth")
+local sparkRemote = Sessions.remote("Spark") -- the first aura, from Kairo
 local tutorialRemote = Sessions.remote("Tutorial") -- true if finished, false if skipped
 local savesInProgress = 0
 
@@ -55,6 +58,10 @@ local function countFriends()
 						friends += 1
 					end
 				end
+			end
+			if friends > session.friends then
+				local bonus = math.floor(math.min(Config.MaxFriendBonus, friends * Config.FriendBonus) * 100 + 0.5)
+				Sessions.notify(player, `Playing with friends! +{bonus}% strength, stamina and aura`, Color3.fromRGB(90, 220, 150))
 			end
 			session.friends = friends
 			Sessions.publish(player)
@@ -103,10 +110,11 @@ local function closeSession(player: Player)
 	end
 	if session.canSave then
 		savesInProgress += 1
-		session.data.lastSeen = os.time()
-		Saves.save(player.UserId, session.data, true)
+		local data = Sessions.toSave(session)
+		data.lastSeen = os.time()
+		Saves.save(player.UserId, data, true)
 		savesInProgress -= 1
-		Boards.submit(player.UserId, session.data)
+		Boards.submit(player.UserId, data)
 	end
 	countFriends()
 end
@@ -114,9 +122,11 @@ end
 Training.start()
 Gym.start()
 Flight.start()
+Arts.start()
 Combat.start()
 Brawl.start()
 Guardian.start()
+TestMenu.start()
 Spirits.start()
 Forms.start()
 Matches.start()
@@ -174,12 +184,29 @@ rebirthRemote.OnServerEvent:Connect(function(player: Player)
 	Sessions.notify(player, message, Color3.fromRGB(190, 140, 255))
 end)
 
+-- New players start with enough aura for their first power. It works once.
+local function spark(session: Sessions.Session)
+	if session.data.sparked == 0 then
+		session.data.sparked = 1
+		session.data.aura = math.max(session.data.aura, Config.FormAura)
+	end
+end
+
+sparkRemote.OnServerEvent:Connect(function(player: Player)
+	local session = Sessions.all[player]
+	if session and session.data.tutorial == 0 then
+		spark(session)
+		Sessions.publish(player)
+	end
+end)
+
 tutorialRemote.OnServerEvent:Connect(function(player: Player, finished: unknown)
 	local session = Sessions.all[player]
 	if not session or session.data.tutorial == 1 then
 		return
 	end
 	session.data.tutorial = 1
+	spark(session)
 	if finished == true then
 		session.data.cash += Tour.Cash
 		Sessions.notify(player, `Tutorial complete! +{Tour.Cash} Ryo`, Color3.fromRGB(255, 200, 70))
@@ -193,10 +220,11 @@ task.spawn(function()
 		task.wait(Config.AutosaveSeconds)
 		for player, session in Sessions.all do
 			if session.canSave then
-				session.data.lastSeen = os.time()
+				local data = Sessions.toSave(session)
+				data.lastSeen = os.time()
 				task.spawn(function()
-					Saves.save(player.UserId, session.data, false)
-					Boards.submit(player.UserId, session.data)
+					Saves.save(player.UserId, data, false)
+					Boards.submit(player.UserId, data)
 				end)
 			end
 		end

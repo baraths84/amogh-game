@@ -26,11 +26,13 @@ export type Data = {
 	title: string,
 	owned: { [string]: boolean },
 	codes: { [string]: boolean },
+	sparked: number, -- 1 once Kairo has given you your first aura
 	tutorial: number, -- 1 once Kairo's tour is finished or skipped
 	dodges: number, -- runners dodged, ever
 	guardians: number,
 	forms: number,
 	pet: string,
+	petXp: { [string]: number }, -- how much each pet has grown
 	element: string,
 	missionDay: number, -- the day these missions are for
 	missionBase1: number, -- what each mission's number was when the day began
@@ -68,11 +70,13 @@ function Stats.new(): Data
 		title = "",
 		owned = {},
 		codes = {},
+		sparked = 0,
 		tutorial = 0,
 		dodges = 0,
 		guardians = 0,
 		forms = 0,
 		pet = "",
+		petXp = {},
 		element = "",
 		missionDay = 0,
 		missionBase1 = 0,

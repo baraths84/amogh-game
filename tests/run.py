@@ -32,6 +32,9 @@ sections[training] += "\n" + sections.pop(saving)
 kept = sections.pop(training)
 sections = [kept] + [part for text in sections for part in re.split(r"\n(?=do\b)", text) if re.search(r"^do\b", part, re.M)]
 out.append(setup)
+# The map: solid things are solid, and the ways through are open.
+if not os.environ.get("ONLY") and subprocess.run([sys.executable, str(ROOT / "tests/map.py")]).returncode:
+    sys.exit("FAILED: the map")
 # Kairo's paths must not go through anything solid.
 tour = (ROOT / "src/shared/Tour.luau").read_text()
 spots = [(float(x), float(z)) for x, z in re.findall(r"\{ (-?[\d.]+), (-?[\d.]+) \}", tour)]

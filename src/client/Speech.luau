@@ -37,6 +37,11 @@ function Speech.update()
 	caption.Visible = head ~= nil and not seen
 end
 
+-- Is a caption up?
+function Speech.captioned(): boolean
+	return caption.Visible
+end
+
 function Speech.say(who: string, message: string, seconds: number, head: BasePart)
 	current += 1
 	local id = current

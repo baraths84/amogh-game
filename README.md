@@ -29,6 +29,7 @@ Powers: blast (click), burst (E), shield (F), dash (Q, 1 rebirth), extra jump (2
 python3 scripts/build_map.py            # only after changing the map
 rojo build -o build/game.rbxl           # needs Rojo 7.5
 LUAU=/path/to/luau python3 tests/run.py # simulated playthrough, needs the Luau CLI
+python3 tests/map.py # just the map: solid things are solid, and paths and stairs are open
 ONLY="Pet_sprout" LUAU=... python3 tests/run.py # just the sections that mention something
 ```
 

@@ -77,6 +77,15 @@ function Hud.build(parent: Instance)
 	local voice = Ui.button("Voice", UDim2.fromOffset(196, 0), UDim2.fromOffset(38, 38), Vector2.zero, Ui.Panel, left)
 	voice.Text = "🗣️"
 	Ui.outline(voice, Ui.Rim)
+	local help = Ui.button("Help", UDim2.fromOffset(240, 0), UDim2.fromOffset(38, 38), Vector2.zero, Ui.Panel, left)
+	help.Text = "?"
+	Ui.outline(help, Ui.Rim)
+	-- Only in Roblox Studio
+	local test = Ui.button("Test", UDim2.fromOffset(288, 0), UDim2.fromOffset(64, 38), Vector2.zero, Ui.Panel, left)
+	test.Text = "TEST"
+	test.TextSize = 15
+	test.Visible = false
+	Ui.outline(test, Ui.Green)
 	-- Each menu has its own plate, color and icon, so the two never read as one sign
 	local function menu(name: string, y: number, color: Color3, icon: string): TextButton
 		local new = Ui.button(name, UDim2.fromOffset(0, y), UDim2.fromOffset(212, 72), Vector2.zero, Ui.Panel, left)
@@ -113,23 +122,45 @@ function Hud.build(parent: Instance)
 	badge.ZIndex = 8
 	badge.Visible = false
 	Ui.round(badge, 12)
+	-- Friends in your server, and what they add. Tap it to invite more.
+	local friends = Ui.button("Friends", UDim2.fromOffset(0, 252), UDim2.fromOffset(212, 34), Vector2.zero, Ui.Panel, left)
+	friends.TextSize = 16
+	friends.BackgroundTransparency = 0.15
+	Ui.round(friends, 17)
 
-	-- Powers. On a phone they stack beside the jump button, with sprint and dash.
+	-- Powers, shown once you unlock them. They fill two short columns: beside the
+	-- jump button on a phone, or in the corner on a computer.
 	local touch = game:GetService("UserInputService").TouchEnabled
-	local function spot(row: number): UDim2
-		return if touch then UDim2.new(1, -200, 1, -28 - row * 102) else UDim2.new(1, -28 - row * 120, 1, -30)
-	end
 	local size = if touch then 90 else 104
-	local sprint, showSprint = Chrome.power("Sprint", "👟", nil, Ui.Green, spot(0), size, gui)
+	local order: { TextButton } = {}
+	local function power(name: string, icon: string, key: string?, color: Color3): (TextButton, (Chrome.PowerState) -> ())
+		local button, show = Chrome.power(name, icon, if touch then nil else key, color, UDim2.new(1, 0, 1, 0), size, gui)
+		button.Visible = false
+		table.insert(order, button)
+		return button, show
+	end
+	local sprint, showSprint = power("Sprint", "👟", nil, Ui.Green)
 	showSprint({ word = "SPRINT" })
-	sprint.Visible = false
-	local dash, showDash = Chrome.power("Dash", "💨", nil, Ui.Purple, spot(1), size, gui)
+	local dash, showDash = power("Dash", "💨", nil, Ui.Purple)
 	showDash({ word = "DASH" })
-	dash.Visible = false
-	local fly, showFly = Chrome.power("Fly", "🦅", if touch then nil else "R", Ui.Blue, spot(if touch then 2 else 0), size, gui)
-	fly.Visible = false
-	local form, showForm = Chrome.power("Form", "⚡", if touch then nil else "T", Ui.Orange, spot(if touch then 3 else 1), size, gui)
-	form.Visible = false
+	local form, showForm = power("Form", "⚡", "T", Ui.Orange)
+	local fly, showFly = power("Fly", "🦅", "R", Ui.Blue)
+	local warp, showWarp = power("Warp", "✨", "G", Ui.Purple)
+	local slam, showSlam = power("Slam", "☄️", "C", Ui.Red)
+	local clone, showClone = power("Clone", "👥", "X", Ui.Green)
+	local function arrange()
+		local rows = if touch then 4 else 3
+		local count = 0
+		for _, button in order do
+			if button.Visible then
+				local column, row = count // rows, count % rows
+				button.Position = if touch
+					then UDim2.new(1, -200 - column * 102, 1, -28 - row * 102)
+					else UDim2.new(1, -28 - column * 120, 1, -30 - row * 122)
+				count += 1
+			end
+		end
+	end
 
 	-- The guardian's health, while you fight it
 	local bossFill, bossText =
@@ -184,6 +215,16 @@ function Hud.build(parent: Instance)
 		showFly = showFly,
 		form = form,
 		showForm = showForm,
+		warp = warp,
+		showWarp = showWarp,
+		slam = slam,
+		showSlam = showSlam,
+		clone = clone,
+		showClone = showClone,
+		arrange = arrange,
+		help = help,
+		test = test,
+		friends = friends,
 		voice = voice,
 		top = top,
 		boss = boss,

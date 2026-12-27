@@ -10,13 +10,15 @@ local Workspace = game:GetService("Workspace")
 
 local Tour = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Tour"))
 local Arrows = require(script.Parent.Arrows)
+local Glow = require(script.Parent.Glow)
 local Intro = require(script.Parent.Intro)
 local Kairo = require(script.Parent.Kairo)
 local Speech = require(script.Parent.Speech)
 local Ui = require(script.Parent.Ui)
 local Voice = require(script.Parent.Voice)
 
-local ARROW_HEIGHT = 0.9
+local ARROW_HEIGHT = 0.5
+local AURA = Color3.fromRGB(255, 176, 74)
 local HELLOS = {
 	"Back for more? Here's what I've got for you today.",
 	"There you are! Three missions, fresh every day.",
@@ -24,18 +26,21 @@ local HELLOS = {
 }
 
 local player = Players.LocalPlayer
+local sparkRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Spark") :: RemoteEvent
 local tutorialRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Tutorial") :: RemoteEvent
 local map = Workspace:WaitForChild("Map")
 
 local Guide = {}
 local run = 0 -- goes up whenever the tour starts or stops, so an old one knows to quit
 local active = false
+local opening = false -- is the animation playing?
 local rehearsed = false -- are his lines being made already?
 local started = false
 local status: string? = nil
 local route: { Vector3 } = {} -- the corners you still have to pass
 local over: Vector3? = nil -- what the big arrow points at
 local skipButton: TextButton
+local skipIntroButton: TextButton
 local skipScale: UIScale
 local pointer: TextLabel
 local confirmUntil = 0
@@ -68,6 +73,7 @@ end
 local function endTour()
 	run += 1
 	active = false
+	opening = false
 	rehearsed = false
 	status = nil
 	route = {}
@@ -88,8 +94,14 @@ local function rehearse()
 			Voice.prepare(Kairo.name(), wording(line))
 		end
 	end
-	for _, line in Tour.Hello do
-		ready(line)
+	if stat("Sparked") == 0 then
+		for _, line in Tour.Hello do
+			ready(line)
+		end
+		ready(Tour.Spark.goal)
+		ready(Tour.Spark.praise)
+	else
+		ready(Tour.Again)
 	end
 	for _, stop in Tour.Stops do
 		ready(stop.walk)
@@ -119,7 +131,8 @@ end
 local function pointAt(name: string?)
 	local button = name and (pointer.Parent :: Instance):FindFirstChild(name)
 	if button and button:IsA("GuiObject") then
-		pointer.Position = UDim2.fromOffset(222, button.Position.Y.Offset + 14)
+		local size = button.Size
+		pointer.Position = UDim2.fromOffset(button.Position.X.Offset + size.X.Offset + 10, button.Position.Y.Offset + (size.Y.Offset - 44) // 2)
 		pointer.Visible = true
 	end
 end
@@ -205,15 +218,50 @@ local function visit(id: number, number: number, stop: Tour.Stop): boolean
 	return not stop.praise or say(id, stop.praise)
 end
 
+-- Kairo hands you a spark of his aura, which is enough for your first power.
+local function giveSpark(id: number): boolean
+	local from = Kairo.position() + Vector3.new(0, 4, 0)
+	local orb = Glow.orb(AURA, Workspace, 1.1, 0.5)
+	orb.Name = "Spark"
+	local started = os.clock()
+	local arrived = waitUntil(id, function()
+		local along = math.min(1, (os.clock() - started) / 0.9)
+		local to = playerAt() or from
+		orb.CFrame = CFrame.new(from:Lerp(to, along) + Vector3.new(0, math.sin(along * math.pi) * 4, 0))
+		return along >= 1
+	end)
+	orb:Destroy()
+	if not arrived then
+		return false
+	end
+	sparkRemote:FireServer()
+	local goal = Tour.Spark.goal
+	status = wording(goal)
+	Kairo.say(wording(goal))
+	local before = player:GetAttribute("FormReadyAt")
+	local giveUp = os.clock() + (goal.seconds or 20)
+	if not waitUntil(id, function()
+		return player:GetAttribute("FormReadyAt") ~= before or os.clock() > giveUp
+	end) then
+		return false
+	end
+	status = nil
+	return pause(id, 0.8) and say(id, Tour.Spark.praise)
+end
+
 local function giveTour(id: number)
 	Kairo.setTalk(nil)
 	route = {}
 	over = nil
 	status = `{Kairo.name()} is talking`
-	for _, line in Tour.Hello do
+	local new = stat("Sparked") == 0
+	for _, line in if new then Tour.Hello else { Tour.Again } do
 		if not say(id, line) then
 			return
 		end
+	end
+	if new and not giveSpark(id) then
+		return
 	end
 	for number, stop in Tour.Stops do
 		if not visit(id, number, stop) then
@@ -234,6 +282,17 @@ function Guide.tour()
 	task.spawn(giveTour, run)
 end
 
+-- After the animation: an arrow to Kairo
+local function meet()
+	opening = false
+	Intro.stop()
+	status = `Talk to {Kairo.name()}`
+	local at = Kairo.position()
+	route = { ground(at.X, at.Z) }
+	over = at + Vector3.new(0, 8.5, 0)
+	Kairo.setTalk("Talk")
+end
+
 -- The very first time: the animation, then an arrow to Kairo
 local function welcome()
 	run += 1
@@ -242,18 +301,14 @@ local function welcome()
 	Intro.rehearse()
 	rehearse()
 	rehearsed = true
+	opening = true
 	task.spawn(function()
 		Intro.play(function()
-			return id == run
+			return id == run and opening
 		end, Kairo.name)
-		if id ~= run then
-			return
+		if id == run and opening then
+			meet()
 		end
-		status = `Talk to {Kairo.name()}`
-		local at = Kairo.position()
-		route = { ground(at.X, at.Z) }
-		over = at + Vector3.new(0, 8.5, 0)
-		Kairo.setTalk("Talk")
 	end)
 end
 
@@ -263,8 +318,8 @@ local function skip()
 	end
 	if os.clock() < confirmUntil then
 		confirmUntil = 0
+		endTour() -- first, so Kairo is free to teach your new power
 		tutorialRemote:FireServer(false)
-		endTour()
 	else
 		confirmUntil = os.clock() + 3 -- two taps, so nobody skips by accident
 	end
@@ -287,6 +342,18 @@ local function drawArrows()
 	Arrows.update(points, over)
 end
 
+-- From the very beginning, animation and all
+function Guide.replay()
+	endTour()
+	Kairo.goHome()
+	welcome()
+end
+
+-- Is the tutorial on?
+function Guide.touring(): boolean
+	return active
+end
+
 -- Runs a few times a second. Returns the goal to show, or nil when there's no tour.
 function Guide.update(scale: number): string?
 	if not started and player:GetAttribute("Loaded") then
@@ -298,7 +365,8 @@ function Guide.update(scale: number): string?
 		end
 	end
 	skipScale.Scale = scale
-	skipButton.Visible = active
+	skipButton.Visible = active and not opening
+	skipIntroButton.Visible = opening
 	skipButton.Text = if os.clock() < confirmUntil then "TAP AGAIN TO SKIP" else "SKIP TUTORIAL"
 	return status
 end
@@ -318,6 +386,17 @@ function Guide.start(menu: Frame, openMissions: () -> ())
 	skipButton.BackgroundTransparency = 0.15
 	skipButton.Visible = false
 	skipButton.Activated:Connect(skip)
+	-- Only the animation. The tutorial starts right after it.
+	skipIntroButton = Ui.button("SkipIntro", UDim2.new(1, -14, 0, 14), UDim2.fromOffset(210, 44), Vector2.new(1, 0), Ui.Panel, gui)
+	skipIntroButton.TextSize = 17
+	skipIntroButton.Text = "SKIP ANIMATION"
+	skipIntroButton.BackgroundTransparency = 0.15
+	skipIntroButton.Visible = false
+	skipIntroButton.Activated:Connect(function()
+		if opening then
+			meet()
+		end
+	end)
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	pointer = Ui.label("Pointer", UDim2.fromOffset(222, 0), UDim2.fromOffset(90, 46), 34, menu)

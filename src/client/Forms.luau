@@ -75,9 +75,7 @@ end
 -- How the form button should look
 function Forms.button(): Chrome.PowerState
 	local active, wait = left("FormUntil"), left("FormReadyAt")
-	if not Forms.unlocked() then
-		return { word = "FORM", locked = `{Config.FormAura} AURA` }
-	elseif active > 0 then
+	if active > 0 then
 		return { word = "POWER", seconds = active, share = active / Config.FormSeconds, active = true }
 	elseif wait > 0 then
 		return { word = "FORM", seconds = wait, share = wait / Config.FormCooldown }

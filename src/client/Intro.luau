@@ -121,7 +121,7 @@ local function tell(screen: ScreenGui, shade: Frame, stillWanted: () -> boolean)
 	for _, scene in STORY do
 		-- The picture dims, changes, and comes back.
 		shot, started = scene, os.clock()
-		seconds = 2.4 + #scene.text * 0.035
+		seconds = 1.9 + #scene.text * 0.03
 		line.Text = scene.text
 		line.TextTransparency = 1
 		ink.Transparency = 1
@@ -132,7 +132,7 @@ local function tell(screen: ScreenGui, shade: Frame, stillWanted: () -> boolean)
 		if not hold(seconds - 0.5, stillWanted) then
 			return false
 		end
-		local cap = os.clock() + 4
+		local cap = os.clock() + 2.5
 		while Voice.speaking() and os.clock() < cap do
 			if not hold(0.1, stillWanted) then
 				return false
@@ -186,7 +186,6 @@ local function burst(parent: Instance)
 	end
 end
 
--- Takes about half a minute. Stops early if stillWanted says so. guide is who to talk to.
 -- Has the story's voice made ahead of time
 function Intro.rehearse()
 	for _, scene in STORY do
@@ -194,6 +193,7 @@ function Intro.rehearse()
 	end
 end
 
+-- Takes about half a minute. Stops early if stillWanted says so. guide is who to talk to.
 function Intro.play(stillWanted: () -> boolean, guide: () -> string)
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "Intro"
@@ -272,7 +272,7 @@ function Intro.play(stillWanted: () -> boolean, guide: () -> string)
 		tween(tag, BEAT, Enum.EasingStyle.Back, { Position = UDim2.fromScale(0.5 + (i - 2) * 0.24, 0.78) })
 		streak(back, i * 5)
 	end
-	task.wait(2.2)
+	task.wait(1.4)
 	if not stillWanted() then
 		return
 	end
@@ -295,7 +295,7 @@ function Intro.play(stillWanted: () -> boolean, guide: () -> string)
 	talk.TextScaled = true
 	talk.TextColor3 = Ui.Gold
 	talk.Text = `Talk to {guide()}`
-	task.wait(1.8)
+	task.wait(1.2)
 	if not stillWanted() then
 		return
 	end

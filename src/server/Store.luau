@@ -23,9 +23,11 @@ local CODES: { [string]: { cash: number, boostMinutes: number } } = {
 }
 
 -- For trying things out in Roblox Studio, as often as you like. It does nothing
--- in the published game.
+-- in the published game, and isn't saved. TestMenu.luau has more.
 local TEST_CODE = "TEST"
 local TEST_AURA, TEST_CASH = 1000, 5000
+local GYM_CODE = "TESTGYM"
+local GYM_STATS = 1000 -- strength and stamina, enough for the first two rebirths
 
 local itemRemote = Sessions.remote("Item")
 local buyRemote = Sessions.remote("Buy")
@@ -124,6 +126,9 @@ local function deliver(receipt: any): Enum.ProductPurchaseDecision
 		end
 		Sessions.publish(player)
 	end
+	if session.real then
+		return Enum.ProductPurchaseDecision.PurchaseGranted -- testing in Studio, where nothing is really paid for
+	end
 	return if Saves.save(player.UserId, data, false) then Enum.ProductPurchaseDecision.PurchaseGranted else later
 end
 MarketplaceService.ProcessReceipt = deliver
@@ -148,10 +153,19 @@ codeRemote.OnServerEvent:Connect(function(player: Player, text: unknown)
 	end
 	local code = string.upper((string.gsub(text, "%s", "")))
 	if code == TEST_CODE and RunService:IsStudio() then
+		Sessions.stopSaving(session)
 		session.data.awake = 1
 		session.data.aura += TEST_AURA
 		session.data.cash += TEST_CASH
 		Sessions.notify(player, `Studio test: +{TEST_AURA} aura and +{TEST_CASH} Ryo`, GOLD)
+		Sessions.publish(player)
+		return
+	end
+	if code == GYM_CODE and RunService:IsStudio() then
+		Sessions.stopSaving(session)
+		session.data.strength += GYM_STATS
+		session.data.stamina += GYM_STATS
+		Sessions.notify(player, `Studio test: +{GYM_STATS} strength and stamina`, GOLD)
 		Sessions.publish(player)
 		return
 	end

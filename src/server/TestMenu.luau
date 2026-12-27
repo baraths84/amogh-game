@@ -1,0 +1,133 @@
+--!strict
+-- The test menu, for trying anything right away in Roblox Studio. The server
+-- does the checking, so none of it can run in the published game. Nothing you
+-- get from it is saved: your real progress is back the next time you press Play.
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Pets = require(Shared:WaitForChild("Pets"))
+local Skills = require(Shared:WaitForChild("Skills"))
+local Stats = require(Shared:WaitForChild("Stats"))
+local Combat = require(script.Parent.Combat)
+local Flight = require(script.Parent.Flight)
+local Guardian = require(script.Parent.Guardian)
+local Matches = require(script.Parent.Matches)
+local Sessions = require(script.Parent.Sessions)
+
+local COLOR = Color3.fromRGB(120, 230, 160)
+local AURA, RYO, GYM = 1000, 5000, 1000
+
+local testRemote = Sessions.remote("Test")
+
+local TestMenu = {}
+
+-- Back to where new players start, out of any fight
+local function home(player: Player)
+	Matches.leaveQueue(player)
+	local fighter = Combat.fighterOf(player)
+	if fighter then
+		Combat.remove(fighter)
+	end
+	if Sessions.rootOf(player) then
+		(player.Character :: Model):PivotTo(Flight.Start)
+	end
+end
+
+-- Each returns what to tell the player.
+local actions: { [string]: (Player, Sessions.Session) -> string } = {}
+
+function actions.Aura(_, session)
+	session.data.awake = 1
+	session.data.aura += AURA
+	return `+{AURA} aura`
+end
+
+function actions.Ryo(_, session)
+	session.data.cash += RYO
+	return `+{RYO} Ryo`
+end
+
+function actions.Gym(_, session)
+	session.data.strength += GYM
+	session.data.stamina += GYM
+	return `+{GYM} strength and stamina`
+end
+
+function actions.PetLevel(_, session)
+	local pet = Pets.find(session.data.pet)
+	if not pet then
+		return "Call a pet first, in the SHOP"
+	end
+	local level = math.min(Pets.MaxLevel, Pets.level(session.data.petXp[pet.id] or 0) + 5)
+	session.data.petXp[pet.id] = Pets.xpFor(level)
+	return `{pet.name} is level {level}`
+end
+
+function actions.Powers(_, session)
+	local data = session.data
+	data.awake = 1
+	for _, skill in Skills.List do
+		data.aura = math.max(data.aura, skill.aura)
+		data.rebirths = math.max(data.rebirths, skill.rebirths)
+	end
+	return "Every power is unlocked"
+end
+
+function actions.Pets(_, session)
+	for _, pet in Pets.List do
+		session.data.owned[Pets.key(pet)] = true
+	end
+	return "Every pet is yours. Choose one in the SHOP"
+end
+
+function actions.Rebirth(_, session)
+	local need = Stats.rebirthNeed(session.data.rebirths)
+	session.data.strength = math.max(session.data.strength, need)
+	session.data.stamina = math.max(session.data.stamina, need)
+	return "Ready to rebirth"
+end
+
+function actions.Boss()
+	return if Guardian.wakeNow() then "Waking Stoneheart" else "Stoneheart is already awake"
+end
+
+function actions.Replay(player, session)
+	session.data.tutorial = 0
+	session.data.sparked = 0
+	home(player)
+	return "Starting from the opening"
+end
+
+function actions.Reset(player, session)
+	session.data = Stats.new()
+	session.gifts = 0
+	session.strengthCombo, session.staminaCombo = 0, 0
+	session.flyUntil, session.formUntil, session.cloneUntil = 0, 0, 0
+	session.energy = Stats.maxEnergy(0)
+	home(player)
+	return "You're a new player"
+end
+
+function TestMenu.start()
+	if not RunService:IsStudio() then
+		return
+	end
+	Workspace:SetAttribute("TestMenu", true) -- shows the button
+	testRemote.OnServerEvent:Connect(function(player: Player, name: unknown)
+		local session = Sessions.all[player]
+		local action = if type(name) == "string" then actions[name] else nil
+		if not session or not action then
+			return
+		end
+		Sessions.stopSaving(session)
+		Sessions.notify(player, `Test: {action(player, session)}`, COLOR)
+		Sessions.publish(player)
+		if name == "Replay" or name == "Reset" then
+			testRemote:FireClient(player, name)
+		end
+	end)
+end
+
+return TestMenu

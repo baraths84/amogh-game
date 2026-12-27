@@ -8,22 +8,25 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Missions = require(Shared:WaitForChild("Missions"))
+local Skills = require(Shared:WaitForChild("Skills"))
 local Stats = require(Shared:WaitForChild("Stats"))
 local Zones = require(Shared:WaitForChild("Zones"))
+local Arts = require(script.Arts)
+local Bots = require(script.Bots)
 local Fight = require(script.Fight)
 local Flight = require(script.Flight)
 local Forms = require(script.Forms)
 local Guardian = require(script.Guardian)
 local Guide = require(script.Guide)
 local Hud = require(script.Hud)
-local Meditation = require(script.Meditation)
 local Menus = require(script.Menus)
 local Music = require(script.Music)
+local Lessons = require(script.Lessons)
 local Meadow = require(script.Meadow)
+local Meditation = require(script.Meditation)
 local Pets = require(script.Pets)
 local Popup = require(script.Popup)
 local Powers = require(script.Powers)
-local Bots = require(script.Bots)
 local Rise = require(script.Rise)
 local Speech = require(script.Speech)
 local Spirits = require(script.Spirits)
@@ -117,6 +120,13 @@ hud.music.Activated:Connect(function()
 	hud.music.TextTransparency = if Music.toggle() then 0 else 0.7
 end)
 
+hud.test.Activated:Connect(function()
+	Menus.toggle("Tests")
+end);
+(remotes:WaitForChild("Test") :: RemoteEvent).OnClientEvent:Connect(Guide.replay)
+hud.help.Activated:Connect(function()
+	Menus.toggle("Guide")
+end)
 hud.voice.Activated:Connect(function()
 	hud.voice.TextTransparency = if Voice.toggle() then 0 else 0.7
 end)
@@ -133,12 +143,21 @@ local function notify(message: string, color: Color3?)
 		end
 	end)
 end
+hud.friends.Activated:Connect(function()
+	if not Menus.invite() then
+		notify("Roblox can't send an invite from here. Tell a friend to join you!")
+	end
+end)
 noticeRemote.OnClientEvent:Connect(notify)
 local function tell(message: string)
 	notify(message)
 end
 Forms.start(tell)
 Flight.start(tell)
+Arts.start(tell, function()
+	Menus.toggle("Warp")
+end)
+Lessons.start()
 
 -- Roblox disconnects anyone idle for 20 minutes. Progress saves when you leave.
 player.Idled:Connect(function(seconds: number)
@@ -157,17 +176,8 @@ player:GetAttributeChangedSignal("Aura"):Connect(function()
 		return
 	end
 	local tier = Stats.auraTier(aura)
-	if tier ~= Stats.auraTier(before) then
+	if tier ~= Stats.auraTier(before) and Skills.next(aura) == Skills.next(before) then -- a new power has Kairo's lesson instead
 		notify("AURA UP! Your aura just got stronger", tier.color)
-	end
-	if before < Config.FormAura and aura >= Config.FormAura then
-		notify(`NEW POWER: {Forms.name()} FORM! {if UserInputService.TouchEnabled then "Tap FORM" else "Press T"} to power up`, Ui.Gold)
-	end
-	if before < Config.DoubleJumpAura and aura >= Config.DoubleJumpAura then
-		notify("DOUBLE JUMP! Jump again while you're in the air", Ui.Gold)
-	end
-	if before < Config.FlyAura and aura >= Config.FlyAura then
-		notify(if UserInputService.TouchEnabled then "YOU CAN FLY! Tap the FLY button" else "YOU CAN FLY! Press R to take off", Ui.Gold)
 	end
 	local head = player.Character and player.Character:FindFirstChild("Head")
 	if math.floor(aura) > math.floor(before) and head and head:IsA("BasePart") then
@@ -225,6 +235,9 @@ hud.shield.Activated:Connect(Fight.shield)
 hud.dash.Activated:Connect(Powers.dash)
 hud.fly.Activated:Connect(Flight.toggle)
 hud.form.Activated:Connect(Forms.use)
+hud.warp.Activated:Connect(Arts.warp)
+hud.slam.Activated:Connect(Arts.slam)
+hud.clone.Activated:Connect(Arts.clone)
 hud.stop.Activated:Connect(Workout.leave)
 
 local touchSprint = false
@@ -252,6 +265,12 @@ UserInputService.InputBegan:Connect(function(input, handledByUi)
 		Flight.toggle()
 	elseif key == Enum.KeyCode.T or key == Enum.KeyCode.DPadDown then
 		Forms.use()
+	elseif key == Enum.KeyCode.G then
+		Arts.warp()
+	elseif key == Enum.KeyCode.C then
+		Arts.slam()
+	elseif key == Enum.KeyCode.X then
+		Arts.clone()
 	elseif key == Enum.KeyCode.E or key == Enum.KeyCode.ButtonY then
 		Fight.burst()
 	elseif key == Enum.KeyCode.F or key == Enum.KeyCode.ButtonX then
@@ -302,6 +321,10 @@ local function statusText(): string
 	if storm > 0 then
 		table.insert(parts, `AURA STORM 2x aura {math.ceil(storm)}s`)
 	end
+	local tree = stat("TreeUntil") - Workspace:GetServerTimeNow()
+	if tree > 0 then
+		table.insert(parts, 1, `TREETOP 2x {math.ceil(tree)}s`)
+	end
 	local guardian = (Workspace:GetAttribute("GuardianUntil") :: number? or 0) - Workspace:GetServerTimeNow()
 	if guardian > 0 then
 		table.insert(parts, `STONEHEART AWAKE {math.floor(guardian / 60)}:{string.format("%02d", math.floor(guardian % 60))}`)
@@ -309,9 +332,6 @@ local function statusText(): string
 	local boost = stat("BoostUntil") - os.time()
 	if boost > 0 then
 		table.insert(parts, `2x BOOST {boost // 60}:{string.format("%02d", boost % 60)}`)
-	end
-	if stat("Friends") > 0 then
-		table.insert(parts, `FRIENDS +{math.floor(math.min(Config.MaxFriendBonus, stat("Friends") * Config.FriendBonus) * 100 + 0.5)}%`)
 	end
 	if player:GetAttribute("MissionsDone") and stat("MissionsDone") < Missions.Count then
 		table.insert(parts, `MISSIONS {stat("MissionsDone")}/{Missions.Count}`)
@@ -359,6 +379,13 @@ while true do
 		else `{Config.TrainingBonus}x`
 
 	Speech.update()
+	hud.notice.Visible = not Speech.captioned() -- one message at a time
+	if Workout.active() then
+		Menus.close() -- the workout gets the whole screen
+	end
+	local menu = Menus.isOpen()
+	hud.top.Visible = not menu -- menus get the whole middle of the screen
+	hud.notice.Position = UDim2.new(0.5, -350, 0, if menu then 24 else 84)
 	Fight.updateShields()
 	Workout.update()
 	if holding and fighting then
@@ -375,14 +402,27 @@ while true do
 			then "Get out of the red circles, and jump over the shockwave"
 			elseif fighting or gym then ""
 			else hintFor(zone)
-		hud.status.Text = if gym then "" else guide or statusText()
-		hud.status.TextColor3 = if guide then GOLD else Color3.new(1, 1, 1)
+		local goal = guide or Lessons.status()
+		hud.status.Text = if gym then "" else goal or statusText()
+		hud.status.TextColor3 = if goal then GOLD else Color3.new(1, 1, 1)
 		hud.sprint.Visible = UserInputService.TouchEnabled
 		hud.dash.Visible = UserInputService.TouchEnabled and Powers.canDash()
-		hud.fly.Visible = not fighting and not gym
+		hud.test.Visible = Workspace:GetAttribute("TestMenu") == true
+		hud.fly.Visible = Flight.unlocked() and not fighting and not gym
 		hud.showFly(Flight.button())
-		hud.form.Visible = not gym
+		hud.form.Visible = Forms.unlocked() and not gym
 		hud.showForm(Forms.button())
+		hud.warp.Visible = stat("Aura") >= Config.WarpAura and not fighting and not gym
+		hud.showWarp(Arts.warpButton())
+		hud.slam.Visible = stat("Aura") >= Config.SlamAura and not gym
+		hud.showSlam(Arts.slamButton())
+		hud.clone.Visible = stat("Aura") >= Config.CloneAura and not gym
+		hud.showClone(Arts.cloneButton())
+		hud.arrange()
+		local friends = stat("Friends")
+		local bonus = math.floor(math.min(Config.MaxFriendBonus, math.max(1, friends) * Config.FriendBonus) * 100 + 0.5)
+		hud.friends.Text = if friends == 0 then `👥 INVITE A FRIEND  +{bonus}%` else `👥 {friends} {if friends == 1 then "FRIEND" else "FRIENDS"}  +{bonus}%`
+		hud.friends.TextColor3 = if friends == 0 then Ui.White else Ui.Green
 		hud.badge.Visible = Menus.giftReady()
 		local ready = Stats.canRebirth(stat("Strength"), stat("Stamina"), stat("Rebirths"))
 		if ready and not toldReady and not fighting and not gym then

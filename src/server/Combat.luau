@@ -68,6 +68,7 @@ local Combat = {}
 
 local fighters: { [string]: Fighter } = {}
 local shots: { Shot } = {}
+local decoys: { [Player]: { position: Vector3, ends: number } } = {}
 local nextBot = 0
 
 local botFolder = Instance.new("Folder")
@@ -340,6 +341,33 @@ local function burst(fighter: Fighter, power: number, color: Color3)
 	show(fighter)
 end
 
+-- Hits everyone near where a player just slammed down
+function Combat.slam(player: Player)
+	local fighter = canAct(player)
+	if not fighter then
+		return
+	end
+	local charge = fighter.charge
+	for _, other in Combat.inArena(fighter.arena) do
+		if other.team ~= fighter.team and (other.position - fighter.position).Magnitude <= Config.SlamRadius then
+			Combat.hurt(other, fighter, fighter.damage * Config.SlamPower)
+		end
+	end
+	fighter.charge = charge -- it doesn't charge a burst
+	show(fighter)
+end
+
+-- Leaves something for a player's rivals to shoot at instead of them
+function Combat.decoy(player: Player, position: Vector3, seconds: number)
+	decoys[player] = { position = position, ends = os.clock() + seconds }
+	task.delay(seconds, function()
+		local decoy = decoys[player]
+		if decoy and os.clock() >= decoy.ends then
+			decoys[player] = nil
+		end
+	end)
+end
+
 local function shield(fighter: Fighter)
 	local now = os.clock()
 	if now < fighter.shieldReady then
@@ -398,7 +426,12 @@ local function senses(fighter: Fighter, bot: Bot): BotBrain.Senses
 			if other.team == fighter.team then
 				table.insert(friends, other.position)
 			elseif (other.position - fighter.position).Magnitude <= bot.sight then
-				table.insert(foes, { key = other.key, position = other.position, velocity = other.velocity })
+				local decoy = other.player and decoys[other.player]
+				if decoy and now < decoy.ends then -- they fall for the clone
+					table.insert(foes, { key = other.key, position = decoy.position, velocity = Vector3.zero })
+				else
+					table.insert(foes, { key = other.key, position = other.position, velocity = other.velocity })
+				end
 			end
 		end
 	end

@@ -96,6 +96,7 @@ function CFrame.lookAt(from, to)
 	local rx, rz = -f.Z / flat, f.X / flat
 	return cframe(from, { rx, -rz * f.Y, -f.X, 0, rz * f.X - rx * f.Z, -f.Y, rz, rx * f.Y, -f.Z })
 end
+cf.__sub = function(a, v) return cframe(a.Position - v, a.r) end
 CFrame.identity = CFrame.new()
 cf.__mul = function(a, b) return cframe(a.Position + rotate(a.r, b.Position), times(a.r, b.r)) end
 cf.__add = function(a, v) return cframe(a.Position + v, a.r) end
@@ -108,7 +109,12 @@ cf.__index = function(self, key)
 	error("CFrame has no " .. key)
 end
 
-local Vector2 = { new = function(x, y) return { X = x, Y = y } end }
+local Vector2, v2 = {}, {}
+function Vector2.new(x, y) return setmetatable({ X = x or 0, Y = y or 0 }, v2) end
+v2.__index = function(self, key) return if key == "Magnitude" then math.sqrt(self.X ^ 2 + self.Y ^ 2) else nil end
+v2.__add = function(a, b) return Vector2.new(a.X + b.X, a.Y + b.Y) end
+v2.__sub = function(a, b) return Vector2.new(a.X - b.X, a.Y - b.Y) end
+v2.__mul = function(a, n) return Vector2.new(a.X * n, a.Y * n) end
 Vector2.zero = Vector2.new(0, 0)
 local UDim = { new = function(s, o) return { Scale = s, Offset = o } end }
 local UDim2 = {}
@@ -164,6 +170,7 @@ local meta = {}
 local Instance = {}
 function Instance.new(class, name)
 	local self = setmetatable({ props = { ClassName = class, Name = name or class }, kids = {}, attrs = {}, events = {} }, meta)
+	if class == "Part" then self.props.Position = Vector3.zero end
 	if class == "Sound" then self.props.PlaybackLoudness, self.props.IsLoaded, self.props.IsPlaying, self.props.TimeLength = 200, true, true, 120 end
 	if class == "AudioTextToSpeech" then self.props.TimeLength, self.props.Speed = 0.5, 1 end
 	return self
@@ -187,6 +194,14 @@ meta.__newindex = function(self, key, value)
 	end
 	self.props[key] = value
 end
+function methods:Clone()
+	local copy = Instance.new(self.ClassName, self.Name)
+	for key, value in self.props do copy.props[key] = value end
+	for _, kid in self.kids do kid:Clone().Parent = copy end
+	copy.props.Parent = nil
+	return copy
+end
+function methods:ClearAllChildren() for _, kid in table.clone(self.kids) do kid.Parent = nil end end
 function methods:GetChildren() return table.clone(self.kids) end
 function methods:FindFirstChild(name, deep)
 	for _, kid in self.kids do
