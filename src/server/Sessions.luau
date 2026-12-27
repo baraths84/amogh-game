@@ -33,6 +33,7 @@ export type Session = {
 	runnersNear: { [number]: boolean },
 	safeUntil: number, -- can't be hit by another runner until then
 	slowUntil: number,
+	afk: { seconds: number, strength: number, stamina: number, aura: number }?, -- earned this time on the AFK island
 }
 
 local Sessions = {}
@@ -81,6 +82,7 @@ function Sessions.create(data: Stats.Data, canSave: boolean): Session
 		runnersNear = {},
 		safeUntil = 0,
 		slowUntil = 0,
+		afk = nil,
 	}
 end
 
@@ -113,7 +115,7 @@ function Sessions.publish(player: Player)
 	player:SetAttribute("Tutorial", data.tutorial)
 	player:SetAttribute("Matches", data.matches)
 	player:SetAttribute("Streak", data.streak)
-	player:SetAttribute("JoshCode", if data.codes.JOSH then 1 else 0)
+	player:SetAttribute("TourCode", if data.codes.TRAINEE then 1 else 0)
 	player:SetAttribute("BoostUntil", data.boostUntil)
 	player:SetAttribute("Style", data.style)
 	player:SetAttribute("Title", data.title)
@@ -121,6 +123,11 @@ function Sessions.publish(player: Player)
 	player:SetAttribute("StaminaCombo", session.staminaCombo)
 	player:SetAttribute("Gifts", session.gifts)
 	player:SetAttribute("Friends", session.friends)
+	local afk = session.afk
+	player:SetAttribute("AfkSeconds", if afk then afk.seconds else nil)
+	player:SetAttribute("AfkStrength", if afk then afk.strength else nil)
+	player:SetAttribute("AfkStamina", if afk then afk.stamina else nil)
+	player:SetAttribute("AfkAura", if afk then afk.aura else nil)
 	local owned = {}
 	for id in data.owned do
 		table.insert(owned, id)

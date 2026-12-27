@@ -117,6 +117,13 @@ local function notify(message: string, color: Color3?)
 end
 noticeRemote.OnClientEvent:Connect(notify)
 
+-- Roblox disconnects anyone idle for 20 minutes. Progress saves when you leave.
+player.Idled:Connect(function(seconds: number)
+	if seconds >= Config.IdleWarning then
+		notify("Roblox ends idle visits soon. Your progress is saved, and you keep earning while away", GOLD)
+	end
+end)
+
 -- "+2 AURA" floats up over your head as you earn it
 local lastAura: number? = nil
 player:GetAttributeChangedSignal("Aura"):Connect(function()
@@ -234,6 +241,11 @@ local function hintFor(place: string?): string
 		return "Dodge the runners. A full combo pays 3x"
 	elseif place == "Brawl" then
 		return "Beat fighters to train all 3 stats at once"
+	elseif place == "Afk" then
+		if not player:GetAttribute("AfkSeconds") then
+			return "Stand still to earn while you're away"
+		end
+		return `+{Stats.format(stat("AfkStrength"))} strength   +{Stats.format(stat("AfkStamina"))} stamina   +{Stats.format(stat("AfkAura"))} aura`
 	end
 	for _, arena in Config.Arenas do
 		if arena.zone == place then
@@ -291,7 +303,10 @@ while true do
 
 	-- The workout screen shows its own combo
 	local combo = stat("StaminaCombo")
-	hud.combo.Text = if zone ~= "Stamina"
+	local away = math.floor(stat("AfkSeconds"))
+	hud.combo.Text = if away > 0
+		then string.format("AFK  %d:%02d", away // 60, away % 60)
+		elseif zone ~= "Stamina"
 		then ""
 		elseif combo > 0 then `COMBO {combo}  •  {string.format("%.1f", Stats.training(combo))}x`
 		else `{Config.TrainingBonus}x`

@@ -419,12 +419,15 @@ do
 		end
 		return false
 	end
+	server.frames(180)
+	check("the music waits for the drop", server.game:GetService("SoundService").Music.Volume == 0)
 	server.frames(120)
+	check("then it drops, loud", server.game:GetService("SoundService").Music.Volume > server.shared("Config").MusicVolume)
 	local title = ""
-	for _, item in gui.Intro:GetChildren() do if item.Name == "Letter" then title ..= item.Text end end
+	for _, item in gui.Intro.Title:GetChildren() do if item.Name == "Letter" then title ..= item.Face.Text end end
 	check("the opening spells the title", title == "AURABATTLES")
 	check("skip shows over the opening", gui.TutorialGui.Skip.Visible and gui.TutorialGui.DisplayOrder > gui.Intro.DisplayOrder)
-	check("then it sends you to Josh", until_(function() return gui.Intro:FindFirstChild("Talk") ~= nil end, 8) and gui.Intro.Trainee.Text == "A new trainee...")
+	check("then it sends you to Josh", until_(function() return gui.Intro:FindFirstChild("Talk", true) ~= nil end, 8) and gui.Intro.Last.Trainee.Face.Text == "A NEW TRAINEE...")
 	check("an arrow points to Josh", until_(function() return hud.Status.Text == "Talk to Josh" end, 5) and gui:FindFirstChild("Intro") == nil
 		and near(server.workspace.GuideArrows.Marker.CFrame.Position.Z, josh().Z, 1) and server.workspace.Josh.Torso.ProximityPrompt.Enabled)
 	server.workspace.Josh.Torso.ProximityPrompt.Triggered:Fire(player)
@@ -488,13 +491,13 @@ do
 			root.Position = Vector3.new(ax, 3, az)
 			until_(function() return player:GetAttribute("Aura") >= 14 end, 30)
 		end,
-		JoshCode = function()
+		TourCode = function()
 			check("he points at the shop for his code", hud.Left.Pointer.Visible and hud.Left.Pointer.Position.Y.Offset == hud.Left.Shop.Position.Y.Offset + 14)
 			hud.Left.Shop.Activated:Fire()
 			check("the shop opens on the free prizes", hud.Shop.Visible and hud.Shop.Free.Visible and not hud.Shop.Items.Visible)
-			hud.Shop.Free.Code.Text = "josh"
+			hud.Shop.Free.Code.Text = "trainee"
 			hud.Shop.Free.Redeem.Activated:Fire()
-			check("Josh's code works", player:GetAttribute("JoshCode") == 1)
+			check("his code works", player:GetAttribute("TourCode") == 1)
 		end,
 	}
 	local cash = player:GetAttribute("Cash")
@@ -744,7 +747,7 @@ do
 	local runners, bots, icons, repeated = 0, 0, 0, {}
 	for _, one in server.workspace:GetChildren() do
 		local body = one:FindFirstChild("Avatar")
-		if body then
+		if body and one.Name ~= "Josh" then
 			if one.Name == "Runner" then runners += 1 else bots += 1 end
 			local tag = body.Head.HealthBar
 			if tag:FindFirstChild("BotIcon") then icons += 1 end
@@ -755,6 +758,13 @@ do
 		end
 	end
 	check("runners and bots are your friends", runners == 12 and bots == 8 and icons == 20)
+	local guide = server.workspace.Josh
+	local called = guide.Avatar.Head.JoshTag.Text.Text
+	check("your guide is a friend too", string.find(called, "^Pal%d+$") ~= nil and guide.Avatar.UpperTorso.ProximityPrompt.ObjectText == called)
+	check("the tour uses their name", hud.Status.Text == "Talk to " .. called)
+	guide.Avatar.UpperTorso.ProximityPrompt.Triggered:Fire(player)
+	server.frames(6)
+	check("and they introduce themselves", string.find(hud.Speech.Text.Text, "I'm " .. called, 1, true) ~= nil or string.find(player.PlayerGui.SpeechBubble:FindFirstChildOfClass("TextLabel").Text, called, 1, true) ~= nil)
 	methods.GetFriendsAsync = nil
 
 	local music = server.game:GetService("SoundService").Music
@@ -767,6 +777,33 @@ do
 	root.Position = Vector3.new(70, -80, 70)
 	advance(0.5)
 	check("falling off puts you back at the start", near(root.Position.X, 0, 1) and root.Position.Y > 0 and player.Character.Humanoid.Health == 100)
+end
+
+-- The AFK island
+do
+	local store = {}
+	local server = newServer(store)
+	local ax, az = zoneCenter("Afk")
+	local player, root = server.join(35, ax, az)
+	local hud = server.client(player)
+	advance(100)
+	local strength, aura = player:GetAttribute("Strength"), player:GetAttribute("Aura")
+	check("the AFK island earns all three slowly", strength > 45 and strength < 51 and player:GetAttribute("Stamina") == strength and aura > 90 and aura < 101)
+	check("a counter shows what you earned", string.find(hud.Combo.Text, "AFK  1:3") ~= nil and string.find(hud.Hint.Text, "strength") ~= nil and near(player:GetAttribute("AfkStrength"), strength, 0.01))
+	player.Idled:Fire(18 * 60)
+	check("you're warned before Roblox disconnects you", string.find(hud.Notice.Text, "saved") ~= nil)
+	server.leave(player)
+	local later = newServer(store)
+	advance(3600)
+	local back = later.join(35, 0, 0)
+	check("you keep earning after you're disconnected", near(back:GetAttribute("Strength") - strength, 72, 8) and back:GetAttribute("Aura") > aura + 300)
+	back.Character.HumanoidRootPart.Position = Vector3.new(0, 3, 0)
+	advance(2)
+	later.leave(back)
+	local third = newServer(store)
+	local before = store.player_35.data.strength
+	advance(3600)
+	check("but only if you left from the island", third.join(35, 0, 0):GetAttribute("Strength") == before)
 end
 
 -- Two real players

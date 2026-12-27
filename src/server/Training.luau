@@ -25,6 +25,21 @@ sprintRemote.OnServerEvent:Connect(function(player: Player, wants: unknown)
 	end
 end)
 
+-- Standing still on the AFK island earns a little of everything.
+local function rest(session: Session, elapsed: number)
+	local data = session.data
+	local strength, stamina, aura = data.strength, data.stamina, data.aura
+	Sessions.addStrength(session, Config.AfkPerSecond * elapsed)
+	Sessions.addStamina(session, Config.AfkPerSecond * elapsed)
+	Sessions.addAura(session, Config.AuraPerSecond * elapsed)
+	local total = session.afk or { seconds = 0, strength = 0, stamina = 0, aura = 0 }
+	total.seconds += elapsed
+	total.strength += data.strength - strength
+	total.stamina += data.stamina - stamina
+	total.aura += data.aura - aura
+	session.afk = total
+end
+
 local function train(player: Player, session: Session, elapsed: number)
 	session.data.timePlayed += elapsed
 	local root = Sessions.rootOf(player)
@@ -59,10 +74,17 @@ local function train(player: Player, session: Session, elapsed: number)
 		session.staminaCombo = 0
 	end
 
+	if zone ~= "Afk" then
+		session.afk = nil
+	end
+	session.data.afk = if session.afk then 1 else 0
+
 	if zone == "Stamina" and session.speed > Config.WalkSpeed * 0.5 then
 		local sprinting = session.speed > (Config.WalkSpeed + Config.SprintSpeed) / 2
 		local rate = if sprinting then Config.StaminaSprinting else Config.StaminaWalking
 		Sessions.addStamina(session, rate * elapsed * Stats.training(session.staminaCombo))
+	elseif zone == "Afk" and meditating then
+		rest(session, elapsed)
 	elseif meditating then
 		Sessions.addAura(session, Config.AuraPerSecond * elapsed * Stats.arenaBonus(zone, session.data.rebirths))
 	end

@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Items = require(Shared:WaitForChild("Items"))
+local Stats = require(Shared:WaitForChild("Stats"))
 local Saves = require(script.Parent.Saves)
 local Sessions = require(script.Parent.Sessions)
 
@@ -17,7 +18,7 @@ local CODES: { [string]: { cash: number, boostMinutes: number } } = {
 	RELEASE = { cash = 250, boostMinutes = 10 },
 	AURA = { cash = 100, boostMinutes = 0 },
 	SKY = { cash = 100, boostMinutes = 5 },
-	JOSH = { cash = 150, boostMinutes = 5 }, -- Josh gives this one out on his tour
+	TRAINEE = { cash = 150, boostMinutes = 5 }, -- the guide gives this one out on the tour
 }
 
 local itemRemote = Sessions.remote("Item")
@@ -165,7 +166,15 @@ function Store.welcome(player: Player, session: Sessions.Session)
 		if gained >= 10 then
 			local before = data.aura
 			Sessions.addAura(session, gained)
-			Sessions.notify(player, `You meditated while away: +{math.floor(data.aura - before)} aura`)
+			local message = `While you were away: +{Stats.format(data.aura - before)} aura`
+			if data.afk == 1 then
+				local strength = data.strength
+				local rest = away * Config.AfkOfflinePerSecond
+				Sessions.addStrength(session, rest)
+				Sessions.addStamina(session, rest)
+				message ..= `, +{Stats.format(data.strength - strength)} strength and stamina`
+			end
+			Sessions.notify(player, message)
 		end
 	end
 

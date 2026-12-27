@@ -136,7 +136,10 @@ end }
 local function Signal()
 	local handlers = {}
 	local signal = {}
-	function signal:Connect(f) table.insert(handlers, f) end
+	function signal:Connect(f)
+		table.insert(handlers, f)
+		return { Disconnect = function() local i = table.find(handlers, f) if i then table.remove(handlers, i) end end }
+	end
 	signal.Once = signal.Connect
 	function signal:Fire(...)
 		for _, f in table.clone(handlers) do task.spawn(f, ...) end
@@ -146,7 +149,7 @@ end
 
 local EVENTS = { "Activated", "InputBegan", "InputEnded", "AttributeChanged", "CharacterAdded", "PlayerAdded",
 	"PlayerRemoving", "OnServerEvent", "OnClientEvent", "WindowFocusReleased", "Completed", "PreSimulation",
-	"PromptGamePassPurchaseFinished", "JumpRequest", "Triggered", "MouseEnter", "MouseLeave" }
+	"PromptGamePassPurchaseFinished", "JumpRequest", "Triggered", "MouseEnter", "MouseLeave", "Idled", "Destroying" }
 local function typeof(value) return if getmetatable(value) == v3 then "Vector3" else type(value) end
 local RaycastParams = { new = function() return {} end }
 local PARTS = { Part = true, SpawnLocation = true }
@@ -155,6 +158,7 @@ local meta = {}
 local Instance = {}
 function Instance.new(class, name)
 	local self = setmetatable({ props = { ClassName = class, Name = name or class }, kids = {}, attrs = {}, events = {} }, meta)
+	if class == "Sound" then self.props.PlaybackLoudness, self.props.IsLoaded, self.props.IsPlaying, self.props.TimeLength = 200, true, true, 120 end
 	return self
 end
 meta.__index = function(self, key)
@@ -209,7 +213,7 @@ function methods:GetAttributeChangedSignal(name)
 	self.AttributeChanged:Connect(function(key) if key == name then signal:Fire() end end)
 	return signal
 end
-function methods:Destroy() self.Parent = nil end
+function methods:Destroy() if self.props.Parent and self.events.Destroying then self.events.Destroying:Fire() end self.Parent = nil end
 function methods:GetDescendants()
 	local all = {}
 	for _, kid in self.kids do

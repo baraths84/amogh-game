@@ -109,11 +109,14 @@ def street_sign(side, x, y, z, width, height, text):
 
 
 def spire(x, z, base, width):
-    """Stacked, narrowing blocks that end in a needle."""
-    return [part("Spire", (x, base + 5, z), (width, 10, width), SLATE, "Slate"),
-            part("Spire", (x, base + 14, z), (width * 0.62, 8, width * 0.62), SLATE, "Slate"),
-            part("Spire", (x, base + 21, z), (width * 0.34, 6, width * 0.34), SLATE, "Slate"),
-            part("Needle", (x, base + 30, z), (0.8, 14, 0.8), DARK, "Metal")]
+    """A round, pointed tower roof with a flag."""
+    items = [disc("RoofEave", x, z, base + 0.8, width * 0.82, 0.8, STONE, "Slate", CanQuery=False)]
+    for i in range(6):
+        items.append(disc("RoofTiles", x, z, base + 2.6 + i * 1.9, width * (0.76 - 0.12 * i), 2, SLATE if i % 2 else NAVY, "Slate", CanQuery=False, CastShadow=i < 2))
+    top = base + 12
+    items += [column("FlagPole", x, z, top, 7, 0.16, DARK, "Metal", CanQuery=False), part("Flag", (x + 2.1, top + 5.4, z), (4, 2.4, 0.15), RED, "Fabric", CanCollide=False, CanQuery=False),
+              part("FlagStripe", (x + 2.1, top + 5.4, z), (4, 0.6, 0.2), PALE, "Fabric", CanCollide=False, CanQuery=False)]
+    return items
 
 
 def gargoyle(x, y, z, facing):
@@ -239,6 +242,8 @@ START_RADIUS = 50
 GYM_X = -130  # the gym, to the left of spawn
 TRACK_X = 165  # the track, to the right
 PLAZA_Z = 128  # the Aura Plaza, behind
+AFK_X, AFK_Z = -96, 96  # the AFK island, behind on the left
+AFK_RADIUS = 30
 BRAWL_X, BRAWL_Z = -110, -200  # Bot Battle, ahead on the left
 ARENA_X, ARENA_Z = 110, -156  # the battle courts, ahead on the right
 CLIMB = [(120 * math.cos(math.radians(a)), PLAZA_Z + 120 * math.sin(math.radians(a)), 16 + 16 * i)
@@ -263,22 +268,159 @@ def puff(name, x, y, z, w, h, d, color, **props):
                 children=[{"name": "Round", "className": "SpecialMesh", "properties": {"MeshType": "Sphere"}}], **props)
 
 
+def tone(color, amount):
+    """Lighter for amounts above 0, darker below."""
+    return [round(c + (1 - c) * amount if amount > 0 else c * (1 + amount), 4) for c in color]
+
+
 def tree(x, z, height=9, color=LEAF, y=0):
-    size = height * 0.95
-    return [column("Trunk", x, z, y - 0.5, height, 0.55 + height * 0.02, WOOD, "Wood"),
-            puff("Leaves", x, y + height + 1.5, z, size, size * 0.8, size, color),
-            puff("Leaves", x + size * 0.32, y + height, z + size * 0.2, size * 0.62, size * 0.5, size * 0.62, color),
-            puff("Leaves", x - size * 0.3, y + height + 0.4, z - size * 0.24, size * 0.56, size * 0.46, size * 0.56, color)]
+    """A leafy tree: roots, branches and layered leaves that are darker underneath."""
+    size, girth, turn = height * 0.95, 0.55 + height * 0.02, rng.randrange(360)
+    items = []
+    here = Spot(items, x, z, turn)
+    items.append(column("Trunk", x, z, y - 0.5, height, girth, WOOD, "Wood"))
+    here.post("TrunkBase", 0, 0, y - 0.3, 1.4, girth * 1.45, tone(WOOD, -0.12), "Wood")
+    for a in (0, 120, 240):
+        Spot(items, x, z, turn + a).add("Root", 0, y + 0.15, girth * 1.7, 0.55, 0.6, 2, tone(WOOD, -0.12), "Wood", turn=0)
+    for side in (-1, 1):
+        here.add("Branch", side * size * 0.17, y + height * 0.72, 0, 0.45, size * 0.42, 0.45, WOOD, "Wood", rot=tilt(-side * 48, turn))
+    for dx, up, dz, scale, shade in [(0, 0.6, 0, 0.92, -0.14), (0.32, 0, 0.2, 0.62, -0.08), (-0.3, 0.4, -0.24, 0.58, -0.08), (-0.08, 0.9, 0.34, 0.54, 0),
+                                     (0.2, 2.2, -0.18, 0.62, 0.06), (-0.12, 3, 0.06, 0.6, 0.16)]:
+        px, pz = here.where(dx * size, dz * size)
+        items.append(puff("Leaves", px, y + height + up * size / 9, pz, size * scale, size * scale * 0.72, size * scale, tone(color, shade)))
+    for a in (40, 150, 280):  # blossom, or fruit on the green trees
+        px, pz = Spot([], x, z, turn + a).where(0, size * 0.43)
+        items.append(puff("Fruit", px, y + height - 0.2 + a % 3, pz, 0.8, 0.8, 0.8, RED if color == LEAF else PALE))
+    if color != LEAF:
+        for a in (10, 95, 200, 300):
+            Spot(items, x, z, turn + a).add("Petal", 0, y + 0.06, size * 0.4 + a % 4 * 0.5, 0.7, 0.05, 0.5, tone(color, 0.15), turn=a)
+    return items
+
+
+def pine(x, z, height=13, y=0):
+    items = [column("Trunk", x, z, y - 0.5, height * 0.4, 0.6, WOOD, "Wood")]
+    for i in range(6):
+        items.append(disc("Needles", x, z, y + height * (0.32 + 0.135 * i), height * (0.3 - 0.047 * i), height * 0.11, tone(rgb(86, 136, 104), 0.05 * i - 0.1), "Grass",
+                          CanCollide=False, CanQuery=False, CastShadow=i == 0))
+    return items
+
+
+def bush(x, z, color=LEAF, y=0, size=3):
+    items = [puff("Bush", x, y + size * 0.22, z, size, size * 0.72, size, tone(color, -0.1)),
+             puff("Bush", x + size * 0.36, y + size * 0.16, z + size * 0.14, size * 0.7, size * 0.5, size * 0.7, color),
+             puff("Bush", x - size * 0.2, y + size * 0.4, z + size * 0.1, size * 0.62, size * 0.5, size * 0.62, tone(color, 0.12))]
+    for dx, dz in ((0.1, 0.42), (-0.35, 0.3), (0.42, -0.1)):
+        items.append(puff("Berry", x + dx * size, y + size * 0.42, z + dz * size, 0.4, 0.4, 0.4, RED if color != LEAF else LEAF_PINK))
+    return items
 
 
 def tuft(x, z, y=0):
-    """A little clump of grass and flowers."""
+    """A little clump of grass, flowers, stones or mushrooms."""
     spot = []
     here = Spot(spot, x, z, rng.randrange(360))
     for n in range(3):
         here.add("Blade", (n - 1) * 0.5, y + 0.6, n % 2 * 0.4, 0.2, 1.3 + n % 2 * 0.4, 0.2, GRASS_DARK, "Grass")
-    here.add("Flower", 0.9, y + 0.9, 0.3, 0.5, 0.5, 0.5, rng.choice([LEAF_PINK, LEAF_GOLD, PALE]), shape="Ball")
+    kind = rng.randrange(4)
+    if kind == 0:
+        for dx, tall in ((1, 0.9), (1.5, 0.6)):
+            here.post("MushroomStem", dx, 0.3, y, tall, 0.14, PALE)
+            here.post("MushroomCap", dx, 0.3, y + tall, 0.25, 0.42, RED)
+    elif kind == 1:
+        here.add("Stone", 1.1, y + 0.3, 0.2, 1.3, 0.8, 1, ROCK, "Slate", turn=20)
+        here.add("Stone", 1.8, y + 0.2, 0.7, 0.7, 0.5, 0.7, STONE, "Slate", turn=50)
+    else:
+        for dx, dz in ((0.9, 0.3), (-0.8, 0.6), (0.3, -0.7)):
+            here.add("Stem", dx, y + 0.4, dz, 0.1, 0.9, 0.1, GRASS_DARK)
+            here.add("Flower", dx, y + 0.95, dz, 0.45, 0.45, 0.45, rng.choice([LEAF_PINK, LEAF_GOLD, PALE, PURPLE]), shape="Ball")
     return spot
+
+
+def cottage(x, z, degrees, wall=PALE, roof=RED, y=0):
+    """A timber-framed house with a pitched roof. Its door faces dz."""
+    items = []
+    here = Spot(items, x, z, degrees)
+    here.add("Foundation", 0, y + 0.4, 0, 13, 0.9, 11, STONE, "Slate", solid=True)
+    here.add("House", 0, y + 4.4, 0, 12, 7.4, 10, wall, "SmoothPlastic", solid=True)
+    for dx in (-5.9, 5.9):
+        for dz in (-4.9, 4.9):
+            here.add("Beam", dx, y + 4.4, dz, 0.7, 7.4, 0.7, WOOD, "Wood")
+    for dz in (-5, 5):
+        here.add("Beam", 0, y + 7.8, dz, 12.4, 0.6, 0.5, WOOD, "Wood")
+        for i in range(4):  # the gable
+            here.add("Gable", 0, y + 8.6 + i * 1.25, dz * 0.96, 10.6 - i * 2.7, 1.3, 0.5, wall)
+    for side in (-1, 1):
+        lean = tilt(-side * 42, degrees)
+        here.add("Roof", side * 3.4, y + 10.5, 0, 9.4, 0.7, 12.4, roof, "Slate", rot=lean, CastShadow=True)
+        for step in (-2.6, 0, 2.6):
+            c, d = math.cos(math.radians(42)), math.sin(math.radians(42))
+            here.add("RoofTile", side * (3.4 + step * c + 0.3), y + 10.8 - step * d, 0, 0.5, 0.25, 12.6, tone(roof, -0.18), "Slate", rot=lean)
+    here.add("Ridge", 0, y + 13.7, 0, 1, 0.6, 12.8, tone(roof, -0.25), "Slate")
+    here.add("Chimney", 3.8, y + 12.6, -2.6, 1.6, 5, 1.6, BRICK, "Brick")
+    here.add("ChimneyTop", 3.8, y + 15.2, -2.6, 2.1, 0.5, 2.1, STONE, "Slate")
+    here.add("Door", 0, y + 3.2, 5.05, 2.8, 5, 0.3, tone(WOOD, -0.2), "Wood")
+    here.add("DoorFrame", 0, y + 5.95, 5.1, 3.6, 0.5, 0.5, WOOD, "Wood")
+    here.add("Knob", 0.9, y + 3.2, 5.3, 0.3, 0.3, 0.3, AMBER, "Metal", shape="Ball")
+    here.add("Step", 0, y + 0.3, 6.3, 4, 0.6, 2, STONE, "Slate")
+    here.add("AtticWindow", 0, y + 9.8, 5.1, 1.7, 1.7, 0.4, rgb(255, 226, 170))
+    for dx in (-3.9, 3.9):
+        here.add("Window", dx, y + 4.6, 5.05, 2, 2.4, 0.3, rgb(255, 226, 170))
+        here.add("WindowBar", dx, y + 4.6, 5.2, 0.2, 2.4, 0.2, WOOD, "Wood")
+        here.add("WindowBar", dx, y + 4.6, 5.2, 2, 0.2, 0.2, WOOD, "Wood")
+        for side in (-1, 1):
+            here.add("Shutter", dx + side * 1.35, y + 4.6, 5.15, 0.65, 2.6, 0.2, tone(roof, 0.1), "Wood")
+        here.add("FlowerBox", dx, y + 3, 5.5, 2.4, 0.5, 0.8, WOOD, "Wood")
+        for n in (-0.7, 0, 0.7):
+            here.add("Flower", dx + n, y + 3.5, 5.5, 0.55, 0.55, 0.55, LEAF_PINK if n else LEAF_GOLD, shape="Ball")
+    return items
+
+
+def stall(x, z, degrees, cloth, goods):
+    """A market stall with a striped awning."""
+    items = []
+    here = Spot(items, x, z, degrees)
+    here.add("Counter", 0, 1.7, 1.4, 8, 3, 1.6, WOOD, "WoodPlanks", solid=True)
+    here.add("CounterTop", 0, 3.3, 1.4, 8.6, 0.3, 2.2, tone(WOOD, 0.2), "Wood")
+    for dx in (-4, 4):
+        for dz in (-1.8, 2):
+            here.add("Pole", dx, 4, dz, 0.35, 8, 0.35, WOOD, "Wood")
+    for n in range(6):
+        here.add("Awning", -3.75 + n * 1.5, 8.2, 0.4, 1.5, 0.3, 6, PALE if n % 2 else cloth, "Fabric")
+        here.add("AwningFringe", -3.75 + n * 1.5, 7.7, 3.4, 1.5, 0.9, 0.15, PALE if n % 2 else cloth, "Fabric")
+    for n in range(3):
+        here.add("Basket", -2.7 + n * 2.7, 3.7, 1.4, 2, 0.7, 1.4, tone(WOOD, 0.1), "Wood")
+        for m in range(4):
+            here.add("Fruit", -3.2 + n * 2.7 + m % 2 * 0.9, 4.2, 1.1 + m // 2 * 0.6, 0.7, 0.7, 0.7, goods[n], shape="Ball")
+    here.add("Crate", 3, 1, -1.2, 2, 2, 2, tone(WOOD, -0.1), "WoodPlanks", turn=12)
+    return items
+
+
+def fringe(points, y=0):
+    """Grass that spills over an island's edge, with vines. points are x, z and the way out in degrees."""
+    items = []
+    for n, (x, z, out) in enumerate(points):
+        here = Spot(items, x, z, out)
+        drop = 1.2 + n * 7 % 5 * 0.5
+        here.add("Overhang", 0, y - drop / 2 - 0.1, 0.25, 4.6, drop, 0.9, tone(GRASS, -0.06 if n % 2 else 0.05), "Grass")
+        if n % 2 == 0:
+            long = 6 + n * 5 % 9
+            here.add("Vine", 1.2, y - long / 2, 0.8, 0.3, long, 0.3, GRASS_DARK, "Grass")
+            here.add("VineLeaf", 1.2, y - long * 0.55, 1, 1, 0.8, 0.4, LEAF, "Grass", turn=30)
+            here.add("VineLeaf", 1.2, y - long, 1, 0.8, 0.9, 0.4, LEAF_PINK if n % 4 else LEAF, "Grass")
+    return items
+
+
+def round_edge(x, z, radius, count):
+    return [(x + radius * math.sin(math.tau * n / count), z + radius * math.cos(math.tau * n / count), 360 * n / count) for n in range(count)]
+
+
+def wide_edge(x, z, w, d, corner=22, gap=13):
+    points = []
+    for side, length, reach in ((0, w, d), (90, d, w), (180, w, d), (270, d, w)):
+        count = int((length - corner * 2) // gap)
+        for n in range(count):
+            spot = Spot([], x, z, side)
+            points.append((*spot.where((n - (count - 1) / 2) * gap, reach / 2), side))
+    return points
 
 
 def underside(x, z, w, d, y):
@@ -391,13 +533,18 @@ ground += wide_island(GYM_X + 2, 0, 88, 82)
 ground += wide_island(TRACK_X, 0, 168, 118)
 ground += wide_island(BRAWL_X, BRAWL_Z + 6, 150, 214)
 ground += wide_island(ARENA_X, ARENA_Z + 4, 254, 134)
-ground += round_island(0, PLAZA_Z, 43)
+ground += round_island(0, PLAZA_Z, 43) + round_island(AFK_X, AFK_Z, AFK_RADIUS)
 for x, z, y in CLIMB:
     ground += round_island(x, z, CLIMB_RADIUS, y)
 
+for points, y in [(round_edge(0, 0, START_RADIUS, 22), 0), (wide_edge(GYM_X + 2, 0, 88, 82), 0), (wide_edge(TRACK_X, 0, 168, 118), 0),
+                  (wide_edge(BRAWL_X, BRAWL_Z + 6, 150, 214, gap=17), 0), (wide_edge(ARENA_X, ARENA_Z + 4, 254, 134, gap=17), 0),
+                  (round_edge(0, PLAZA_Z, 43, 18), 0), (round_edge(AFK_X, AFK_Z, AFK_RADIUS, 14), 0)] + [(round_edge(x, z, CLIMB_RADIUS, 14), y) for x, z, y in CLIMB]:
+    ground += fringe(points, y)
+
 # Bridges from the start island, and the climb to the rebirth islands
 bridges = []
-for (x1, z1), (x2, z2) in [((-48, 0), (-84, 0)), ((48, 0), (83, 0)), ((0, 48), (0, 87)), ((-33, -35), (-86, -90)), ((33, -35), (84, -88))]:
+for (x1, z1), (x2, z2) in [((-48, 0), (-84, 0)), ((48, 0), (83, 0)), ((0, 48), (0, 87)), ((-33, -35), (-86, -90)), ((33, -35), (84, -88)), ((-34, 34), (-76, 76))]:
     bridges += bridge((x1, 0.06, z1), (x2, 0.06, z2))
     far = math.hypot(x1, z1)
     ground.append(path(x1 / far * 18, z1 / far * 18, x1, z1))
@@ -411,12 +558,12 @@ for x, z, y in CLIMB:
 ground += [path(GYM_X + 33, 0, -84, 0), path(BRAWL_X, -106, BRAWL_X, -98, 18), path(-86, -90, BRAWL_X, -100),
            path(84, -88, ARENA_X, -100), path(83, 0, 97, 0)]
 
-falls = waterfall(-35, 35, -45) + waterfall(GYM_X + 24, 40.6, 0, 7) + waterfall(TRACK_X + 50, 58.6, 0, 11) + waterfall(-42, PLAZA_Z + 6, -90, 7)
+falls = waterfall(AFK_X - 21, AFK_Z + 19, -48, 7) + waterfall(GYM_X + 24, 40.6, 0, 7) + waterfall(TRACK_X + 50, 58.6, 0, 11) + waterfall(-42, PLAZA_Z + 6, -90, 7)
 falls += waterfall(ARENA_X + 118, -90, 35, 8)
 
 # Plants, away from the paths
 trees = []
-for x, z, h, tint in [(36, 30, 10, LEAF_PINK), (28, 38, 8, LEAF), (43, 17, 8, LEAF_GOLD), (-44, 14, 9, LEAF_PINK), (-43, -15, 10, LEAF), (43, -16, 9, LEAF),
+for x, z, h, tint in [(42, 14, 8, LEAF_GOLD), (-44, 14, 9, LEAF_PINK), 
                       (-25, -42, 8, LEAF_GOLD), (25, -42, 8, LEAF_PINK),
                       (-90, -30, 10, LEAF), (-90, 30, 9, LEAF_PINK), (-165, 34, 10, LEAF_GOLD), (-165, -33, 9, LEAF),
                       (90, -46, 10, LEAF_PINK), (90, 46, 9, LEAF), (240, -46, 10, LEAF_GOLD), (240, 44, 11, LEAF),
@@ -426,12 +573,62 @@ for x, z, h, tint in [(36, 30, 10, LEAF_PINK), (28, 38, 8, LEAF), (43, 17, 8, LE
 for x, z, y in CLIMB:
     a = math.atan2(z - PLAZA_Z, x)
     trees += tree(x + 27 * math.cos(a), z + 27 * math.sin(a), 8, LEAF_PINK, y)
-for n in range(46):
+for x, z, h in [(-164, -20, 14), (-164, 18, 12), (-92, 40, 11), (-176, -104, 15), (-48, -104, 13), (-8, -96, 13), (228, -96, 14), (243, -30, 14), (243, 26, 12), (36, PLAZA_Z + 14, 12), (-33, PLAZA_Z + 20, 14)]:
+    trees += pine(x, z, h)
+for n, (x, z) in enumerate([(22, 22), (39, 34), (24, 40), (-46, 8), (-22, 42), (46, -9), (-46, -9), (-97, -14), (-97, 14), (-97, -22), (-97, 22), (-84, 22), (-88, -20),
+                            (96, 30), (96, -30), (128, 14), (200, -12), (-130, -98), (-88, -98), (76, -96), (140, -96), (176, -96), (22, PLAZA_Z + 32), (-24, PLAZA_Z + 32),
+                            (38, PLAZA_Z - 14), (-37, PLAZA_Z - 14)]):
+    trees += bush(x, z, [LEAF, LEAF_PINK, LEAF_GOLD][n % 3], size=3 + n % 3 * 0.7)
+
+# A little village on the start island
+trees += cottage(32, 28, 229, PALE, RED) + stall(37, -15, -112, RED, [RED, AMBER, LEAF]) + stall(-37, -15, 112, NAVY, [PURPLE, LEAF_PINK, AMBER])
+signpost = Spot(trees, 16, -15)
+signpost.post("SignPost", 0, 0, 0, 9, 0.3, WOOD, "Wood")
+for text, y, turn in [("IRON GYM", 8, 90), ("TRACK", 6.6, -90), ("BATTLES", 5.2, 0)]:
+    x, z = signpost.where(0, 0.5)
+    trees += street_sign("south", x, y, z, 6.4, 1.1, text)
+for a in range(0, 360, 30):  # stones round the plaza, and a mosaic inside it
+    if a % 90:
+        x, z = 21.5 * math.sin(math.radians(a)), 21.5 * math.cos(math.radians(a))
+        Spot(trees, x, z, a).add("PlazaStone", 0, 0.35, 0, 3.4, 0.7, 1.2, ASH, "Slate")
+    Spot(trees, 0, 0, a).add("Mosaic", 0, 0.45, 14.4, 2.6, 0.7, 2.6, [LEAF_PINK, STEEL, AMBER][a // 30 % 3], "Slate", turn=45)
+for n in range(84):
     cx, cz, w, d = [(0, 0, 44, 44), (-88, 0, 6, 34), (TRACK_X, 0, 40, 24), (0, PLAZA_Z, 38, 38)][n % 4]
     a = rng.uniform(0, math.tau)
     x, z = cx + w * math.cos(a), cz + d * math.sin(a)
     if min(abs(x), abs(z)) > 9 and abs(abs(x) - abs(z)) > 9:  # not on a path
         trees += tuft(x, z)
+
+# The AFK island: a quiet place to stand still and keep earning
+afk = [disc("Deck", AFK_X, AFK_Z, 0.5, 15, 0.8, WOOD, "WoodPlanks"), disc("DeckRim", AFK_X, AFK_Z, 0.4, 16, 0.8, tone(WOOD, -0.2), "Wood"),
+       disc("Rug", AFK_X, AFK_Z, 0.58, 8, 0.2, PURPLE, "Fabric"), disc("RugRing", AFK_X, AFK_Z, 0.62, 6.4, 0.2, PALE, "Fabric"),
+       disc("RugMiddle", AFK_X, AFK_Z, 0.66, 5.6, 0.2, tone(PURPLE, 0.25), "Fabric"), path(-76, 76, -85, 85),
+       sign(AFK_X, 19, AFK_Z, "AFK ISLAND", "Stand still to earn slowly", PURPLE)]
+for n, a in enumerate((0, 60, 120, 180, 240, 300)):
+    seat = Spot(afk, AFK_X, AFK_Z, a)
+    tint = [LEAF_PINK, STEEL, LEAF_GOLD][n % 3]
+    seat.post("Cushion", 0, 10.6, 0.5, 0.9, 1.7, tint, "Fabric")
+    seat.post("CushionButton", 0, 10.6, 1.4, 0.12, 0.35, PALE, "Fabric")
+for a in (75, 195, 315):  # hammocks
+    nap = Spot(afk, AFK_X, AFK_Z, a)
+    for dx in (-5, 5):
+        nap.post("HammockPost", dx, 21, 0, 6.4, 0.4, WOOD, "Wood", solid=True)
+        nap.add("HammockRope", dx * 0.8, 4.9, 21, 2.4, 0.14, 0.14, PALE, "Fabric", rot=tilt(35 if dx > 0 else -35, a))
+    for n in range(7):
+        dx = (n - 3) * 0.95
+        nap.add("Hammock", dx, 3.3 + dx * dx * 0.12, 21, 1.1, 0.25, 3, [RED, PALE][n % 2], "Fabric", rot=tilt(dx * 9, a))
+    nap.add("Pillow", 2.6, 4.4, 21, 1, 0.6, 2.2, PALE, "Fabric", rot=tilt(24, a))
+for a in range(20, 380, 60):  # lanterns on strings
+    pole = Spot(afk, AFK_X, AFK_Z, a)
+    pole.post("LanternPole", 0, 15.4, 0, 9, 0.22, WOOD, "Wood")
+    pole.add("PaperLantern", 0, 8.6, 14.2, 1.5, 1.7, 1.5, rgb(255, 220, 168), "Neon", shape="Ball")
+    chord = Spot(afk, *pole.where(0, 15.4), 0)
+    x1, z1 = pole.where(0, 15.4)
+    x2, z2 = Spot([], AFK_X, AFK_Z, a + 60).where(0, 15.4)
+    afk.append(part("LanternString", ((x1 + x2) / 2, 8.8, (z1 + z2) / 2), (0.1, 0.1, math.dist((x1, z1), (x2, z2))), DARK, rot=yaw(a + 120), CanCollide=False, CanQuery=False, CastShadow=False))
+trees += tree(AFK_X + 25, AFK_Z - 3, 9, LEAF_PINK) + tree(AFK_X - 4, AFK_Z - 25, 9, LEAF) + pine(AFK_X + 8, AFK_Z + 25, 13)
+for dx, dz in ((20, 14), (-25, -5), (-14, -20), (2, 26)):
+    trees += bush(AFK_X + dx, AFK_Z + dz, LEAF_PINK)
 
 # Clouds below and around, and small islands in the distance
 sky = []
@@ -449,6 +646,8 @@ for n in range(16):
 for x, y, z, r in [(-250, 22, 90, 17), (-215, 60, -40, 11), (300, 40, 110, 18), (290, 66, -60, 12), (30, 74, -310, 20), (-30, 38, -330, 12),
                    (-230, -30, 190, 20), (240, -34, 220, 22), (-300, 10, -200, 16), (330, 6, -230, 18)]:
     sky += round_island(x, z, r, y) + tree(x + r * 0.2, z, r * 0.6, [LEAF, LEAF_PINK, LEAF_GOLD][r % 3], y)
+    if r >= 17:
+        sky += cottage(x - r * 0.35, z, math.degrees(math.atan2(-x, -z)), [PALE, ASH][r % 2], [RED, NAVY, GREEN][r % 3], y)
 
 # Iron Gym (west): a building you walk into. The door faces spawn, and the
 # middle of the room stays clear so the tutorial line leads straight in.
@@ -528,6 +727,34 @@ for u, z in [(-15, -10), (-15, 10), (3, -10), (3, 10), (20, 0)]:
     gym.append(column("LampShade", SX + u, z, 13.7, 1, 1.5, DARK, "Metal", CanCollide=False))
     gym.append(column("LampBulb", SX + u, z, 13.4, 0.3, 1, rgb(188, 156, 108), "Neon", CanCollide=False,
                       children=[light(rgb(255, 214, 160), 30, 0.9)]))
+
+# Outside: awnings, planters, ivy, side windows and things on the roof
+for z in (-16, 16):
+    for n in range(8):
+        box("Awning", 33, 12.2, z - 7.9 + n * 2.25, 4.4, 0.3, 2.25, PALE if n % 2 else RED, "Fabric", rot=tilt(-20), CanCollide=False)
+    box("Planter", 32.6, 0.9, z, 1.8, 1.6, 14, WOOD, "WoodPlanks")
+    for n in range(5):
+        gym += [puff("PlanterBush", SX + 32.6, 2.2, z - 5.6 + n * 2.8, 2, 2, 2.4, [LEAF, LEAF_PINK][n % 2])]
+for z, side in ((-26.2, -1), (26.2, 1)):
+    for u in (-20, -5, 10):
+        box("SideWindow", u, 9, z, 7, 7, 0.4, rgb(255, 226, 170))
+        box("SideFrame", u, 12.8, z, 8, 0.7, 0.8, STONE, "Slate")
+        box("SideSill", u, 5.2, z, 8, 0.7, 1.2, STONE, "Slate")
+        for du in (-3.5, 0, 3.5):
+            box("SideBar", u + du, 9, z, 0.4, 7, 0.6, DARK, "Metal")
+    for u in (-28, -12.5, 2.5, 20):
+        box("Buttress", u, 9, z + side * 0.4, 2, 18, 1.4, tone(BRICK, -0.12), "Brick")
+    for n in range(7):
+        gym.append(puff("Ivy", SX + 24 + n % 3 * 1.7, 2 + n * 2.2, z + side * 0.3, 3.4, 3, 1.2, tone(LEAF, -0.1 + n % 3 * 0.08)))
+for u, z, w in [(-18, -12, 7), (-16, 10, 6), (8, 14, 5)]:
+    box("RoofUnit", u, GH + 2.6, z, w, 3.4, 5, ASH, "Metal")
+    box("RoofVent", u, GH + 2.6, z + 2.6, w - 1.4, 2.2, 0.2, DARK, "Metal")
+    gym.append(column("RoofFan", SX + u, z, GH + 4.3, 0.4, 1.8, IRON, "Metal"))
+gym += [column("WaterTank", SX - 2, -14, GH + 4, 7, 3.4, WOOD, "WoodPlanks"), column("TankBand", SX - 2, -14, GH + 5.5, 0.4, 3.5, DARK, "Metal"),
+        column("TankBand", SX - 2, -14, GH + 9, 0.4, 3.5, DARK, "Metal"), column("TankLid", SX - 2, -14, GH + 11, 0.8, 3.8, RED, "Metal")]
+for du in (-2.2, 2.2):
+    for dz in (-2.2, 2.2):
+        box("TankLeg", -2 + du, GH + 2.5, -14 + dz, 0.5, 3.4, 0.5, DARK, "Metal")
 
 # Squat racks
 for i, u in enumerate((-14, -2)):
@@ -1169,6 +1396,7 @@ for name, title, x, z, tint in [("AuraBoard", "Most Aura", -8.3, -42, PURPLE), (
 
 zones = [zone("Strength", SX, 0, 60, 50), zone("Aura", 0, PLAZA_Z, 25, 25)]
 zones += [moved([zone(f"Arena{i + 1}", x, z, 28, 28)], 0, y, 0)[0] for i, (x, z, y) in enumerate(CLIMB)]
+zones.append(zone("Afk", AFK_X, AFK_Z, 40, 40))
 zones.append(zone("Brawl", BRAWL_X, BRAWL_Z, BW - 2, BD - 2, 60))
 zones += [zone("Stamina", x, z, w, d) for x, z, w, d in rims]
 
@@ -1189,6 +1417,7 @@ model = {"className": "Folder", "children": [
     folder("IronGym", gym), folder("Equipment", equipment), folder("Weights", weights), folder("Coach", coach),
     folder("StaminaTrack", track), folder("AuraPlaza", aura), folder("Arenas", arenas), folder("Gates", gates),
     folder("BotBattle", brawl), folder("Cover", cover), folder("AuraArena", arena_lot), folder("Boards", boards),
+    folder("AfkIsland", afk),
     folder("Zones", zones)]}
 out = Path(__file__).resolve().parent.parent / "map" / "Map.model.json"
 out.write_text(json.dumps(model, separators=(",", ":")) + "\n")

@@ -1,10 +1,12 @@
 --!strict
--- Josh, who shows new players around. Everyone has their own Josh, so he can
--- walk with each player at their own pace.
+-- The guide who shows new players around. It wears the avatar and name of one of
+-- your Roblox friends, and is Josh until that loads or if you have none. Everyone
+-- has their own guide, who walks at their pace.
 local Workspace = game:GetService("Workspace")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Tour = require(Shared:WaitForChild("Tour"))
+local Friends = require(script.Parent.Friends)
 local People = require(script.Parent.People)
 local Speech = require(script.Parent.Speech)
 local Ui = require(script.Parent.Ui)
@@ -27,6 +29,10 @@ local LOOK: People.Look = {
 
 local Josh = {}
 local person: People.Person
+local called = "Josh"
+local settled = false -- stays the same person once the first tour begins
+local tag: BillboardGui
+local nameText: TextLabel
 local pose = People.idle(0)
 local prompt: ProximityPrompt
 local position = Vector3.new(Tour.Home[1], GROUND, Tour.Home[2])
@@ -35,6 +41,10 @@ local path: { Vector3 } = {}
 local stride = 0
 local talkingUntil = 0
 local ground: RaycastParams
+
+function Josh.name(): string
+	return called
+end
 
 function Josh.position(): Vector3
 	return position
@@ -61,12 +71,13 @@ end
 function Josh.say(message: string): number
 	local seconds = Speech.readingTime(message)
 	talkingUntil = os.clock() + seconds
-	Speech.say("Josh", message, seconds + 0.4, person.head)
+	Speech.say(called, message, seconds + 0.4, person.head)
 	return seconds
 end
 
 function Josh.setTalk(action: string?)
 	prompt.Enabled = action ~= nil
+	settled = settled or action == nil
 	prompt.ActionText = action or ""
 end
 
@@ -74,8 +85,28 @@ local function flat(v: Vector3): Vector3
 	return Vector3.new(v.X, 0, v.Z)
 end
 
+-- Becomes one of your friends, if one has loaded in time
+local function befriend()
+	local friend = Friends.borrow("Guide")
+	local body = friend and People.wear("Josh", friend.model, 1)
+	if not friend or not body then
+		return
+	end
+	settled = true
+	tag.Parent = body.head
+	prompt.Parent = body.torso
+	person.folder:Destroy()
+	person = body
+	called = friend.name
+	nameText.Text = called
+	prompt.ObjectText = called
+end
+
 -- Runs every frame
 function Josh.update(elapsed: number, playerAt: Vector3?)
+	if not settled and Friends.free("Guide") then
+		befriend()
+	end
 	local toPlayer = if playerAt then flat(playerAt - position) else Vector3.zero
 	local target = path[1]
 	local pace = 0
@@ -122,20 +153,20 @@ end
 function Josh.start(onTalk: () -> ())
 	person = People.build("Josh", LOOK)
 
-	local tag = Instance.new("BillboardGui")
+	tag = Instance.new("BillboardGui")
 	tag.Name = "JoshTag"
 	tag.Size = UDim2.fromScale(4, 1)
 	tag.StudsOffset = Vector3.new(0, 1.5, 0)
 	tag.LightInfluence = 0
 	tag.MaxDistance = 90
-	local name = Ui.label("Text", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 20, tag)
-	name.Text = "Josh"
-	name.TextScaled = true
-	name.TextStrokeTransparency = 0.4
+	nameText = Ui.label("Text", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 20, tag)
+	nameText.Text = called
+	nameText.TextScaled = true
+	nameText.TextStrokeTransparency = 0.4
 	tag.Parent = person.head
 
 	prompt = Instance.new("ProximityPrompt")
-	prompt.ObjectText = "Josh"
+	prompt.ObjectText = called
 	prompt.RequiresLineOfSight = false
 	prompt.MaxActivationDistance = 12
 	prompt.Enabled = false

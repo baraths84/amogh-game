@@ -13,14 +13,14 @@ In the [Creator Dashboard](https://create.roblox.com/dashboard/creations), open 
 
 | Type | Name | Suggested price |
 | --- | --- | --- |
-| Pass | VIP | 299 |
-| Pass | 2x Strength | 199 |
-| Pass | 2x Stamina | 199 |
-| Pass | 2x Aura | 349 |
-| Pass | Auto Train | 149 |
-| Developer product | 2x Everything (15 min) | 49 |
-| Developer product | 500 Cash | 49 |
-| Developer product | 2,500 Cash | 199 |
+| Pass | VIP | 149 |
+| Pass | 2x Strength | 99 |
+| Pass | 2x Stamina | 99 |
+| Pass | 2x Aura | 179 |
+| Pass | Auto Train | 79 |
+| Developer product | 2x Everything (15 min) | 19 |
+| Developer product | 500 Cash | 9 |
+| Developer product | 2,500 Cash | 39 |
 
 Nothing for sale is random, so Roblox's rules for paid random items don't apply. Cash bought with Robux doesn't count on the cash leaderboard.
 
@@ -31,5 +31,9 @@ Roblox's rules as of December 2026, from [Roblox Kids and Select](https://create
 
 ## 5. Get players
 - Make a bright icon and thumbnails. Roblox recommends games partly by how many people play after seeing them.
-- Put the codes in the description: `RELEASE`, `AURA`, `DOWNTOWN`.
+- Put the codes in the description: `RELEASE`, `AURA`, `SKY`.
 - Update often. Return visits and time played also count toward [recommendations](https://create.roblox.com/docs/production/promotion/discovery).
+
+## Sounds
+
+The music is six phonk tracks from the Creator Store. If a track is silent, or you want others: in Studio open **Toolbox > Creator Store > Audio**, search `phonk`, right-click a track and choose **Copy Asset ID**. Put the numbers in `Music` in `src/shared/Config.luau`. `PhonkKit`, just below it, takes your own cowbell and 808 for the workout.

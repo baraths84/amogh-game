@@ -19,6 +19,7 @@ export type Data = {
 	streak: number,
 	lastDaily: number, -- day number of the last daily reward
 	lastSeen: number, -- for aura earned while away
+	afk: number, -- 1 if you left from the AFK island
 	boostUntil: number,
 	style: string,
 	title: string,
@@ -47,6 +48,7 @@ function Stats.new(): Data
 		streak = 0,
 		lastDaily = 0,
 		lastSeen = 0,
+		afk = 0,
 		boostUntil = 0,
 		style = "",
 		title = "",

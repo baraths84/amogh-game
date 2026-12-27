@@ -1,5 +1,6 @@
 --!strict
--- The tutorial: the opening animation, then Josh's tour of the whole game.
+-- The tutorial: the opening animation, then a tour of the whole game. The guide
+-- is one of your Roblox friends, or Josh if there isn't one.
 -- New players get it once. Talking to Josh later starts the tour again.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -51,7 +52,10 @@ local function stat(name: string): number
 end
 
 local function wording(line: { text: string, touch: string? }): string
-	return if UserInputService.TouchEnabled and line.touch then line.touch else line.text
+	local text = if UserInputService.TouchEnabled and line.touch then line.touch else line.text
+	return (string.gsub(text, "{guide}", function()
+		return Josh.name()
+	end))
 end
 
 local function endTour()
@@ -111,7 +115,7 @@ local function nearestPart(folder: Instance, name: string?): Vector3?
 end
 
 local function visit(id: number, number: number, stop: Tour.Stop): boolean
-	status = `{number}/{#Tour.Stops}  Follow Josh to the {stop.name}`
+	status = `{number}/{#Tour.Stops}  Follow {Josh.name()} to the {stop.name}`
 	Josh.walk(stop.path)
 	Josh.say(wording(stop.walk))
 	route = {}
@@ -172,7 +176,7 @@ local function giveTour(id: number)
 	Josh.setTalk(nil)
 	route = {}
 	over = nil
-	status = "Josh is talking"
+	status = `{Josh.name()} is talking`
 	for _, line in Tour.Hello do
 		if not say(id, line) then
 			return
@@ -201,11 +205,11 @@ local function welcome()
 	task.spawn(function()
 		Intro.play(function()
 			return id == run
-		end)
+		end, Josh.name)
 		if id ~= run then
 			return
 		end
-		status = "Talk to Josh"
+		status = `Talk to {Josh.name()}`
 		local at = Josh.position()
 		route = { ground(at.X, at.Z) }
 		over = at + Vector3.new(0, 8.5, 0)

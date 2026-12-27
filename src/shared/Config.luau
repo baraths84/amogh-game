@@ -51,6 +51,11 @@ local Config = {
 	MeditateAfter = 1, -- seconds of standing still
 	OfflineAuraRate = 0.1, -- aura you earn while away, as a share of AuraPerSecond
 	OfflineHours = 8,
+	-- The AFK island pays strength and stamina too, far slower than training.
+	-- If you leave from it, both keep growing while you're away.
+	AfkPerSecond = 0.5,
+	AfkOfflinePerSecond = 0.02,
+	IdleWarning = 18 * 60, -- Roblox disconnects idle players after 20 minutes
 
 	-- Rebirth: resets strength and stamina, keeps aura and cash.
 	RebirthMultiplier = 1.5,

@@ -1,6 +1,6 @@
 # Aura Battles
 
-A Roblox game called Aura Battles: train strength, stamina and aura in a dark gothic city, rebirth for new powers, and fight aura battles for cash.
+A Roblox game called Aura Battles: train strength, stamina and aura on floating sky islands, rebirth for new powers, and fight aura battles for cash.
 
 Ready to publish? See [LAUNCH.md](LAUNCH.md).
 

@@ -1,15 +1,22 @@
 --!strict
--- The opening animation: AURA BATTLES slams in letter by letter, an aura ring
--- bursts out behind it, and then you're told to find Josh.
+-- The opening animation. AURA BATTLES slams in letter by letter over a phonk
+-- beat, the music drops, and the title moves with it. Nothing flashes.
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Lettering = require(Shared:WaitForChild("Lettering"))
+local Music = require(script.Parent.Music)
 local Sounds = require(script.Parent.Sounds)
 local Ui = require(script.Parent.Ui)
 
-local TITLE = "AURA BATTLES"
-local LETTER_WIDTH = 0.066
-local PURPLE = Color3.fromRGB(150, 110, 235)
+local LINES = { { text = "AURA", y = 0.3 }, { text = "BATTLES", y = 0.55 } }
+local TAGS = { "TRAIN", "REBIRTH", "FIGHT" }
+local RIFF = { 0, 0, 3, 0, 5, 3, 0, -2, 0, 3, 5 } -- the same riff as the workout
+local BEAT = 0.23 -- half a beat at 130 beats a minute
+local LETTER_WIDTH = 0.105
+local BLUE = Color3.fromRGB(110, 170, 255)
 
 local Intro = {}
 local gui: ScreenGui? = nil
@@ -18,12 +25,23 @@ local function tween(item: Instance, seconds: number, style: Enum.EasingStyle, g
 	TweenService:Create(item, TweenInfo.new(seconds, style, Enum.EasingDirection.Out), goal):Play()
 end
 
-local function text(name: string, message: string, x: number, y: number, width: number, height: number, parent: Instance): TextLabel
-	local new = Ui.label(name, UDim2.fromScale(x, y), UDim2.fromScale(width, height), 40, parent)
+-- Things in a layer move and fade together.
+local function layer(name: string, order: number, parent: Instance): CanvasGroup
+	local new = Instance.new("CanvasGroup")
+	new.Name = name
 	new.AnchorPoint = Vector2.new(0.5, 0.5)
-	new.TextScaled = true
-	new.Text = message
-	new.TextTransparency = 1
+	new.Position = UDim2.fromScale(0.5, 0.5)
+	new.Size = UDim2.fromScale(1, 1)
+	new.BackgroundTransparency = 1
+	new.ZIndex = order
+	new.Parent = parent
+	return new
+end
+
+local function lettering(name: string, text: string, x: number, y: number, width: number, height: number, parent: Instance): Frame
+	local new = Ui.frame(name, UDim2.fromScale(x, y), UDim2.fromScale(width, height), Vector2.new(0.5, 0.5), parent)
+	new.BackgroundTransparency = 1
+	Lettering.write(text, nil, new, Vector2.new(if #text == 1 then 0.05 else 0.006, 0.07))
 	return new
 end
 
@@ -31,11 +49,49 @@ function Intro.stop()
 	if gui then
 		gui:Destroy()
 		gui = nil
+		Music.release()
 	end
 end
 
--- Takes about seven seconds. Stops early if stillWanted says so.
-function Intro.play(stillWanted: () -> boolean)
+-- Streaks of light that shoot past behind the title
+local function streak(parent: Instance, index: number)
+	local y = (index * 0.37) % 1
+	local fromLeft = index % 2 == 0
+	local new = Ui.frame("Streak", UDim2.fromScale(if fromLeft then -0.4 else 1.4, y), UDim2.new(0.35, 0, 0, 2 + index % 4), Vector2.new(0.5, 0.5), parent)
+	new.BackgroundColor3 = if index % 3 == 0 then BLUE else Ui.Orange
+	new.BackgroundTransparency = 0.45
+	tween(new, 0.7, Enum.EasingStyle.Quad, { Position = UDim2.fromScale(if fromLeft then 1.4 else -0.4, y) })
+end
+
+local function burst(parent: Instance)
+	for i = 1, 4 do
+		local ring = Ui.frame("Ring", UDim2.fromScale(0.5, 0.43), UDim2.fromScale(0.05, 0.05), Vector2.new(0.5, 0.5), parent)
+		ring.BackgroundTransparency = 1
+		Ui.round(ring, 2000)
+		local square = Instance.new("UIAspectRatioConstraint")
+		square.Parent = ring
+		local stroke = Ui.outline(ring, if i % 2 == 0 then BLUE else Ui.Orange)
+		stroke.Thickness = 16 - i * 3
+		tween(ring, 0.8 + i * 0.35, Enum.EasingStyle.Quad, { Size = UDim2.fromScale(1.9, 1.9) })
+		tween(stroke, 0.8 + i * 0.35, Enum.EasingStyle.Quad, { Transparency = 1 })
+	end
+	for i = 1, 26 do -- embers thrown out from the middle
+		local angle, reach = i * 2.4, 0.3 + i % 5 * 0.09
+		local size = 5 + i % 4 * 3
+		local ember = Ui.frame("Ember", UDim2.fromScale(0.5, 0.43), UDim2.fromOffset(size, size), Vector2.new(0.5, 0.5), parent)
+		ember.BackgroundColor3 = if i % 3 == 0 then BLUE else Ui.Orange
+		ember.BackgroundTransparency = 0
+		ember.Rotation = i * 20
+		tween(ember, 1.4 + i % 4 * 0.3, Enum.EasingStyle.Quint, {
+			Position = UDim2.fromScale(0.5 + math.cos(angle) * reach, 0.43 + math.sin(angle) * reach * 1.3),
+			BackgroundTransparency = 1,
+			Rotation = i * 20 + 260,
+		})
+	end
+end
+
+-- Takes about nine seconds. Stops early if stillWanted says so. guide is who to talk to.
+function Intro.play(stillWanted: () -> boolean, guide: () -> string)
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "Intro"
 	screen.IgnoreGuiInset = true
@@ -43,107 +99,115 @@ function Intro.play(stillWanted: () -> boolean)
 	screen.ResetOnSpawn = false
 	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui = screen
+	Music.hold()
 	local shade = Ui.frame("Shade", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1.1, 1.1), Vector2.new(0.5, 0.5), screen)
-	shade.BackgroundColor3 = Color3.fromRGB(10, 10, 18)
+	shade.BackgroundColor3 = Color3.new(1, 1, 1)
 	shade.BackgroundTransparency = 0
+	Lettering.shade(shade, {
+		{ at = 0, color = Color3.fromRGB(8, 10, 28) },
+		{ at = 0.55, color = Color3.fromRGB(22, 28, 70) },
+		{ at = 1, color = Color3.fromRGB(92, 36, 20) },
+	})
+	local back, front = layer("Back", 2, screen), layer("Title", 3, screen)
+	local punch = Instance.new("UIScale")
+	punch.Parent = front
 	screen.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-	local slam, boom = Sounds.new("swordslash", 0.2, screen), Sounds.new("collide", 0.25, screen)
+	local kit = Sounds.phonk(screen)
+	local function hit(note: number, bass: number?)
+		kit.cowbell.PlaybackSpeed = 0.75 * 2 ^ (note / 12)
+		kit.cowbell:Play()
+		if bass then
+			kit.bass.PlaybackSpeed = bass
+			kit.bass:Play()
+		end
+	end
 
+	-- Each letter flies in from the side and lands on the beat.
 	task.wait(0.5)
-	local letters: { TextLabel } = {}
-	for i = 1, #TITLE do
-		local letter = string.sub(TITLE, i, i)
-		if letter ~= " " then
+	local count = 0
+	for _, line in LINES do
+		for i = 1, #line.text do
 			if not stillWanted() then
 				return
 			end
-			local x = 0.5 + (i - (#TITLE + 1) / 2) * LETTER_WIDTH
-			local label = text("Letter", letter, x, 0.2, 0.2, 0.55, screen)
-			label.Font = Enum.Font.GrenzeGotisch
-			label.ZIndex = 3
-			table.insert(letters, label)
-			tween(label, 0.22, Enum.EasingStyle.Quad, {
-				Position = UDim2.fromScale(x, 0.44),
-				Size = UDim2.fromScale(0.09, 0.24),
-				TextTransparency = 0,
+			count += 1
+			local x = 0.5 + (i - (#line.text + 1) / 2) * LETTER_WIDTH
+			local side = if count % 2 == 0 then 1 else -1
+			local letter = lettering("Letter", string.sub(line.text, i, i), x + side * 0.7, line.y - 0.1, 0.24, 0.62, front)
+			letter.Rotation = side * 50
+			tween(letter, BEAT * 0.9, Enum.EasingStyle.Back, {
+				Position = UDim2.fromScale(x, line.y),
+				Size = UDim2.fromScale(0.13, 0.3),
+				Rotation = (i - (#line.text + 1) / 2) * 1.5,
 			})
-			slam.PlaybackSpeed = 0.8 + i * 0.05
-			slam:Play()
-			task.wait(0.11)
+			streak(back, count * 2)
+			streak(back, count * 2 + 1)
+			hit(RIFF[count], if count % 2 == 1 then 0.6 else nil)
+			task.wait(BEAT)
 		end
 	end
-	task.wait(0.25)
+	task.wait(BEAT * 2) -- a breath before the drop
 	if not stillWanted() then
 		return
 	end
 
-	-- The aura burst
-	boom:Play()
-	for i = 1, 3 do
-		local ring = Ui.frame("Ring", UDim2.fromScale(0.5, 0.44), UDim2.fromScale(0.05, 0.05), Vector2.new(0.5, 0.5), screen)
-		ring.BackgroundTransparency = 1
-		ring.ZIndex = 2
-		Ui.round(ring, 2000)
-		local square = Instance.new("UIAspectRatioConstraint")
-		square.Parent = ring
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = PURPLE
-		stroke.Thickness = 10 - i * 2
-		stroke.Parent = ring
-		tween(ring, 0.9 + i * 0.35, Enum.EasingStyle.Quad, { Size = UDim2.fromScale(1.6, 1.6) })
-		tween(stroke, 0.9 + i * 0.35, Enum.EasingStyle.Quad, { Transparency = 1 })
+	-- The drop
+	Music.drop()
+	hit(12, 0.4)
+	burst(back)
+	for i = 1, 6 do -- a shake that settles
+		task.delay(i * 0.05, function()
+			front.Position = UDim2.new(0.5, (if i % 2 == 0 then 1 else -1) * (6 - i) * 3, 0.5, (6 - i) * 2)
+		end)
 	end
-	for _, label in letters do
-		local glow = Instance.new("UIStroke")
-		glow.Color = PURPLE
-		glow.Thickness = 3
-		glow.Parent = label
-		tween(label, 0.6, Enum.EasingStyle.Quad, { TextColor3 = Color3.fromRGB(226, 212, 255) })
+	-- From here the title swells with how loud the music is.
+	local pulse = 0
+	local beat = RunService.PreSimulation:Connect(function(elapsed)
+		pulse += (Music.loudness() - pulse) * math.min(1, elapsed * 14)
+		punch.Scale = 1 + pulse * 0.09
+	end)
+	screen.Destroying:Once(function()
+		beat:Disconnect()
+	end)
+	for i, word in TAGS do
+		task.wait(BEAT * 2)
+		if not stillWanted() then
+			return
+		end
+		local tag = lettering("Tagline", word, 0.5 + (i - 2) * 0.24, 0.95, 0.2, 0.09, front)
+		tween(tag, BEAT, Enum.EasingStyle.Back, { Position = UDim2.fromScale(0.5 + (i - 2) * 0.24, 0.78) })
+		streak(back, i * 5)
+		hit(RIFF[i + 2], 0.6)
 	end
-	local line = Ui.frame("Line", UDim2.fromScale(0.5, 0.59), UDim2.new(0, 0, 0, 3), Vector2.new(0.5, 0.5), screen)
-	line.BackgroundColor3 = PURPLE
-	line.BackgroundTransparency = 0
-	tween(line, 0.7, Enum.EasingStyle.Quad, { Size = UDim2.new(0.6, 0, 0, 3) })
-	local tagline = text("Tagline", "TRAIN.  REBIRTH.  FIGHT.", 0.5, 0.645, 0.5, 0.045, screen)
-	tween(tagline, 0.8, Enum.EasingStyle.Quad, { TextTransparency = 0 })
 	task.wait(2.2)
 	if not stillWanted() then
 		return
 	end
 
-	-- The title fades and the city appears behind the next line
-	for _, item in screen:GetChildren() do
-		if item:IsA("TextLabel") then
-			tween(item, 0.5, Enum.EasingStyle.Quad, { TextTransparency = 1 })
-			local glow = item:FindFirstChildOfClass("UIStroke")
-			if glow then
-				tween(glow, 0.5, Enum.EasingStyle.Quad, { Transparency = 1 })
-			end
-		end
-	end
-	tween(line, 0.5, Enum.EasingStyle.Quad, { BackgroundTransparency = 1 })
+	-- The title fades and the islands appear behind the next line.
+	tween(front, 0.5, Enum.EasingStyle.Quad, { GroupTransparency = 1 })
 	tween(shade, 1.2, Enum.EasingStyle.Quad, { BackgroundTransparency = 0.45 })
 	task.wait(0.5)
 	if not stillWanted() then
 		return
 	end
-	local trainee = text("Trainee", "A new trainee...", 0.5, 0.4, 0.8, 0.1, screen)
-	trainee.Font = Enum.Font.GrenzeGotisch
-	tween(trainee, 0.5, Enum.EasingStyle.Quad, { TextTransparency = 0 })
+	local last = layer("Last", 4, screen)
+	local trainee = lettering("Trainee", "A NEW TRAINEE...", 0.5, 0.3, 0.7, 0.12, last)
+	tween(trainee, 0.4, Enum.EasingStyle.Back, { Position = UDim2.fromScale(0.5, 0.4) })
 	task.wait(1)
 	if not stillWanted() then
 		return
 	end
-	local talk = text("Talk", "Talk to Josh", 0.5, 0.52, 0.6, 0.08, screen)
+	local talk = Ui.label("Talk", UDim2.fromScale(0.2, 0.5), UDim2.fromScale(0.6, 0.08), 40, last)
+	talk.TextScaled = true
 	talk.TextColor3 = Ui.Gold
-	tween(talk, 0.4, Enum.EasingStyle.Quad, { TextTransparency = 0 })
+	talk.Text = `Talk to {guide()}`
 	task.wait(1.8)
 	if not stillWanted() then
 		return
 	end
 	tween(shade, 0.6, Enum.EasingStyle.Quad, { BackgroundTransparency = 1 })
-	tween(trainee, 0.6, Enum.EasingStyle.Quad, { TextTransparency = 1 })
-	tween(talk, 0.6, Enum.EasingStyle.Quad, { TextTransparency = 1 })
+	tween(last, 0.6, Enum.EasingStyle.Quad, { GroupTransparency = 1 })
 	task.wait(0.6)
 	if stillWanted() then
 		Intro.stop()

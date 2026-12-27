@@ -20,17 +20,17 @@ local Items = {
 	} :: { Item },
 
 	Passes = {
-		{ key = "Vip", name = "VIP", about = "Gold VIP tag and +25% battle cash", robux = 299, id = 0 },
-		{ key = "DoubleStrength", name = "2x Strength", about = "Double strength forever", robux = 199, id = 0 },
-		{ key = "DoubleStamina", name = "2x Stamina", about = "Double stamina forever", robux = 199, id = 0 },
-		{ key = "DoubleAura", name = "2x Aura", about = "Double aura forever", robux = 349, id = 0 },
-		{ key = "AutoTrain", name = "Auto Train", about = "Pops the gym bubbles for you", robux = 149, id = 0 },
+		{ key = "Vip", name = "VIP", about = "Gold VIP tag and +25% battle cash", robux = 149, id = 0 },
+		{ key = "DoubleStrength", name = "2x Strength", about = "Double strength forever", robux = 99, id = 0 },
+		{ key = "DoubleStamina", name = "2x Stamina", about = "Double stamina forever", robux = 99, id = 0 },
+		{ key = "DoubleAura", name = "2x Aura", about = "Double aura forever", robux = 179, id = 0 },
+		{ key = "AutoTrain", name = "Auto Train", about = "Pops the gym bubbles for you", robux = 79, id = 0 },
 	} :: { Pass },
 
 	Products = {
-		{ key = "Boost", name = "2x Everything", about = "Double all training for 15 min", robux = 49, id = 0, cash = 0, boostMinutes = 15 },
-		{ key = "CashSmall", name = "500 Cash", about = "For the item shop", robux = 49, id = 0, cash = 500, boostMinutes = 0 },
-		{ key = "CashBig", name = "2,500 Cash", about = "For the item shop", robux = 199, id = 0, cash = 2500, boostMinutes = 0 },
+		{ key = "Boost", name = "2x Everything", about = "Double all training for 15 min", robux = 19, id = 0, cash = 0, boostMinutes = 15 },
+		{ key = "CashSmall", name = "500 Cash", about = "For the item shop", robux = 9, id = 0, cash = 500, boostMinutes = 0 },
+		{ key = "CashBig", name = "2,500 Cash", about = "For the item shop", robux = 39, id = 0, cash = 2500, boostMinutes = 0 },
 	} :: { Product },
 }
 

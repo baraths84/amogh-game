@@ -1,5 +1,7 @@
 --!strict
--- What Josh says and where he takes new players. Each path starts where the one
+-- {guide} becomes the name of whoever gives the tour: one of your Roblox
+-- friends, or Josh if you have none.
+-- What the guide says and where he takes new players. Each path starts where the one
 -- before it ends. After moving anything on the map, check the paths by running
 -- python3 tests/run.py, and get new ones from tests/routes.py.
 local Config = require(script.Parent.Config)
@@ -23,7 +25,7 @@ Tour.Home = { 0, -20 }
 Tour.Cash = 100 -- for finishing. Skipping gives nothing.
 
 Tour.Hello = {
-	{ text = "Hey! I'm Josh. So you're the new trainee." },
+	{ text = "Hey! I'm {guide}. So you're the new trainee." },
 	{ text = "Stick with me and I'll show you how to become a legend." },
 } :: { Line }
 
@@ -41,7 +43,7 @@ Tour.Stops = {
 	{
 		name = "Bot Battle",
 		walk = { text = "Let's test that strength. Hold Shift to sprint!", touch = "Let's test that strength. Press SPRINT to go faster!" },
-		path = { { -46, -2 }, { -40, -14 }, { -34, -30 }, { -34, -32 }, { -90, -90 }, { -110, -96 } },
+		path = { { -46, -2 }, { -40, -24 }, { -34, -30 }, { -34, -32 }, { -90, -90 }, { -110, -96 } },
 		lines = {
 			{ text = "This is Bot Battle. Beating these fighters trains strength, stamina and aura all at once." },
 		},
@@ -60,7 +62,7 @@ Tour.Stops = {
 	{
 		name = "Stamina Track",
 		walk = { text = "Next up, the Stamina Track." },
-		path = { { -90, -90 }, { -30, -36 }, { 48, -2 }, { 84, 2 }, { 86, 4 }, { 88, 6 } },
+		path = { { -90, -90 }, { -30, -36 }, { 26, -16 }, { 30, -12 }, { 32, -10 }, { 48, -2 }, { 84, 2 }, { 86, 4 }, { 88, 6 } },
 		lines = {
 			{ text = "Running builds stamina, so you can sprint longer and take more hits." },
 			{ text = "The best players get their name on the leaderboards at the start island." },
@@ -85,13 +87,14 @@ Tour.Stops = {
 		lines = {
 			{ text = "Those islands give even more aura. Each rebirth unlocks the next one." },
 			{ text = "Press REBIRTH by your level to see what you need and what you get." },
+			{ text = "Going away? Leave yourself on the AFK Island and you'll keep earning." },
 			{ text = "Press BATTLE to fight other players for cash. No players? You fight bots.", point = "Battle" },
 			{ text = "The SHOP has new auras and titles. Time prizes and codes are in there too.", point = "Shop" },
-			{ text = "Here's a free code, just for you: JOSH", point = "Shop" },
+			{ text = "Here's a free code, just for you: TRAINEE", point = "Shop" },
 		},
 		goal = {
-			text = "Open the SHOP, tap FREE PRIZES and enter JOSH",
-			stat = "JoshCode",
+			text = "Open the SHOP, tap FREE PRIZES and enter TRAINEE",
+			stat = "TourCode",
 			need = 1,
 			point = "Shop",
 			seconds = 60,

@@ -69,7 +69,7 @@ function Menus.toggle(name: string)
 	for other, frame in panels do
 		frame.Visible = other == name and not frame.Visible
 	end
-	showPage(if stat("JoshCode") == 0 or Menus.giftReady() then "Free" else "Items")
+	showPage(if stat("TourCode") == 0 or Menus.giftReady() then "Free" else "Items")
 	Menus.refresh()
 end
 
@@ -210,7 +210,7 @@ local function buildFree(page: Frame)
 	box.Parent = page
 	Ui.round(box, 10)
 	table.insert(refreshers, function()
-		box.PlaceholderText = if stat("JoshCode") == 0 then "Type Josh's code: JOSH" else "Type it here"
+		box.PlaceholderText = if stat("TourCode") == 0 then "Type your free code: TRAINEE" else "Type it here"
 	end)
 	local redeem = Ui.button("Redeem", UDim2.fromOffset(432, 166), UDim2.fromOffset(168, 56), Vector2.zero, Ui.Green, page)
 	redeem.Text = "REDEEM"
