@@ -461,7 +461,7 @@ while true do
 			else hintFor(zone)
 		local goal = guide or Lessons.status()
 		hud.status.Text = if gym then "" else goal or Islets.status() or ""
-		hud.news.Text = if gym or menu then "" else statusText()
+		hud.news.Text = if gym then "" else statusText()
 		hud.status.TextColor3 = if goal then GOLD else Color3.new(1, 1, 1)
 		hud.sprint.Visible = UserInputService.TouchEnabled
 		hud.dash.Visible = UserInputService.TouchEnabled and Powers.canDash()

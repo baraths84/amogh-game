@@ -83,6 +83,7 @@ function Hud.build(parent: Instance)
 	rebirth.Name = "Rebirth"
 	rebirth.Text = ""
 	rebirth.BackgroundTransparency = 1
+	rebirth.Position = UDim2.fromOffset(0, 0)
 	rebirth.Size = UDim2.fromOffset(wide2, treeTall)
 	rebirth.Parent = left
 	local tag = plank("Tag", UDim2.new(0, treeTall - 14, 0.5, -treeTall // 4 - 2), UDim2.new(1, 14 - treeTall, 0, treeTall // 2 + 4), wood, rebirth)

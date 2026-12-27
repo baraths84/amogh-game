@@ -82,7 +82,7 @@ local function targets()
 			return
 		end
 		local at = Places.target(number)
-		local ball = Glow.solid("Target", Vector3.one * 3, TARGET, Workspace, true)
+		local ball = Glow.solid("Target", Vector3.new(3, 3, 3), TARGET, Workspace, true)
 		ball.CFrame = CFrame.new(at)
 		ball.CanQuery = true
 		local band = Glow.solid("TargetBand", Vector3.new(3.2, 0.5, 3.2), Color3.fromRGB(255, 244, 224), ball, true)

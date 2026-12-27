@@ -1227,7 +1227,8 @@ do
 			local part = Instance.new("Part", name)
 			part.Position, part.Size, part.Parent = Vector3.new(0, y, 0), Vector3.new(1, 0.4, 1), model
 		end
-		Instance.new("Humanoid", "Humanoid").Parent = model
+		local humanoid = Instance.new("Humanoid", "Humanoid")
+		humanoid.HipHeight, humanoid.Parent = 2.8, model
 		Instance.new("Motor6D", "LeftKnee").Parent = model
 		return model
 	end

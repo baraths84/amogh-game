@@ -169,7 +169,7 @@ local function Signal()
 	return signal
 end
 
-local EVENTS = { "Activated", "InputBegan", "InputEnded", "AttributeChanged", "CharacterAdded", "PlayerAdded",
+local EVENTS = { "Activated", "MouseClick", "InputBegan", "InputEnded", "AttributeChanged", "CharacterAdded", "PlayerAdded",
 	"PlayerRemoving", "OnServerEvent", "OnClientEvent", "WindowFocusReleased", "Completed", "PreSimulation",
 	"PromptGamePassPurchaseFinished", "JumpRequest", "Triggered", "MouseEnter", "MouseLeave", "Idled", "MenuClosed", "Destroying" }
 local function typeof(value) return if getmetatable(value) == v3 then "Vector3" else type(value) end
