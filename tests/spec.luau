@@ -492,7 +492,6 @@ do
 	check("he gives you a first power", until_(function() return player:GetAttribute("Aura") >= 100 end, 12) and player:GetAttribute("Sparked") == 1)
 	server.frames(20)
 	check("and tells you how to use it", hud.Status.Text == "Press T to power up!" and hud.Form.Visible)
-	print(`TIME first power after {math.floor(server.now() - began)} seconds, before walking`)
 	check("within about a minute", server.now() - began < 60)
 	input.InputBegan:Fire({ KeyCode = "KeyCode.T" }, false)
 	server.frames(20)

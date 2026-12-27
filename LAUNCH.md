@@ -3,7 +3,7 @@
 ## 1. Test
 Open the `.rbxl` file in Roblox Studio on a computer and press **Play**. Any red text in the Output window is a problem worth sending to Claude.
 To try a match with two people, use Studio's local server test with 2 players.
-To try things that need lots of aura, open **SHOP > FREE PRIZES** and enter the code `TEST`. Each use gives 1,000 aura and 5,000 Ryo. `TESTGYM` gives 1,000 strength and 1,000 stamina. After either code, a TEST button at the top left opens a menu with more shortcuts. All of this only works inside Studio, never in the published game, and nothing you do while testing is saved.
+To try things that need lots of aura, open **SHOP > FREE PRIZES** and enter the code `TEST`. Each use gives 1,000 aura and 5,000 Ryo. `TESTGYM` gives 1,000 strength and 1,000 stamina. The TEST button on the left opens a menu with more shortcuts. All of this only works inside Studio, never in the published game, and nothing you do while testing is saved.
 
 ## 2. Publish
 **File > Publish to Roblox**. Progress, leaderboards and purchases only work in a published game.
