@@ -1,0 +1,54 @@
+--!strict
+-- Decides what gets written to a player's save, including which server owns it.
+-- The lock stops an old server overwriting newer progress after a quick rejoin.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Stats = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Stats"))
+
+local LOCK_EXPIRY = 300
+
+export type Lock = { job: string, at: number }
+export type Save = { data: Stats.Data, lock: Lock? }
+
+local SaveCodec = {}
+
+local function clean(value: any): number
+	if type(value) ~= "number" or value ~= value or value < 0 or value == math.huge then
+		return 0
+	end
+	return value
+end
+
+function SaveCodec.sanitize(raw: any): Stats.Data
+	local source = if type(raw) == "table" then raw else {}
+	return {
+		strength = clean(source.strength),
+		stamina = clean(source.stamina),
+		aura = clean(source.aura),
+		rebirths = math.floor(clean(source.rebirths)),
+		timePlayed = clean(source.timePlayed),
+	}
+end
+
+-- Returns the save to write, or nil if another live server still owns it.
+function SaveCodec.claim(raw: any, job: string, now: number, force: boolean): Save?
+	local save = if type(raw) == "table" then raw else {}
+	local lock = save.lock
+	if not force and lock and lock.job ~= job and now - lock.at < LOCK_EXPIRY then
+		return nil
+	end
+	return { data = SaveCodec.sanitize(save.data), lock = { job = job, at = now } }
+end
+
+-- Returns the save to write, or nil if this server no longer owns it.
+function SaveCodec.write(raw: any, data: Stats.Data, job: string, now: number, release: boolean): Save?
+	local lock = if type(raw) == "table" then raw.lock else nil
+	if not lock or lock.job ~= job then
+		return nil
+	end
+	return {
+		data = SaveCodec.sanitize(data),
+		lock = if release then nil else { job = job, at = now },
+	}
+end
+
+return SaveCodec
