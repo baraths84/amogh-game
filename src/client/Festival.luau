@@ -2,6 +2,8 @@
 -- A small wooden sign near where you start, on days when something special is on.
 local Workspace = game:GetService("Workspace")
 
+local Ui = require(script.Parent.Ui)
+
 local SIGNS = {
 	Aura = { title = "AURA SATURDAY", line = "Everyone earns 2x aura today!", color = Color3.fromRGB(255, 176, 74) },
 	Boss = { title = "BOSS SUNDAY", line = "Bosses wake twice as often and drop more spirits!", color = Color3.fromRGB(255, 110, 90) },
@@ -17,7 +19,7 @@ local function part(name: string, size: Vector3, where: CFrame, parent: Instance
 	new.Size = size
 	new.CFrame = where
 	new.Color = WOOD
-	new.Material = Enum.Material.Wood
+	new.Material = Enum.Material.SmoothPlastic
 	new.Anchored = true
 	new.Parent = parent
 	return new
@@ -49,7 +51,7 @@ local function update()
 		label.Position = UDim2.fromScale(0.04, if i == 1 then 0.08 else 0.52)
 		label.Size = UDim2.fromScale(0.92, if i == 1 then 0.42 else 0.38)
 		label.BackgroundTransparency = 1
-		label.Font = Enum.Font.GothamBold
+		label.FontFace = Ui.Font
 		label.TextScaled = true
 		label.Text = text
 		label.TextColor3 = if i == 1 then sign.color else Color3.fromRGB(255, 244, 224)

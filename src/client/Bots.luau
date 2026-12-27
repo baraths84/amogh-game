@@ -14,6 +14,7 @@ local Track = require(Shared:WaitForChild("Track"))
 local Friends = require(script.Parent.Friends)
 local Glow = require(script.Parent.Glow)
 local People = require(script.Parent.People)
+local Ui = require(script.Parent.Ui)
 
 type Runner = { person: People.Person, stride: number, placed: boolean, isFriend: boolean }
 type Fighter = {
@@ -55,7 +56,7 @@ local fighters: { [Instance]: Fighter } = {}
 local fallen: { Fallen } = {}
 
 -- A health bar that floats over something
-local function healthBar(name: string, color: Color3, parent: Instance, isBot: boolean): (BillboardGui, Frame)
+local function healthBar(name: string, color: Color3, parent: Instance, isEcho: boolean): (BillboardGui, Frame)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "HealthBar"
 	gui.Size = UDim2.fromScale(5, 1.4)
@@ -65,7 +66,7 @@ local function healthBar(name: string, color: Color3, parent: Instance, isBot: b
 	local text = Instance.new("TextLabel")
 	text.Size = UDim2.fromScale(1, 0.55)
 	text.BackgroundTransparency = 1
-	text.Font = Enum.Font.GothamBold
+	text.FontFace = Ui.Font
 	text.TextScaled = true
 	text.TextColor3 = color
 	text.TextStrokeTransparency = 0.3
@@ -82,16 +83,8 @@ local function healthBar(name: string, color: Color3, parent: Instance, isBot: b
 	fill.BackgroundColor3 = color
 	fill.BorderSizePixel = 0
 	fill.Parent = back
-	if isBot then -- so nobody thinks their friend is really playing
-		local icon = Instance.new("TextLabel")
-		icon.Name = "BotIcon"
-		icon.AnchorPoint = Vector2.new(1, 0.5)
-		icon.Position = UDim2.fromScale(-0.03, 0.77)
-		icon.Size = UDim2.fromScale(0.16, 0.6)
-		icon.BackgroundTransparency = 1
-		icon.TextScaled = true
-		icon.Text = "🤖"
-		icon.Parent = gui
+	if isEcho then -- so nobody thinks their friend is really playing
+		text.Text = `Echo of {name}`
 	end
 	gui.Parent = parent
 	return gui, fill

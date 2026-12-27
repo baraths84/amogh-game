@@ -163,7 +163,43 @@ local function bells()
 	end)
 end
 
+-- The sky rings are only there for people who can fly: the first one marks the
+-- start, and the rest appear once you're in the air.
+local function rings()
+	local hoops: { { BasePart } } = {}
+	for number = 1, Places.RingCount do
+		hoops[number] = {}
+	end
+	for _, part in islands():GetChildren() do
+		local number = tonumber(string.match(part.Name, "^SkyRing(%d+)$"))
+		if number and part:IsA("BasePart") then
+			table.insert(hoops[number], part)
+		end
+	end
+	local function draw()
+		local flying = player:GetAttribute("Flying") == true or player:GetAttribute("RingUntil") ~= nil
+		local able = Panels.stat("Aura") >= Config.FlyAura
+		local done = Panels.stat("Ring")
+		for number, parts in hoops do
+			local shown = able and (number == 1 or flying) and number > done
+			for _, part in parts do
+				part.Transparency = if shown then 0 else 1
+			end
+		end
+	end
+	for _, name in { "Flying", "RingUntil", "Ring", "Loaded" } do
+		player:GetAttributeChangedSignal(name):Connect(draw)
+	end
+	player:GetAttributeChangedSignal("Aura"):Connect(function()
+		if math.abs(Panels.stat("Aura") - Config.FlyAura) < 60 then
+			draw()
+		end
+	end)
+	draw()
+end
+
 function Islets.start()
+	rings()
 	hit = Sounds.phonk("Win", Workspace)
 	local lid, draw = chest(), targets()
 	player:GetAttributeChangedSignal("Target"):Connect(draw)

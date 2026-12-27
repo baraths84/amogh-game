@@ -354,9 +354,9 @@ local function buildFree(page: Frame)
 	box.Name = "Code"
 	box.Position = UDim2.fromOffset(20, 186)
 	box.Size = UDim2.fromOffset(400, 52)
-	box.BackgroundColor3 = Color3.fromRGB(34, 46, 92)
+	box.BackgroundColor3 = Panels.Card
 	box.TextColor3 = Ui.White
-	box.Font = Enum.Font.GothamBold
+	box.FontFace = Ui.Font
 	box.TextSize = 22
 	box.Text = ""
 	box.Parent = page
@@ -554,7 +554,7 @@ local function buildMissions(gui: Instance, tour: () -> ())
 	for i = 1, Missions.Count do
 		local y = 132 + (i - 1) * 76
 		local row = Ui.frame("Mission" .. i, UDim2.fromOffset(20, y), UDim2.fromOffset(580, 66), Vector2.zero, frame)
-		row.BackgroundColor3 = Color3.fromRGB(34, 46, 92)
+		row.BackgroundColor3 = Panels.Card
 		local text = Ui.label("Text", UDim2.fromOffset(16, 8), UDim2.fromOffset(420, 26), 18, row)
 		text.TextXAlignment = Enum.TextXAlignment.Left
 		local back = Ui.frame("Back", UDim2.fromOffset(16, 42), UDim2.fromOffset(420, 12), Vector2.zero, row)
@@ -689,7 +689,7 @@ local function buildGuide(gui: Instance)
 	for i, skill in Skills.List do
 		local column, row = (i - 1) % 2, (i - 1) // 2
 		local card = Ui.frame(skill.id, UDim2.fromOffset(20 + column * 296, 6 + row * 94), UDim2.fromOffset(284, 86), Vector2.zero, pages.Powers)
-		card.BackgroundColor3 = Color3.fromRGB(34, 46, 92)
+		card.BackgroundColor3 = Panels.Card
 		local icon = Icons.draw(skill.icon, UDim2.new(0, 33, 0.5, 0), 44, card)
 		local title = Ui.label("Title", UDim2.fromOffset(62, 8), UDim2.new(1, -70, 0, 20), 17, card)
 		title.Text = skill.name

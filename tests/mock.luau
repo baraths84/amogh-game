@@ -135,9 +135,13 @@ ud.__add = function(a, b) return UDim2.new(a.X.Scale + b.X.Scale, a.X.Offset + b
 function UDim2.fromScale(x, y) return UDim2.new(x, 0, y, 0) end
 function UDim2.fromOffset(x, y) return UDim2.new(0, x, 0, y) end
 local Color3 = {}
-local color = { __index = { Lerp = function(a, b, t)
-	return Color3.new(a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t)
-end } }
+local color = {}
+color.__index = function(self, key)
+	if key == "Lerp" then return function(a, b, t)
+		return Color3.new(a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t)
+	end end
+	return if key == "R" then self[1] elseif key == "G" then self[2] elseif key == "B" then self[3] else nil
+end
 function Color3.new(r, g, b) return setmetatable({ r, g, b }, color) end
 function Color3.fromHSV(h, s, v) return Color3.new(h, s, v) end
 function Color3.fromRGB(r, g, b) return Color3.new(r / 255, g / 255, b / 255) end

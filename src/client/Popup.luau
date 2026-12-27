@@ -4,6 +4,8 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local Ui = require(script.Parent.Ui)
+
 local RISE = TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
 local Popup = {}
@@ -18,7 +20,7 @@ function Popup.over(part: BasePart, message: string, color: Color3)
 	local text = Instance.new("TextLabel")
 	text.Size = UDim2.fromScale(1, 1)
 	text.BackgroundTransparency = 1
-	text.Font = Enum.Font.GothamBold
+	text.FontFace = Ui.Font
 	text.TextScaled = true
 	text.Text = message
 	text.TextColor3 = color

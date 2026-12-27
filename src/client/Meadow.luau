@@ -6,8 +6,10 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
-local GAP = 3 -- studs between clumps
-local BLADES = 3
+local GAP = 2.4 -- studs between tufts
+local BLADES = 5
+local PATCH = 13 -- about how wide a patch of long grass is
+local FLOWERS = { Color3.fromRGB(250, 240, 214), Color3.fromRGB(240, 146, 122), Color3.fromRGB(246, 196, 92) }
 local RADIUS = if UserInputService.TouchEnabled then 21 else 36
 local SWAY_RADIUS = 20
 local LOOKS_PER_STEP = 90 -- how many new spots to check at once
@@ -45,6 +47,12 @@ local function blade(): BasePart
 end
 
 local function grow(key: string, x: number, z: number)
+	-- Long grass grows in patches, thick in the middle, with open ground between
+	local thick = math.noise(x / PATCH, z / PATCH, 4.7)
+	if thick < 0.08 then
+		bare[key] = true
+		return
+	end
 	local random = Random.new(x * 73 + z * 9151)
 	local spot = Vector3.new(x + random:NextNumber(-1.2, 1.2), height + 5, z + random:NextNumber(-1.2, 1.2))
 	local hit = Workspace:Raycast(spot, Vector3.new(0, -14, 0), mapOnly)
@@ -54,14 +62,24 @@ local function grow(key: string, x: number, z: number)
 	end
 	local color = (hit.Instance :: BasePart).Color
 	local clump: Clump = { blades = {}, homes = {}, at = hit.Position }
+	local lush = math.min(1, 0.45 + thick * 1.6)
+	local heading = random:NextNumber(0, 6.28) -- the whole tuft leans one way
+	local flower = random:NextNumber() < 0.05
 	for i = 1, BLADES do
-		local tall = random:NextNumber(0.7, 1.7)
+		local spread = (i - 3) * 0.24
+		local tall = random:NextNumber(1.1, 1.9) * lush * (1 - math.abs(spread) * 0.7)
 		local new = blade()
-		new.Size = Vector3.new(0.09, tall, random:NextNumber(0.2, 0.34))
-		new.Color = color:Lerp(if i % 2 == 0 then Color3.fromRGB(206, 214, 112) else Color3.fromRGB(58, 104, 56), random:NextNumber(0.15, 0.5))
-		local home = CFrame.new(hit.Position + Vector3.new(random:NextNumber(-0.6, 0.6), 0, random:NextNumber(-0.6, 0.6)))
-			* CFrame.Angles(0, random:NextNumber(0, 6.28), 0)
-			* CFrame.Angles(random:NextNumber(-0.3, 0.3), 0, 0)
+		new.Size = Vector3.new(0.08, tall, random:NextNumber(0.16, 0.26))
+		new.Color = color:Lerp(if i % 2 == 0 then Color3.fromRGB(196, 200, 104) else Color3.fromRGB(70, 110, 60), random:NextNumber(0.1, 0.38))
+		if flower and i == 3 then -- one bud on a taller stem
+			new.Size = Vector3.new(0.3, 0.3, 0.3)
+			new.Color = FLOWERS[random:NextInteger(1, #FLOWERS)]
+			tall = 3.4 * lush
+		end
+		local home = CFrame.new(hit.Position)
+			* CFrame.Angles(0, heading + random:NextNumber(-0.4, 0.4), 0)
+			* CFrame.new(0, 0, spread * 0.8)
+			* CFrame.Angles(spread * 1.1 + 0.12, 0, 0)
 			* CFrame.new(0, tall / 2 - 0.05, 0)
 		new.CFrame = home
 		clump.blades[i], clump.homes[i] = new, home

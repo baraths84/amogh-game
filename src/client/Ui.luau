@@ -1,16 +1,21 @@
 --!strict
--- Shared pieces for everything on screen, so it all looks the same.
+-- Shared pieces for everything on screen, so it all looks the same: flat ink and
+-- poster paint, thick outlines, and writing done with a brush pen.
 local Ui = {
-	White = Color3.new(1, 1, 1),
-	Panel = Color3.fromRGB(14, 20, 46),
-	Red = Color3.fromRGB(240, 80, 75),
-	Green = Color3.fromRGB(60, 200, 110),
-	Purple = Color3.fromRGB(130, 85, 235),
-	Gold = Color3.fromRGB(255, 200, 70),
-	Blue = Color3.fromRGB(60, 150, 245),
-	Orange = Color3.fromRGB(255, 132, 36),
-	Rim = Color3.fromRGB(150, 196, 238), -- the silver-blue edge around everything
+	White = Color3.fromRGB(255, 247, 230), -- warm, like paper
+	Ink = Color3.fromRGB(36, 24, 28),
+	Paper = Color3.fromRGB(240, 224, 192),
+	Panel = Color3.fromRGB(46, 32, 36),
+	Red = Color3.fromRGB(206, 62, 44),
+	Green = Color3.fromRGB(92, 152, 84),
+	Purple = Color3.fromRGB(124, 82, 146),
+	Gold = Color3.fromRGB(246, 190, 78),
+	Blue = Color3.fromRGB(48, 112, 146),
+	Orange = Color3.fromRGB(226, 122, 46),
+	Rim = Color3.fromRGB(36, 24, 28), -- the ink line around everything
 }
+
+Ui.Font = Font.new("rbxasset://fonts/families/Kalam.json", Enum.FontWeight.Bold)
 
 function Ui.round(parent: Instance, radius: number)
 	local corner = parent:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
@@ -25,15 +30,15 @@ function Ui.frame(name: string, position: UDim2, size: UDim2, anchor: Vector2, p
 	new.Position = position
 	new.Size = size
 	new.BackgroundColor3 = Ui.Panel
-	new.BackgroundTransparency = 0.2
+	new.BackgroundTransparency = 0.12
 	new.BorderSizePixel = 0
 	new.Parent = parent
-	Ui.round(new, 10)
+	Ui.round(new, 5)
 	return new
 end
 
 function Ui.style(text: TextLabel | TextButton, size: number)
-	text.Font = Enum.Font.GothamBold
+	text.FontFace = Ui.Font
 	text.TextSize = size
 	text.TextColor3 = Ui.White
 	text.BorderSizePixel = 0
@@ -68,21 +73,12 @@ function Ui.button(name: string, position: UDim2, size: UDim2, anchor: Vector2, 
 	new.BackgroundColor3 = color
 	new.Parent = parent
 	Ui.style(new, 22)
-	Ui.round(new, 12)
-	Ui.outline(new, color:Lerp(Ui.White, 0.45))
-	-- Lit from above, with a darker lip at the bottom, like something you can press
-	local light = Instance.new("UIGradient")
-	light.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Ui.White),
-		ColorSequenceKeypoint.new(0.5, Color3.new(0.95, 0.95, 0.95)),
-		ColorSequenceKeypoint.new(1, Color3.new(0.76, 0.76, 0.8)),
-	})
-	light.Rotation = 90
-	light.Parent = new
-	if size.Y.Offset >= 34 then
-		local lip = Ui.frame("Lip", UDim2.new(0, 7, 1, -5), UDim2.new(1, -14, 0, 3), Vector2.zero, new)
-		lip.BackgroundColor3 = Color3.new(0, 0, 0)
-		lip.BackgroundTransparency = 0.72
+	Ui.round(new, 6)
+	Ui.outline(new, Ui.Ink)
+	if size.Y.Offset >= 34 then -- a darker foot, like a painted wooden block
+		local lip = Ui.frame("Lip", UDim2.new(0, 0, 1, -5), UDim2.new(1, 0, 0, 5), Vector2.zero, new)
+		lip.BackgroundColor3 = Ui.Ink
+		lip.BackgroundTransparency = 0.68
 	end
 	return new
 end

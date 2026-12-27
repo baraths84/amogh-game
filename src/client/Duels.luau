@@ -71,7 +71,7 @@ end
 
 local function buildCard(gui: Instance)
 	card = Ui.frame("DuelCard", UDim2.new(0.5, 0, 0, 100), UDim2.fromOffset(400, 132), Vector2.new(0.5, 0), gui)
-	card.BackgroundColor3 = Color3.fromRGB(32, 30, 70)
+	card.BackgroundColor3 = Panels.Card
 	card.BackgroundTransparency = 0.04
 	card.Visible = false
 	card.ZIndex = 12

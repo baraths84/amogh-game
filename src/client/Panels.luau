@@ -5,7 +5,6 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
-local Lettering = require(Shared:WaitForChild("Lettering"))
 local PetList = require(Shared:WaitForChild("Pets"))
 local Chrome = require(script.Parent.Chrome)
 local Icons = require(script.Parent.Icons)
@@ -13,14 +12,16 @@ local PetBodies = require(script.Parent.Pets)
 local Ui = require(script.Parent.Ui)
 
 local Panels = {
-	Card = Color3.fromRGB(34, 46, 92),
-	Rim = Color3.fromRGB(74, 92, 150), -- quiet edges, so the chosen card stands out
-	Soft = Color3.fromRGB(196, 208, 236), -- for the small print
-	Robux = Color3.fromRGB(28, 140, 84),
+	Card = Color3.fromRGB(82, 58, 58),
+	Rim = Ui.Ink,
+	Soft = Color3.fromRGB(232, 212, 184), -- for the small print
+	Robux = Color3.fromRGB(52, 122, 82),
 }
 
 local rgb = Color3.fromRGB
-local TILE, BEAM, WOOD, TRIM = rgb(30, 36, 66), rgb(196, 58, 44), rgb(84, 44, 36), rgb(236, 178, 92)
+local TILE, BEAM, WOOD, TRIM = rgb(52, 58, 78), rgb(206, 62, 44), rgb(36, 24, 28), rgb(246, 190, 78)
+
+local FIBERS = { { 0.08, 0.22, 26, 12 }, { 0.9, 0.31, 18, -28 }, { 0.04, 0.78, 22, -9 }, { 0.62, 0.95, 34, 4 }, { 0.93, 0.86, 14, 41 }, { 0.36, 0.12, 20, -15 }, { 0.78, 0.13, 28, 7 } }
 
 local player = Players.LocalPlayer
 local panels: { [string]: Frame } = {}
@@ -72,26 +73,27 @@ local function roof(width: number, parent: Frame)
 		board(middle + side * (middle + 45), -31, 9, 9, TRIM, 45, 4)
 	end
 	board(middle, -17, width + 14, 14, TILE, 0, 4)
-	board(middle, -23, width - 10, 3, rgb(74, 86, 134), 0, 5)
+	board(middle, -23, width - 10, 3, rgb(92, 104, 130), 0, 5)
 end
 
 function Panels.new(name: string, title: string, width: number, height: number, gui: Instance): Frame
 	local new = Ui.frame(name, UDim2.new(0.5, 0, 0.5, -10), UDim2.fromOffset(width, height), Vector2.new(0.5, 0.5), gui)
-	new.BackgroundColor3 = Ui.White
-	new.BackgroundTransparency = 0.03
-	Lettering.shade(new, {
-		{ at = 0, color = rgb(58, 36, 74) },
-		{ at = 0.16, color = rgb(32, 30, 70) },
-		{ at = 1, color = rgb(16, 20, 50) },
-	})
+	new.BackgroundColor3 = Ui.Paper
+	new.BackgroundTransparency = 0
 	new.ZIndex = 10
 	new.Visible = false
 	new.Active = true -- so taps on the panel don't also train
 	Ui.outline(new, WOOD).Thickness = 4
 	local inner = Ui.frame("Trim", UDim2.fromOffset(5, 5), UDim2.new(1, -10, 1, -10), Vector2.zero, new)
 	inner.BackgroundTransparency = 1
-	local trim = Ui.outline(inner, TRIM)
-	trim.Thickness, trim.Transparency = 1, 0.55
+	local trim = Ui.outline(inner, rgb(176, 142, 104))
+	trim.Thickness, trim.Transparency = 1.5, 0.3
+	for _, spot in FIBERS do -- flecks in the paper, never quite even
+		local fleck = Ui.frame("Fleck", UDim2.fromScale(spot[1], spot[2]), UDim2.fromOffset(spot[3], 2), Vector2.zero, new)
+		fleck.BackgroundColor3 = rgb(206, 180, 142)
+		fleck.BackgroundTransparency = 0.45
+		fleck.Rotation = spot[4]
+	end
 	roof(width, new)
 	local grow = Instance.new("UIScale")
 	grow.Name = "Grow"
@@ -132,12 +134,45 @@ function Panels.onRefresh(refresh: () -> ())
 	table.insert(refreshers[building], refresh)
 end
 
+-- Words written straight on the paper, not on a card or a button
+local words: { [string]: { TextLabel } } = {}
+local function onPaper(frame: Instance): { TextLabel }
+	local found = {}
+	for _, child in frame:GetChildren() do
+		if child:IsA("TextLabel") and child.BackgroundTransparency == 1 and not child:FindFirstChildOfClass("UIStroke") then
+			table.insert(found, child)
+		end
+		local clear = child:IsA("GuiObject") and child.BackgroundTransparency == 1 and child.Name ~= "Title"
+		if clear and not child:FindFirstChild("Front") then -- not a bar or a plate
+			for _, word in onPaper(child) do
+				table.insert(found, word)
+			end
+		end
+	end
+	return found
+end
+
+-- Pale words would vanish on paper, so they're written in a darker shade.
+local function ink(list: { TextLabel })
+	for _, word in list do
+		local color = word.TextColor3
+		local bright = color.R * 0.3 + color.G * 0.59 + color.B * 0.11
+		if bright > 0.42 then
+			local strong = math.max(color.R, color.G, color.B) - math.min(color.R, color.G, color.B) > 0.3
+			word.TextColor3 = if strong then color:Lerp(Ui.Ink, 0.5) else Ui.Ink
+			word.TextStrokeTransparency = 1
+		end
+	end
+end
+
 function Panels.refresh()
 	for name, frame in panels do
 		if frame.Visible then
 			for _, refresh in refreshers[name] do
 				refresh()
 			end
+			words[name] = words[name] or onPaper(frame)
+			ink(words[name])
 		end
 	end
 end
