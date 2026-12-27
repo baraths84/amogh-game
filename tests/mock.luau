@@ -228,9 +228,17 @@ function methods:Play()
 end
 function methods:PreloadAsync(list, done) done(list[1].SoundId, "AssetFetchStatus.Success") end
 function methods:GetServerTimeNow() return clock + 1000000 end
+-- Where a point is on screen, for a camera with a 70 degree view
+function methods:WorldToViewportPoint(point)
+	local d, r, view = point - self.CFrame.Position, self.CFrame.r, self.ViewportSize
+	local x, y, z = d.X * r[1] + d.Y * r[4] + d.Z * r[7], d.X * r[2] + d.Y * r[5] + d.Z * r[8], -(d.X * r[3] + d.Y * r[6] + d.Z * r[9])
+	local scale = view.Y / 2 / math.tan(math.rad(35)) / math.max(z, 0.01)
+	local px, py = view.X / 2 + x * scale, view.Y / 2 - y * scale
+	return Vector3.new(px, py, z), z > 0 and px > 0 and px < view.X and py > 0 and py < view.Y
+end
 function methods:BulkMoveTo(parts, places)
 	assert(#parts == #places, "BulkMoveTo needs one place for each part")
-	for i, part in parts do part.CFrame = places[i] end
+	for i, part in parts do part.CFrame, part.Position = places[i], places[i].Position end
 end
 function methods:Raycast() return nil end
 function methods:PivotTo(where)

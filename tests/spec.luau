@@ -405,6 +405,8 @@ do
 	local hud, input = server.client(player)
 	local gui = player.PlayerGui
 	local function josh() return server.workspace.Josh.Head.CFrame.Position end
+	local bubble = gui.SpeechBubble
+	local function talking() return hud.Speech.Visible ~= bubble.Enabled end -- one or the other, never both
 	local function until_(ready, seconds)
 		for _ = 1, seconds * 10 do
 			if ready() then return true end
@@ -422,7 +424,15 @@ do
 		and near(server.workspace.GuideArrows.Marker.CFrame.Position.Z, josh().Z, 1) and server.workspace.Josh.Torso.ProximityPrompt.Enabled)
 	server.workspace.Josh.Torso.ProximityPrompt.Triggered:Fire(player)
 	server.frames(6)
-	check("Josh says hello", hud.Speech.Visible and hud.Speech:FindFirstChild("Name").Text == "JOSH" and string.find(hud.Speech.Text.Text, "Josh") ~= nil)
+	check("Josh says hello", talking() and string.find(hud.Speech.Text.Text, "Josh") ~= nil)
+	local camera, look = server.workspace.CurrentCamera, server.workspace.CurrentCamera.CFrame
+	camera.CFrame = CFrame.lookAt(josh() + Vector3.new(0, 3, 14), josh())
+	server.frames(2)
+	check("only Josh has a speech bubble", bubble.Enabled and bubble.Adornee == server.workspace.Josh.Head and not hud.Speech.Visible)
+	camera.CFrame = CFrame.lookAt(josh() + Vector3.new(0, 3, 14), josh() + Vector3.new(0, 3, 40))
+	server.frames(2)
+	check("looking away shows a caption instead", hud.Speech.Visible and not bubble.Enabled and hud.Speech:FindFirstChild("Name").Text == "JOSH")
+	camera.CFrame = look
 
 	local function follow(seconds) -- walk after Josh, a few steps behind
 		for _ = 1, seconds * 10 do
@@ -491,13 +501,13 @@ do
 		and server.workspace:FindFirstChild("GuideArrows") == nil and near(josh().Z, Tour.Home[2], 1))
 	server.workspace.Josh.Torso.ProximityPrompt.Triggered:Fire(player)
 	server.frames(20)
-	check("Josh gives the tour again if you ask", gui.TutorialGui.Skip.Visible and hud.Speech.Visible)
+	check("Josh gives the tour again if you ask", gui.TutorialGui.Skip.Visible and talking())
 	gui.TutorialGui.Skip.Activated:Fire()
 	server.frames(20)
 	check("skipping asks first", gui.TutorialGui.Skip.Text == "TAP AGAIN TO SKIP" and gui.TutorialGui.Skip.Visible)
 	gui.TutorialGui.Skip.Activated:Fire()
 	server.frames(20)
-	check("then it skips", not gui.TutorialGui.Skip.Visible and not hud.Speech.Visible)
+	check("then it skips", not gui.TutorialGui.Skip.Visible and not talking())
 	server.leave(player)
 
 	local again = newServer(saved)

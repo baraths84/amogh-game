@@ -326,6 +326,7 @@ while true do
 		elseif combo > 0 then `COMBO {combo}  •  {string.format("%.1f", Stats.training(combo))}x`
 		else `{Config.TrainingBonus}x`
 
+	Speech.update()
 	Fight.updateShields()
 	Workout.update()
 	if holding and fighting then

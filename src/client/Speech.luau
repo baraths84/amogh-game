@@ -1,26 +1,50 @@
 --!strict
--- Speech bubbles: one on your screen, and one over whoever is talking.
+-- What people say. You see one bubble, over whoever is talking. If they're off
+-- your screen, their words show as a caption instead, never both.
 local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
 local Ui = require(script.Parent.Ui)
+
+local FAR = 50 -- further than this, a bubble is easy to miss
 
 local Speech = {}
 
-local bubble: Frame
+local caption: Frame
 local nameText: TextLabel
-local bubbleText: TextLabel
+local captionText: TextLabel
 local over: BillboardGui
 local overText: TextLabel
 local current = 0
+local speaker: BasePart? = nil
+
+local function onScreen(head: BasePart): boolean
+	local camera = Workspace.CurrentCamera
+	if not camera or (camera.CFrame.Position - head.Position).Magnitude > FAR then
+		return false
+	end
+	local point, visible = camera:WorldToViewportPoint(head.Position)
+	local view = camera.ViewportSize
+	-- Too close to an edge would cut the bubble off.
+	return visible and point.X > view.X * 0.12 and point.X < view.X * 0.88 and point.Y > view.Y * 0.12
+end
+
+-- Runs every frame, since you or they may turn away mid-sentence.
+function Speech.update()
+	local head = speaker
+	local seen = head ~= nil and onScreen(head)
+	over.Enabled = seen
+	caption.Visible = head ~= nil and not seen
+end
 
 function Speech.say(who: string, message: string, seconds: number, head: BasePart)
 	current += 1
 	local id = current
 	nameText.Text = string.upper(who)
-	bubbleText.Text = message
+	captionText.Text = message
 	overText.Text = message
 	over.Adornee = head
-	bubble.Visible = true
-	over.Enabled = true
+	speaker = head
+	Speech.update()
 	task.delay(seconds, function()
 		if id == current then
 			Speech.stop()
@@ -30,8 +54,8 @@ end
 
 function Speech.stop()
 	current += 1
-	bubble.Visible = false
-	over.Enabled = false
+	speaker = nil
+	Speech.update()
 end
 
 -- How long a line needs to stay up to be read comfortably
@@ -40,35 +64,37 @@ function Speech.readingTime(message: string): number
 end
 
 function Speech.start(gui: Instance)
-	bubble = Ui.frame("Speech", UDim2.new(0.5, 0, 0, 150), UDim2.fromOffset(540, 78), Vector2.new(0.5, 0), gui)
-	bubble.BackgroundColor3 = Ui.White
-	bubble.BackgroundTransparency = 0
-	bubble.Visible = false
-	local tail = Ui.frame("Tail", UDim2.new(0, 60, 1, 0), UDim2.fromOffset(22, 22), Vector2.new(0.5, 0.5), bubble)
+	caption = Ui.frame("Speech", UDim2.new(0.5, 0, 0, 150), UDim2.fromOffset(540, 78), Vector2.new(0.5, 0), gui)
+	caption.Visible = false
+	nameText = Ui.label("Name", UDim2.fromOffset(18, 6), UDim2.new(1, -36, 0, 18), 14, caption)
+	nameText.TextColor3 = Ui.Gold
+	captionText = Ui.label("Text", UDim2.fromOffset(18, 25), UDim2.new(1, -36, 0, 48), 20, caption)
+	captionText.TextWrapped = true
+
+	-- Sized in pixels, so it's as easy to read from far away as up close
+	over = Instance.new("BillboardGui")
+	over.Name = "SpeechBubble"
+	over.Size = UDim2.fromOffset(330, 104)
+	over.SizeOffset = Vector2.new(0, 0.5)
+	over.StudsOffsetWorldSpace = Vector3.new(0, 2.3, 0)
+	over.LightInfluence = 0
+	over.AlwaysOnTop = true
+	over.Enabled = false
+	local tail = Ui.frame("Tail", UDim2.new(0.5, 0, 1, -16), UDim2.fromOffset(18, 18), Vector2.new(0.5, 0.5), over)
 	tail.BackgroundColor3 = Ui.White
 	tail.BackgroundTransparency = 0
 	tail.Rotation = 45
-	nameText = Ui.label("Name", UDim2.fromOffset(18, 6), UDim2.new(1, -36, 0, 18), 14, bubble)
-	nameText.TextColor3 = Color3.fromRGB(170, 60, 60)
-	nameText.TextXAlignment = Enum.TextXAlignment.Left
-	bubbleText = Ui.label("Text", UDim2.fromOffset(18, 25), UDim2.new(1, -36, 0, 48), 20, bubble)
-	bubbleText.TextColor3 = Ui.Panel
-	bubbleText.TextXAlignment = Enum.TextXAlignment.Left
-	bubbleText.TextWrapped = true
-
-	over = Instance.new("BillboardGui")
-	over.Name = "SpeechBubble"
-	over.Size = UDim2.fromScale(11, 2.4)
-	over.StudsOffset = Vector3.new(0, 3.4, 0)
-	over.LightInfluence = 0
-	over.MaxDistance = 70
-	over.Enabled = false
-	overText = Ui.label("Text", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 20, over)
-	overText.BackgroundColor3 = Ui.White
-	overText.BackgroundTransparency = 0
+	Ui.round(tail, 2)
+	local bubble = Ui.frame("Bubble", UDim2.fromScale(0, 0), UDim2.new(1, 0, 1, -16), Vector2.zero, over)
+	bubble.BackgroundColor3 = Ui.White
+	bubble.BackgroundTransparency = 0
+	overText = Ui.label("Text", UDim2.fromOffset(14, 8), UDim2.new(1, -28, 1, -16), 20, bubble)
 	overText.TextColor3 = Ui.Panel
+	overText.TextWrapped = true
 	overText.TextScaled = true
-	Ui.round(overText, 12)
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = 20
+	limit.Parent = overText
 	over.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 end
 
