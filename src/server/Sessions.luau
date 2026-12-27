@@ -228,6 +228,7 @@ function Sessions.publish(player: Player)
 	player:SetAttribute("Scrolls", listOf(data.scrolls))
 	player:SetAttribute("Blossoms", countsOf(data.blossoms))
 	player:SetAttribute("Chapter", data.chapter)
+	player:SetAttribute("TrialBest", countsOf(data.trialBest))
 	player:SetAttribute("PetRadiant", data.radiant[data.pet] == true)
 	player:SetAttribute("Keys", data.keys)
 	player:SetAttribute("SpinDay", data.spinDay)
@@ -254,6 +255,9 @@ end
 -- Everything that speeds up one stat, except combos and arenas
 local function rate(session: Session, pass: string?): number
 	local total = Stats.multiplier(session.data.rebirths)
+	if session.data.rebirths >= Config.MasterRebirths then
+		total *= Config.MasterBonus
+	end
 	total *= 1 + math.min(Config.MaxFriendBonus, session.friends * Config.FriendBonus)
 	if pass and session.passes[pass] then
 		total *= 2
@@ -311,7 +315,8 @@ function Sessions.earnCash(player: Player, amount: number): number
 	if not session then
 		return 0
 	end
-	amount = math.floor(amount * upgrade(session, "Ryo"))
+	local gold = if session.data.rebirths >= Config.GoldRebirths then Config.GoldBonus else 1
+	amount = math.floor(amount * upgrade(session, "Ryo") * gold)
 	session.data.cash += amount
 	return amount
 end

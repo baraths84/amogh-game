@@ -20,8 +20,10 @@ for path in sorted((ROOT / "src").rglob("*.luau")):
     source = re.sub(r"^export type", "type", path.read_text(), flags=re.M)
     out.append(f'SOURCES["{name}"] = function(script, game, require)\n{source}\nend')
 for folder in json.loads((ROOT / "map/Map.model.json").read_text())["children"]:
-    if folder["name"] in ("Zones", "Islets", "SpiritTree", "Equipment", "Weights", "Coach", "Cover", "Boards"):
+    if folder["name"] in ("Zones", "Islets", "SpiritTree", "Equipment", "Weights", "Coach", "Cover", "Boards", "Arenas"):
         # A target is a model. One part with its name stands in for it here.
+        if folder["name"] == "Arenas":  # the first island is enough to see one get built
+            folder = {**folder, "children": [p for group in folder["children"][:1] for p in group["children"]]}
         parts = [{**p["children"][0], "name": p["name"]} if p["name"].startswith("Target") and p["className"] == "Model" else p for p in folder["children"]]
         rows = [(p["name"], *p["properties"]["CFrame"]["CFrame"]["position"], *p["properties"]["Size"]) for p in parts if "CFrame" in p.get("properties", {})]
         out.append(f"MAP.{folder['name']} = {{" + ",".join("{" + ",".join(json.dumps(v) for v in r) + "}" for r in rows) + "}")

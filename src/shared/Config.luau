@@ -215,11 +215,27 @@ local Config = {
 		{ zone = "Arena4", name = "Cosmic Void", rebirths = 4, bonus = 7 },
 	} :: { Arena },
 
+	WindRebirths = 6,
+	WindSeconds = 3,
+	LongFormRebirths = 8,
+	GoldRebirths = 10,
+	GoldBonus = 1.25,
+	CloudRebirths = 12,
+	QuickFormRebirths = 15,
+	MasterRebirths = 20,
+	MasterBonus = 1.25,
+
 	Perks = {
 		{ rebirths = 1, name = "Aura Dash", how = "Press Q to dash" },
 		{ rebirths = 2, name = "Extra Jump", how = "Jump one more time in the air" },
 		{ rebirths = 3, name = "Aura Dragon", how = "A dragon circles you" },
 		{ rebirths = 4, name = "Rainbow Aura", how = "Your aura changes color" },
+		{ rebirths = 6, name = "Second Wind", how = "Every flight lasts 3 seconds longer" },
+		{ rebirths = 8, name = "Long Form", how = "Your aura form lasts half as long again" },
+		{ rebirths = 10, name = "Golden Hands", how = "A quarter more Ryo from everything you do" },
+		{ rebirths = 12, name = "Cloud Step", how = "One more jump in the air" },
+		{ rebirths = 15, name = "Quick Form", how = "Your aura form comes back twice as fast" },
+		{ rebirths = 20, name = "Master's Touch", how = "A quarter more of all training" },
 	} :: { Perk },
 
 	AuraTiers = {

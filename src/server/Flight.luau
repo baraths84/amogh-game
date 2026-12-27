@@ -43,7 +43,7 @@ flyRemote.OnServerEvent:Connect(function(player: Player, wants: unknown)
 		end
 		return
 	end
-	local seconds = Stats.flySeconds(session.data.aura)
+	local seconds = Stats.flySeconds(session.data.aura, session.data.rebirths)
 	if seconds == 0 or session.flyUntil > 0 or now < session.flyReady or session.station or Combat.fighterOf(player) then
 		return
 	end

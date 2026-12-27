@@ -41,7 +41,9 @@ local Popup = require(script.Popup)
 local Powers = require(script.Powers)
 local Rise = require(script.Rise)
 local Speech = require(script.Speech)
+local Builds = require(script.Builds)
 local Islets = require(script.Islets)
+local Trials = require(script.Trials)
 local Nature = require(script.Nature)
 local Reborn = require(script.Reborn)
 local Story = require(script.Story)
@@ -130,6 +132,8 @@ Pets.start()
 Meadow.start()
 Guardian.start()
 Islets.start()
+Trials.build(hud.gui)
+task.spawn(Builds.start)
 Signs.start()
 Nature.start()
 Reborn.start(hud.gui)
@@ -356,7 +360,7 @@ local function hintFor(place: string?): string
 	end
 	for _, arena in Config.Arenas do
 		if arena.zone == place then
-			return `{arena.name}: stand still to meditate for {arena.bonus}x aura`
+			return if player:GetAttribute("Trial") then "" else `{arena.name}: stand still to meditate for {arena.bonus}x aura`
 		end
 	end
 	return ""
@@ -505,7 +509,8 @@ while true do
 		hud.friends.Text = `+{bonus}%`
 		hud.friends.TextColor3 = Ui.Green
 		local free = not fighting and not gym and not Guide.touring() and not Speech.busy() and player:GetAttribute("Queue") == nil
-		Duels.update(free)
+		local playing = Trials.update(zone, free)
+		Duels.update(free and not playing)
 		if free then
 			Treats.greet()
 		end

@@ -6,6 +6,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Stats = require(Shared:WaitForChild("Stats"))
 local Sessions = require(script.Parent.Sessions)
 
 local formRemote = Sessions.remote("Form")
@@ -29,12 +30,13 @@ formRemote.OnServerEvent:Connect(function(player: Player)
 	then
 		return
 	end
-	session.formUntil = now + Config.FormSeconds
-	session.formReady = now + Config.FormSeconds + Config.FormCooldown
+	local lasts, rest = Stats.formSeconds(session.data.rebirths), Stats.formCooldown(session.data.rebirths)
+	session.formUntil = now + lasts
+	session.formReady = now + lasts + rest
 	session.data.forms += 1
 	local time = Workspace:GetServerTimeNow()
-	player:SetAttribute("FormUntil", time + Config.FormSeconds)
-	player:SetAttribute("FormReadyAt", time + Config.FormSeconds + Config.FormCooldown)
+	player:SetAttribute("FormUntil", time + lasts)
+	player:SetAttribute("FormReadyAt", time + lasts + rest)
 end)
 
 function Forms.start()

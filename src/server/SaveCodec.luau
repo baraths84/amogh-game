@@ -63,6 +63,8 @@ function SaveCodec.sanitize(raw: any): Stats.Data
 	data.meters = numbers(source.meters)
 	data.scrolls = flags(source.scrolls)
 	data.blossoms = numbers(source.blossoms)
+	data.trialBest = numbers(source.trialBest)
+	data.trialDay = numbers(source.trialDay)
 	data.bossWins = numbers(source.bossWins)
 	data.receipts = numbers(source.receipts)
 	if type(source.receipts) == "table" then

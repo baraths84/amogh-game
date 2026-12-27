@@ -15,6 +15,7 @@ local Items = require(Shared:WaitForChild("Items"))
 local Missions = require(Shared:WaitForChild("Missions"))
 local Skills = require(Shared:WaitForChild("Skills"))
 local Stats = require(Shared:WaitForChild("Stats"))
+local Trials = require(Shared:WaitForChild("Trials"))
 local Story = require(Shared:WaitForChild("Story"))
 local Lettering = require(Shared:WaitForChild("Lettering"))
 local Crates = require(script.Parent.Crates)
@@ -513,10 +514,11 @@ local function buildRebirth(gui: Instance)
 		end
 		for _, arena in Config.Arenas do
 			if arena.rebirths == rebirths + 1 then
-				table.insert(prizes, { `New island: {arena.name}`, `Meditate there for {arena.bonus}x aura` })
+				local trial = Trials.at(arena.zone)
+				table.insert(prizes, { `{arena.name} gets built`, `{if trial then `Play {trial.name}, and ` else ""}{arena.bonus}x aura there` })
 			end
 		end
-		if rebirths >= #Config.Arenas then
+		if rebirths + 1 >= #Config.Arenas then
 			table.insert(prizes, { "New aura colors", "A color mix nobody has before this rebirth" })
 		end
 		for i, row in rows do

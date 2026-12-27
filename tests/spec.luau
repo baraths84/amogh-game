@@ -77,6 +77,11 @@ local function newServer(records, options)
 	for folderName, parts in MAP do
 		local folder = Instance.new("Folder", folderName)
 		folder.Parent = map
+		if folderName == "Arenas" then
+			local first = Instance.new("Folder", "Arena1")
+			first.Parent = folder
+			folder = first
+		end
 		for _, p in parts do
 			local new = Instance.new("Part", p[1])
 			new.Position, new.Size = Vector3.new(p[2], p[3], p[4]), Vector3.new(p[5], p[6], p[7])
@@ -2114,4 +2119,117 @@ do
 	closing.close()
 	advance(1)
 	check("shutting down saves everyone", store.player_10 ~= nil and store.player_10.lock == nil)
+end
+
+-- The games on the rebirth islands
+do
+	local server = newServer({})
+	local List, Stats, Config = server.shared("Trials"), server.shared("Stats"), server.shared("Config")
+	local x, z, y = zoneCenter("Arena1")
+	local player, root, humanoid = server.join(301, x, z)
+	local data = server.server("Sessions").all[player].data
+	local function go(kind)
+		local ax, az = zoneCenter(kind)
+		for _, zone in MAP.Zones do if zone[1] == kind then root.Position = Vector3.new(ax, zone[3] - 6, az) end end
+	end
+	data.rebirths = 0
+	server.fire(player, "Trial", "Start")
+	check("an island's game needs its rebirth", player:GetAttribute("Trial") == nil)
+	data.rebirths = 4
+	server.server("Sessions").publish(player)
+	go("Arena1")
+	advance(0.3)
+	local hud = server.client(player)
+	server.frames(40)
+	hud.Rewards.Visible = false
+	server.frames(30)
+	check("a button offers the game when you're there", hud.PlayTrial.Visible and string.find(hud.PlayTrial.Text, "PETAL RUN") ~= nil)
+	hud.PlayTrial.Activated:Fire()
+	server.frames(20)
+	check("and starts it", player:GetAttribute("Trial") == "petals" and hud.Trial.Visible and not hud.PlayTrial.Visible)
+	local center = server.workspace.Map.Zones.Arena1.Position
+	local before = data.stamina
+	for _ = 1, 13 do
+		local at = List.petal(center, player:GetAttribute("Petal"))
+		root.Position = Vector3.new(at.X, center.Y - 6, at.Z)
+		server.frames(15)
+	end
+	check("running to petals catches them and trains stamina", player:GetAttribute("TrialScore") >= 12 and data.stamina > before + 60)
+	local cash = data.cash
+	hud.Trial.Quit.Activated:Fire()
+	server.frames(10)
+	check("reaching the goal pays once a day", player:GetAttribute("Trial") == nil and data.cash >= cash + 150 and data.trialBest.petals >= 12)
+
+	go("Arena2")
+	advance(4)
+	local swing
+	server.remote("Trial").OnClientEvent:Connect(function(what, ...) if what == "Swing" then swing = { ... } end end)
+	server.fire(player, "Trial", "Start")
+	advance(0.1)
+	local strength = data.strength
+	for _ = 1, List.Strikes do
+		local number, began, gold = table.unpack(swing)
+		for _ = 1, 200 do
+			advance(0.01)
+			local now = server.workspace:GetServerTimeNow()
+			if now > began and List.strike(List.mark(now - began, number), gold) == 2 then break end
+		end
+		server.fire(player, "Trial", "Strike", server.workspace:GetServerTimeNow())
+	end
+	check("striking in the gold is perfect, and trains strength", data.trialBest.anvil == 20 and data.strength > strength + 150)
+	server.fire(player, "Trial", "Start")
+	check("you can't start again straight away", player:GetAttribute("Trial") == nil)
+
+	go("Arena3")
+	advance(4)
+	local round
+	server.remote("Trial").OnClientEvent:Connect(function(what, ...) if what == "Bells" then round = { ... } end end)
+	server.fire(player, "Trial", "Start")
+	local function answer()
+		local bell = round[2]
+		for _, pair in round[3] do bell = if bell == pair[1] then pair[2] elseif bell == pair[2] then pair[1] else bell end
+		return bell
+	end
+	server.fire(player, "Trial", "Pick", answer())
+	check("you can't pick a bell before they stop", player:GetAttribute("TrialScore") == 0)
+	for _ = 1, 3 do advance(8) server.fire(player, "Trial", "Pick", answer()) end
+	check("following the bell wins rounds", player:GetAttribute("TrialScore") == 3)
+	advance(8)
+	server.fire(player, "Trial", "Pick", answer() % 3 + 1)
+	check("one wrong bell ends it", player:GetAttribute("Trial") == nil and data.trialBest.bells == 3)
+
+	go("Arena4")
+	advance(4)
+	server.fire(player, "Trial", "Start")
+	advance(0.5)
+	local Combat = server.server("Combat")
+	local me = Combat.fighterOf(player)
+	check("your echo has your health", me ~= nil and player:GetAttribute("Trial") == "echo")
+	local echo
+	for _, one in Combat.inArena("Echo301") do if one.bot then echo = one end end
+	check("and stands on the island", echo.maxHealth == me.maxHealth and near(echo.bot.folder:GetAttribute("Ground"), server.workspace.Map.Zones.Arena4.Position.Y - 8.5, 0.1))
+	echo.onDown(echo, me)
+	advance(0.5)
+	check("beating it counts, and lets you go", data.trialBest.echo == 1 and Combat.fighterOf(player) == nil and #Combat.inArena("Echo301") == 0)
+
+	check("later rebirths keep giving something", Stats.flySeconds(500, 6) == Stats.flySeconds(500, 5) + 3 and Stats.formSeconds(8) > Stats.formSeconds(7) and Stats.formCooldown(15) < Stats.formCooldown(14))
+end
+
+-- Watching an island get built
+do
+	local server = newServer({})
+	local player, root = server.join(302, 0, 0)
+	server.client(player)
+	local folder, center = server.workspace.Map.Arenas.Arena1, server.workspace.Map.Zones.Arena1.Position
+	server.frames(30)
+	local bare = #folder:GetChildren()
+	check("a rebirth island starts as bare rock", bare >= 1 and bare < 4)
+	server.server("Sessions").all[player].data.rebirths = 1
+	server.server("Sessions").publish(player)
+	server.frames(120)
+	check("nothing is built until you come to see it", #folder:GetChildren() == bare)
+	root.Position = center
+	server.frames(400)
+	local post = folder:FindFirstChild("ToriiPost")
+	check("then every piece flies into place", #folder:GetChildren() > 60 and post ~= nil and near(post.CFrame.Position.Y, post.Position.Y, 0.01))
 end

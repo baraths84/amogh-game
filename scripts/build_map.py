@@ -1779,7 +1779,7 @@ def arena(index, z, title, bonus, base, glow, middle):
         a = math.radians(angle)
         x2, z2 = ARX + (ARR + 1) * math.cos(a), z + (ARR + 1) * math.sin(a)
         walls.append(part("Gate", (x2, 9, z2), (0.5, 18, 8.8), glow, rot=yaw(-angle), Transparency=0.82, CanQuery=False))
-    walls.append(label(ARX, 22, z, "LOCKED", f"Rebirth {index} to unlock", [1, 1, 1]))
+    walls.append(label(ARX, 22, z, "BARE ROCK, FOR NOW", f"Rebirth {index} gets it built", [1, 1, 1]))
     gates.append(folder(f"Arena{index}", walls))
     return items
 

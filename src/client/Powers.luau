@@ -58,7 +58,7 @@ end
 -- Jumps you get in the air: one from your aura, and one more from rebirth
 local function airJumps(): number
 	local fromAura = if (player:GetAttribute("Aura") :: number? or 0) >= Config.DoubleJumpAura then 1 else 0
-	return fromAura + (if rebirths() >= JUMP_REBIRTHS then 1 else 0)
+	return fromAura + (if rebirths() >= JUMP_REBIRTHS then 1 else 0) + (if rebirths() >= Config.CloudRebirths then 1 else 0)
 end
 
 local used = 0

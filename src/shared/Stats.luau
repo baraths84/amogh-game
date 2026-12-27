@@ -19,6 +19,8 @@ export type Data = {
 	streak: number,
 	lastDaily: number, -- day number of the last daily reward
 	lastSeen: number, -- for aura earned while away
+	trialBest: { [string]: number }, -- your best on each rebirth island
+	trialDay: { [string]: number }, -- the day each one last paid its prize
 	week: number, -- the week the next two started counting in
 	weekAura: number, -- how much you had when it began
 	weekCash: number,
@@ -102,6 +104,8 @@ function Stats.new(): Data
 		streak = 0,
 		lastDaily = 0,
 		lastSeen = 0,
+		trialBest = {},
+		trialDay = {},
 		week = 0,
 		weekAura = 0,
 		weekCash = 0,
@@ -230,11 +234,21 @@ function Stats.maxHealth(stamina: number, rebirths: number): number
 end
 
 -- How long you can fly for: 0 until you have enough aura, then longer as it grows
-function Stats.flySeconds(aura: number): number
+function Stats.flySeconds(aura: number, rebirths: number?): number
 	if aura < Config.FlyAura then
 		return 0
 	end
-	return math.min(Config.FlyMaxSeconds, Config.FlySeconds + Config.FlyGrowth * math.log(aura / Config.FlyAura, 2))
+	local wind = if (rebirths or 0) >= Config.WindRebirths then Config.WindSeconds else 0
+	return math.min(Config.FlyMaxSeconds, Config.FlySeconds + Config.FlyGrowth * math.log(aura / Config.FlyAura, 2)) + wind
+end
+
+-- How long an aura form lasts, and how long until the next one
+function Stats.formSeconds(rebirths: number): number
+	return Config.FormSeconds * (if rebirths >= Config.LongFormRebirths then 1.5 else 1)
+end
+
+function Stats.formCooldown(rebirths: number): number
+	return Config.FormCooldown * (if rebirths >= Config.QuickFormRebirths then 0.5 else 1)
 end
 
 function Stats.auraTier(aura: number): (Config.AuraTier, number)
