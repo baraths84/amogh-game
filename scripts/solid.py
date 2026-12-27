@@ -1,9 +1,9 @@
 """Which parts of the map you can walk through. Everything else you can see is solid."""
 import re
 
-# Plants, water, cloth, light and painted marks
+# Floating signs, plants, water, cloth, light and painted marks
 SOFT = re.compile(
-    r"Leaf|Leaves|Ivy|Vine|Flower$|FlowerHeart|FlowerBox|Stem$|Petal|Blade|Bush|Berry|Fruit|Mushroom|Needles|Blossom|Overhang|LilyPad|Lotus|"
+    r"Floating|Leaf|Leaves|Ivy|Vine|Flower$|FlowerHeart|FlowerBox|Stem$|Petal|Blade|Bush|Berry|Fruit|Mushroom|Needles|Blossom|Overhang|LilyPad|Lotus|"
     r"Firefly|Flame|Banner|Flag|Crest|Tassel|Streamer|Sail$|Cloud|Mist|Sheet|Stream$|Lip$|Pool|Pond|Veil|Rune|Crack|Scorch|"
     r"Star$|MapLine|Planet|Snowflake|Icicle|Cord$|String$|Rope$|Bubble|Chalk|Towel|Portcullis")
 MOVING = {"Weights", "Zones", "Equipment", "Coach"}  # moved by scripts, or not things at all

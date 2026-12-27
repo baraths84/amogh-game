@@ -21,7 +21,7 @@ for path in sorted((ROOT / "src").rglob("*.luau")):
     out.append(f'SOURCES["{name}"] = function(script, game, require)\n{source}\nend')
 for folder in json.loads((ROOT / "map/Map.model.json").read_text())["children"]:
     if folder["name"] in ("Zones", "Islets", "SpiritTree", "Equipment", "Weights", "Coach", "Cover", "Boards"):
-        rows = [(p["name"], *p["properties"]["CFrame"]["CFrame"]["position"], *p["properties"]["Size"]) for p in folder["children"]]
+        rows = [(p["name"], *p["properties"]["CFrame"]["CFrame"]["position"], *p["properties"]["Size"]) for p in folder["children"] if "CFrame" in p.get("properties", {})]
         out.append(f"MAP.{folder['name']} = {{" + ",".join("{" + ",".join(json.dumps(v) for v in r) + "}" for r in rows) + "}")
 # The spec is split at its "-- Title / do" sections, which run at the same time.
 # Saving carries on from Training, so those two stay together.

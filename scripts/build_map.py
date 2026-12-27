@@ -44,7 +44,7 @@ def folder(name, children):
     return {"name": name, "className": "Folder", "children": children}
 
 
-def sign(x, y, z, title, subtitle, color):
+def label(x, y, z, title, subtitle, color):
     def text(name, value, top, height, tint):
         return {"name": name, "className": "TextLabel", "properties": {
             "BackgroundTransparency": 0.3, "BackgroundColor3": rgb(24, 20, 38), "BorderSizePixel": 0, "Position": udim2(0, top), "Size": udim2(1, height),
@@ -52,9 +52,52 @@ def sign(x, y, z, title, subtitle, color):
             "FontFace": {"Font": {"family": "rbxasset://fonts/families/GothamSSm.json", "weight": "Bold", "style": "Normal"}}}}
     color = [round(0.55 * c + 0.4, 4) for c in color]  # a paler shade, so it reads easily
     gui = {"name": "Sign", "className": "BillboardGui", "properties": {
-        "Size": udim2(30, 7), "MaxDistance": 400, "LightInfluence": 0},
+        "Size": udim2(22, 5), "MaxDistance": 160, "LightInfluence": 0},
         "children": [text("Title", title, 0, 0.6, color), text("Subtitle", subtitle, 0.6, 0.4, [1, 1, 1])]}
     return part("SignAnchor", (x, y, z), (1, 1, 1), color, Transparency=1, CanCollide=False, CanQuery=False, children=[gui])
+
+
+def sign(x, y, z, title, subtitle, color, picture, turn=None):
+    """A carved board under a little roof, carried by two paper lanterns. Both
+    sides can be read, and one looks at the start island. src/client/Signs.luau
+    makes it sway."""
+    items = []
+    turn = math.degrees(math.atan2(x, z)) if turn is None else turn
+    here = Spot(items, x, z, turn)
+    edge = [round(0.62 * c + 0.12, 4) for c in color]
+    glow = [round(0.5 * c + 0.5, 4) for c in color]
+    dark = rgb(86, 48, 40)
+
+    def text(name, value, left, top, width, height, tint, thick):
+        return {"name": name, "className": "TextLabel", "properties": {
+            "BackgroundTransparency": 1, "Position": udim2(left, top), "Size": udim2(width, height), "Text": value, "TextScaled": True, "TextColor3": tint,
+            "FontFace": {"Font": {"family": SIGN_FONT, "weight": "Bold", "style": "Normal"}}},
+            "children": [{"name": "Ink", "className": "UIStroke", "properties": {"Thickness": thick, "Color": rgb(44, 24, 28)}}]}
+
+    def face(side):
+        medal = {"name": "Medal", "className": "Frame", "properties": {
+            "Position": udim2(0.025, 0.12), "Size": udim2(0.2, 0.76), "BackgroundColor3": edge, "BorderSizePixel": 0},
+            "children": [{"name": "Round", "className": "UICorner", "properties": {"CornerRadius": {"UDim": [1, 0]}}},
+                         {"name": "Rim", "className": "UIStroke", "properties": {"Thickness": 6, "Color": rgb(255, 214, 130)}},
+                         text("Picture", picture, 0.14, 0.14, 0.72, 0.72, [1, 1, 1], 0)]}
+        return {"name": "Lettering" + side, "className": "SurfaceGui", "properties": {
+            "Face": side, "SizingMode": "PixelsPerStud", "PixelsPerStud": 30, "LightInfluence": 0, "Brightness": 0.9},
+            "children": [medal, text("Title", title, 0.255, 0.08, 0.72, 0.54, rgb(255, 244, 222), 7), text("Subtitle", subtitle, 0.255, 0.62, 0.72, 0.29, glow, 5)]}
+    here.add("FloatingBoard", 0, y, 0, 26, 7, 0.9, rgb(150, 92, 62), "Wood", children=[face("Front"), face("Back")])
+    for up in (-3.7, 3.7):
+        here.add("FloatingRail", 0, y + up, 0, 27.6, 0.8, 1.5, edge, "Wood")
+    for side in (-1, 1):
+        here.add("FloatingPost", side * 13.3, y, 0, 1, 9, 1.4, dark, "Wood")
+        here.add("FloatingCap", side * 13.3, y - 4.7, 0, 1.4, 0.5, 1.8, rgb(255, 214, 130), "Metal")
+        here.add("FloatingRoof", side * 7.2, y + 5.7, 0, 15.2, 0.7, 4.4, NAVY, "Slate", rot=tilt(-side * 7, turn))
+        here.add("FloatingTip", side * 15.4, y + 5.6, 0, 3, 0.6, 3.6, NAVY, "Slate", rot=tilt(side * 24, turn))
+        here.add("FloatingRope", side * 8, y + 9.6, 0, 0.22, 7, 0.22, dark)
+        here.add("FloatingLantern", side * 8, y + 14.6, 0, 5.4, 6, 5.4, glow, "Neon", shape="Ball", Transparency=0.12)
+        here.add("FloatingLanternCap", side * 8, y + 17.4, 0, 2.6, 0.5, 2.6, dark, "Wood")
+        here.add("FloatingLanternCap", side * 8, y + 11.9, 0, 2.6, 0.5, 2.6, dark, "Wood")
+        here.add("FloatingCharm", side * 10.5, y - 5.6, 0, 1.3, 1.7, 1.3, rgb(255, 206, 140), "Neon", shape="Ball")
+    here.add("FloatingRidge", 0, y + 6.7, 0, 9, 0.8, 1.3, edge, "Wood")
+    return {"name": "FloatingSign", "className": "Model", "children": items}
 
 
 def zone(name, x, z, width, depth, height=22):
@@ -838,7 +881,7 @@ for a in range(0, 360, 45):
 CHEST_X, CHEST_Z, RANGE_X, RANGE_Z, SHRINE_X, SHRINE_Z, HIGH = 70, -30, 66, 64, -66, -38, 26
 ground += round_island(CHEST_X, CHEST_Z, 12) + round_island(RANGE_X, RANGE_Z, 12, HIGH) + round_island(SHRINE_X, SHRINE_Z, 12, HIGH)
 bridges += bridge((46, 0.06, -19.7), (60, 0.06, -25.7), 7)
-islets = [disc("TreasureSand", CHEST_X, CHEST_Z, 0.2, 8, 0.4, SAND, "Sand"), sign(CHEST_X, 12, CHEST_Z, "TREASURE", "Fills up every 20 minutes", AMBER)]
+islets = [disc("TreasureSand", CHEST_X, CHEST_Z, 0.2, 8, 0.4, SAND, "Sand"), sign(CHEST_X, 12, CHEST_Z, "TREASURE", "Fills up every 20 minutes", AMBER, "💰")]
 box = Spot(islets, CHEST_X, CHEST_Z, -67)  # facing the bridge
 box.add("Chest", 0, 1.8, 0, 4.4, 2.8, 3, tone(WOOD, -0.1), "WoodPlanks", solid=True)
 for dx in (-1.9, 0, 1.9):
@@ -852,7 +895,7 @@ for n in range(9):
 trees += tree(CHEST_X + 5, CHEST_Z - 7, 7, LEAF_TEAL) + bush(CHEST_X + 7, CHEST_Z + 5, LEAF_PINK) + bush(CHEST_X - 3, CHEST_Z - 9, LEAF_GOLD)
 
 islets += [disc("RangeMat", RANGE_X, RANGE_Z, HIGH + 0.25, 4.5, 0.5, RED, "Fabric"), disc("RangeMatMiddle", RANGE_X, RANGE_Z, HIGH + 0.3, 3, 0.5, PALE, "Fabric"),
-           disc("RangeDot", RANGE_X, RANGE_Z, HIGH + 0.35, 1.4, 0.5, RED, "Fabric"), sign(RANGE_X, HIGH + 13, RANGE_Z, "TARGET RANGE", "Tap the glowing targets", RED)]
+           disc("RangeDot", RANGE_X, RANGE_Z, HIGH + 0.35, 1.4, 0.5, RED, "Fabric"), sign(RANGE_X, HIGH + 13, RANGE_Z, "TARGET RANGE", "Tap the glowing targets", RED, "🎯")]
 frame = Spot(islets, RANGE_X, RANGE_Z, 45)
 for side in (-1, 1):
     frame.post("RangePost", side * 9, 6, HIGH, 9, 0.45, RED, "Wood", solid=True)
@@ -861,7 +904,7 @@ frame.add("RangeBeam", 0, HIGH + 9.2, 6, 20, 0.7, 0.9, NAVY, "Wood")
 trees += bush(RANGE_X - 8, RANGE_Z - 3, LEAF, HIGH) + bush(RANGE_X - 2, RANGE_Z - 9, LEAF_PINK, HIGH)
 
 islets += [disc("ShrineFloor", SHRINE_X, SHRINE_Z, HIGH + 0.25, 6.5, 0.5, ASH, "Slate"), disc("ShrineRing", SHRINE_X, SHRINE_Z, HIGH + 0.3, 4.6, 0.5, TEAL, "Neon", Transparency=0.4),
-           disc("ShrineSeat", SHRINE_X, SHRINE_Z, HIGH + 0.35, 4.2, 0.5, PALE, "Marble"), sign(SHRINE_X, HIGH + 15, SHRINE_Z, "QUIET SHRINE", "Rest for a short 1.5x boost", TEAL)]
+           disc("ShrineSeat", SHRINE_X, SHRINE_Z, HIGH + 0.35, 4.2, 0.5, PALE, "Marble"), sign(SHRINE_X, HIGH + 15, SHRINE_Z, "QUIET SHRINE", "Sit. Breathe. 1.5x boost", TEAL, "🪷")]
 hall = Spot(islets, SHRINE_X, SHRINE_Z, 60)
 for dx in (-5.2, 5.2):
     for dz in (-5.2, 5.2):
@@ -885,13 +928,13 @@ for n in range(8):  # the sky rings, in a circle over the start island
         spin = [round(v, 5) for v in (tx, nx, fx, ty, ny, 0, tz, nz, fz)]
         islets.append(part(f"SkyRing{n + 1}", (x + out * ox, y + up, z + out * oz), (2.5, 0.6, 0.6), rgb(255, 206, 110) if m % 2 else rgb(255, 232, 178),
                            "Neon" if n == 0 else "SmoothPlastic", rot=spin, CanCollide=False, CanQuery=False, CastShadow=False))
-islets.append(sign(38 * math.sin(math.radians(22.5)), 35, 38 * math.cos(math.radians(22.5)), "SKY RINGS", "Fly through all 8", AMBER))
+islets.append(sign(38 * math.sin(math.radians(22.5)), 35, 38 * math.cos(math.radians(22.5)), "SKY RINGS", "Fly through all 8!", AMBER, "🪽"))
 
 # The AFK island: a quiet place to stand still and keep earning
 afk = [disc("Deck", AFK_X, AFK_Z, 0.5, 15, 0.8, WOOD, "WoodPlanks"), disc("DeckRim", AFK_X, AFK_Z, 0.4, 16, 0.8, tone(WOOD, -0.2), "Wood"),
        disc("Rug", AFK_X, AFK_Z, 0.58, 8, 0.2, PURPLE, "Fabric"), disc("RugRing", AFK_X, AFK_Z, 0.62, 6.4, 0.2, PALE, "Fabric"),
        disc("RugMiddle", AFK_X, AFK_Z, 0.66, 5.6, 0.2, tone(PURPLE, 0.25), "Fabric"), path(-76, 76, -85, 85),
-       sign(AFK_X, 19, AFK_Z, "AFK ISLAND", "Stand still to earn slowly", PURPLE)]
+       sign(AFK_X, 19, AFK_Z, "AFK ISLAND", "Nap here. Still get stronger", PURPLE, "💤")]
 for n, a in enumerate((0, 60, 120, 180, 240, 300)):
     seat = Spot(afk, AFK_X, AFK_Z, a)
     tint = [LEAF_PINK, STEEL, LEAF_GOLD][n % 3]
@@ -922,7 +965,7 @@ for dx, dz in ((20, 14), (-25, -5), (-14, -20), (2, 26)):
 CHAR = rgb(52, 45, 52)
 guard = [disc("Arena", GUARD_X, GUARD_Z, 0.12, 36, 0.4, CHAR, "Basalt"), disc("ArenaRing", GUARD_X, GUARD_Z, 0.18, 24, 0.4, EMBER, "CrackedLava"),
          disc("ArenaFloor", GUARD_X, GUARD_Z, 0.22, 22.6, 0.4, tone(CHAR, -0.02), "Basalt"), disc("Seat", GUARD_X, GUARD_Z, 0.7, 8, 0.9, EMBER, "CrackedLava"),
-         path(GUARD_X + 34, GUARD_Z, GUARD_X + 42, GUARD_Z, 13), sign(GUARD_X, 34, GUARD_Z, "STONEHEART'S LAIR", "It wakes every 15 minutes", RED)]
+         path(GUARD_X + 34, GUARD_Z, GUARD_X + 42, GUARD_Z, 13), sign(GUARD_X, 34, GUARD_Z, "STONEHEART'S LAIR", "Shh. It's sleeping... for now", RED, "🪨")]
 for n in range(14):  # cracks of cooling lava, running out from its seat
     a = 90 + 360 * n / 14
     lava = Spot(guard, GUARD_X, GUARD_Z, a)
@@ -968,11 +1011,11 @@ def ways_between(x1, z1, x2, z2, r1=LAIR_RADIUS, r2=LAIR_RADIUS):
         bridges += shrine_gate(x2 - dx * (r2 - 5), z2 - dz * (r2 - 5), turn)
 
 
-def lair(x, z, floor, trim, glow, material, title, words):
+def lair(x, z, floor, trim, glow, material, title, words, picture):
     """The floor of a boss's island: rings of stone, and glowing lines running out from its seat."""
     items = [disc("Arena", x, z, 0.12, 37, 0.4, trim, material), disc("ArenaRing", x, z, 0.18, 24.4, 0.4, glow, "SmoothPlastic"),
              disc("ArenaFloor", x, z, 0.22, 23, 0.4, floor, material), disc("SeatRim", x, z, 0.55, 9, 0.9, trim, material), disc("Seat", x, z, 0.7, 8, 0.9, glow, "SmoothPlastic"),
-             sign(x, 36, z, title, words, glow)]
+             sign(x, 36, z, title, words, glow, picture)]
     for n in range(12):
         line = Spot(items, x, z, 30 * n + 15)
         line.add("Crack", 0, 0.25, 16, 0.5, 0.08, 9, glow, "SmoothPlastic", CanQuery=False)
@@ -1019,7 +1062,7 @@ bridges += bridge((235, 0.06, -118), (STORM_X - LAIR_RADIUS + 2, 0.06, -120)) + 
 # Ember Isle: a volcano, and the forges at its foot
 LAVA, MAGMA, IRON = rgb(255, 122, 40), rgb(226, 78, 34), rgb(96, 88, 96)
 CRAG = rgb(104, 72, 66)
-ember = lair(EMBER_X, EMBER_Z, rgb(112, 76, 68), rgb(84, 58, 56), rgb(255, 150, 70), "Basalt", "EMBER ISLE", "Home of EMBERJAW")
+ember = lair(EMBER_X, EMBER_Z, rgb(112, 76, 68), rgb(84, 58, 56), rgb(255, 150, 70), "Basalt", "EMBER ISLE", "EMBERJAW's kitchen. Bring water", "🔥")
 VX, VZ = EMBER_X - 74, EMBER_Z
 ember += round_island(VX, VZ, 34, -2, ASHEN, "Basalt")
 slope(ember, VX, VZ, -3, 31, 20, 20, 12, CRAG, "Basalt")
@@ -1078,7 +1121,7 @@ ember += [item for item in lavafall if item["name"] not in ("Stream", "Pool", "B
 # Tide Isle: coral gardens, and waterfalls from twin peaks
 SEA, DEEP = rgb(112, 206, 214), rgb(70, 150, 176)
 REEF = [rgb(250, 134, 124), rgb(250, 176, 96), rgb(202, 132, 214), rgb(250, 160, 190), rgb(110, 206, 180)]
-tide = lair(TIDE_X, TIDE_Z, rgb(242, 226, 192), rgb(214, 196, 164), rgb(120, 220, 226), "Limestone", "TIDE ISLE", "Home of TIDEMAW")
+tide = lair(TIDE_X, TIDE_Z, rgb(242, 226, 192), rgb(214, 196, 164), rgb(120, 220, 226), "Limestone", "TIDE ISLE", "TIDEMAW swims here. Can you?", "🌊")
 TX, TZ = TIDE_X + 70, TIDE_Z + 4
 tide += round_island(TX, TZ, 32, -2, SAND, "Sand") + [disc("Pool", TX - 4, TZ, -1.7, 24, 0.6, SEA, "Glass", Transparency=0.15, CanCollide=False), disc("PoolFloor", TX - 4, TZ, -1.96, 24.6, 0.4, DEEP, "Sand")]
 for dz, tall, turn in ((-13, 42, 0), (14, 32, 20)):
@@ -1138,7 +1181,7 @@ tide += waterfall(TIDE_X - 17, TIDE_Z + 40, -23, 7)[-7:]
 
 # Gale Isle: windmills, and kites on the breeze
 CANVAS, MINT = rgb(250, 240, 214), rgb(126, 214, 178)
-gale = lair(GALE_X, GALE_Z, rgb(212, 216, 190), rgb(176, 186, 156), MINT, "Cobblestone", "GALE ISLE", "Home of GALEWING")
+gale = lair(GALE_X, GALE_Z, rgb(212, 216, 190), rgb(176, 186, 156), MINT, "Cobblestone", "GALE ISLE", "GALEWING says hold on to your hat", "🌪️")
 
 
 def windmill(items, x, z, y, height, degrees):
@@ -1213,7 +1256,7 @@ gale += tree(*Spot([], GALE_X, GALE_Z, 60).where(0, 41), 9, LEAF_GOLD) + tree(*S
 
 # Storm Isle: crystals under a dark cloud. The lightning is still, never flashing.
 VOLT, AMETHYST, INDIGO = rgb(255, 226, 120), rgb(156, 128, 230), rgb(104, 112, 214)
-storm = lair(STORM_X, STORM_Z, rgb(122, 114, 160), rgb(92, 86, 128), VOLT, "Slate", "STORM ISLE", "Home of VOLTUSK")
+storm = lair(STORM_X, STORM_Z, rgb(122, 114, 160), rgb(92, 86, 128), VOLT, "Slate", "STORM ISLE", "VOLTUSK is shocked to see you", "⚡")
 SX2, SZ2 = STORM_X + 68, STORM_Z - 6
 storm += round_island(SX2, SZ2, 28, -2, DUSK, "Slate")
 crystal(storm, SX2, SZ2, -3, 74, 13, AMETHYST)
@@ -1491,7 +1534,7 @@ for n in range(3):
     gym.append(column("Bottle", SX + 18.6 + n * 0.8, 13.8, 3.65, 1, 0.25, [LEATHER, STEEL, GREEN][n], "Glass", CanCollide=False))
 # src/client/Workout.luau draws the coach here.
 coach = [part("Spot", (SX + 22, 0.6, 17), (1, 1, 1), DARK, Transparency=1, CanCollide=False, CanQuery=False)]
-gym.append(sign(SX + 32, 29, 0, "IRON GYM", "Pop the bubbles for 3x", RED))
+gym.append(sign(SX + 32, 29, 0, "IRON GYM", "Pop the bubbles for 3x", RED, "💪"))
 
 # Stamina Track (east): a running loop around a garden
 OX, OZ, LANE = 140, 90, 16
@@ -1567,7 +1610,7 @@ stand.post("WaterTank", 2, 0, 3.2, 2, 0.8, STEEL, "Glass", Transparency=0.3)
 for z in (-8, 8):
     track.append(part("ArchPost", (TRACK_X - 80, 7, z), (1.5, 14, 1.5), WOOD, "Wood"))
 track += street_sign("west", TRACK_X - 80, 15, 0, 18, 3.2, "Run the Loop")
-track.append(sign(TRACK_X - 72, 24, 0, "STAMINA TRACK", "Dodge the runners for 3x", GREEN))
+track.append(sign(TRACK_X - 72, 24, 0, "STAMINA TRACK", "Dodge the runners for 3x", GREEN, "👟"))
 
 # Aura Plaza (south): a ring of old stone pillars
 AX = 86
@@ -1605,7 +1648,7 @@ for i in range(8):  # candles at the foot of each pillar, two of them lit
         spot.post("Candle", dx, (n % 2) * 0.5, 1.2, 0.7 + n * 0.35, 0.2, PALE)
         if n == 1:
             spot.post("Flame", dx, 0.5, 2.25, 0.35, 0.1, rgb(188, 146, 84), "Neon")
-aura.append(sign(AX, 21, -27, "AURA PLAZA", "2x aura", PURPLE))
+aura.append(sign(AX, 21, -27, "AURA PLAZA", "Stand still. Glow up. 2x aura", PURPLE, "✨"))
 for i in range(4):
     aura += stone_lantern(*[round(v, 2) for v in around(AX, 0, 45 * i * 2 + 45, 28, 0)[::2]], 0)
 for i in range(14):
@@ -1628,7 +1671,7 @@ def petal_tree(x, z, h, color):
 def arena(index, z, title, bonus, base, glow, middle):
     items = [disc("Base", ARX, z, 0.8, ARR, 0.9, base, "Slate"), disc("Glow", ARX, z, 0.95, 13, 0.9, glow, "SmoothPlastic"),
              disc("Middle", ARX, z, 1.05, 12, 0.9, middle, "Slate"), disc("Heart", ARX, z, 1.15, 4, 0.9, glow, "Neon", children=[light(glow, 30, 0.8)]),
-             sign(ARX, 31, z, title, f"{bonus}x aura", glow)]
+             sign(ARX, 31, z, title, f"{bonus}x aura", glow, ["🌸", "🔥", "🧊", "🌌"][index - 1], math.degrees(math.atan2(*CLIMB[index - 1][:2])))]
     # The gate is see-through, so everyone can see what they are working for.
     walls = []
     for i in range(16):
@@ -1636,7 +1679,7 @@ def arena(index, z, title, bonus, base, glow, middle):
         a = math.radians(angle)
         x2, z2 = ARX + (ARR + 1) * math.cos(a), z + (ARR + 1) * math.sin(a)
         walls.append(part("Gate", (x2, 9, z2), (0.5, 18, 8.8), glow, rot=yaw(-angle), Transparency=0.82, CanQuery=False))
-    walls.append(sign(ARX, 22, z, "LOCKED", f"Rebirth {index} to unlock", [1, 1, 1]))
+    walls.append(label(ARX, 22, z, "LOCKED", f"Rebirth {index} to unlock", [1, 1, 1]))
     gates.append(folder(f"Arena{index}", walls))
     return items
 
@@ -1861,7 +1904,7 @@ for n, (dx, dz) in enumerate([(-57, -4), (-57, -1), (-54.6, -2.6), (57, 38), (57
 brawl += street_sign("south", BX, 19, GZ + 2.6, 24, 4.4, "Brawl Yard")
 for dx, dz in [(-40, -70), (40, -70), (-40, 20), (40, 20)]:
     brawl += lamp(BX + dx, BZ + dz)
-brawl.append(sign(BX, 31, GZ, "BRAWL YARD", "Train all 3 stats at once", RED))
+brawl.append(sign(BX, 31, GZ, "BRAWL YARD", "Train all 3 stats at once", RED, "🥊"))
 cover = []
 
 
