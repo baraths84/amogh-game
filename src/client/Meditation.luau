@@ -45,6 +45,9 @@ type Motion = { -- while moving
 	dragon: { BasePart },
 	jet: BasePart, -- sparkles stream from here in flight
 	stream: ParticleEmitter,
+	fire: BasePart, -- energy burns up from here
+	flames: { ParticleEmitter },
+	outline: Highlight,
 	lastRipple: Vector3,
 	nextBolt: number,
 }
@@ -88,6 +91,7 @@ local function buildEffects(tier: Config.AuraTier, rank: number, color: Color3, 
 	}
 	if near then
 		Glow.motes(floor, color, 4 + rank * 4)
+		Glow.blaze(floor, color, math.min(1, rank / 6))
 		if rank >= 2 then
 			effects.shell = Glow.shell(color, 7, 0.9, folder)
 			table.insert(effects.lotus, Glow.lotus(math.min(5 + rank, 10), 3.4 + rank * 0.15, color, folder))
@@ -144,7 +148,7 @@ end
 
 -- Each rank adds something: a trail, then ripples underfoot, a double trail,
 -- lightning, and finally wings.
-local function buildMotion(rank: number, color: Color3, rebirths: number, start: Vector3): Motion
+local function buildMotion(character: Model, rank: number, color: Color3, rebirths: number, start: Vector3, near: boolean): Motion
 	local folder = Instance.new("Folder")
 	folder.Name = "AuraMotion"
 	local jet = Glow.hidden("Jet", folder)
@@ -153,6 +157,18 @@ local function buildMotion(rank: number, color: Color3, rebirths: number, start:
 	stream.EmissionDirection = Enum.NormalId.Bottom
 	stream.Speed = NumberRange.new(5, 11)
 	stream.Enabled = false
+	local fire = Glow.hidden("AuraFire", folder)
+	fire.Size = Vector3.new(2.6, 0.4, 2.6)
+	-- A line of light around the whole body, brighter with rank
+	local outline = Instance.new("Highlight")
+	outline.Name = "AuraOutline"
+	outline.OutlineColor = color
+	outline.FillColor = color
+	outline.FillTransparency = 1 - math.min(rank, 6) * 0.03
+	outline.DepthMode = Enum.HighlightDepthMode.Occluded
+	outline.Enabled = rank >= 2
+	outline.Adornee = character
+	outline.Parent = folder
 	local motion: Motion = {
 		folder = folder,
 		trails = {},
@@ -162,6 +178,9 @@ local function buildMotion(rank: number, color: Color3, rebirths: number, start:
 		dragon = {},
 		jet = jet,
 		stream = stream,
+		fire = fire,
+		flames = if near and rank >= 2 then Glow.blaze(fire, color, (rank - 2) / 8) else {},
+		outline = outline,
 		lastRipple = start,
 		nextBolt = 0,
 	}
@@ -303,6 +322,7 @@ local function animateMotion(motion: Motion, rank: number, color: Color3, root: 
 	if rank >= 3 and moving and (center - motion.lastRipple).Magnitude > 7 then
 		motion.lastRipple = center
 		Glow.ripple(Vector3.new(center.X, ground + 0.15, center.Z), color, 2 + rank * 0.5, 0.6)
+		Glow.blast(Vector3.new(center.X, ground + 0.4, center.Z), color, 1 + rank * 0.2)
 	end
 	if now >= motion.nextBolt then
 		motion.nextBolt = now + 0.14
@@ -443,13 +463,18 @@ local function update(player: Player, elapsed: number)
 
 	local motion = view.motion
 	if not motion then
-		motion = buildMotion(rank, color, rebirths, root.Position)
+		motion = buildMotion(character, rank, color, rebirths, root.Position, view.near)
 		view.motion = motion
 	end
 	animateMotion(motion :: Motion, rank, color, root, ground, moving and alive)
 	local flying = alive and player:GetAttribute("Flying") ~= nil;
 	(motion :: Motion).stream.Enabled = flying;
-	(motion :: Motion).jet.CFrame = root.CFrame * CFrame.new(0, -2.4, 1)
+	(motion :: Motion).jet.CFrame = root.CFrame * CFrame.new(0, -2.4, 1);
+	(motion :: Motion).fire.CFrame = CFrame.new(root.Position.X, ground + 0.3, root.Position.Z);
+	(motion :: Motion).outline.OutlineTransparency = 0.4 + math.sin(os.clock() * 2.4) * 0.2
+	for _, emitter in (motion :: Motion).flames do
+		emitter.Enabled = alive and view.blend == 0 -- meditating has its own, bigger fire
+	end
 
 	if view.blend > 0 then
 		local shape = tier.meditation

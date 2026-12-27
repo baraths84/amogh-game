@@ -195,7 +195,7 @@ end
 
 local function buildSpirits(page: Frame)
 	Ui.label("About", UDim2.fromOffset(20, 0), UDim2.new(1, -40, 0, 24), 16, page).Text =
-		"Spirits follow you and boost all training. Tap one of yours to call it."
+		"Good Light Spirits and evil Shadow Spirits boost all training. Tap yours to call it."
 	local index = 0
 	for _, pet in Pets.List do
 		local pass: Items.Pass? = nil
@@ -208,9 +208,10 @@ local function buildSpirits(page: Frame)
 			continue
 		end
 		index += 1
-		local button = card(page, index, 34, 92, pet.accent:Lerp(Ui.Panel, 0.65))
-		button.TextColor3 = pet.color:Lerp(Ui.White, 0.5)
-		Ui.outline(button, pet.color)
+		local button = card(page, index, 34, 92, if pet.side == "Shadow" then Color3.fromRGB(38, 14, 26) else pet.accent:Lerp(Ui.Panel, 0.65))
+		local tint = if pet.side == "Shadow" then pet.accent else pet.color
+		button.TextColor3 = tint:Lerp(Ui.White, 0.5)
+		Ui.outline(button, tint)
 		local function mine(): boolean
 			if pet.pass then
 				return player:GetAttribute(pet.pass) == true
@@ -231,7 +232,7 @@ local function buildSpirits(page: Frame)
 				elseif pet.price then Stats.format(pet.price) .. " Ryo"
 				elseif pass then `R$ {pass.robux}`
 				else pet.where or ""
-			button.Text = `{string.upper(pet.name)}  +{math.floor(pet.boost * 100 + 0.5)}%\n{state}`
+			button.Text = `{string.upper(pet.name)}  +{math.floor(pet.boost * 100 + 0.5)}%\n{pet.side}\n{state}`
 		end)
 	end
 end

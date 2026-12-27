@@ -1,5 +1,5 @@
 --!strict
--- Block people for Kairo, the runners and the bots: how they're built, how they
+-- Smooth, anime-style people for Kairo, the runners and the bots: how they're built, how they
 -- dress, and how they move.
 local Workspace = game:GetService("Workspace")
 
@@ -12,6 +12,7 @@ type Piece = { part: BasePart, joint: string, offset: CFrame }
 export type Look = {
 	skin: Color3,
 	hair: Color3,
+	eyes: Color3,
 	top: Color3,
 	trim: Color3,
 	legs: Color3,
@@ -57,6 +58,7 @@ local HAIR = { rgb(34, 28, 28), rgb(74, 50, 36), rgb(116, 78, 46), rgb(176, 136,
 local TOPS = { rgb(62, 92, 150), rgb(140, 52, 52), rgb(58, 104, 78), rgb(52, 54, 64), rgb(188, 186, 178), rgb(168, 118, 48), rgb(96, 70, 128), rgb(48, 110, 120) }
 local LEGS = { rgb(44, 48, 62), rgb(58, 70, 98), rgb(34, 34, 40), rgb(96, 88, 74), rgb(74, 78, 88) }
 local SHOES = { rgb(200, 198, 190), rgb(36, 36, 42), rgb(150, 56, 52), rgb(70, 92, 140) }
+local IRIS = { rgb(92, 150, 214), rgb(110, 172, 110), rgb(176, 112, 62), rgb(146, 104, 196), rgb(206, 90, 90), rgb(70, 176, 178) }
 local STYLES = { "Short", "Long", "Bun", "Afro", "Spikes", "Cap", "Beanie" }
 local OUTFITS = { "Hoodie", "Tee", "Vest", "Jacket" }
 local INK, WHITE = rgb(38, 34, 38), rgb(228, 226, 216)
@@ -70,6 +72,7 @@ function People.look(seed: number, scale: number, band: Color3?): Look
 	return {
 		skin = pick(SKIN),
 		hair = pick(HAIR),
+		eyes = IRIS[seed % #IRIS + 1],
 		top = pick(TOPS),
 		trim = pick(TOPS),
 		legs = pick(LEGS),
@@ -89,128 +92,163 @@ function People.runner(seed: number): Look
 	return look
 end
 
--- A person stands 5.9 studs tall, facing -Z, with their feet at the origin.
+-- A person stands 6 studs tall, facing -Z, with their feet at the origin. Every
+-- piece is a smooth oval that overlaps the next, so nobody looks blocky.
 function People.build(name: string, look: Look): Person
 	local folder = Instance.new("Folder")
 	folder.Name = name
 	local person: Person = { folder = folder, head = nil :: any, torso = nil :: any, scale = look.scale, pieces = {}, parts = {}, rig = nil }
-	local function add(
-		part: string,
-		joint: string,
-		x: number,
-		y: number,
-		z: number,
-		sx: number,
-		sy: number,
-		sz: number,
-		color: Color3,
-		ball: boolean?
-	): BasePart
-		local new = Glow.hidden(part, folder)
-		new.Transparency = 0
-		new.Material = Enum.Material.SmoothPlastic
-		new.Color = color
-		if ball then
-			new.Shape = Enum.PartType.Ball
-		end
-		new.Size = Vector3.new(sx, sy, sz) * look.scale
-		table.insert(person.pieces, { part = new, joint = joint, offset = CFrame.new(Vector3.new(x, y, z) * look.scale) })
+	local function add(part: string, joint: string, at: Vector3, size: Vector3, color: Color3, turn: CFrame?, flat: boolean?): BasePart
+		local new = Glow.solid(part, size * look.scale, color, folder, not flat)
+		table.insert(person.pieces, { part = new, joint = joint, offset = CFrame.new(at * look.scale) * (turn or CFrame.identity) })
 		table.insert(person.parts, new)
 		return new
 	end
+	local v, tilt = Vector3.new, CFrame.Angles
+	local shade = look.top:Lerp(INK, 0.28)
 
 	local long = look.outfit == "Hoodie" or look.outfit == "Jacket" or look.outfit == "Ninja"
+	local baggy = if look.outfit == "Ninja" then 1.18 else 1
 	for side, x in { Left = -1, Right = 1 } :: { [string]: number } do
-		add(side .. "Thigh", side .. "Hip", 0, -0.5, 0, 0.94, 1.1, 0.97, look.legs)
-		add(side .. "Shin", side .. "Knee", 0, -0.45, 0, 0.84, 1, 0.88, if look.shorts then look.skin else look.legs)
-		add(side .. "Shoe", side .. "Knee", 0, -1.02, -0.14, 0.92, 0.36, 1.25, look.shoes)
+		local hip, knee, shoulder, elbow = side .. "Hip", side .. "Knee", side .. "Shoulder", side .. "Elbow"
+		add(side .. "Thigh", hip, v(-x * 0.1, -0.44, 0), v(0.72 * baggy, 1.6, 0.8 * baggy), look.legs)
+		add(side .. "Shin", knee, v(-x * 0.1, -0.42, 0.02), v(0.54, 1.4, 0.6), if look.shorts then look.skin else look.legs)
+		add(side .. "Shoe", knee, v(-x * 0.1, -1.03, -0.15), v(0.56, 0.44, 1.08), look.shoes)
+		add(side .. "Sole", knee, v(-x * 0.1, -1.14, -0.15), v(0.6, 0.18, 1.12), WHITE)
 		if look.shorts then
-			add(side .. "Sock", side .. "Knee", 0, -0.72, 0, 0.88, 0.3, 0.92, WHITE)
+			add(side .. "Hem", hip, v(-x * 0.1, -0.78, 0), v(0.8, 0.4, 0.86), look.legs:Lerp(INK, 0.2))
+			add(side .. "Sock", knee, v(-x * 0.1, -0.78, 0), v(0.5, 0.4, 0.55), WHITE)
 		end
 		local sleeve = if look.outfit == "Vest" then look.skin else look.top
-		add(side .. "UpperArm", side .. "Shoulder", 0, -0.42, 0, 0.84, 1.1, 0.92, sleeve)
-		add(side .. "Forearm", side .. "Elbow", 0, -0.35, 0, 0.76, 0.9, 0.82, if long then look.top else look.skin)
-		add(side .. "Hand", side .. "Elbow", 0, -0.96, 0, 0.7, 0.42, 0.74, look.skin)
+		add(side .. "UpperArm", shoulder, v(-x * 0.5, -0.36, 0), v(0.52, 1.35, 0.56), sleeve, tilt(0, 0, x * 0.1))
+		add(side .. "Forearm", elbow, v(-x * 0.46, -0.32, 0), v(0.44, 1.12, 0.48), if long then look.top else look.skin)
+		add(side .. "Hand", elbow, v(-x * 0.46, -0.9, 0), v(0.38, 0.48, 0.42), look.skin)
+		add(side .. "Thumb", elbow, v(-x * 0.6, -0.84, -0.12), v(0.14, 0.28, 0.15), look.skin, tilt(0, 0, -x * 0.4))
 		if long then
-			add(side .. "Cuff", side .. "Elbow", 0, -0.74, 0, 0.84, 0.2, 0.9, look.trim)
+			add(side .. "Cuff", elbow, v(-x * 0.46, -0.66, 0), v(0.52, 0.26, 0.56), look.trim)
 		end
 		if look.band then
-			add(side .. "Band", side .. "Shoulder", 0, -0.62, 0, 0.92, 0.3, 1, look.band)
+			add(side .. "Band", shoulder, v(-x * 0.5, -0.5, 0), v(0.6, 0.28, 0.64), look.band)
 		end
-		add("Eye", "Neck", x * 0.28, 0.5, -0.61, 0.17, 0.27, 0.05, INK)
-		add("Glint", "Neck", x * 0.28 + 0.03, 0.56, -0.64, 0.07, 0.08, 0.03, WHITE)
-		add("Brow", "Neck", x * 0.28, 0.74, -0.61, 0.3, 0.07, 0.06, look.hair)
-		add("Ear", "Neck", x * 0.63, 0.4, 0, 0.12, 0.32, 0.26, look.skin)
+		-- Big, bright eyes
+		add("Eye", "Neck", v(x * 0.31, 0.5, -0.585), v(0.36, 0.46, 0.16), WHITE, tilt(0, -x * 0.32, 0))
+		add("Iris", "Neck", v(x * 0.305, 0.47, -0.64), v(0.27, 0.38, 0.12), look.eyes, tilt(0, -x * 0.32, 0))
+		add("Pupil", "Neck", v(x * 0.3, 0.48, -0.68), v(0.14, 0.23, 0.08), INK, tilt(0, -x * 0.32, 0))
+		add("Glint", "Neck", v(x * 0.3 + 0.06, 0.58, -0.715), v(0.09, 0.11, 0.05), Color3.new(1, 1, 1))
+		add("Lash", "Neck", v(x * 0.32, 0.72, -0.61), v(0.42, 0.1, 0.16), INK, tilt(0, -x * 0.32, x * 0.12))
+		add("Brow", "Neck", v(x * 0.32, 0.88, -0.6), v(0.34, 0.07, 0.12), look.hair, tilt(0, -x * 0.32, -x * 0.12))
+		add("Ear", "Neck", v(x * 0.7, 0.42, 0.02), v(0.16, 0.34, 0.26), look.skin)
 	end
 
-	person.torso = add("Torso", "Waist", 0, 1.15, 0, 2, 1.8, 1.02, look.top)
-	add("Hips", "Root", 0, 0.08, 0, 1.96, 0.5, 1, look.legs)
+	person.torso = add("Torso", "Waist", v(0, 1.4, 0), v(1.52, 1.5, 0.96), look.top)
+	add("Middle", "Waist", v(0, 0.76, 0), v(1.22, 1.7, 0.86), look.top)
+	add("Hips", "Root", v(0, 0.02, 0), v(1.32, 0.95, 0.92), look.legs)
+	add("Throat", "Waist", v(0, 2.16, 0), v(0.5, 0.7, 0.5), look.skin)
+	for x = -1, 1, 2 do
+		add("Shoulder", "Waist", v(x * 0.7, 1.72, 0), v(0.68, 0.64, 0.68), if look.outfit == "Vest" then look.skin else look.top)
+	end
 	if look.outfit == "Hoodie" then
-		add("Pocket", "Waist", 0, 0.6, -0.53, 1.2, 0.55, 0.08, look.top:Lerp(INK, 0.25))
-		add("Hood", "Waist", 0, 2, 0.45, 1.5, 0.55, 0.6, look.top)
-		add("Cord", "Waist", -0.25, 1.6, -0.53, 0.08, 0.7, 0.06, WHITE)
-		add("Cord", "Waist", 0.25, 1.6, -0.53, 0.08, 0.7, 0.06, WHITE)
-	elseif look.outfit == "Jacket" then
-		add("Shirt", "Waist", 0, 1.2, -0.5, 0.7, 1.7, 0.08, WHITE)
-		add("Collar", "Waist", 0, 2.05, 0.1, 1.3, 0.25, 0.95, look.trim)
-	elseif look.outfit == "Ninja" then
-		-- A wrapped top with a wide sash, shoulder plates and a scarf
-		add("Shirt", "Waist", 0, 1.7, -0.5, 0.5, 0.7, 0.07, look.legs)
+		add("Hem", "Waist", v(0, 0.3, 0), v(1.36, 0.42, 0.98), shade)
+		add("Pocket", "Waist", v(0, 0.74, -0.36), v(0.8, 0.46, 0.24), shade)
+		add("Hood", "Waist", v(0, 1.98, 0.36), v(1.2, 0.7, 0.8), look.top)
+		add("HoodFold", "Waist", v(0, 2, 0.02), v(1, 0.42, 0.98), shade)
 		for x = -1, 1, 2 do
-			add("Lapel", "Waist", x * 0.34, 1.35, -0.55, 0.2, 1.35, 0.08, look.trim)
-			add("ShoulderPlate", x < 0 and "LeftShoulder" or "RightShoulder", 0, 0.08, 0, 1, 0.34, 1.08, look.top:Lerp(WHITE, 0.16))
-			add("PlateEdge", x < 0 and "LeftShoulder" or "RightShoulder", 0, -0.1, 0, 1.04, 0.1, 1.12, look.trim)
+			add("Cord", "Waist", v(x * 0.18, 1.55, -0.48), v(0.08, 0.6, 0.08), WHITE)
+		end
+	elseif look.outfit == "Jacket" then
+		add("Shirt", "Waist", v(0, 1.25, -0.12), v(0.62, 1.8, 0.8), WHITE)
+		add("Collar", "Waist", v(0, 1.98, 0.04), v(1, 0.4, 0.92), look.trim)
+		add("Hem", "Waist", v(0, 0.3, 0), v(1.36, 0.34, 0.98), look.trim)
+	elseif look.outfit == "Ninja" then
+		-- A wrapped top with a wide sash, shoulder guards and a scarf
+		add("Shirt", "Waist", v(0, 1.7, -0.12), v(0.56, 0.8, 0.74), look.legs)
+		for x = -1, 1, 2 do
+			add("Lapel", "Waist", v(x * 0.23, 1.4, -0.41), v(0.17, 1.35, 0.24), look.trim, tilt(0.1, 0, x * 0.3))
+			add("Guard", if x < 0 then "LeftShoulder" else "RightShoulder", v(-x * 0.46, 0, 0), v(0.8, 0.56, 0.84), look.top:Lerp(WHITE, 0.16))
+			add("GuardEdge", if x < 0 then "LeftShoulder" else "RightShoulder", v(-x * 0.46, -0.15, 0), v(0.84, 0.22, 0.88), look.trim)
+			add("Skirt", if x < 0 then "LeftHip" else "RightHip", v(-x * 0.06, -0.3, 0), v(0.92, 1.1, 1), look.top)
 			for wrap = 1, 3 do
-				add("Wrap", x < 0 and "LeftKnee" or "RightKnee", 0, -0.3 - wrap * 0.16, 0, 0.9, 0.08, 0.94, look.trim:Lerp(look.legs, 0.5))
+				add("Wrap", if x < 0 then "LeftKnee" else "RightKnee", v(-x * 0.1, -0.22 - wrap * 0.17, 0), v(0.6 - wrap * 0.03, 0.13, 0.66 - wrap * 0.03), look.trim:Lerp(look.legs, 0.5))
 			end
 		end
-		add("Sash", "Waist", 0, 0.42, 0, 2.08, 0.5, 1.12, look.trim:Lerp(look.top, 0.35))
-		add("SashKnot", "Waist", 0.55, 0.42, -0.6, 0.42, 0.42, 0.2, look.trim)
-		add("SashEnd", "Root", 0.62, -0.35, -0.58, 0.26, 1, 0.08, look.trim)
-		add("SashEnd", "Root", 0.3, -0.25, -0.58, 0.24, 0.75, 0.08, look.trim)
-		add("ScarfWrap", "Waist", 0, 2.1, 0, 1.55, 0.42, 1.35, look.trim).Material = Enum.Material.Neon
-		add("ScarfFold", "Waist", 0, 1.92, -0.42, 1.2, 0.3, 0.5, look.trim:Lerp(look.top, 0.25))
+		add("Sash", "Waist", v(0, 0.42, 0), v(1.34, 0.6, 1), look.trim:Lerp(look.top, 0.35))
+		add("SashKnot", "Waist", v(0.42, 0.42, -0.5), v(0.42, 0.4, 0.28), look.trim)
+		add("SashEnd", "Root", v(0.55, -0.3, -0.56), v(0.26, 1.1, 0.14), look.trim, tilt(0, 0, 0.14))
+		add("SashEnd", "Root", v(0.28, -0.2, -0.58), v(0.24, 0.85, 0.14), look.trim, tilt(0, 0, -0.1))
+		add("ScarfWrap", "Waist", v(0, 2.1, 0), v(1.34, 0.56, 1.24), look.trim).Material = Enum.Material.Neon
+		add("ScarfFold", "Waist", v(0.08, 1.92, -0.3), v(0.98, 0.42, 0.66), look.trim:Lerp(look.top, 0.25))
 	else
-		add("Stripe", "Waist", 0, 1.35, 0, 2.03, 0.3, 1.05, look.trim)
+		add("Emblem", "Waist", v(0, 1.42, -0.38), v(0.52, 0.48, 0.24), look.trim)
+		add("Neckline", "Waist", v(0, 1.99, -0.02), v(0.74, 0.28, 0.74), look.trim)
+		add("Hem", "Waist", v(0, 0.28, 0), v(1.32, 0.34, 0.94), shade)
 	end
 	if look.band then
-		add("Belt", "Root", 0, 0.32, 0, 2.04, 0.2, 1.06, look.band)
+		add("Belt", "Root", v(0, 0.3, 0), v(1.38, 0.26, 1), look.band)
 	end
 
-	person.head = add("Head", "Neck", 0, 0.42, 0, 1.2, 1.2, 1.2, look.skin)
-	add("Nose", "Neck", 0, 0.36, -0.64, 0.15, 0.18, 0.12, look.skin:Lerp(INK, 0.12))
-	add("Mouth", "Neck", 0, 0.14, -0.61, 0.42, 0.08, 0.05, look.skin:Lerp(INK, 0.65))
-	add("Throat", "Neck", 0, -0.2, 0, 0.6, 0.3, 0.6, look.skin)
-	local hair = look.hair
+	person.head = add("Head", "Neck", v(0, 0.52, 0), v(1.44, 1.42, 1.38), look.skin)
+	add("Chin", "Neck", v(0, 0.1, -0.02), v(0.9, 0.6, 0.86), look.skin)
+	add("Nose", "Neck", v(0, 0.3, -0.69), v(0.1, 0.12, 0.12), look.skin:Lerp(INK, 0.1))
+	add("Mouth", "Neck", v(0, 0.14, -0.585), v(0.2, 0.05, 0.06), look.skin:Lerp(rgb(120, 40, 40), 0.7))
+	local hair, light = look.hair, look.hair:Lerp(WHITE, 0.16)
+	-- A lock of hair. It is long, thin and leans.
+	local function lock(x: number, y: number, z: number, wide: number, tall: number, pitch: number, roll: number, tint: Color3?)
+		add("Lock", "Neck", v(x, y, z), v(wide, tall, wide * 0.8), tint or hair, tilt(pitch, 0, roll))
+	end
+	local function fringe()
+		lock(-0.5, 0.92, -0.5, 0.36, 0.72, 0.35, -0.4)
+		lock(-0.2, 1, -0.6, 0.38, 0.72, 0.4, -0.2, light)
+		lock(0.12, 1.02, -0.6, 0.36, 0.66, 0.4, 0.25)
+		lock(0.46, 0.94, -0.52, 0.38, 0.74, 0.35, 0.45, light)
+		for x = -1, 1, 2 do
+			lock(x * 0.68, 0.56, -0.26, 0.26, 0.92, 0.05, x * 0.06)
+		end
+	end
 	if look.style == "Cap" or look.style == "Beanie" then
-		add("Hat", "Neck", 0, 1, 0, 1.32, 0.5, 1.32, look.trim)
-		add("HairBack", "Neck", 0, 0.62, 0.56, 1.24, 0.5, 0.22, hair)
+		add("Hat", "Neck", v(0, 0.92, 0.04), v(1.56, 1.14, 1.54), look.trim)
+		add("HairBack", "Neck", v(0, 0.44, 0.34), v(1.38, 0.96, 0.94), hair)
+		for x = -1, 1, 2 do
+			lock(x * 0.66, 0.6, -0.3, 0.26, 0.7, 0.05, x * 0.08)
+		end
 		if look.style == "Cap" then
-			add("Peak", "Neck", 0, 0.84, -0.95, 1.1, 0.12, 0.7, look.trim)
+			add("Peak", "Neck", v(0, 0.94, -0.74), v(1.16, 0.2, 1), look.trim:Lerp(INK, 0.25), tilt(-0.12, 0, 0))
 		else
-			add("Fold", "Neck", 0, 0.82, 0, 1.4, 0.26, 1.4, look.trim:Lerp(INK, 0.3))
+			add("Fold", "Neck", v(0, 0.88, 0.02), v(1.6, 0.44, 1.58), look.trim:Lerp(INK, 0.3))
+			add("Bobble", "Neck", v(0, 1.56, 0.06), v(0.42, 0.42, 0.42), WHITE)
 		end
 	elseif look.style == "Afro" then
-		add("Hair", "Neck", 0, 0.95, 0.25, 1.9, 1.9, 1.9, hair, true)
+		add("Hair", "Neck", v(0, 0.98, 0.26), v(2, 1.8, 1.74), hair)
+		for i = 0, 7 do
+			local angle = i * math.pi / 4
+			add("Curl", "Neck", v(math.cos(angle) * 0.72, 1.2 + math.sin(i * 2) * 0.16, 0.22 + math.sin(angle) * 0.62), v(0.76, 0.74, 0.76), if i % 2 == 0 then hair else light)
+		end
 	else
-		add("Hair", "Neck", 0, 1.08, 0.05, 1.32, 0.36, 1.36, hair)
-		add("Fringe", "Neck", 0.16, 0.92, -0.63, 0.9, 0.26, 0.14, hair)
-		add("HairBack", "Neck", 0, 0.65, 0.6, 1.32, 0.8, 0.24, hair)
+		add("Hair", "Neck", v(0, 0.86, 0.12), v(1.6, 1.16, 1.5), hair)
+		add("HairBack", "Neck", v(0, 0.48, 0.32), v(1.42, 1.16, 1), hair)
+		fringe()
 		if look.style == "Long" then
-			add("LongHair", "Neck", 0, 0.05, 0.62, 1.24, 1.5, 0.3, hair)
+			for i = -2, 2 do
+				lock(i * 0.28, -0.3, 0.56 - math.abs(i) * 0.08, 0.46, 1.9, -0.06, i * 0.05, if i % 2 == 0 then hair else light)
+			end
 		elseif look.style == "Bun" then
-			add("Bun", "Neck", 0, 1.3, 0.62, 0.7, 0.7, 0.7, hair, true)
+			add("Bun", "Neck", v(0, 1.42, 0.5), v(0.8, 0.76, 0.8), hair)
+			add("Tie", "Neck", v(0, 1.2, 0.42), v(0.56, 0.2, 0.56), look.trim)
 		elseif look.style == "Topknot" then
-			add("Tie", "Neck", 0, 1.34, 0.3, 0.42, 0.2, 0.42, look.trim)
-			add("Knot", "Neck", 0, 1.62, 0.34, 0.52, 0.5, 0.52, hair)
-			add("KnotTail", "Neck", 0, 1.6, 0.78, 0.34, 0.3, 0.7, hair)
-			add("KnotTail", "Neck", 0, 1.38, 1.16, 0.24, 0.5, 0.3, hair)
+			add("Tie", "Neck", v(0, 1.38, 0.34), v(0.5, 0.28, 0.5), look.trim)
+			for i, strand in { { 1.72, 0.52, 0.5, 0.8, -0.5 }, { 1.66, 0.86, 0.44, 1.05, -1.1 }, { 1.36, 1.14, 0.36, 1.05, -1.9 }, { 0.98, 1.26, 0.26, 0.9, -2.5 } } do
+				lock(0, strand[1], strand[2], strand[3], strand[4], strand[5], 0, if i % 2 == 0 then light else hair)
+			end
 			for x = -1, 1, 2 do
-				add("SideLock", "Neck", x * 0.62, 0.45, -0.42, 0.14, 0.85, 0.24, hair)
+				lock(x * 0.66, 0.2, -0.36, 0.2, 1.1, 0.05, x * 0.05)
 			end
 		elseif look.style == "Spikes" then
-			for i = -1, 1 do
-				add("Spike", "Neck", i * 0.4, 1.4, i * i * 0.2 - 0.1, 0.32, 0.5, 0.4, hair)
+			for i = -2, 2 do -- swept back
+				lock(i * 0.32, 1.38 - math.abs(i) * 0.12, 0.1, 0.42, 0.86, -0.5, -i * 0.3, if i % 2 == 0 then light else hair)
+				lock(i * 0.3, 1.02 - math.abs(i) * 0.1, 0.62, 0.42, 0.86, -1.1, -i * 0.25)
+			end
+		else
+			for i = -1, 1 do -- a messy crown
+				lock(i * 0.36, 1.3 - math.abs(i) * 0.08, 0.16, 0.44, 0.6, -0.9, -i * 0.5, light)
 			end
 		end
 	end
@@ -221,6 +259,17 @@ function People.build(name: string, look: Look): Person
 	end
 	folder.Parent = Workspace
 	return person
+end
+
+-- A thin dark outline, like a drawing
+function People.ink(person: Person)
+	local ink = Instance.new("Highlight")
+	ink.FillTransparency = 1
+	ink.OutlineColor = rgb(16, 14, 34)
+	ink.OutlineTransparency = 0.25
+	ink.DepthMode = Enum.HighlightDepthMode.Occluded
+	ink.Adornee = person.folder
+	ink.Parent = person.folder
 end
 
 -- Someone wearing a real avatar, copied from model. Nil if it isn't a full body.

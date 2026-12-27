@@ -30,6 +30,7 @@ local map = Workspace:WaitForChild("Map")
 local Guide = {}
 local run = 0 -- goes up whenever the tour starts or stops, so an old one knows to quit
 local active = false
+local rehearsed = false -- are his lines being made already?
 local started = false
 local status: string? = nil
 local route: { Vector3 } = {} -- the corners you still have to pass
@@ -67,6 +68,7 @@ end
 local function endTour()
 	run += 1
 	active = false
+	rehearsed = false
 	status = nil
 	route = {}
 	over = nil
@@ -74,8 +76,29 @@ local function endTour()
 	Arrows.hide()
 	Intro.stop()
 	Speech.stop()
+	Voice.forget()
 	Kairo.goHome()
 	Kairo.setTalk("Missions")
+end
+
+-- Has every line of the tour made ahead of time, in the order he says them
+local function rehearse()
+	local function ready(line: { text: string, touch: string? }?)
+		if line then
+			Voice.prepare(Kairo.name(), wording(line))
+		end
+	end
+	for _, line in Tour.Hello do
+		ready(line)
+	end
+	for _, stop in Tour.Stops do
+		ready(stop.walk)
+		for _, line in stop.lines do
+			ready(line)
+		end
+		ready(stop.goal)
+		ready(stop.praise)
+	end
 end
 
 -- Waits until something is true. Returns false if the tour ended first.
@@ -204,6 +227,10 @@ end
 function Guide.tour()
 	run += 1
 	active = true
+	if not rehearsed then
+		rehearse()
+	end
+	rehearsed = false
 	task.spawn(giveTour, run)
 end
 
@@ -212,6 +239,9 @@ local function welcome()
 	run += 1
 	active = true
 	local id = run
+	Intro.rehearse()
+	rehearse()
+	rehearsed = true
 	task.spawn(function()
 		Intro.play(function()
 			return id == run

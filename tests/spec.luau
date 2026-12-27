@@ -90,7 +90,7 @@ local function newServer(records, options)
 	end
 	local shared = Instance.new("Folder", "Shared")
 	shared.Parent = storage
-	for _, name in { "Config", "Items", "Stats", "Zones", "Poses", "Track", "Tour", "Lettering", "Missions", "Pets", "Elements" } do script(name, "shared/" .. name, shared) end
+	for _, name in { "Config", "Items", "Stats", "Zones", "Poses", "Track", "Tour", "Recordings", "Lettering", "Missions", "Pets", "Elements" } do script(name, "shared/" .. name, shared) end
 	local server = script("Server", "server/init", game)
 	for _, name in { "Flight", "Saves", "SaveCodec", "Overhead", "Sessions", "Training", "Gym", "BotBrain", "Combat", "Brawl", "Matches", "Store", "Boards", "Missions", "Spirits", "Forms", "Guardian" } do script(name, "server/" .. name, server) end
 	task.spawn(function() require(server) end)
@@ -135,13 +135,14 @@ local function newServer(records, options)
 	end
 	self.workspace = workspace
 	self.game = game
+	self.screen = function(name) return require(game:FindFirstChild("Client"):FindFirstChild(name)) end
 	self.server = function(name) return require(server:FindFirstChild(name)) end
 	function self.fire(player, name, ...) storage.Remotes:FindFirstChild(name).OnServerEvent:Fire(player, ...) end
 	function self.client(player)
 		players.LocalPlayer = player
 		CLIENT = player
 		local client = script("Client", "client/init", game)
-		for _, name in { "Hud", "Ui", "Meditation", "Glow", "Popup", "People", "Bots", "Fight", "Powers", "Menus", "Guide", "Workout", "Speech", "Sounds", "Arrows", "Kairo", "Spirits", "Intro", "Flight", "Chrome", "Friends", "Music", "Voice", "Rise", "Pets", "Forms", "Guardian" } do script(name, "client/" .. name, client) end
+		for _, name in { "Hud", "Ui", "Meditation", "Glow", "Popup", "People", "Bots", "Fight", "Powers", "Menus", "Guide", "Workout", "Speech", "Delivery", "Sounds", "Arrows", "Kairo", "Spirits", "Intro", "Flight", "Chrome", "Friends", "Music", "Voice", "Rise", "Pets", "Forms", "Guardian", "Meadow" } do script(name, "client/" .. name, client) end
 		game:GetService("UserInputService").MouseEnabled = not options.touch
 		game:GetService("UserInputService").TouchEnabled = options.touch or false
 		task.spawn(function() require(client) end)
@@ -642,7 +643,7 @@ do
 	server.server("Sessions").publish(player)
 	server.frames(30)
 	check("the fly button appears", hud.Fly.Visible and hud.Fly.Text == "FLY (R)")
-	function methods:Raycast() return { Position = Vector3.new(0, 0, 0) } end
+	function methods:Raycast() return { Position = Vector3.new(0, 0, 0), Normal = Vector3.new(0, 1, 0), Instance = { Name = "Path" }, Material = "Material.Slate" } end
 	root.CFrame = CFrame.new(7, 3, 7)
 	root.Position = Vector3.new(7, 3, 7)
 	input.InputBegan:Fire(press, false)
@@ -852,7 +853,7 @@ do
 	end
 	check("runners and bots are your friends", runners == 12 and bots == 8 and icons == 20)
 	local guide = server.workspace.Kairo
-	check("your guide is always Kairo", guide.Head.KairoTag.Text.Text == "Kairo" and guide:FindFirstChild("Avatar") == nil and guide.Knot ~= nil and guide.Scarf ~= nil)
+	check("your guide is always Kairo", guide.Head.KairoTag.Text.Text == "Kairo" and guide:FindFirstChild("Avatar") == nil and guide.Lock ~= nil and guide.Scarf ~= nil)
 	methods.GetFriendsAsync = nil
 
 	local music = server.game:GetService("SoundService").Music
@@ -937,7 +938,13 @@ do
 	check("a new day starts them over", player:GetAttribute("MissionsDone") == 0 and player:GetAttribute("Mission1") == 0)
 	hud.Left.Shop.Activated:Fire()
 	hud.Shop.SpiritsTab.Activated:Fire()
-	check("the shop has a page for spirits", hud.Shop.Spirits.Visible and string.find(hud.Shop.Spirits.Card6.Text, "LUNA") ~= nil)
+	check("the shop has a page for spirits", hud.Shop.Spirits.Visible)
+	local sides = { Light = 0, Shadow = 0 }
+	for _, one in hud.Shop.Spirits:GetChildren() do
+		local side = string.find(one.Name, "Card") and string.match(one.Text, "\n(%a+)\n")
+		if side then sides[side] += 1 end
+	end
+	check("with good ones and evil ones", sides.Light >= 4 and sides.Shadow == 4)
 end
 do -- what each element does
 	local server = newServer({})
@@ -1024,7 +1031,19 @@ do
 	kairo.Triggered:Fire(player)
 	server.frames(4)
 	local line = service:FindFirstChild("AudioTextToSpeech")
-	check("Kairo speaks out loud", line ~= nil and line.VoiceId == "3" and line.plays == 1 and #line.Text > 10 and line.Wire.SourceInstance == line)
+	check("Kairo speaks out loud", line ~= nil and line.VoiceId == "5" and line.plays == 1 and #line.Text > 10 and line.Wire.SourceInstance == line)
+	local step, path = line, {}
+	while step.ClassName ~= "AudioDeviceOutput" do
+		step = step.Wire.TargetInstance
+		table.insert(path, step.ClassName)
+	end
+	check("his voice goes through its effects and out", table.concat(path, " ") == "AudioEqualizer AudioCompressor AudioReverb AudioDeviceOutput")
+	local low, high = 9, 0
+	for _ = 1, 25 do
+		low, high = math.min(low, line.PlaybackSpeed), math.max(high, line.PlaybackSpeed)
+		server.frames(1)
+	end
+	check("and its pitch moves as he talks", high - low > 0.05 and low > 0.75 and high < 1.25)
 	check("the music dips while he talks", service.Music.Volume < music)
 	server.frames(120)
 	check("then comes back", near(service.Music.Volume, music, 1e-6) and service:FindFirstChild("AudioTextToSpeech") == nil)
@@ -1036,6 +1055,13 @@ do
 	NO_VOICE = true
 	kairo.Triggered:Fire(player)
 	server.frames(4)
+	local delivery = server.screen("Delivery")
+	local lines = delivery.phrases("Wait... what? Go!")
+	check("a line is split where a voice would breathe", #lines == 3 and lines[1].mark == "..." and lines[2].mark == "?" and lines[3].mark == "!" and lines[3].to == 1)
+	local sigh, hush = delivery.at(lines, lines[1].to, 1)
+	local lift = delivery.at(lines, lines[2].to, 1)
+	local _, shout = delivery.at(lines, 0.99, 1)
+	check("dots sink, questions lift and shouts are loud", sigh < 0.95 and hush < 0.8 and lift > 1.05 and shout > 1.2)
 	check("if speech is down, the words still show", service:FindFirstChild("AudioTextToSpeech") == nil and player.PlayerGui.SpeechBubble ~= nil
 		and near(service.Music.Volume, music, 1e-6))
 	NO_VOICE = false
@@ -1092,6 +1118,49 @@ do
 	root.Position = Vector3.new(lx, 30, lz)
 	server.frames(20)
 	check("jumping over a gate doesn't get you in", not near(root.Position.X, lx, 5) and string.find(hud.Notice.Text, "unlocks at rebirth 1") ~= nil)
+end
+
+-- Grass, the coach, and the glow around you
+do
+	local server = newServer({})
+	local player, root = server.join(67, 0, 0)
+	local grass = { Name = "Grass", Color = Color3.fromRGB(138, 170, 92) }
+	local floor = "Material.Grass"
+	function methods:Raycast(from)
+		return { Position = Vector3.new(from.X, 0, from.Z), Normal = Vector3.new(0, 1, 0), Instance = grass, Material = floor }
+	end
+	server.client(player)
+	server.frames(120)
+	local function standing()
+		local count, far = 0, 0
+		for _, one in server.workspace.Meadow:GetChildren() do
+			if one.CFrame.Position.Y > -10 then
+				count += 1
+				far = math.max(far, math.abs(one.CFrame.Position.X - root.Position.X))
+			end
+		end
+		return count, far
+	end
+	local count, far = standing()
+	check("grass grows around you", count > 600 and count < 1500 and far < 45)
+	root.Position = Vector3.new(300, 3, 0)
+	server.frames(120)
+	local moved, reach = standing()
+	check("and moves with you, reusing the same blades", near(moved, count, 60) and reach < 45 and #server.workspace.Meadow:GetChildren() < count + 200)
+	floor = "Material.Slate"
+	root.Position = Vector3.new(0, 3, 300)
+	server.frames(120)
+	check("but not on stone", (standing()) == 0)
+	function methods:Raycast() return nil end
+
+	local spot = server.workspace.Map.Coach.Spot
+	check("the coach stands at his desk", server.workspace.CoachBody.Head ~= nil and near(server.workspace.CoachBody.Head.CFrame.Position.X, spot.Position.X, 2))
+	server.workspace.CurrentCamera.CFrame = CFrame.new(root.Position.X, 8, root.Position.Z + 12)
+	server.server("Sessions").all[player].data.aura = 150
+	server.server("Sessions").publish(player)
+	server.frames(5)
+	local glow = server.workspace.AuraMotion.AuraOutline
+	check("aura draws a line of light around you", glow.Enabled and glow.Adornee == player.Character and #server.workspace.AuraMotion.AuraFire:GetChildren() == 2)
 end
 
 -- Stoneheart, the island guardian

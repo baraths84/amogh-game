@@ -103,6 +103,8 @@ local function begin(who: Player, character: Model, root: BasePart): View
 	stream.Size = NumberSequence.new(1.5, 0)
 	stream.Speed = NumberRange.new(9, 15)
 	stream.Lifetime = NumberRange.new(0.35, 0.7)
+	Glow.blaze(flame, look.color, 0.8)
+	Glow.blaze(flame, look.second, 0)
 	local view: View = {
 		folder = folder,
 		character = character,
@@ -160,6 +162,7 @@ local function begin(who: Player, character: Model, root: BasePart): View
 	end
 	Glow.swell(root.Position, look.color, 13, 0.7, 0.6)
 	Glow.sparks(root.Position, look.second, 36, 30)
+	Glow.blast(root.Position, look.color, 7)
 	return view
 end
 

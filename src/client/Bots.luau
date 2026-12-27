@@ -153,6 +153,9 @@ local function dress(folder: Instance, place: string): (People.Person, Friends.F
 		friend = nil
 	end
 	local body = person or People.build("Bot", look)
+	if not person then
+		People.ink(body)
+	end
 	local name = if friend then friend.name else folder:GetAttribute("Name") :: string? or ""
 	local tag, fill = healthBar(name, color, body.head, true)
 	return body, friend, tag, fill

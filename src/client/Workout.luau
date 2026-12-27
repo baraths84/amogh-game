@@ -13,6 +13,7 @@ local Lettering = require(Shared:WaitForChild("Lettering"))
 local Poses = require(Shared:WaitForChild("Poses"))
 local Stats = require(Shared:WaitForChild("Stats"))
 local Glow = require(script.Parent.Glow)
+local People = require(script.Parent.People)
 local Sounds = require(script.Parent.Sounds)
 local Speech = require(script.Parent.Speech)
 local Ui = require(script.Parent.Ui)
@@ -45,14 +46,43 @@ local popRemote = remotes:WaitForChild("Pop") :: RemoteEvent
 local leaveRemote = remotes:WaitForChild("LeaveMat") :: RemoteEvent
 local map = Workspace:WaitForChild("Map")
 local weights = map:WaitForChild("Weights")
-local coachHead = map:WaitForChild("Coach"):WaitForChild("Head") :: BasePart
+local coachSpot = map:WaitForChild("Coach"):WaitForChild("Spot") :: BasePart
+local coach: People.Person
 
 local Workout = {}
 
 -- The coach ------------------------------------------------------------------
 
 local function say(message: string, seconds: number)
-	Speech.say("Coach", message, seconds, coachHead)
+	Speech.say("Coach", message, seconds, coach.head)
+end
+
+local COACH: People.Look = {
+	skin = Color3.fromRGB(176, 128, 98),
+	hair = Color3.fromRGB(70, 46, 34),
+	eyes = Color3.fromRGB(120, 84, 50),
+	top = Color3.fromRGB(44, 46, 58),
+	trim = Color3.fromRGB(150, 48, 44),
+	legs = Color3.fromRGB(34, 34, 42),
+	shoes = Color3.fromRGB(200, 198, 190),
+	style = "Cap",
+	outfit = "Vest",
+	shorts = false,
+	scale = 1.12,
+}
+
+-- He stands behind the front desk with his arms folded.
+local function moveCoach()
+	local camera = Workspace.CurrentCamera
+	if camera and (camera.CFrame.Position - coachSpot.Position).Magnitude > 120 then
+		return
+	end
+	local pose = People.idle(3)
+	pose.leftArm, pose.rightArm = 0.6, 0.68
+	pose.leftElbow, pose.rightElbow, pose.spread = 1.7, 1.55, -0.16
+	local parts, places = {}, {}
+	People.place(coach, coachSpot.CFrame, pose, parts, places)
+	People.move(parts, places)
 end
 
 -- Bubbles --------------------------------------------------------------------
@@ -485,8 +515,10 @@ function Workout.start(gui: Instance, hide: { GuiObject })
 	bonus.TextColor3 = Ui.Gold
 	speed = Ui.label("Speed", UDim2.new(0.5, 10, 1, -216), UDim2.fromOffset(290, 24), 19, area)
 	hit = Sounds.phonkHit(gui)
+	coach = People.build("CoachBody", COACH)
 	-- PreSimulation runs after Roblox's own animations, so our pose wins.
 	RunService.PreSimulation:Connect(function(elapsed)
+		moveCoach()
 		for _, who in Players:GetPlayers() do
 			lift(who, elapsed)
 		end

@@ -16,7 +16,8 @@ local GROUND = 0.5
 local TEAL, INDIGO = Color3.fromRGB(80, 226, 214), Color3.fromRGB(44, 42, 98)
 local LOOK: People.Look = {
 	skin = Color3.fromRGB(222, 178, 142),
-	hair = Color3.fromRGB(30, 26, 40),
+	hair = Color3.fromRGB(38, 32, 58),
+	eyes = Color3.fromRGB(64, 206, 200),
 	top = INDIGO,
 	trim = TEAL,
 	legs = Color3.fromRGB(32, 32, 62),
@@ -176,14 +177,7 @@ function Kairo.start(onTalk: () -> ())
 		table.insert(orbs, orb)
 	end
 	Glow.motes(ring.anchor, TEAL, 7)
-	-- A thin dark outline, like a drawing
-	local ink = Instance.new("Highlight")
-	ink.FillTransparency = 1
-	ink.OutlineColor = Color3.fromRGB(16, 14, 34)
-	ink.OutlineTransparency = 0.1
-	ink.DepthMode = Enum.HighlightDepthMode.Occluded
-	ink.Adornee = person.folder
-	ink.Parent = person.folder
+	People.ink(person)
 
 	local tag = Instance.new("BillboardGui")
 	tag.Name = "KairoTag"

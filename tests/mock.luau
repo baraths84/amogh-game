@@ -43,6 +43,7 @@ local function advance(seconds)
 end
 local os = { clock = function() return clock end, time = function() return math.floor(clock) + 1000000 end }
 
+local NumberSequenceKeypoint = { new = function(...) return { ... } end }
 local Vector3 = {}
 local v3 = {}
 function Vector3.new(x, y, z)

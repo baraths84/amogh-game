@@ -97,6 +97,7 @@ local function land(shot: Shot)
 	Glow.ripple(at, shot.color, shot.size * 1.5, 0.55, back, 0.5)
 	Glow.swell(at, shot.color, shot.size * 3.4, 0.35, 0.55)
 	Glow.sparks(at, shot.color, 12, 16 + shot.size * 4)
+	Glow.blast(at, shot.color, shot.size * 1.6)
 	if shot.element == "fire" then
 		Glow.swell(at, Color3.fromRGB(255, 214, 110), shot.size * 2.4, 0.5, 0.45)
 		Glow.sparks(at + Vector3.new(0, 1, 0), Color3.fromRGB(255, 190, 80), 18, 12)
@@ -161,6 +162,9 @@ local function drawBolt(from: Vector3, to: Vector3, seconds: number, color: Colo
 		bolt = nil,
 		nextMark = 0,
 	}
+	local wake = Glow.mist(core, color, 70, size * 1.7) -- energy left hanging along its path
+	wake.LightEmission = 0.85
+	wake.Lifetime = NumberRange.new(0.2, 0.4)
 	if element == "fire" then
 		local tail = Glow.motes(core, Color3.fromRGB(255, 170, 60), 90)
 		tail.Lifetime = NumberRange.new(0.15, 0.35)
@@ -178,6 +182,7 @@ local function drawBolt(from: Vector3, to: Vector3, seconds: number, color: Colo
 	table.insert(shots, shot)
 	Glow.ripple((shot.aim * CFrame.new(0, 0, -1.6)).Position, color, size * 1.6, 0.25, to - from, 0.45)
 	Glow.sparks(from, color, 4, 10)
+	Glow.blast(from + (to - from).Unit * 1.6, color, size * 0.8)
 end
 
 local function moveShots()
@@ -219,6 +224,7 @@ local function drawBurst(at: Vector3, radius: number, color: Color3)
 	end
 	Glow.swell(at, color, radius * 1.7, 0.7, 0.72)
 	Glow.sparks(at, color, 45, radius * 3)
+	Glow.blast(at, color, radius * 0.55)
 	for i = 1, 8 do -- comets that shoot out along the ground
 		local angle = i * math.pi / 4
 		local comet = Glow.orb(color, Workspace, 0.9, 0.45)

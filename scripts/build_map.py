@@ -26,6 +26,9 @@ def part(name, pos, size, color, material="SmoothPlastic", shape="Block", rot=FL
     return {"name": name, "className": cls, "properties": p, "children": list(children)}
 
 
+GRASSY = {"MaterialVariant": "AnimeGrass"}  # made in default.project.json
+
+
 def disc(name, x, z, top, radius, thickness, color, material="SmoothPlastic", **props):
     return part(name, (x, top - thickness / 2, z), (thickness, radius * 2, radius * 2), color, material,
                 "Cylinder", UPRIGHT, **props)
@@ -285,6 +288,7 @@ def crack(items, x, y, z, degrees, length, color):
 # The world -------------------------------------------------------------------
 # Islands float in a sunset. The five main ones are level with each other at
 # y = 0, and the four rebirth islands climb above them.
+SCORCHED, BONE, EMBER = rgb(84, 70, 74), rgb(206, 190, 164), rgb(196, 62, 30)
 GRASS, GRASS_DARK, DIRT = rgb(138, 170, 92), rgb(112, 146, 80), rgb(156, 108, 80)
 ROCK, ROCK_DARK, PATH = rgb(158, 136, 130), rgb(130, 110, 112), rgb(206, 188, 164)
 WATER, FOAM = rgb(146, 200, 216), rgb(232, 244, 246)
@@ -617,8 +621,8 @@ def underside(x, z, w, d, y):
     return parts
 
 
-def round_island(x, z, radius, y=0, grass=GRASS):
-    return [disc("Grass", x, z, y, radius, 3, grass, "Grass"), disc("Soil", x, z, y - 3, radius * 0.985, 3, DIRT, "Ground", CastShadow=False),
+def round_island(x, z, radius, y=0, grass=GRASS, top="Grass"):
+    return [disc("Grass", x, z, y, radius, 3, grass, top, **(GRASSY if top == "Grass" else {})), disc("Soil", x, z, y - 3, radius * 0.985, 3, DIRT, "Ground", CastShadow=False),
             ] + underside(x, z, radius * 2, radius * 2, y)
 
 
@@ -628,11 +632,12 @@ def wide_island(x, z, w, d, corner=22, grass=GRASS):
     for name, top, thick, inset, tint, material in (("Grass", 0, 3, 0, grass, "Grass"), ("Soil", -3, 3, 1, DIRT, "Ground")):
         iw, id_ = w - inset * 2, d - inset * 2
         # The second slab and the corners sit a hair lower, so they don't flicker where they overlap.
-        parts += [part(name, (x, top - thick / 2, z), (iw, thick, id_ - corner * 2), tint, material),
-                  part(name, (x, top - 0.02 - thick / 2, z), (iw - corner * 2, thick, id_), tint, material)]
+        look = GRASSY if name == "Grass" else {}
+        parts += [part(name, (x, top - thick / 2, z), (iw, thick, id_ - corner * 2), tint, material, **look),
+                  part(name, (x, top - 0.02 - thick / 2, z), (iw - corner * 2, thick, id_), tint, material, **look)]
         for sx in (-1, 1):
             for sz in (-1, 1):
-                parts.append(disc(name, x + sx * (iw / 2 - corner), z + sz * (id_ / 2 - corner), top - 0.04, corner, thick, tint, material))
+                parts.append(disc(name, x + sx * (iw / 2 - corner), z + sz * (id_ / 2 - corner), top - 0.04, corner, thick, tint, material, **look))
     return parts + underside(x, z, w, d, 0)
 
 
@@ -705,7 +710,8 @@ ground += wide_island(GYM_X + 2, 0, 88, 82)
 ground += wide_island(TRACK_X, 0, 168, 118)
 ground += wide_island(BRAWL_X, BRAWL_Z + 6, 150, 214)
 ground += wide_island(ARENA_X, ARENA_Z + 4, 254, 134)
-ground += round_island(0, PLAZA_Z, 43) + round_island(AFK_X, AFK_Z, AFK_RADIUS) + round_island(GUARD_X, GUARD_Z, GUARD_RADIUS)
+ground += round_island(0, PLAZA_Z, 43) + round_island(AFK_X, AFK_Z, AFK_RADIUS)
+ground += round_island(GUARD_X, GUARD_Z, GUARD_RADIUS, grass=SCORCHED, top="Basalt")
 for x, z, y in CLIMB:
     ground += round_island(x, z, CLIMB_RADIUS, y)
 
@@ -805,23 +811,40 @@ for dx, dz in ((20, 14), (-25, -5), (-14, -20), (2, 26)):
     trees += bush(AFK_X + dx, AFK_Z + dz, LEAF_PINK)
 
 # Guardian Island, where Stoneheart sleeps. The guardian itself is drawn by the game.
-guard = [disc("Arena", GUARD_X, GUARD_Z, 0.12, 36, 0.4, PATH, "Slate"), disc("ArenaRing", GUARD_X, GUARD_Z, 0.18, 24, 0.4, STONE, "Slate"),
-         disc("ArenaFloor", GUARD_X, GUARD_Z, 0.22, 22.6, 0.4, PATH, "Slate"), disc("Seat", GUARD_X, GUARD_Z, 0.7, 8, 0.9, ROCK, "Slate"),
-         path(GUARD_X + 34, GUARD_Z, GUARD_X + 42, GUARD_Z, 13), sign(GUARD_X, 34, GUARD_Z, "GUARDIAN ISLAND", "Stoneheart wakes every 15 minutes", AMBER)]
-for n in range(12):  # a ring of old standing stones with glowing marks
+CHAR = rgb(52, 45, 52)
+guard = [disc("Arena", GUARD_X, GUARD_Z, 0.12, 36, 0.4, CHAR, "Basalt"), disc("ArenaRing", GUARD_X, GUARD_Z, 0.18, 24, 0.4, EMBER, "CrackedLava"),
+         disc("ArenaFloor", GUARD_X, GUARD_Z, 0.22, 22.6, 0.4, tone(CHAR, -0.02), "Basalt"), disc("Seat", GUARD_X, GUARD_Z, 0.7, 8, 0.9, EMBER, "CrackedLava"),
+         path(GUARD_X + 34, GUARD_Z, GUARD_X + 42, GUARD_Z, 13), sign(GUARD_X, 34, GUARD_Z, "STONEHEART'S LAIR", "It wakes every 15 minutes", RED)]
+for n in range(14):  # cracks of cooling lava, running out from its seat
+    a = 90 + 360 * n / 14
+    lava = Spot(guard, GUARD_X, GUARD_Z, a)
+    for i, (dx, far, long, turn) in enumerate(((0, 12.5, 8, 9), (1.1, 19.4, 7, -14), (-0.4, 27.4, 9, 11))):
+        lava.add("Crack", dx * (1 if n % 2 else -1), 0.24, far, 0.5 - i * 0.12, 0.08, long, EMBER, "Neon", turn=turn if n % 2 else -turn, CanQuery=False)
+for n in range(12):  # a ring of black stones, and huge ribs that lean over the fight
     a = 90 + 360 * n / 12
     if n in (0, 11, 1):
         continue  # the way in
     stone = Spot(guard, GUARD_X, GUARD_Z, a)
     tall = 9 + n * 5 % 4 * 1.6
-    stone.add("StandingStone", 0, tall / 2 - 0.3, 38.5, 5, tall, 2.4, ROCK, "Slate", solid=True, rot=tilt((n % 3 - 1) * 4, a))
-    stone.add("StoneMoss", 0.4, tall - 0.4, 38.5, 4.6, 0.8, 2.7, LEAF, "Grass", rot=tilt((n % 3 - 1) * 4, a))
-    stone.add("Rune", 0, tall * 0.55, 37.2, 0.4, 2.6, 0.2, TEAL, "Neon")
-    stone.add("Rune", 0, tall * 0.55 + 0.7, 37.2, 1.5, 0.35, 0.2, TEAL, "Neon", rot=tilt(30 if n % 2 else -30, a))
+    if n % 2:
+        for i in range(5):
+            stone.add("Rib", 0, 1.4 + i * 3.3, 39.4 - i * i * 0.42, 2.1 - i * 0.32, 4.6, 2.1 - i * 0.32, BONE, "Limestone", solid=i == 0, rot=tilt(0, a))
+    else:
+        stone.add("StandingStone", 0, tall / 2 - 0.3, 38.5, 5, tall, 2.4, CHAR, "Basalt", solid=True, rot=tilt((n % 3 - 1) * 4, a))
+        stone.add("StoneTip", 0.3, tall + 0.8, 38.5, 2.8, 3.4, 1.8, CHAR, "Basalt", rot=tilt(12 if n % 4 else -12, a))
+        stone.add("Rune", 0, tall * 0.55, 37.2, 0.4, 2.6, 0.2, EMBER, "Neon")
+        stone.add("Rune", 0, tall * 0.55 + 0.7, 37.2, 1.5, 0.35, 0.2, EMBER, "Neon", rot=tilt(30 if n % 2 else -30, a))
+for n, (a, far) in enumerate(((52, 32), (128, 33), (232, 33), (310, 32))):  # skulls of whatever fought it before
+    skull = Spot(guard, GUARD_X, GUARD_Z, a)
+    skull.add("Skull", 0, 1, far, 2.4, 2.1, 2.5, BONE, "Limestone", shape="Ball", turn=180)
+    skull.add("SkullJaw", 0, 0.45, far - 1.2, 1.4, 0.8, 1, BONE, "Limestone")
+    for side in (-1, 1):
+        skull.add("SkullEye", side * 0.45, 1.15, far - 1, 0.55, 0.55, 0.3, rgb(20, 16, 22))
+        skull.add("SkullHorn", side * 1.3, 1.9, far, 0.4, 1.7, 0.4, CHAR, "Basalt", rot=tilt(-40 * side, a))
 for side in (-1, 1):
     guard += stone_lantern(GUARD_X + 40, GUARD_Z + side * 11, 90)
 bridges += shrine_gate(GUARD_X + 39, GUARD_Z, 90)
-trees += tree(GUARD_X - 30, GUARD_Z + 27, 11, LEAF, 0) + tree(GUARD_X - 30, GUARD_Z - 27, 10, LEAF_PINK, 0)
+trees += tree(GUARD_X - 30, GUARD_Z + 27, 11, rgb(92, 26, 34), 0) + tree(GUARD_X - 30, GUARD_Z - 27, 10, rgb(70, 24, 34), 0)
 
 # Clouds below and around, and small islands in the distance
 sky = []
@@ -1061,17 +1084,8 @@ box("Till", 24.6, 4.2, 13.5, 1.6, 1.1, 1.4, IRON, "Metal")
 box("Ledger", 21, 3.75, 13.3, 1.6, 0.2, 1.2, UMBER, "Fabric", rot=yaw(12))
 for n in range(3):
     gym.append(column("Bottle", SX + 18.6 + n * 0.8, 13.8, 3.65, 1, 0.25, [LEATHER, STEEL, GREEN][n], "Glass", CanCollide=False))
-coach = []
-SKIN, SHIRT = rgb(176, 128, 98), rgb(38, 40, 50)
-CX, CZ = SX + 22, 17
-for name, dx, y, dz, w, h, d, tint in [
-        ("Legs", -0.55, 1.5, 0, 1, 2.2, 1, DARK), ("Legs", 0.55, 1.5, 0, 1, 2.2, 1, DARK),
-        ("Torso", 0, 3.7, 0, 2.6, 2.3, 1.3, SHIRT), ("Arm", -1.8, 3.9, -0.3, 1, 1.4, 1.1, SKIN), ("Arm", 1.8, 3.9, -0.3, 1, 1.4, 1.1, SKIN),
-        ("Forearm", -0.7, 3.5, -1, 2, 0.8, 0.8, SKIN), ("Forearm", 0.7, 3.9, -1.1, 2, 0.8, 0.8, SKIN),
-        ("Head", 0, 5.6, 0, 1.3, 1.4, 1.3, SKIN), ("Cap", 0, 6.35, 0, 1.4, 0.4, 1.4, LEATHER), ("Brim", 0, 6.2, -0.9, 1.3, 0.15, 0.7, LEATHER),
-        ("Eye", -0.3, 5.75, -0.67, 0.18, 0.28, 0.05, DARK), ("Eye", 0.3, 5.75, -0.67, 0.18, 0.28, 0.05, DARK),
-        ("Moustache", 0, 5.3, -0.68, 0.9, 0.22, 0.12, UMBER), ("Whistle", 0, 4.3, -0.72, 0.3, 0.3, 0.2, CHROME)]:
-    coach.append(part(name, (CX + dx, y + 0.2, CZ + dz), (w, h, d), tint))
+# src/client/Workout.luau draws the coach here.
+coach = [part("Spot", (SX + 22, 0.6, 17), (1, 1, 1), DARK, Transparency=1, CanCollide=False, CanQuery=False)]
 gym.append(sign(SX + 32, 29, 0, "IRON GYM", "Pop the bubbles for 3x", RED))
 
 # Stamina Track (east): a running loop around a garden

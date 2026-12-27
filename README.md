@@ -15,7 +15,7 @@ Ready to publish? See [LAUNCH.md](LAUNCH.md).
 | Aura Arena | 1v1, 2v2 and 3v3 matches for Ryo. Bots fill empty places |
 | Guardian Island | Stoneheart wakes every 15 minutes, and the whole server fights it |
 
-Kairo gives the tour, then three daily missions. Spirit pets boost training: find three, buy three with Ryo, or get Nova with Robux. Elements change your blasts.
+Kairo gives the tour, then three daily missions. Nine spirit pets boost training, on two sides that only change their looks: Light (Sprout, Puff, Cinder, Ripple, Nova) and Shadow (Grim, Volt, Hex, Umbra). Four are hidden on the islands, four cost Ryo, and Nova costs Robux. Elements change your blasts.
 
 Powers: blast (click), burst (E), shield (F), dash (Q, 1 rebirth), extra jump (2 rebirths), aura form (T, 100 aura), double jump (250 aura), fly (R, 500 aura).
 
@@ -31,3 +31,7 @@ rojo build -o build/game.rbxl           # needs Rojo 7.5
 LUAU=/path/to/luau python3 tests/run.py # simulated playthrough, needs the Luau CLI
 ONLY="Pet_sprout" LUAU=... python3 tests/run.py # just the sections that mention something
 ```
+
+## Voices
+
+`src/client/Voice.luau` holds each speaker's voice, pitch and effects, and `src/client/Delivery.luau` acts out the punctuation. To use a real person's recording for a line, upload it to Roblox and add its number to `src/shared/Recordings.luau`. Roblox makes 1 spoken line a minute plus 6 for each player in the game, so lines are made ahead of time, and any that are too late show as text only.

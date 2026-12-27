@@ -85,6 +85,18 @@ local function big(root: BasePart, color: Color3)
 		end)
 	end
 	Glow.sparks(root.Position, color, 40, 30)
+	Glow.blast(root.Position, color, 6)
+	local fire = Glow.hidden("RiseFire", Workspace)
+	fire.Size = Vector3.new(6, 0.4, 6)
+	fire.CFrame = CFrame.new(floor)
+	local flames = Glow.blaze(fire, color, 1)
+	task.delay(0.9, function()
+		for _, emitter in flames do
+			emitter.Enabled = false
+		end
+		task.wait(1)
+		fire:Destroy()
+	end)
 	Glow.ripple(floor, color, 18, 1.2, nil, 0.6)
 end
 

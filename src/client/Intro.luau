@@ -29,11 +29,11 @@ type Shot = { text: string, from: Vector3, to: Vector3, at: Vector3 }
 local TREE = Vector3.new(0, 26, 128)
 local STORY: { Shot } = {
 	{ text = "Far, far ago...", from = Vector3.new(150, 120, 250), to = Vector3.new(120, 100, 215), at = TREE },
-	{ text = "one great Spirit Tree held the whole world together with its aura.", from = Vector3.new(-10, 5, 84), to = Vector3.new(-22, 14, 74), at = TREE },
-	{ text = "Then warriors came from every land, and fought to take its power.", from = Vector3.new(-40, 34, -70), to = Vector3.new(-62, 26, -112), at = Vector3.new(-110, 6, -200) },
-	{ text = "The world shattered. Its pieces drifted up into the sky.", from = Vector3.new(-70, -26, 40), to = Vector3.new(-120, -8, 110), at = Vector3.new(20, 4, 10) },
-	{ text = "Now the tree is waking up, and it needs a new champion.", from = Vector3.new(46, 20, 78), to = Vector3.new(26, 12, 88), at = TREE },
-	{ text = "It chose you.", from = Vector3.new(0, 14, 34), to = Vector3.new(0, 9, 18), at = Vector3.new(0, 6, -20) },
+	{ text = "one great Spirit Tree held the whole world together.", from = Vector3.new(-10, 5, 84), to = Vector3.new(-22, 14, 74), at = TREE },
+	{ text = "Then warriors came... and fought to steal its power!", from = Vector3.new(-40, 34, -70), to = Vector3.new(-62, 26, -112), at = Vector3.new(-110, 6, -200) },
+	{ text = "The world shattered! Its pieces drifted into the sky...", from = Vector3.new(-70, -26, 40), to = Vector3.new(-120, -8, 110), at = Vector3.new(20, 4, 10) },
+	{ text = "Now, the tree is waking. It needs a champion.", from = Vector3.new(46, 20, 78), to = Vector3.new(26, 12, 88), at = TREE },
+	{ text = "And it chose... you.", from = Vector3.new(0, 14, 34), to = Vector3.new(0, 9, 18), at = Vector3.new(0, 6, -20) },
 }
 
 local function tween(item: Instance, seconds: number, style: Enum.EasingStyle, goal: { [string]: any })
@@ -102,9 +102,6 @@ local function tell(screen: ScreenGui, shade: Frame, stillWanted: () -> boolean)
 			camera.CFrame = CFrame.lookAt(shot.from:Lerp(shot.to, along), shot.at)
 		end
 	end)
-	for _, scene in STORY do
-		Voice.prepare("Story", scene.text)
-	end
 	local film = layer("Story", 5, screen)
 	for _, top in { true, false } do -- black bars, like a film
 		local bar = Ui.frame("Bar", UDim2.fromScale(0, if top then 0 else 0.88), UDim2.fromScale(1, 0.12), Vector2.zero, film)
@@ -190,6 +187,13 @@ local function burst(parent: Instance)
 end
 
 -- Takes about half a minute. Stops early if stillWanted says so. guide is who to talk to.
+-- Has the story's voice made ahead of time
+function Intro.rehearse()
+	for _, scene in STORY do
+		Voice.prepare("Story", scene.text)
+	end
+end
+
 function Intro.play(stillWanted: () -> boolean, guide: () -> string)
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "Intro"

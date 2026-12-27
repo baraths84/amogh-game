@@ -205,6 +205,93 @@ function Glow.motes(part: Instance, color: Color3, rate: number): ParticleEmitte
 	return new
 end
 
+-- Roblox's own soft puff of smoke. Lit up and tinted, it looks like living energy.
+local PUFF = "rbxassetid://3845808160"
+
+local function puffs(color: Color3, parent: Instance, size: number): ParticleEmitter
+	local new = Instance.new("ParticleEmitter")
+	new.Texture = PUFF
+	new.Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.35), color)
+	new.LightInfluence = 0
+	new.Rotation = NumberRange.new(0, 360)
+	new.RotSpeed = NumberRange.new(-50, 50)
+	new.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, size * 0.45),
+		NumberSequenceKeypoint.new(0.35, size),
+		NumberSequenceKeypoint.new(1, size * 0.2),
+	})
+	new.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.2, 0.7),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	new.Parent = parent
+	return new
+end
+
+-- Dim, drifting smoke
+function Glow.mist(part: Instance, color: Color3, rate: number, size: number): ParticleEmitter
+	local new = puffs(color, part, size)
+	new.LightEmission = 0.25
+	new.Lifetime = NumberRange.new(0.9, 1.7)
+	new.Speed = NumberRange.new(0.6, 2)
+	new.SpreadAngle = Vector2.new(35, 35)
+	new.Rate = rate
+	return new
+end
+
+-- Aura that burns upward around a part: tall licks of energy, and thin streaks
+-- of light racing through them. power is 0 to 1.
+function Glow.blaze(part: Instance, color: Color3, power: number): { ParticleEmitter }
+	local licks = puffs(color, part, 1.6 + power * 1.5)
+	licks.Name = "Licks"
+	licks.LightEmission = 0.85
+	licks.Lifetime = NumberRange.new(0.45, 0.95)
+	licks.Speed = NumberRange.new(5 + power * 3, 8 + power * 7)
+	licks.SpreadAngle = Vector2.new(9, 9)
+	licks.Squash = NumberSequence.new(0.5, 1.6)
+	licks.RotSpeed = NumberRange.new(0)
+	licks.Rotation = NumberRange.new(-12, 12)
+	licks.Rate = 10 + power * 16
+	local streaks = sparkles(color, part)
+	streaks.Name = "Streaks"
+	streaks.Orientation = Enum.ParticleOrientation.VelocityParallel
+	streaks.Squash = NumberSequence.new(2.4)
+	streaks.Size = NumberSequence.new(0.5 + power * 0.5, 0)
+	streaks.Lifetime = NumberRange.new(0.4, 0.8)
+	streaks.Speed = NumberRange.new(8 + power * 4, 14 + power * 10)
+	streaks.SpreadAngle = Vector2.new(5, 5)
+	streaks.Rate = 5 + power * 12
+	return { licks, streaks }
+end
+
+-- One burst of energy: a cloud that rolls outward, with streaks flying from it
+function Glow.blast(at: Vector3, color: Color3, size: number)
+	local anchor = Glow.hidden("Blast", Workspace)
+	anchor.CFrame = CFrame.new(at)
+	local cloud = puffs(color, anchor, size)
+	cloud.LightEmission = 0.8
+	cloud.Lifetime = NumberRange.new(0.3, 0.65)
+	cloud.Speed = NumberRange.new(size, size * 3)
+	cloud.Drag = 4
+	cloud.SpreadAngle = Vector2.new(180, 180)
+	cloud.Rate = 0
+	cloud:Emit(12)
+	local streaks = sparkles(color, anchor)
+	streaks.Orientation = Enum.ParticleOrientation.VelocityParallel
+	streaks.Squash = NumberSequence.new(2.6)
+	streaks.Size = NumberSequence.new(size * 0.35, 0)
+	streaks.Lifetime = NumberRange.new(0.2, 0.45)
+	streaks.Speed = NumberRange.new(size * 5, size * 9)
+	streaks.Drag = 3
+	streaks.SpreadAngle = Vector2.new(180, 180)
+	streaks.Rate = 0
+	streaks:Emit(14)
+	task.delay(0.8, function()
+		anchor:Destroy()
+	end)
+end
+
 -- One puff of sparkles in every direction
 function Glow.sparks(at: Vector3, color: Color3, count: number, speed: number)
 	local anchor = Glow.hidden("Sparks", Workspace)
@@ -275,6 +362,9 @@ function Glow.recolor(anchor: Instance, color: Color3)
 			item.Color = ColorSequence.new(color)
 		elseif item:IsA("PointLight") then
 			item.Color = color
+		elseif item:IsA("Highlight") then
+			item.OutlineColor = color
+			item.FillColor = color
 		elseif item:IsA("BasePart") and item.Transparency < 1 and item.Name ~= "Rock" then
 			item.Color = color
 		end
