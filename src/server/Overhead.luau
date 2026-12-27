@@ -112,7 +112,7 @@ function Overhead.refresh(character: Model, player: Player)
 	local light = character:FindFirstChild("AuraLight", true)
 	if light and light:IsA("PointLight") then
 		light.Color = color
-		light.Brightness = if tier.rate > 0 and not training then 2 else 0
+		light.Brightness = if tier.rate > 0 and not training then 0.7 else 0
 	end
 end
 

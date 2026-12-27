@@ -41,7 +41,7 @@ local function advance(seconds)
 	end
 	clock = stop
 end
-local os = { clock = function() return clock end, time = function() return math.floor(clock) + 1000000 end }
+local os = { clock = function() return clock end, time = function() return math.floor(clock) + 1000000 end, date = os.date }
 
 local NumberSequenceKeypoint = { new = function(...) return { ... } end }
 local Vector3 = {}

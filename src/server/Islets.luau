@@ -216,6 +216,7 @@ local function explore(player: Player, session: Sessions.Session, play: Play, ro
 				cash = Sessions.earnCash(player, Config.ScrollsCash)
 				local keys = Sessions.earnKeys(player, Config.ScrollsKeys)
 				Sessions.notify(player, `EVERY SCROLL FOUND! +{cash} Ryo and {keys} keys`, GOLD)
+				Rewards.give(player, session, { pet = "aurelia" })
 			end
 		end
 		if (data.blossoms[key] or 0) < today() then

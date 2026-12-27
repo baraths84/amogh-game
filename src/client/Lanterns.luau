@@ -154,25 +154,67 @@ function Lanterns.Pictures.Spirits(parent: Instance)
 	end
 end
 
--- A spirit tree that grows from a sprout, from 0 to 1. Returns a way to set it.
+-- Your spirit tree. It grows a clear step with every rebirth: taller, with one more
+-- thing on it each time, and past those its leaves change color. The number is
+-- rebirths, and the part after the point is how close the next one is.
+local STEPS = { -- x, y, size, and what it is, in the order they grow
+	{ 0.5, 0.3, 0.4, "Leaf" }, { 0.27, 0.42, 0.34, "Leaf" }, { 0.73, 0.42, 0.34, "Leaf" }, { 0.38, 0.16, 0.36, "Leaf" }, { 0.64, 0.16, 0.36, "Leaf" },
+	{ 0.12, 0.3, 0.28, "Leaf" }, { 0.88, 0.3, 0.28, "Leaf" }, { 0.24, 0.62, 0.12, "Lantern" }, { 0.78, 0.6, 0.12, "Lantern" }, { 0.5, 0.02, 0.3, "Leaf" },
+	{ 0.36, 0.34, 0.1, "Fruit" }, { 0.62, 0.3, 0.1, "Fruit" }, { 0.5, 0.12, 0.1, "Fruit" }, { 0.12, 0.08, 0.11, "Star" }, { 0.88, 0.08, 0.11, "Star" },
+}
+local LEAVES = { rgb(255, 186, 210), rgb(255, 206, 110), rgb(140, 226, 170), rgb(150, 196, 255), rgb(206, 166, 255), rgb(255, 150, 130) }
+
 function Lanterns.Pictures.Rebirth(parent: Instance): (number) -> ()
 	local new = canvas(parent)
-	local trunk = shape("Trunk", 0.5, 1, 0.16, 0.6, rgb(110, 62, 44), false, new)
+	local trunk = shape("Trunk", 0.5, 1, 0.1, 0.6, rgb(110, 62, 44), false, new)
 	trunk.AnchorPoint = Vector2.new(0.5, 1)
 	Ui.outline(trunk, INK)
-	local leaves: { Frame } = {}
-	local spots = { { 0.5, 0.3, 0.62 }, { 0.2, 0.46, 0.46 }, { 0.8, 0.46, 0.46 }, { 0.5, 0.1, 0.42 } }
-	for i, spot in spots do
-		leaves[i] = shape("Leaf", spot[1], spot[2], 0, 0, if i % 2 == 0 then rgb(255, 176, 204) else rgb(255, 206, 222), true, new)
-		Ui.outline(leaves[i], INK)
+	local arms = {}
+	for side = -1, 1, 2 do
+		arms[side] = shape("Branch", 0.5, 0.6, 0.06, 0.34, rgb(110, 62, 44), false, new)
+		arms[side].Rotation = side * 48
+	end
+	local grass = shape("Grass", 0.5, 0.99, 0.5, 0.08, rgb(104, 176, 96), true, new)
+	Ui.outline(grass, INK)
+	local pieces: { Frame } = {}
+	for i, step in STEPS do
+		local kind = step[4] :: string
+		local color = if kind == "Lantern" then rgb(240, 84, 62) elseif kind == "Leaf" then LEAVES[1] else rgb(255, 214, 92)
+		local piece = shape(kind, step[1] :: number, step[2] :: number, 0, 0, color, kind ~= "Star", new)
+		piece.ZIndex = if kind == "Leaf" then 2 else 3
+		if kind == "Star" then
+			piece.Rotation = 45
+		end
+		Ui.outline(piece, INK)
+		pieces[i] = piece
 	end
 	return function(grown: number)
-		trunk.Size = UDim2.fromScale(0.1 + grown * 0.1, 0.3 + grown * 0.36)
-		for i, spot in spots do
-			local share = math.clamp(grown * 1.6 - (i - 1) * 0.2, if i == 1 then 0.4 else 0, 1)
-			leaves[i].Visible = share > 0
-			leaves[i].Size = UDim2.fromScale(spot[3] * share, spot[3] * share)
-			leaves[i].Position = UDim2.fromScale(spot[1], spot[2] + (1 - grown) * 0.3)
+		local rebirths = math.floor(grown)
+		local size = 0.5 + 0.5 * (1 - 0.82 ^ grown)
+		-- Everything grows out from the foot of the tree.
+		local function at(x: number, y: number): UDim2
+			return UDim2.fromScale(0.5 + (x - 0.5) * size, 0.98 - (0.98 - y) * size)
+		end
+		trunk.Position = UDim2.fromScale(0.5, 0.98)
+		trunk.Size = UDim2.fromScale((0.08 + math.min(grown, 14) * 0.009) * size + 0.02, 0.6 * size)
+		for side, arm in arms do
+			arm.Visible = rebirths >= 1
+			arm.Position = at(0.5 + side * 0.12, 0.56)
+			arm.Size = UDim2.fromScale(0.07 * size, 0.34 * size)
+		end
+		local shade = math.max(0, rebirths - #STEPS + 1)
+		for i, step in STEPS do
+			-- One is always there, and the next one swells as you get closer.
+			local share = math.clamp(grown - (i - 2), 0, 1)
+			local piece = pieces[i]
+			piece.Visible = share > 0.12
+			local wide = (step[3] :: number) * size * share
+			piece.Size = UDim2.fromScale(wide, wide * (if step[4] == "Lantern" then 1.25 else 1))
+			piece.Position = at(step[1] :: number, step[2] :: number)
+			if step[4] == "Leaf" then
+				local color = LEAVES[(shade + (if i % 2 == 0 and shade > 0 then 1 else 0)) % #LEAVES + 1]
+				piece.BackgroundColor3 = if i % 2 == 0 then color:Lerp(WHITE, 0.25) else color
+			end
 		end
 	end
 end

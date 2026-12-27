@@ -3,11 +3,13 @@
 -- "Ryo"; the code calls it cash.
 -- Robux items need an id from create.roblox.com. An id of 0 keeps the item
 -- hidden from players until it is set up (see LAUNCH.md).
-export type Item = { id: string, kind: "Style" | "Title", name: string, price: number, color: Color3 }
+-- look is the shape around you (src/client/Looks.luau). rebirths is how many it
+-- takes, for auras that are earned and never sold.
+export type Item = { id: string, kind: "Style" | "Title", name: string, price: number, color: Color3, look: string?, rebirths: number? }
 -- Upgrades you can only take one step at a time
 export type Line = "Aura" | "Ryo" | "Keys"
 export type Pass = { key: string, name: string, about: string, robux: number, id: number, line: Line?, times: number?, gives: { string }?, cash: number? }
-export type Product = { key: string, name: string, about: string, robux: number, id: number, cash: number, boostMinutes: number, crate: string? }
+export type Product = { key: string, name: string, about: string, robux: number, id: number, cash: number, boostMinutes: number, crate: string?, spins: number? }
 
 local Items = {
 	Cash = {
@@ -16,6 +18,15 @@ local Items = {
 		{ id = "crimson", kind = "Style", name = "Crimson Aura", price = 1000, color = Color3.fromRGB(255, 40, 60) },
 		{ id = "shadow", kind = "Style", name = "Shadow Aura", price = 2500, color = Color3.fromRGB(110, 60, 190) },
 		{ id = "sunset", kind = "Style", name = "Sunset Aura", price = 6000, color = Color3.fromRGB(255, 110, 120) },
+		{ id = "blossom", kind = "Style", name = "Blossom Aura", price = 2000, color = Color3.fromRGB(255, 160, 200), look = "Petals" },
+		{ id = "ember", kind = "Style", name = "Ember Crown", price = 4000, color = Color3.fromRGB(255, 120, 50), look = "Crown" },
+		{ id = "koi", kind = "Style", name = "Twin Koi", price = 7500, color = Color3.fromRGB(90, 200, 240), look = "Koi" },
+		{ id = "festival", kind = "Style", name = "Festival Aura", price = 12000, color = Color3.fromRGB(255, 178, 84), look = "Lanterns" },
+		{ id = "stardust", kind = "Style", name = "Stardust Aura", price = 25000, color = Color3.fromRGB(190, 180, 255), look = "Stars" },
+		{ id = "moonlit", kind = "Style", name = "Moonlit Aura", price = 0, color = Color3.fromRGB(186, 206, 255), look = "Moon", rebirths = 1 },
+		{ id = "tempest", kind = "Style", name = "Storm Drums", price = 0, color = Color3.fromRGB(255, 226, 110), look = "Drums", rebirths = 3 },
+		{ id = "sunrise", kind = "Style", name = "Sunrise Aura", price = 0, color = Color3.fromRGB(255, 150, 80), look = "Sun", rebirths = 6 },
+		{ id = "worldtree", kind = "Style", name = "World Tree", price = 0, color = Color3.fromRGB(120, 230, 140), look = "Tree", rebirths = 10 },
 		{ id = "rookie", kind = "Title", name = "ROOKIE", price = 100, color = Color3.fromRGB(190, 200, 215) },
 		{ id = "farmer", kind = "Title", name = "AURA FARMER", price = 750, color = Color3.fromRGB(120, 230, 130) },
 		{ id = "boss", kind = "Title", name = "FINAL BOSS", price = 3000, color = Color3.fromRGB(255, 90, 90) },
@@ -51,6 +62,8 @@ local Items = {
 		{ key = "CashSmall", name = "500 Ryo", about = "For the item shop", robux = 9, id = 0, cash = 500, boostMinutes = 0 },
 		{ key = "CashBig", name = "2,500 Ryo", about = "For the item shop", robux = 39, id = 0, cash = 2500, boostMinutes = 0 },
 		{ key = "MythicCrate", name = "Mythic Crate", about = "A rare spirit or better", robux = 49, id = 0, cash = 0, boostMinutes = 0, crate = "Mythic" },
+		{ key = "Spin1", name = "1 Extra Spin", about = "One more turn of the Lantern Wheel", robux = 9, id = 0, cash = 0, boostMinutes = 0, spins = 1 },
+		{ key = "Spin5", name = "5 Extra Spins", about = "Five more turns of the Lantern Wheel", robux = 35, id = 0, cash = 0, boostMinutes = 0, spins = 5 },
 	} :: { Product },
 }
 

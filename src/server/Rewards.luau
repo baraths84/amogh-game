@@ -16,6 +16,7 @@ local Sessions = require(script.Parent.Sessions)
 local Stats = require(Shared:WaitForChild("Stats"))
 
 local GOLD, PINK = Color3.fromRGB(255, 215, 70), Color3.fromRGB(255, 170, 214)
+local SPIN_SECONDS = 5 -- the wheel in src/client/Treats.luau stops just before
 local DAY = 86400
 local CHAT_GAP = 4 -- seconds between chat messages, so it never fills up
 local CHAT_MOST = 6 -- waiting at once. Any more are left out
@@ -170,14 +171,23 @@ end)
 
 spinRemote.OnServerEvent:Connect(function(player: Player)
 	local session = Sessions.all[player]
-	if not session or session.data.spinDay >= today() then
+	if not session or os.clock() < session.spinUntil then
 		return
 	end
-	session.data.spinDay = today()
+	local data = session.data
+	if data.spinDay < today() then
+		data.spinDay = today()
+	elseif data.spins > 0 then
+		data.spins -= 1
+	else
+		return
+	end
+	session.spinUntil = os.clock() + SPIN_SECONDS
+	Sessions.publish(player)
 	local prize, index = Prizes.pick(Prizes.Wheel, math.random())
 	spinRemote:FireClient(player, index)
 	-- The wheel turns first, then you get it.
-	task.delay(4.4, function()
+	task.delay(SPIN_SECONDS, function()
 		if Sessions.all[player] == session then
 			Rewards.give(player, session, prize :: any)
 		end

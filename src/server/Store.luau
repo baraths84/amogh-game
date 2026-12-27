@@ -54,7 +54,11 @@ itemRemote.OnServerEvent:Connect(function(player: Player, id: unknown)
 		return
 	end
 	local data = session.data
-	if not data.owned[item.id] then
+	if item.rebirths and data.rebirths < item.rebirths then
+		Sessions.notify(player, `Unlocks at rebirth {item.rebirths}`)
+		return
+	end
+	if not item.rebirths and not data.owned[item.id] then
 		if data.cash < item.price then
 			Sessions.notify(player, "Win aura battles to get more Ryo")
 			return
@@ -109,7 +113,7 @@ buyRemote.OnServerEvent:Connect(function(player: Player, key: unknown)
 		end
 	end
 	for _, product in Items.Products do
-		if product.key == key and product.id ~= 0 and (not product.crate or Rewards.mayBuyRandom(player)) then
+		if product.key == key and product.id ~= 0 and (not (product.crate or product.spins) or Rewards.mayBuyRandom(player)) then
 			MarketplaceService:PromptProductPurchase(player, product.id)
 		end
 	end
@@ -167,6 +171,7 @@ local function deliver(receipt: any): Enum.ProductPurchaseDecision
 			if product.id ~= 0 and product.id == receipt.ProductId then
 				found = true
 				data.cash += product.cash
+				data.spins += product.spins or 0
 				addBoost(session, product.boostMinutes)
 				data.robuxSpent += receipt.CurrencySpent or 0
 				if product.crate then

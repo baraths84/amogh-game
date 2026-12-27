@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Pets = require(Shared:WaitForChild("Pets"))
 local Prizes = require(Shared:WaitForChild("Prizes"))
 local Stats = require(Shared:WaitForChild("Stats"))
 local Track = require(Shared:WaitForChild("Season"))
@@ -19,10 +20,6 @@ local Season = {}
 
 function Season.ready(): boolean
 	return Track.level(stat("SeasonPoints")) > stat("SeasonPaid")
-end
-
-local function icon(prize: Prizes.Day): string
-	return if prize.pet then "Egg" elseif prize.keys then "Key" elseif prize.boost then "Bolt" elseif (prize.cash or 0) >= 1000 then "Pile" else "Coins"
 end
 
 function Season.build(gui: Instance)
@@ -50,7 +47,14 @@ function Season.build(gui: Instance)
 		local rim = Ui.outline(card, Panels.Rim)
 		local number = Ui.label("Number", UDim2.fromOffset(0, 6), UDim2.new(1, 0, 0, 22), 17, card)
 		number.Text = tostring(level)
-		Icons.draw(icon(prize), UDim2.new(0.5, 0, 0, 62), 56, card)
+		local pet = prize.pet and Pets.find(prize.pet)
+		if pet then
+			local spot = Ui.frame("Pet", UDim2.new(0.5, 0, 0, 62), UDim2.fromOffset(74, 66), Vector2.new(0.5, 0.5), card)
+			spot.BackgroundTransparency = 1
+			Panels.petView(spot)(pet, 1)
+		else
+			Icons.draw(Icons.prize(prize), UDim2.new(0.5, 0, 0, 62), 56, card)
+		end
 		local name = Ui.label("Prize", UDim2.fromOffset(4, 96), UDim2.new(1, -8, 0, 30), 14, card)
 		name.TextWrapped = true
 		name.Text = Prizes.name(prize)

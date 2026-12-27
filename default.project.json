@@ -52,24 +52,24 @@
     },
     "Lighting": {
       "$properties": {
-        "ClockTime": 17.65,
-        "Brightness": 2.6,
+        "ClockTime": 17.75,
+        "Brightness": 1.75,
         "GlobalShadows": true,
-        "ExposureCompensation": 0.08,
+        "ExposureCompensation": -0.2,
         "Ambient": [
-          0.46,
-          0.36,
-          0.44
+          0.34,
+          0.27,
+          0.38
         ],
         "OutdoorAmbient": [
-          0.66,
-          0.5,
-          0.6
+          0.46,
+          0.36,
+          0.5
         ],
         "ColorShift_Top": [
-          1,
-          0.62,
-          0.3
+          0.84,
+          0.42,
+          0.24
         ],
         "ColorShift_Bottom": [
           0.55,
@@ -80,18 +80,18 @@
       "Atmosphere": {
         "$className": "Atmosphere",
         "$properties": {
-          "Density": 0.34,
-          "Haze": 2.3,
-          "Glare": 0.45,
+          "Density": 0.31,
+          "Haze": 1.7,
+          "Glare": 0.12,
           "Color": [
-            1,
-            0.68,
-            0.46
+            0.86,
+            0.48,
+            0.4
           ],
           "Decay": [
-            0.86,
-            0.38,
-            0.44
+            0.5,
+            0.24,
+            0.42
           ],
           "Offset": 0.25
         }
@@ -99,7 +99,7 @@
       "Bloom": {
         "$className": "BloomEffect",
         "$properties": {
-          "Intensity": 0.2,
+          "Intensity": 0.14,
           "Size": 18,
           "Threshold": 2
         }
@@ -114,19 +114,19 @@
       "SunsetColor": {
         "$className": "ColorCorrectionEffect",
         "$properties": {
-          "Saturation": 0.14,
-          "Contrast": 0.05,
+          "Saturation": 0.1,
+          "Contrast": 0.09,
           "TintColor": [
-            1,
-            0.93,
-            0.86
+            0.97,
+            0.9,
+            0.91
           ]
         }
       },
       "SunRays": {
         "$className": "SunRaysEffect",
         "$properties": {
-          "Intensity": 0.09,
+          "Intensity": 0.05,
           "Spread": 0.7
         }
       }

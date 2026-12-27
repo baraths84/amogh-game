@@ -31,7 +31,9 @@ Pets.Groups = {
 	{ id = "fire", name = "FIRE", color = rgb(255, 132, 70), prize = 2500 },
 	{ id = "water", name = "WATER", color = rgb(84, 178, 255), prize = 2500 },
 	{ id = "wind", name = "WIND", color = rgb(130, 236, 178), prize = 2500 },
-	{ id = "lightning", name = "LIGHTNING", color = rgb(255, 226, 92), prize = 2500 },
+	{ id = "lightning", name = "STORM", color = rgb(255, 226, 92), prize = 2500 },
+	{ id = "Wild", name = "WILD", color = rgb(178, 214, 110), prize = 2000 },
+	{ id = "Quest", name = "QUEST", color = rgb(140, 220, 255), prize = 7500 },
 	{ id = "Twilight", name = "TWILIGHT", color = rgb(255, 150, 214), prize = 5000 },
 } :: { Group }
 
@@ -77,6 +79,16 @@ Pets.List = {
 	{ id = "zapra", group = "lightning", side = "Light", rarity = "Rare", name = "Zapra", animal = "Zebra foal", boost = 0.16, color = rgb(246, 246, 252), accent = rgb(94, 84, 190), where = STORM },
 	{ id = "rumble", group = "lightning", side = "Shadow", rarity = "Epic", name = "Rumble", animal = "Thunder boar", boost = 0.24, color = rgb(66, 60, 92), accent = rgb(255, 216, 84), where = STORM },
 	{ id = "tempest", group = "lightning", side = "Shadow", rarity = "Mythic", name = "Tempest", animal = "Storm tiger", boost = 0.36, color = rgb(238, 240, 255), accent = rgb(104, 96, 236), where = STORM },
+
+	{ id = "mochi", group = "Wild", side = "Light", rarity = "Common", name = "Mochi", animal = "Raccoon", boost = 0.08, color = rgb(166, 150, 146), accent = rgb(255, 196, 120), where = "wandering the islands. Watch for the wild spirit message" },
+	{ id = "lily", group = "Wild", side = "Light", rarity = "Common", name = "Lily", animal = "Pond frog", boost = 0.09, color = rgb(128, 200, 104), accent = rgb(255, 150, 190), where = "wandering the islands. Watch for the wild spirit message" },
+	{ id = "umber", group = "Wild", side = "Light", rarity = "Rare", name = "Umber", animal = "Honey bear", boost = 0.13, color = rgb(150, 98, 62), accent = rgb(255, 196, 70), where = "wandering the islands. Watch for the wild spirit message" },
+	{ id = "saffron", group = "Wild", side = "Shadow", rarity = "Rare", name = "Saffron", animal = "Masked monkey", boost = 0.15, color = rgb(112, 74, 62), accent = rgb(255, 162, 40), where = "wandering the islands. Watch for the wild spirit message" },
+
+	{ id = "glim", group = "Quest", side = "Light", rarity = "Epic", name = "Glim", animal = "Jellyfish", boost = 0.24, color = rgb(172, 206, 255), accent = rgb(255, 146, 220), where = "the rarest light on the Lantern Wheel" },
+	{ id = "thorn", group = "Quest", side = "Shadow", rarity = "Epic", name = "Thorn", animal = "Scorpion", boost = 0.26, color = rgb(70, 38, 58), accent = rgb(255, 84, 120), where = "at the end of the season track" },
+	{ id = "aurelia", group = "Quest", side = "Light", rarity = "Epic", name = "Aurelia", animal = "Peacock", boost = 0.28, color = rgb(38, 110, 160), accent = rgb(96, 226, 190), where = "find all the lost scrolls in the sky" },
+	{ id = "astra", group = "Quest", side = "Light", rarity = "Mythic", name = "Astra", animal = "Star stag", boost = 0.42, color = rgb(222, 228, 255), accent = rgb(255, 214, 120), where = "beat the Hush and finish the story" },
 
 	{ id = "dusk", group = "Twilight", side = "Light", rarity = "Epic", name = "Dusk", animal = "Moth", boost = 0.26, color = rgb(206, 176, 232), accent = rgb(255, 178, 122), where = "fuse Sprout with Grim" },
 	{ id = "mirage", group = "Twilight", side = "Shadow", rarity = "Epic", name = "Mirage", animal = "Jackal", boost = 0.28, color = rgb(116, 84, 142), accent = rgb(255, 196, 120), where = "fuse Puff with Echo" },

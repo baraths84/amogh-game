@@ -105,7 +105,7 @@ local function refresh()
 	local energy = math.clamp(stat("Energy") / math.max(1, stat("MaxEnergy")), 0, 1)
 	hud.energyFill.Size = UDim2.new(energy, -6 * energy, 0, 3)
 	local grown = (math.min(strength, need) + math.min(stamina, need)) / (need * 2)
-	hud.growTree(grown)
+	hud.growTree(rebirths + math.min(grown, 0.99))
 	hud.rebirthWord.Text = `REBIRTH {rebirths}  •  {Reborn.words(Stats.multiplier(rebirths))}`
 	hud.rebirthFill.Size = UDim2.new(grown, -12 * grown, 0, 4)
 

@@ -137,7 +137,7 @@ local Config = {
 	WildFirst = 90, -- seconds after a server starts
 	WildEvery = 300,
 	WildSeconds = 150,
-	WildPets = { "kiln", "pip", "gust", "fizz" }, -- they take turns
+	WildPets = { "mochi", "kiln", "lily", "pip", "umber", "gust", "saffron", "fizz" }, -- they take turns
 
 	GuardianFirst = 240, -- seconds after a server starts
 	GuardianEvery = 480,

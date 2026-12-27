@@ -9,9 +9,11 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Items = require(Shared:WaitForChild("Items"))
 local Poses = require(Shared:WaitForChild("Poses"))
 local Stats = require(Shared:WaitForChild("Stats"))
 local Glow = require(script.Parent.Glow)
+local Looks = require(script.Parent.Looks)
 
 local VIEW_DISTANCE = 150
 local DETAIL_DISTANCE = 80 -- past this, only the simpler effects show
@@ -46,6 +48,7 @@ type Motion = { -- while moving
 	fire: BasePart, -- energy burns up from here
 	flames: { ParticleEmitter },
 	outline: Highlight,
+	look: Looks.Look?,
 	lastRipple: Vector3,
 	nextBolt: number,
 }
@@ -169,6 +172,7 @@ local function buildMotion(character: Model, rank: number, color: Color3, rebirt
 		fire = fire,
 		flames = if near and rank >= 2 then { Glow.motes(fire, color, 1 + rank) } else {},
 		outline = outline,
+		look = nil,
 		lastRipple = start,
 		nextBolt = 0,
 	}
@@ -444,10 +448,18 @@ local function update(player: Player, elapsed: number)
 
 	local motion = view.motion
 	if not motion then
-		motion = buildMotion(character, rank, color, rebirths, root.Position, view.near)
-		view.motion = motion
+		local new = buildMotion(character, rank, color, rebirths, root.Position, view.near)
+		local item = Items.find(style)
+		if view.near and item then
+			new.look = Looks.build(item.look, item.color, new.folder)
+		end
+		motion, view.motion = new, new
 	end
 	animateMotion(motion :: Motion, rank, color, root, ground, moving and alive)
+	local special = (motion :: Motion).look
+	if special then
+		Looks.move(special, root.Position, root.CFrame.Rotation, alive)
+	end
 	local flying = alive and player:GetAttribute("Flying") ~= nil;
 	(motion :: Motion).stream.Enabled = flying;
 	(motion :: Motion).jet.CFrame = root.CFrame * CFrame.new(0, -2.4, 1);

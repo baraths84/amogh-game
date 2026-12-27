@@ -58,7 +58,7 @@ end
 
 function Season.prize(level: number): Prizes.Day
 	if level == Season.Levels then
-		return { cash = 5000 }
+		return { pet = "thorn" }
 	elseif level == 15 then
 		return { pet = "echo" }
 	elseif level % 10 == 0 then

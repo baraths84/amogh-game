@@ -10,6 +10,7 @@ local Lettering = require(Shared:WaitForChild("Lettering"))
 local Pets = require(Shared:WaitForChild("Pets"))
 local Prizes = require(Shared:WaitForChild("Prizes"))
 local Stats = require(Shared:WaitForChild("Stats"))
+local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
 local Sounds = require(script.Parent.Sounds)
 local Ui = require(script.Parent.Ui)
@@ -19,6 +20,8 @@ local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local crateRemote = remotes:WaitForChild("Crate") :: RemoteEvent
 local buyRemote = remotes:WaitForChild("Buy") :: RemoteEvent
 local WOOD, GOLD = Color3.fromRGB(96, 52, 40), Color3.fromRGB(255, 206, 96)
+
+local OPEN_SECONDS = 1.4 -- how long the chest shakes
 
 local Crates = {}
 local looking: Prizes.Crate = Prizes.Crates[1]
@@ -81,7 +84,7 @@ end
 local function price(crate: Prizes.Crate): (string, Color3, string?)
 	if crate.keys then
 		local have = Panels.stat("Keys")
-		return `{have}/{crate.keys} KEY`, Ui.Blue, if have < crate.keys then "Earn keys from missions, bosses and lanterns" else nil
+		return if crate.keys == 1 then "1 KEY" else `{crate.keys} KEYS`, Ui.Blue, if have < crate.keys then "Earn keys from missions, bosses and lanterns" else nil
 	elseif player:GetAttribute("MayBuyRandom") ~= true then
 		return "NOT IN YOUR REGION", Ui.Panel, "Island Crates are for everyone"
 	elseif crate.price then
@@ -89,6 +92,17 @@ local function price(crate: Prizes.Crate): (string, Color3, string?)
 	end
 	local product = productOf(crate)
 	return `R$ {if product then product.robux else 0}`, Panels.Robux, nil
+end
+
+-- What you have to spend on it
+local function purse(crate: Prizes.Crate): string
+	if crate.keys then
+		local have = Panels.stat("Keys")
+		return `You have {have} {if have == 1 then "key" else "keys"}`
+	elseif crate.price then
+		return `You have {Stats.format(Panels.stat("Cash"))} Ryo`
+	end
+	return "Roblox asks before you pay"
 end
 
 function Crates.canOpenFree(): boolean
@@ -129,24 +143,68 @@ function Crates.page(page: Frame)
 	note.Text = "Tap a crate to see what's inside and every chance. A pet you already have becomes a spare."
 end
 
--- One crate: every prize with its chance, and the button to open it
+-- A prize as a picture, name and chance, in the color of how rare it is
+local function prizeCard(name: string, parent: Instance)
+	local card = Ui.frame(name, UDim2.fromOffset(0, 0), UDim2.fromOffset(80, 116), Vector2.zero, parent)
+	card.BackgroundColor3 = Panels.Card
+	card.BackgroundTransparency = 0
+	Ui.round(card, 12)
+	local rim = Ui.outline(card, Panels.Rim)
+	local picture = Ui.frame("Picture", UDim2.fromOffset(5, 5), UDim2.new(1, -10, 1, -50), Vector2.zero, card)
+	picture.BackgroundTransparency = 0
+	Ui.round(picture, 9)
+	local draw = Panels.petView(picture)
+	local pets = picture:FindFirstChild("View") :: ViewportFrame
+	local holder, show = Icons.new(UDim2.fromScale(0.5, 0.5), 50, picture)
+	local text = Ui.label("Text", UDim2.new(0, 2, 1, -44), UDim2.new(1, -4, 0, 18), 13, card)
+	local chance = Ui.label("Chance", UDim2.new(0.5, -30, 1, -24), UDim2.fromOffset(60, 19), 14, card)
+	chance.BackgroundTransparency = 0
+	Ui.round(chance, 10)
+	return function(crate: Prizes.Crate, prize: Prizes.Prize, position: UDim2, wide: number)
+		card.Position, card.Size = position, UDim2.fromOffset(wide, 116)
+		local pet = prize.pet and Pets.find(prize.pet)
+		local color = if pet then Pets.Rarities[pet.rarity] else crate.color:Lerp(Ui.White, 0.35)
+		rim.Color = color
+		picture.BackgroundColor3 = (if pet then pet.accent else crate.color):Lerp(Ui.Panel, 0.55)
+		pets.Visible, holder.Visible = pet ~= nil, pet == nil
+		if pet then
+			draw(pet, 1)
+		else
+			show(Icons.prize(prize))
+		end
+		text.Text = if pet then pet.name else Prizes.name(prize)
+		chance.Text = Prizes.chance(crate.prizes, prize)
+		chance.BackgroundColor3 = color
+		chance.TextColor3 = Ui.Panel
+	end,
+		card
+end
+
+-- One crate: the chest itself, and every prize as a card with its chance
 local function buildCrate(gui: Instance)
-	local frame = Panels.new("Crate", "CRATE INFO", 520, 494, gui)
-	local name = Ui.label("Name", UDim2.fromOffset(20, 50), UDim2.new(1, -40, 0, 24), 18, frame)
-	local rows = {}
-	for i = 1, 15 do
-		local column, row = (i - 1) // 8, (i - 1) % 8
-		local line = Ui.frame("Row" .. i, UDim2.fromOffset(20 + column * 246, 84 + row * 38), UDim2.fromOffset(234, 33), Vector2.zero, frame)
-		line.BackgroundColor3 = Panels.Card
-		local text = Ui.label("Text", UDim2.fromOffset(10, 0), UDim2.new(1, -70, 1, 0), 14, line)
-		text.TextXAlignment = Enum.TextXAlignment.Left
-		local chance = Ui.label("Chance", UDim2.new(1, -60, 0, 0), UDim2.new(0, 52, 1, 0), 14, line)
-		chance.TextXAlignment = Enum.TextXAlignment.Right
-		rows[i] = { line = line, text = text, chance = chance }
-	end
-	local go = Ui.button("Open", UDim2.new(0.5, 0, 1, -34), UDim2.fromOffset(300, 50), Vector2.new(0.5, 1), Ui.Orange, frame)
-	local note = Ui.label("Note", UDim2.new(0, 20, 1, -30), UDim2.new(1, -40, 0, 20), 13, frame)
+	local frame = Panels.new("Crate", "CRATE INFO", 720, 452, gui)
+	local left = Ui.frame("Left", UDim2.fromOffset(18, 62), UDim2.fromOffset(222, 372), Vector2.zero, frame)
+	left.BackgroundTransparency = 0
+	left.BackgroundColor3 = Panels.Card
+	Ui.round(left, 16)
+	local rim = Ui.outline(left, Panels.Rim)
+	local name = Ui.label("Name", UDim2.fromOffset(4, 10), UDim2.new(1, -8, 0, 28), 24, left)
+	local stage = Ui.frame("Stage", UDim2.new(0.5, 0, 0, 42), UDim2.fromOffset(196, 180), Vector2.new(0.5, 0), left)
+	stage.BackgroundTransparency = 0
+	Ui.round(stage, 14)
+	local about = Ui.label("About", UDim2.fromOffset(12, 226), UDim2.new(1, -24, 0, 38), 13, left)
+	about.TextWrapped = true
+	about.TextColor3 = Panels.Soft
+	local have = Ui.label("Have", UDim2.fromOffset(8, 266), UDim2.new(1, -16, 0, 22), 16, left)
+	have.TextColor3 = Ui.Gold
+	local go = Ui.button("Open", UDim2.new(0.5, 0, 1, -28), UDim2.fromOffset(202, 50), Vector2.new(0.5, 1), Ui.Orange, left)
+	local note = Ui.label("Note", UDim2.new(0, 6, 1, -25), UDim2.new(1, -12, 0, 18), 12, left)
 	note.TextColor3 = Panels.Soft
+	local cards = {}
+	for i = 1, 15 do
+		local draw, card = prizeCard("Prize" .. i, frame)
+		cards[i] = { draw = draw, card = card }
+	end
 	go.Activated:Connect(function()
 		local _, _, why = price(looking)
 		if why then
@@ -157,24 +215,44 @@ local function buildCrate(gui: Instance)
 			crateRemote:FireServer(looking.id)
 		end
 	end)
+	local shown: Prizes.Crate? = nil
 	Panels.onRefresh(function()
-		name.Text = `{looking.name}: what's inside`
-		for i, row in rows do
-			local prize = looking.prizes[i]
-			row.line.Visible = prize ~= nil
-			if prize then
-				local pet = prize.pet and Pets.find(prize.pet)
-				row.text.Text = if pet then `{pet.name} ({pet.rarity})` else Prizes.name(prize)
-				row.text.TextColor3 = if pet then Pets.Rarities[pet.rarity] else Ui.White
-				row.chance.Text = Prizes.chance(looking.prizes, prize)
+		if shown ~= looking then
+			shown = looking
+			name.Text = string.upper(looking.name)
+			name.TextColor3 = looking.color:Lerp(Ui.White, 0.55)
+			rim.Color = looking.color
+			about.Text = looking.about
+			stage.BackgroundColor3 = looking.color:Lerp(Ui.Panel, 0.7)
+			stage:ClearAllChildren()
+			Ui.round(stage, 14)
+			chest(168, looking.color, stage)
+			-- The rarest first, in three even rows
+			local order = table.clone(looking.prizes)
+			table.sort(order, function(a: Prizes.Prize, b: Prizes.Prize): boolean
+				if a.weight ~= b.weight then
+					return a.weight < b.weight
+				end
+				return (a.pet or "") < (b.pet or "")
+			end)
+			local columns = math.ceil(#order / 3)
+			local wide = (452 - 8 * (columns - 1)) / columns
+			for i, slot in cards do
+				local prize = order[i]
+				slot.card.Visible = prize ~= nil
+				if prize then
+					slot.draw(looking, prize, UDim2.fromOffset(250 + (i - 1) % columns * (wide + 8), 62 + (i - 1) // columns * 128), wide)
+				end
 			end
 		end
 		local text, color, why = price(looking)
-		go.Text = "OPEN   " .. text
+		have.Text = purse(looking)
+		go.Text = if why and looking.keys == nil and looking.price == nil then text else "OPEN: " .. text
+		go.TextSize = if #go.Text > 16 then 15 else 20
 		go.BackgroundColor3 = color
 		go.TextColor3 = if color == Ui.Gold then Ui.Panel else Ui.White
 		go.BackgroundTransparency = if why then 0.6 else 0
-		note.Text = why or "A new pet has a 2% chance to be Radiant."
+		note.Text = why or "New pets: 2% chance to be Radiant"
 	end)
 end
 
@@ -191,7 +269,7 @@ local function buildOpening(gui: Instance)
 	done.Activated:Connect(function()
 		Panels.open("Shop")
 	end)
-	local hit, deep = Sounds.phonkHit(frame), Sounds.phonk("Deep", frame)
+	local knock, drop, rise = Sounds.phonk("Knock", frame), Sounds.phonk("Drop", frame), Sounds.rise(frame)
 	local turn = 0
 	crateRemote.OnClientEvent:Connect(function(id: string, index: number, message: string)
 		local crate = Prizes.crate(id)
@@ -206,8 +284,9 @@ local function buildOpening(gui: Instance)
 		local lid, glow = chest(190, crate.color, stage)
 		local box = lid.Parent :: Frame
 		task.spawn(function()
+			rise(OPEN_SECONDS)
 			for beat = 1, 3 do
-				hit()
+				knock()
 				for step = 0, 5 do
 					box.Rotation = math.sin(step * 1.9) * (2 + beat * 2)
 					task.wait(0.05)
@@ -218,7 +297,7 @@ local function buildOpening(gui: Instance)
 			if mine ~= turn then
 				return
 			end
-			deep()
+			drop()
 			TweenService:Create(lid, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.06), Rotation = -14 }):Play()
 			TweenService:Create(glow, TweenInfo.new(0.5), { BackgroundTransparency = 0.25 }):Play()
 			task.wait(0.35)
@@ -232,9 +311,10 @@ local function buildOpening(gui: Instance)
 			if pet then
 				Panels.petView(card)(pet, 1, Panels.has("Radiant", pet.id))
 			else
-				local big = Ui.label("Big", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 26, card)
+				Icons.draw(Icons.prize(prize), UDim2.fromScale(0.5, 0.42), 88, card)
+				local big = Ui.label("Big", UDim2.fromScale(0, 0.76), UDim2.fromScale(1, 0.2), 20, card)
 				big.Text = Prizes.name(prize)
-				big.TextWrapped = true
+				big.ZIndex = 7
 			end
 			local grow = Instance.new("UIScale")
 			grow.Scale = 0.2

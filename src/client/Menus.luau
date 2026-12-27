@@ -169,13 +169,38 @@ local function card(name: string, column: number, y: number, accent: Color3, par
 	return Panels.card(name, UDim2.fromOffset(20 + (column - 1) * 117.5, y), Vector2.new(110, 146), accent, parent)
 end
 
-local function buildItems(page: Frame)
+-- Little shapes round the ball on a card, so each special aura looks like itself
+local LOOKS: { [string]: { count: number, wide: number, tall: number, corner: number, out: number } } = {
+	Petals = { count = 7, wide = 13, tall = 8, corner = 8, out = 30 },
+	Crown = { count = 5, wide = 8, tall = 20, corner = 6, out = 27 },
+	Koi = { count = 2, wide = 30, tall = 11, corner = 8, out = 27 },
+	Lanterns = { count = 4, wide = 14, tall = 17, corner = 5, out = 28 },
+	Stars = { count = 9, wide = 7, tall = 7, corner = 1, out = 29 },
+	Moon = { count = 1, wide = 18, tall = 18, corner = 10, out = 26 },
+	Drums = { count = 6, wide = 13, tall = 13, corner = 7, out = 28 },
+	Sun = { count = 12, wide = 14, tall = 5, corner = 2, out = 30 },
+	Tree = { count = 6, wide = 15, tall = 13, corner = 7, out = 26 },
+}
+
+local function buildItems(whole: Frame)
+	local page = Instance.new("ScrollingFrame")
+	page.Name = "List"
+	page.Size = UDim2.new(1, 0, 1, -8)
+	page.BackgroundTransparency = 1
+	page.BorderSizePixel = 0
+	page.ScrollBarThickness = 6
+	page.CanvasSize = UDim2.fromOffset(0, 718)
+	page.Parent = whole
 	heading("AURA COLORS", 0, Ui.Orange, page)
-	heading("NAME TAGS", 180, Ui.Orange, page)
-	local places = { Style = 0, Title = 0 }
+	heading("SPECIAL AURAS", 178, Ui.Orange, page)
+	heading("REBIRTH AURAS: EARNED, NEVER SOLD", 356, Ui.Orange, page)
+	heading("NAME TAGS", 534, Ui.Orange, page)
+	local rows = { Color = 22, Special = 200, Rebirth = 378, Title = 556 }
+	local places = { Color = 0, Special = 0, Rebirth = 0, Title = 0 }
 	for i, item in Items.Cash do
-		places[item.kind] += 1
-		local new = card("Card" .. i, places[item.kind], if item.kind == "Style" then 22 else 202, item.color, page)
+		local row = if item.kind == "Title" then "Title" elseif item.rebirths then "Rebirth" elseif item.look then "Special" else "Color"
+		places[row] += 1
+		local new = card("Card" .. i, places[row], rows[row], item.color, page)
 		if item.kind == "Style" then
 			new.name.Text = string.gsub(item.name, " Aura", "")
 			for ring = 3, 1, -1 do -- a soft glowing ball
@@ -183,6 +208,18 @@ local function buildItems(page: Frame)
 				ball.BackgroundColor3 = item.color:Lerp(Ui.White, if ring == 1 then 0.6 else 0)
 				ball.BackgroundTransparency = if ring == 3 then 0.65 elseif ring == 2 then 0.2 else 0
 				Ui.round(ball, 40)
+			end
+			local look = if item.look then LOOKS[item.look] else nil
+			for n = 1, if look then look.count else 0 do
+				local one = look :: { count: number, wide: number, tall: number, corner: number, out: number }
+				local angle = if item.look == "Crown" then -math.pi / 2 + (n - 3) * 0.42 else n / one.count * math.pi * 2 - 0.6
+				local bit = Ui.frame("Look", UDim2.new(0.5, math.cos(angle) * one.out, 0.5, math.sin(angle) * one.out), UDim2.fromOffset(one.wide, one.tall), Vector2.new(0.5, 0.5), new.picture)
+				bit.BackgroundColor3 = item.color:Lerp(Ui.White, if n % 2 == 0 then 0.55 else 0.15)
+				bit.BackgroundTransparency = 0
+				bit.Rotation = if item.look == "Crown" then (n - 3) * 14 elseif item.look == "Lanterns" then 0 elseif item.look == "Koi" then 90 + math.deg(angle) else math.deg(angle)
+				bit.ZIndex = 3
+				Ui.round(bit, one.corner)
+				Ui.outline(bit, Ui.Panel)
 			end
 		else
 			new.name.Visible = false
@@ -193,7 +230,7 @@ local function buildItems(page: Frame)
 			title.Text = item.name
 			title.TextColor3 = item.color:Lerp(Ui.White, 0.25)
 		end
-		new.line.Text = "Aura color"
+		new.line.Text = if item.look then "Everyone sees it" else "Aura color"
 		new.button.Activated:Connect(function()
 			itemRemote:FireServer(item.id)
 		end)
@@ -201,7 +238,9 @@ local function buildItems(page: Frame)
 			local wearing = player:GetAttribute(item.kind) == item.id
 			if wearing then
 				setTag(new.tag, "WEARING", Ui.Green)
-			elseif Panels.has("Owned", item.id) then
+			elseif item.rebirths and stat("Rebirths") < item.rebirths then
+				setTag(new.tag, `REBIRTH {item.rebirths}`, Ui.Panel)
+			elseif item.rebirths or Panels.has("Owned", item.id) then
 				setTag(new.tag, "WEAR", Ui.Blue)
 			else
 				setTag(new.tag, Stats.format(item.price) .. " Ryo", Ui.Gold)
@@ -224,7 +263,7 @@ local function robuxItems(): { RobuxItem }
 		end
 	end
 	for _, product in Items.Products do
-		if not product.crate and (product.id ~= 0 or RunService:IsStudio()) then -- crates have their own page
+		if not product.crate and not product.spins and (product.id ~= 0 or RunService:IsStudio()) then -- crates and spins have their own pages
 			table.insert(list, { key = product.key, name = product.name, about = product.about, pass = false, robux = product.robux, line = nil })
 		end
 	end
@@ -462,7 +501,7 @@ local function buildRebirth(gui: Instance)
 		progress("Strength", strength, strengthFill, strengthText)
 		progress("Stamina", stamina, staminaFill, staminaText)
 		local grown = (math.min(strength, need) + math.min(stamina, need)) / (need * 2)
-		grow(grown)
+		grow(rebirths + math.min(grown, 0.99))
 		setNow(Reborn.words(Stats.multiplier(rebirths)))
 		setNext(Reborn.words(Stats.multiplier(rebirths + 1)))
 

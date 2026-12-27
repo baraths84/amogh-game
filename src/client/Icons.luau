@@ -198,6 +198,14 @@ function Icons.draw(name: string, position: UDim2, size: number, parent: Instanc
 	return holder
 end
 
+-- The picture for a prize that isn't a pet
+function Icons.prize(prize: { cash: number?, keys: number? }): string
+	if prize.cash then
+		return if prize.cash >= 700 then "Pile" elseif prize.cash >= 250 then "Coins" else "Coin"
+	end
+	return if prize.keys then "Key" else "Bolt"
+end
+
 -- Shows a picture as dimmed, for things you can't use yet
 function Icons.fade(holder: Frame, amount: number)
 	for _, item in holder:GetChildren() do

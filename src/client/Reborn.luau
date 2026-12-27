@@ -64,7 +64,7 @@ function Reborn.start(gui: Instance)
 		local started = os.clock()
 		while shows == show do
 			local along = math.min(1, (os.clock() - started) / COUNT_SECONDS)
-			grow(along)
+			grow(rebirths - 1 + along)
 			setTimes(Reborn.words(from + (to - from) * along))
 			if os.clock() - started > SHOW_SECONDS then
 				frame.Visible = false

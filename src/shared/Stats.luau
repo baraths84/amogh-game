@@ -52,6 +52,7 @@ export type Data = {
 	keys: number,
 	crates: number, -- opened, ever
 	spinDay: number, -- the day of your last free spin
+	spins: number, -- extra spins that were bought
 	eggDay: number, -- the day your egg was laid. It hatches the day after
 	eggPet: string,
 	jarAura: number, -- earned while away, waiting to be collected
@@ -131,6 +132,7 @@ function Stats.new(): Data
 		keys = 0,
 		crates = 0,
 		spinDay = 0,
+		spins = 0,
 		eggDay = 0,
 		eggPet = "",
 		jarAura = 0,

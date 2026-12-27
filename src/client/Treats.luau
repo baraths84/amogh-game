@@ -4,10 +4,13 @@
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Items = require(Shared:WaitForChild("Items"))
+local Lettering = require(Shared:WaitForChild("Lettering"))
 local Missions = require(Shared:WaitForChild("Missions"))
 local Pets = require(Shared:WaitForChild("Pets"))
 local Prizes = require(Shared:WaitForChild("Prizes"))
@@ -21,14 +24,15 @@ local Ui = require(script.Parent.Ui)
 
 local DAY = 86400
 local LEAVE_GAP = 600 -- seconds before the goodbye card can show again
-local TURNS = 3 -- times the light goes around the wheel
-local LIT, UNLIT = Color3.fromRGB(255, 162, 58), Color3.fromRGB(110, 78, 96)
+local TURNS = 6 -- times the wheel goes around
+local UNLIT = Color3.fromRGB(110, 78, 96)
 
 local player = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local dayRemote = remotes:WaitForChild("Lantern") :: RemoteEvent
 local eggRemote = remotes:WaitForChild("Egg") :: RemoteEvent
 local jarRemote = remotes:WaitForChild("Jar") :: RemoteEvent
+local buyRemote = remotes:WaitForChild("Buy") :: RemoteEvent
 local spinRemote = remotes:WaitForChild("Spin") :: RemoteEvent
 local afkRemote = remotes:WaitForChild("GoAfk") :: RemoteEvent
 local stat = Panels.stat
@@ -55,6 +59,11 @@ function Treats.spinReady(): boolean
 	return player:GetAttribute("SpinDay") ~= nil and stat("SpinDay") < today() and not spinning
 end
 
+-- A free spin, or one that was bought
+local function maySpin(): boolean
+	return Treats.spinReady() or (stat("Spins") > 0 and not spinning)
+end
+
 function Treats.eggReady(): boolean
 	return (player:GetAttribute("EggPet") :: string? or "") ~= "" and stat("EggDay") < today()
 end
@@ -64,10 +73,6 @@ function Treats.waiting(): number
 	return (if Treats.dayReady() then 1 else 0) + (if Treats.spinReady() then 1 else 0) + (if Treats.eggReady() then 1 else 0) + (if stat("JarSeconds") > 0 then 1 else 0) + (if Season.ready() then 1 else 0)
 end
 
-local function icon(prize: Prizes.Day | Prizes.Prize): string
-	local cash = prize.cash or 0
-	return if prize.pet then "Egg" elseif prize.keys then "Key" elseif prize.boost then "Bolt" elseif cash >= 1000 then "Pile" elseif cash >= 250 then "Coins" else "Coin"
-end
 
 local function buildRewards(gui: Instance)
 	local frame = Panels.new("Rewards", "REWARDS", 640, 456, gui)
@@ -86,7 +91,7 @@ local function buildRewards(gui: Instance)
 			spot.BackgroundTransparency = 1
 			Panels.petView(spot)(pet, 1)
 		else
-			Icons.draw(icon(day), UDim2.fromScale(0.5, 0.36), 32, lantern.body)
+			Icons.draw(Icons.prize(day), UDim2.fromScale(0.5, 0.36), 32, lantern.body)
 		end
 		local text = Ui.label("Text", UDim2.new(0, -8, 1, 2), UDim2.new(1, 16, 0, 16), 13, lantern.button)
 		text.Text = Prizes.name(day)
@@ -167,57 +172,191 @@ local function buildRewards(gui: Instance)
 	end)
 end
 
--- Eight lanterns in a ring. The light runs around them and slows down on your prize.
+-- The Lantern Wheel: a painted wheel in a gold rim, with bulbs that chase round it
+-- and a peg between every two prizes. The server has already picked the prize.
+local SLICES = { Color3.fromRGB(196, 52, 62), Color3.fromRGB(44, 54, 112), Color3.fromRGB(222, 140, 52), Color3.fromRGB(96, 56, 142) }
+local WHEEL, BULBS, STRIPES = 396, 16, 9 -- how wide, lights in the rim, and strips of paint in a slice
+local SPIN_TIME = 4.5
+
 local function buildWheel(gui: Instance)
-	local frame = Panels.new("Wheel", "LANTERN WHEEL", 560, 560, gui)
-	local lights = {}
+	local count = #Prizes.Wheel
+	local slice = 360 / count
+	local frame = Panels.new("Wheel", "LANTERN WHEEL", 700, 500, gui)
+	local rim = Ui.frame("Rim", UDim2.fromOffset(236, 278), UDim2.fromOffset(WHEEL + 34, WHEEL + 34), Vector2.new(0.5, 0.5), frame)
+	rim.BackgroundColor3 = Color3.fromRGB(94, 44, 38)
+	rim.BackgroundTransparency = 0
+	Ui.round(rim, WHEEL)
+	Ui.outline(rim, Ui.Gold).Thickness = 3
+	local disc = Ui.frame("Disc", UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(WHEEL, WHEEL), Vector2.new(0.5, 0.5), rim)
+	disc.BackgroundTransparency = 1
+	local plates = {}
 	for i, prize in Prizes.Wheel do
-		local angle = (i - 1) / #Prizes.Wheel * math.pi * 2 - math.pi / 2
-		local lantern = Lanterns.new("Light" .. i, UDim2.fromOffset(280 + math.cos(angle) * 204 - 32, 278 + math.sin(angle) * 178 - 46), 64, LIT, frame)
-		Icons.draw(icon(prize), UDim2.fromScale(0.5, 0.5), 38, lantern.body)
-		local text = Ui.label("Text", UDim2.new(0.5, -60, 1, 4), UDim2.fromOffset(120, 16), 15, lantern.button)
-		text.Text = Prizes.name(prize)
-		local chance = Ui.label("Chance", UDim2.new(0.5, -60, 1, 20), UDim2.fromOffset(120, 14), 13, lantern.button)
-		chance.Text = Prizes.chance(Prizes.Wheel, prize)
-		chance.TextColor3 = Ui.Gold
-		lantern.light(false)
-		lights[i] = lantern
+		local color = if prize.pet then Color3.fromRGB(255, 214, 92) else SLICES[(i - 1) % #SLICES + 1]
+		for strip = 1, STRIPES do -- a slice is a fan of thin strips from the middle
+			local angle = (i - 1) * slice + (strip - (STRIPES + 1) / 2) * slice / STRIPES
+			local arm = Ui.frame("Strip", UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(math.ceil(WHEEL * math.pi / (count * STRIPES)) + 2, WHEEL), Vector2.new(0.5, 0.5), disc)
+			arm.BackgroundTransparency = 1
+			arm.Rotation = angle
+			local paint = Ui.frame("Paint", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.5), Vector2.zero, arm)
+			paint.BackgroundColor3 = color
+			paint.BackgroundTransparency = 0
+			Ui.round(paint, 0)
+			Lettering.shade(paint, { { at = 0, color = Ui.White }, { at = 1, color = Color3.new(0.5, 0.45, 0.6) } })
+		end
 	end
-	local go = Ui.button("Spin", UDim2.fromOffset(280, 290), UDim2.fromOffset(150, 66), Vector2.new(0.5, 0.5), Ui.Red, frame)
+	for i, prize in Prizes.Wheel do
+		local line = Ui.frame("Line", UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(4, WHEEL), Vector2.new(0.5, 0.5), disc)
+		line.BackgroundTransparency = 1
+		line.Rotation = (i - 0.5) * slice
+		line.ZIndex = 2
+		local gold = Ui.frame("Gold", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.5), Vector2.zero, line)
+		gold.BackgroundColor3 = Ui.Gold
+		gold.BackgroundTransparency = 0
+		local peg = Ui.frame("Peg", UDim2.new(0.5, 0, 0, 4), UDim2.fromOffset(12, 12), Vector2.new(0.5, 0.5), line)
+		peg.BackgroundColor3 = Color3.fromRGB(255, 240, 200)
+		peg.BackgroundTransparency = 0
+		Ui.round(peg, 6)
+		local angle = math.rad((i - 1) * slice)
+		local plate = Ui.frame("Plate" .. i, UDim2.fromScale(0.5 + math.sin(angle) * 0.355, 0.5 - math.cos(angle) * 0.355), UDim2.fromOffset(96, 88), Vector2.new(0.5, 0.5), disc)
+		plate.BackgroundTransparency = 1
+		plate.ZIndex = 3
+		if prize.pet then
+			local spot = Ui.frame("Pet", UDim2.new(0.5, 0, 0, 27), UDim2.fromOffset(70, 62), Vector2.new(0.5, 0.5), plate)
+			spot.BackgroundTransparency = 1
+			Panels.petView(spot)(Pets.find(prize.pet) :: Pets.Pet, 1)
+		else
+			Icons.draw(Icons.prize(prize), UDim2.new(0.5, 0, 0, 26), 46, plate)
+		end
+		local text = Ui.label("Text", UDim2.fromOffset(-6, 52), UDim2.new(1, 12, 0, 18), 15, plate)
+		text.Text = Prizes.name(prize)
+		text.TextStrokeTransparency = 0.1
+		local chance = Ui.label("Chance", UDim2.fromOffset(0, 70), UDim2.new(1, 0, 0, 16), 13, plate)
+		chance.Text = Prizes.chance(Prizes.Wheel, prize)
+		chance.TextStrokeTransparency = 0.1
+		plates[i] = plate
+	end
+	local bulbs = {}
+	for i = 1, BULBS do
+		local angle = (i - 0.5) / BULBS * math.pi * 2
+		local bulb = Ui.frame("Bulb", UDim2.fromScale(0.5 + math.sin(angle) * 0.48, 0.5 - math.cos(angle) * 0.48), UDim2.fromOffset(12, 12), Vector2.new(0.5, 0.5), rim)
+		bulb.BackgroundTransparency = 0
+		bulb.ZIndex = 3
+		Ui.round(bulb, 6)
+		bulbs[i] = bulb
+	end
+	local pointer = Ui.frame("Pointer", UDim2.new(0.5, 0, 0, 10), UDim2.fromOffset(34, 34), Vector2.new(0.5, 0.5), rim)
+	pointer.BackgroundColor3 = Ui.Gold
+	pointer.BackgroundTransparency = 0
+	pointer.Rotation = 45
+	pointer.ZIndex = 5
+	Ui.round(pointer, 5)
+	Ui.outline(pointer, Color3.fromRGB(94, 44, 38)).Thickness = 3
+	local go = Ui.button("Spin", UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(104, 104), Vector2.new(0.5, 0.5), Ui.Red, rim)
+	go.ZIndex = 6
+	Ui.round(go, 52)
+	Ui.outline(go, Ui.Gold).Thickness = 4
 	go.Activated:Connect(function()
-		if Treats.spinReady() then
+		if maySpin() then
 			spinRemote:FireServer()
 		end
 	end)
-	local tick = Sounds.phonkHit(frame)
-	local won = 0
+
+	-- Right: today's spin, spins you own, and more of them
+	local side = Ui.frame("Side", UDim2.fromOffset(470, 66), UDim2.fromOffset(212, 416), Vector2.zero, frame)
+	side.BackgroundTransparency = 0
+	side.BackgroundColor3 = Panels.Card
+	Ui.round(side, 16)
+	Ui.outline(side, Panels.Rim)
+	local big = Ui.frame("Prize", UDim2.new(0.5, 0, 0, 12), UDim2.fromOffset(150, 126), Vector2.new(0.5, 0), side)
+	big.BackgroundTransparency = 0
+	big.BackgroundColor3 = Color3.fromRGB(120, 84, 160):Lerp(Ui.Panel, 0.4)
+	Ui.round(big, 14)
+	Ui.outline(big, Pets.Rarities.Epic)
+	local glim = Pets.find("glim") :: Pets.Pet
+	Panels.petView(big)(glim, 1)
+	local words = Ui.label("About", UDim2.fromOffset(8, 142), UDim2.new(1, -16, 0, 20), 15, side)
+	words.Text = `Top prize: {glim.name} the {glim.animal}`
+	local ready = Ui.label("Ready", UDim2.fromOffset(8, 172), UDim2.new(1, -16, 0, 48), 17, side)
+	ready.TextWrapped = true
+	ready.TextColor3 = Ui.Gold
+	local more = {}
+	for _, product in Items.Products do
+		if product.spins then
+			local buy = Ui.button(product.key, UDim2.new(0.5, 0, 0, 232 + #more * 62), UDim2.fromOffset(188, 54), Vector2.new(0.5, 0), Panels.Robux, side)
+			buy.TextSize = 17
+			buy.Text = `+{product.spins} {if product.spins == 1 then "SPIN" else "SPINS"}   R$ {product.robux}`
+			buy.Activated:Connect(function()
+				buyRemote:FireServer(product.key)
+			end)
+			table.insert(more, { buy = buy, sold = product.id ~= 0 or RunService:IsStudio() })
+		end
+	end
+	local note = Ui.label("Note", UDim2.new(0, 10, 1, -58), UDim2.new(1, -20, 0, 50), 13, side)
+	note.TextWrapped = true
+	note.TextColor3 = Panels.Soft
+
+	local peg, win = Sounds.phonk("Peg", frame), Sounds.phonk("Drop", frame)
+	local function turnTo(angle: number)
+		disc.Rotation = angle
+		for _, plate in plates do
+			plate.Rotation = -angle -- prizes stay the right way up
+		end
+	end
+	local function light(step: number)
+		for i, bulb in bulbs do
+			bulb.BackgroundColor3 = if (i + step) % 4 == 0 then Color3.fromRGB(255, 244, 200) else Color3.fromRGB(196, 116, 54)
+		end
+	end
+	light(0)
+	turnTo(0)
 	spinRemote.OnClientEvent:Connect(function(index: number)
 		spinning = true
 		task.spawn(function()
-			local steps = TURNS * #lights + index
-			for step = 1, steps do
-				for i, light in lights do
-					light.light(i == (step - 1) % #lights + 1)
+			local from = disc.Rotation % 360
+			-- Stops somewhere on the slice, never right on a line
+			local stop = TURNS * 360 - (index - 1) * slice + (math.random() - 0.5) * slice * 0.6
+			local started, last = os.clock(), 0
+			while os.clock() - started < SPIN_TIME do
+				local along = (os.clock() - started) / SPIN_TIME
+				local angle = from + (stop - from) * (1 - (1 - along) ^ 3)
+				turnTo(angle)
+				local passed = math.floor(angle / slice + 0.5)
+				if passed ~= last then
+					last = passed
+					peg()
+					light(passed)
+					pointer.Rotation = 33
+				else
+					pointer.Rotation += (45 - pointer.Rotation) * 0.3
 				end
-				if step % 4 == 0 or step == steps then
-					tick()
-				end
-				task.wait(0.05 + 0.24 * (step / steps) ^ 4)
+				task.wait()
 			end
-			won = index
-			task.wait(1)
+			turnTo(stop)
+			pointer.Rotation = 45
+			win()
+			local plate = plates[index]
+			local grow = Instance.new("UIScale")
+			grow.Scale = 1.45
+			grow.Parent = plate
+			TweenService:Create(grow, TweenInfo.new(0.7, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1.12 }):Play()
+			task.wait(1.4)
+			grow:Destroy()
 			spinning = false
 		end)
 	end)
 	Panels.onRefresh(function()
-		local ready = Treats.spinReady()
-		go.Text = if spinning then "..." elseif ready then "SPIN" else untilTomorrow()
-		go.BackgroundTransparency = if ready then 0 else 0.6
-		if not spinning and won == 0 then
-			for i, light in lights do
-				light.light(ready or i % 2 == 0)
-			end
+		local free, own = Treats.spinReady(), stat("Spins")
+		go.Text = if spinning then "" else "SPIN"
+		go.BackgroundTransparency = if maySpin() or spinning then 0 else 0.35
+		ready.Text = if free
+			then "Your free spin is ready!"
+			elseif own > 0 then `{own} extra {if own == 1 then "spin" else "spins"} left`
+			else `Free spin in {untilTomorrow()}`
+		local allowed = player:GetAttribute("MayBuyRandom") == true
+		for _, item in more do
+			item.buy.Visible = item.sold and allowed
 		end
+		note.Text = if allowed then "Every chance is on the wheel. A pet you have becomes a spare." else "One free spin every day. Every chance is on the wheel."
 	end)
 end
 

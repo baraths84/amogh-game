@@ -287,7 +287,7 @@ do
 	advance(0.6)
 	check("a slow pop is worth 1", gain() == 1)
 	advance(5)
-	check("each pop plays one phonk hit, always the same", hud.Cowbell.plays == hud.Bass.plays and hud.Cowbell.plays > 20 and hud.Cowbell.PlaybackSpeed == 0.75 and hud:FindFirstChild("Miss") == nil)
+	check("each pop plays one phonk hit, always the same", hud.Pop1.plays == hud.Pop2.plays and hud.Pop1.plays > 20 and hud.Pop1.PlaybackSpeed == 0.62 and hud:FindFirstChild("Miss") == nil)
 	check("missing a bubble starts the count again", hud.Bubbles.Count.Text == "POP THE BUBBLES")
 	check("a combo runs out", player:GetAttribute("StrengthCombo") == 0)
 	advance(1)
@@ -1167,6 +1167,8 @@ do
 	for _, one in server.server("Combat").inArena(arena) do if one.bot then fighter = one end end
 	local bot = fighter.bot.folder
 	server.workspace.CurrentCamera.CFrame = CFrame.new(root.Position)
+	-- Strong players meet strong opponents
+	fighter.bot.brain.skill = 0.8
 	check("bot names don't say bot", not string.find(bot:GetAttribute("Name"), "Bot"))
 	local saw = {}
 	local slowest, fastest = 99, 0
@@ -1343,7 +1345,7 @@ do
 	hud.Left.Spirits.Activated:Fire()
 	server.frames(70)
 	local Pets = server.shared("Pets")
-	check("the Index opens", hud.Spirits.Visible and #Pets.List == 32)
+	check("the Index opens", hud.Spirits.Visible and #Pets.List == 40)
 	local pictures = {}
 	for _, group in Pets.Groups do
 		hud.Spirits[group.id .. "Tab"].Activated:Fire()
@@ -1481,7 +1483,7 @@ do
 	NO_VOICE = false
 	for _, sound in player.PlayerGui:GetDescendants() do
 		if sound.ClassName == "Sound" then
-			check(`{sound.Name} is phonk`, string.find(sound.SoundId, "electronicpingshort") ~= nil or string.find(sound.SoundId, "bass") ~= nil)
+			check(`{sound.Name} is not a bleep`, string.find(sound.SoundId, "electronicping") == nil and string.find(sound.SoundId, "rbxasset://sounds/", 1, true) ~= nil)
 		end
 	end
 end
@@ -1655,6 +1657,8 @@ do
 	local session = server.server("Sessions").all[player]
 	local data = session.data
 	data.guardians = 1
+	data.timePlayed = 60
+	for _, part in server.workspace.Map.SpiritTree:GetChildren() do part.Color = Color3.new(1, 0.6, 0.8) end
 	advance(2)
 	check("the story waits for the tour", data.chapter == 0)
 	server.fire(player, "Tutorial", false)

@@ -151,7 +151,7 @@ local function finds()
 end
 
 local function bells()
-	local ring = Sounds.phonkHit(Workspace)
+	local ring = Sounds.phonk("Win", Workspace)
 	player:GetAttributeChangedSignal("BellAt"):Connect(function()
 		local number = player:GetAttribute("Bell") :: number?
 		local bell = number and islands():FindFirstChild("Bell" .. number)
@@ -164,7 +164,7 @@ local function bells()
 end
 
 function Islets.start()
-	hit = Sounds.phonkHit(Workspace)
+	hit = Sounds.phonk("Win", Workspace)
 	local lid, draw = chest(), targets()
 	player:GetAttributeChangedSignal("Target"):Connect(draw)
 	local look = finds()

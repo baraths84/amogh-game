@@ -487,6 +487,226 @@ local Animals: { [string]: Fur.Coat } = {
 			end
 		end,
 	},
+	-- Wild
+	mochi = { -- a raccoon with its lunch
+		belly = rgb(236, 224, 212), paws = rgb(64, 54, 60), eyes = rgb(120, 84, 60),
+		extras = function(body, color, accent)
+			local mask = rgb(64, 54, 60)
+			for _, side in { -1, 1 } do
+				ear(body, side, 0.46, 0.52, 0.55, color, CREAM, 0.6)
+				add(body, v(0.44, 0.3, 0.2), mask, HEAD * CFrame.new(side * 0.32, 0, -0.44) * tilt(0, side * 0.35, side * -0.35))
+				add(body, v(0.36, 0.1, 0.12), CREAM, HEAD * CFrame.new(side * 0.32, 0.24, -0.48) * tilt(0, side * 0.35, side * -0.3))
+				add(body, v(0.34, 0.3, 0.3), CREAM, HEAD * CFrame.new(side * 0.5, -0.22, -0.2) * tilt(0, 0, side * 0.5), 0.03)
+			end
+			ruff(body, rgb(206, 194, 186), 0.95)
+			for i = 1, 7 do -- a fat ringed tail
+				local wide = 0.66 - math.abs(i - 4) * 0.08
+				add(body, v(wide, wide, 0.42), if i % 2 == 0 then mask else color, CFrame.new(0.12 * i, -0.6 + i * i * 0.034, 0.52 + i * 0.22) * tilt(-i * 0.16, 0.2, 0), 0.04 + i * 0.015)
+			end
+			for i = 0, 2 do -- three dumplings on a stick
+				add(body, v(0.25, 0.25, 0.25), if i == 0 then rgb(255, 176, 196) elseif i == 1 then WHITE else rgb(164, 210, 130), CFrame.new(0, -0.42 + i * 0.22, -0.86))
+			end
+			add(body, v(0.06, 1, 0.06), rgb(196, 148, 92), CFrame.new(0, -0.38, -0.86))
+			add(body, v(0.3, 0.12, 0.26), accent, HEAD * CFrame.new(0, 0.6, -0.12) * tilt(0, 0.4, 0.2)) -- a leaf hat
+		end,
+	},
+	lily = { -- a frog under a lily pad
+		belly = rgb(236, 248, 196), paws = rgb(96, 168, 84), eyes = rgb(214, 150, 40),
+		extras = function(body, color, accent)
+			for _, side in { -1, 1 } do
+				add(body, v(0.46, 0.46, 0.46), color, HEAD * CFrame.new(side * 0.36, 0.5, -0.14))
+				add(body, v(0.34, 0.34, 0.2), WHITE, HEAD * CFrame.new(side * 0.36, 0.54, -0.32))
+				add(body, v(0.2, 0.26, 0.1), INK, HEAD * CFrame.new(side * 0.35, 0.54, -0.42))
+				add(body, v(0.2, 0.14, 0.1), accent, HEAD * CFrame.new(side * 0.46, -0.16, -0.46))
+				add(body, v(0.62, 0.5, 0.96), color:Lerp(rgb(60, 130, 70), 0.3), CFrame.new(side * 0.62, -0.72, 0.3) * tilt(0, side * -0.3, 0))
+				for i = -1, 1 do -- long toes
+					add(body, v(0.13, 0.1, 0.4), rgb(96, 168, 84), CFrame.new(side * 0.62 + i * 0.15, -1.1, -0.4) * tilt(0, i * -0.35, 0))
+				end
+			end
+			for i, spot in { { -0.3, 0.3 }, { 0.26, 0.42 }, { 0.02, 0.62 } } do
+				add(body, v(0.26, 0.1, 0.24), rgb(74, 146, 76), CFrame.new(spot[1], 0.34 - i * 0.12, spot[2]) * tilt(0.7, 0, 0))
+			end
+			add(body, v(1.5, 0.09, 1.4), rgb(70, 156, 92), HEAD * CFrame.new(0, 0.86, 0.06) * tilt(0.06, 0, 0.08), 0.04)
+			for ring = 0, 1 do -- a flower on the pad
+				for i = 0, 5 do
+					local angle = i * math.pi / 3 + ring * 0.5
+					add(body, v(0.17, 0.3, 0.1), if ring == 0 then accent else accent:Lerp(WHITE, 0.55), HEAD * CFrame.new(0.2, 0.98, 0.04) * tilt(0, angle, 0) * CFrame.new(0, 0.06 + ring * 0.05, -0.2 + ring * 0.08) * tilt(-0.9 + ring * 0.4, 0, 0), 0.04)
+				end
+			end
+			add(body, v(0.16, 0.16, 0.16), rgb(255, 224, 120), HEAD * CFrame.new(0.2, 1.1, 0.04), 0.04, true)
+		end,
+	},
+	umber = { -- a bear cub with a honey pot
+		belly = rgb(226, 186, 136), paws = rgb(96, 60, 42), eyes = rgb(110, 66, 40),
+		extras = function(body, color, accent)
+			ear(body, -1, 0.5, 0.5, 0.6, color, rgb(226, 186, 136), 0.6)
+			ear(body, 1, 0.5, 0.5, 0.6, color, rgb(226, 186, 136), 0.6)
+			add(body, v(0.56, 0.44, 0.42), rgb(226, 186, 136), HEAD * CFrame.new(0, -0.18, -0.54))
+			add(body, v(0.24, 0.16, 0.14), INK, HEAD * CFrame.new(0, -0.06, -0.76))
+			ruff(body, color:Lerp(CREAM, 0.25), 1.2)
+			add(body, v(0.36, 0.36, 0.36), color, CFrame.new(0, -0.5, 0.92), 0.06)
+			for i = -1, 1 do
+				add(body, v(0.2, 0.44, 0.2), color, HEAD * CFrame.new(i * 0.14, 0.64, -0.1) * tilt(-0.3, 0, i * -0.5), 0.05)
+			end
+			local pot = CFrame.new(0, -0.6, -0.92)
+			add(body, v(0.62, 0.58, 0.56), rgb(204, 116, 74), pot)
+			add(body, v(0.52, 0.14, 0.48), rgb(238, 160, 104), pot * CFrame.new(0, 0.28, 0))
+			add(body, v(0.44, 0.12, 0.4), accent, pot * CFrame.new(0, 0.35, 0), 0, true)
+			for i, drip in { { -0.16, 0.3 }, { 0.02, 0.42 }, { 0.18, 0.24 } } do
+				add(body, v(0.12, drip[2], 0.1), accent, pot * CFrame.new(drip[1], 0.24 - drip[2] * 0.4, -0.27), 0, i == 2)
+			end
+			for i = 1, 3 do -- bees that never leave it alone
+				local angle = i * math.pi * 2 / 3
+				add(body, v(0.16, 0.13, 0.2), if i % 2 == 0 then INK else accent, CFrame.new(math.cos(angle) * 1.4, 0.7 + i * 0.12, math.sin(angle) * 1.4), 0, i % 2 == 1)
+				body.pieces[#body.pieces].orbit = true
+			end
+		end,
+	},
+	saffron = { -- a monkey behind a festival mask
+		belly = rgb(236, 196, 160), paws = rgb(236, 196, 160), eyes = rgb(255, 190, 60),
+		extras = function(body, color, accent)
+			for _, side in { -1, 1 } do
+				add(body, v(0.2, 0.46, 0.42), rgb(236, 196, 160), HEAD * CFrame.new(side * 0.68, 0.02, 0.02))
+				for i = 0, 2 do -- a mane like flames
+					add(body, v(0.24, 0.62 - i * 0.08, 0.24), if i == 1 then rgb(255, 214, 110) else accent, HEAD * CFrame.new(side * (0.5 + i * 0.05), 0.42 - i * 0.36, 0.2) * tilt(0.2, 0, side * (-0.8 - i * 0.45)), 0.05)
+				end
+			end
+			for i = -1, 1 do
+				add(body, v(0.24, 0.72, 0.24), if i == 0 then rgb(255, 214, 110) else accent, HEAD * CFrame.new(i * 0.2, 0.72, 0.1) * tilt(0.2, 0, i * -0.35), 0.05)
+			end
+			-- the mask, pushed up on its forehead
+			local mask = HEAD * CFrame.new(0.2, 0.5, -0.46) * tilt(0.6, 0, -0.3)
+			add(body, v(0.62, 0.58, 0.14), rgb(206, 44, 48), mask)
+			for _, side in { -1, 1 } do
+				add(body, v(0.17, 0.08, 0.1), rgb(255, 226, 120), mask * CFrame.new(side * 0.15, 0.06, -0.06) * tilt(0, 0, side * 0.35), 0, true)
+				add(body, v(0.09, 0.26, 0.09), CREAM, mask * CFrame.new(side * 0.2, 0.34, 0) * tilt(0, 0, side * -0.3))
+			end
+			add(body, v(0.12, 0.12, 0.36), rgb(166, 30, 40), mask * CFrame.new(0, -0.06, -0.2))
+			add(body, v(0.4, 0.1, 0.1), CREAM, mask * CFrame.new(0, -0.2, -0.05))
+			ruff(body, accent, 0.9)
+			for i = 1, 9 do -- a long curling tail
+				local along = i * 0.42
+				add(body, v(0.2, 0.2, 0.36), if i > 7 then accent else color, CFrame.new(math.sin(along) * 0.35, -0.62 + i * 0.2, 0.62 + math.sin(along * 0.8) * 0.8) * tilt(-0.9, along * 0.2, 0), 0.04 + i * 0.012)
+			end
+		end,
+	},
+	-- Quest
+	glim = { -- a jellyfish that glows like a lantern
+		belly = rgb(226, 240, 255), paws = rgb(255, 190, 232), eyes = rgb(110, 90, 210), bird = true,
+		extras = function(body, color, accent)
+			for ring = 0, 2 do -- the bell over its head
+				for i = 0, 9 do
+					local angle = i * math.pi / 5 + ring * 0.3
+					local out = 0.86 - ring * 0.26
+					add(body, v(0.62, 0.2, 0.42), if (i + ring) % 2 == 0 then color else color:Lerp(accent, 0.35), HEAD * CFrame.new(math.cos(angle) * out, 0.42 + ring * 0.24, math.sin(angle) * out) * tilt(0, -angle + math.pi / 2, 0) * tilt(0.7 - ring * 0.25, 0, 0), 0.03)
+				end
+			end
+			add(body, v(0.6, 0.3, 0.6), accent, HEAD * CFrame.new(0, 1.04, 0), 0.02, true)
+			for i = 0, 7 do -- ribbons that trail and sway
+				local angle = i * math.pi / 4
+				for step = 1, 4 do
+					add(body, v(0.13 - step * 0.015, 0.46, 0.1), if i % 2 == 0 then accent else color, CFrame.new(math.cos(angle) * (0.78 + step * 0.05), 0.72 - step * 0.42, math.sin(angle) * (0.78 + step * 0.05)) * tilt(math.sin(step + i) * 0.3, 0, math.cos(step + i) * 0.3), 0.05 + step * 0.04, step == 4)
+				end
+			end
+			for i = 0, 5 do
+				local angle = i * math.pi / 3
+				add(body, v(0.12, 0.12, 0.12), WHITE, CFrame.new(math.cos(angle) * 1.4, math.sin(i * 2) * 0.6, math.sin(angle) * 1.4), 0, true)
+				body.pieces[#body.pieces].orbit = true
+			end
+		end,
+	},
+	thorn = { -- a scorpion made of rose and thorn
+		belly = rgb(120, 60, 84), paws = rgb(38, 22, 34), eyes = rgb(255, 90, 110),
+		extras = function(body, color, accent)
+			local shell = rgb(38, 22, 34)
+			for i = 0, 3 do -- plates down its back
+				add(body, v(1 - i * 0.1, 0.26, 0.4), if i % 2 == 0 then shell else color, CFrame.new(0, 0.42 - i * 0.24, 0.3 + i * 0.2) * tilt(0.7, 0, 0))
+				add(body, v(0.13, 0.3, 0.13), accent, CFrame.new(0, 0.58 - i * 0.24, 0.42 + i * 0.2) * tilt(0.5, 0, 0), 0, true)
+			end
+			for _, side in { -1, 1 } do
+				for i = 1, 3 do -- legs
+					add(body, v(0.7, 0.13, 0.13), shell, CFrame.new(side * 0.76, -0.62, -0.2 + i * 0.28) * tilt(0, side * (0.3 - i * 0.2), side * 0.5), 0.03)
+					add(body, v(0.12, 0.6, 0.12), color, CFrame.new(side * 1.08, -0.72, -0.2 + i * 0.3) * tilt(0, 0, side * 0.25), 0.03)
+				end
+				local arm = CFrame.new(side * 0.78, -0.3, -0.62) * tilt(0, side * 0.5, 0)
+				add(body, v(0.3, 0.3, 0.74), color, arm)
+				add(body, v(0.42, 0.42, 0.5), shell, arm * CFrame.new(0, 0, -0.52))
+				add(body, v(0.16, 0.24, 0.62), accent:Lerp(shell, 0.35), arm * CFrame.new(-0.15, 0, -0.92) * tilt(0, -0.35, 0), 0.04)
+				add(body, v(0.16, 0.24, 0.62), accent:Lerp(shell, 0.35), arm * CFrame.new(0.15, 0, -0.92) * tilt(0, 0.35, 0), 0.04)
+				Fur.add(body, v(0.13, 0.44, 0.13), accent, HEAD * CFrame.new(side * 0.32, 0.62, -0.16) * tilt(-0.4, 0, side * -0.4), 0.03, true)
+			end
+			for i = 1, 8 do -- the tail curls right over its head
+				local angle = i * 0.34
+				add(body, v(0.42 - i * 0.02, 0.42 - i * 0.02, 0.44), if i % 2 == 0 then shell else color, CFrame.new(0, -0.5 + (1 - math.cos(angle)) * 1.45, 0.62 + math.sin(angle) * 0.95) * tilt(-angle, 0, 0), 0.02 + i * 0.006)
+			end
+			local rose = CFrame.new(0, 2.32, 0.62)
+			for ring = 0, 1 do -- and ends in a rose with a sting
+				for i = 0, 4 do
+					add(body, v(0.34, 0.3, 0.16), if ring == 0 then accent else accent:Lerp(WHITE, 0.3), rose * tilt(-0.9, 0, 0) * tilt(0, 0, i * math.pi * 0.4 + ring * 0.6) * CFrame.new(0, 0.24 - ring * 0.1, -ring * 0.08), 0.06)
+				end
+			end
+			add(body, v(0.13, 0.13, 0.56), rgb(255, 226, 140), rose * CFrame.new(0, -0.16, -0.3) * tilt(-0.5, 0, 0), 0.06, true)
+		end,
+	},
+	aurelia = { -- a peacock with an open fan
+		belly = rgb(92, 196, 206), paws = rgb(196, 156, 96), eyes = rgb(30, 70, 120), bird = true,
+		extras = function(body, color, accent)
+			Fur.beak(body, rgb(255, 206, 110), 0.34, 0.22)
+			for _, side in { -1, 1 } do
+				add(body, v(0.34, 0.14, 0.12), WHITE, HEAD * CFrame.new(side * 0.32, 0.24, -0.48) * tilt(0, side * 0.3, side * -0.3))
+			end
+			for row = 0, 1 do -- the fan, two rows deep
+				local count = if row == 0 then 6 else 5
+				for i = -count, count do
+					local long = if row == 0 then 2.5 else 1.75
+					local at = CFrame.new(0, -0.35, 0.62 + row * -0.1) * tilt(0.16, 0, i * (if row == 0 then 0.24 else 0.27))
+					add(body, v(0.34, long, 0.07), if (i + row) % 2 == 0 then color:Lerp(accent, 0.4) else accent:Lerp(rgb(40, 130, 110), 0.4), at * CFrame.new(0, long / 2, 0), 0.03)
+					add(body, v(0.42, 0.52, 0.09), rgb(255, 206, 96), at * CFrame.new(0, long - 0.14, -0.02), 0.03)
+					add(body, v(0.28, 0.34, 0.11), accent, at * CFrame.new(0, long - 0.12, -0.04), 0.03, true)
+					add(body, v(0.15, 0.18, 0.13), rgb(34, 40, 120), at * CFrame.new(0, long - 0.1, -0.06), 0.03)
+				end
+			end
+			for i = -1, 1 do -- a little crown of feathers
+				add(body, v(0.05, 0.5, 0.05), color, HEAD * CFrame.new(i * 0.14, 0.76, 0) * tilt(0, 0, i * -0.35), 0.05)
+				add(body, v(0.17, 0.17, 0.1), rgb(255, 206, 96), HEAD * CFrame.new(i * 0.25, 1.02, 0), 0.05, true)
+			end
+			wings(body, color:Lerp(WHITE, 0.1), rgb(255, 206, 96), 3, 1.05)
+			ruff(body, accent:Lerp(color, 0.4), 1)
+		end,
+	},
+	astra = { -- a stag with a galaxy in its antlers
+		belly = WHITE, paws = rgb(120, 130, 190), eyes = rgb(96, 120, 230),
+		extras = function(body, color, accent)
+			local night = rgb(92, 96, 190)
+			for _, side in { -1, 1 } do
+				ear(body, side, 0.36, 0.76, 1.15, color, rgb(200, 206, 255), 0.42)
+				local base = HEAD * CFrame.new(side * 0.24, 0.6, 0) * tilt(-0.2, 0, side * -0.55)
+				for i = 0, 4 do -- the beam curves up and in
+					local at = base * CFrame.new(side * math.sin(i * 0.55) * 0.42, 0.2 + i * 0.4, 0) * tilt(0, 0, side * (0.3 - i * 0.16))
+					add(body, v(0.17 - i * 0.012, 0.5, 0.17 - i * 0.012), accent, at)
+					if i > 0 then
+						add(body, v(0.11, 0.52 - i * 0.04, 0.11), accent, at * CFrame.new(side * 0.2, 0.14, -0.1) * tilt(0.3, 0, side * -0.9))
+						add(body, v(0.17, 0.17, 0.17), rgb(255, 250, 220), at * CFrame.new(side * 0.42, 0.3, -0.18), 0, true)
+					end
+				end
+			end
+			for i = 0, 11 do -- stars turning between them
+				local angle = i * math.pi / 6
+				add(body, v(0.1 + i % 3 * 0.04, 0.1 + i % 3 * 0.04, 0.06), if i % 2 == 0 then rgb(255, 236, 170) else rgb(170, 190, 255), HEAD * CFrame.new(math.cos(angle) * 0.62, 1.86 + math.sin(angle) * 0.62, 0) * tilt(0, 0, angle), 0.02, true)
+			end
+			add(body, v(0.36, 0.36, 0.2), rgb(200, 210, 255), HEAD * CFrame.new(0, 1.86, 0) * tilt(0, 0, math.pi / 4), 0.02, true)
+			Fur.mane(body, night, rgb(160, 176, 255), 0.66, true)
+			ruff(body, WHITE, 1.25)
+			for i = 1, 8 do -- a cloak of night sky with stars in it
+				local side = if i % 2 == 0 then 1 else -1
+				add(body, v(0.09, 0.4, 0.36), night:Lerp(color, (i // 2) * 0.18), CFrame.new(side * (0.52 + i // 3 * 0.02), 0.16 - i // 2 * 0.16, 0.02 + i // 2 * 0.14))
+				add(body, v(0.08, 0.1, 0.1), rgb(255, 246, 200), CFrame.new(side * (0.58 + i // 3 * 0.02), 0.2 - i // 2 * 0.17, i // 2 * 0.15), 0, true)
+			end
+			for i = 1, 6 do
+				add(body, v(0.3 - i * 0.025, 0.3 - i * 0.025, 0.4), if i % 2 == 0 then night else rgb(160, 176, 255), CFrame.new(math.sin(i) * 0.12, -0.5 + i * 0.1, 0.76 + i * 0.2) * tilt(-i * 0.12, 0, 0), 0.05 + i * 0.02, i > 4)
+			end
+		end,
+	},
 	-- Twilight
 	dusk = { -- a soft moth
 		belly = rgb(250, 232, 250), paws = rgb(150, 118, 176), eyes = rgb(80, 56, 120),

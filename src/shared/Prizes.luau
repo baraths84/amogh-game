@@ -71,16 +71,16 @@ Prizes.Crates = {
 	},
 } :: { Crate }
 
--- One free spin a day. Spins are never sold.
+-- One free spin a day. More can be bought, so every chance is on the wheel.
 Prizes.Wheel = {
-	{ weight = 24, cash = 100 },
+	{ weight = 23, cash = 100 },
 	{ weight = 14, boost = 5 },
 	{ weight = 18, cash = 250 },
 	{ weight = 14, keys = 1 },
 	{ weight = 12, cash = 500 },
 	{ weight = 9, boost = 15 },
-	{ weight = 6, keys = 3 },
-	{ weight = 3, cash = 2000 },
+	{ weight = 7, keys = 3 },
+	{ weight = 3, pet = "glim" },
 } :: { Prize }
 
 -- Seven lanterns, then around again. A day you miss only waits for you.

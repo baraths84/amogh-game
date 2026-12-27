@@ -512,7 +512,7 @@ function Workout.start(gui: Instance, hide: { GuiObject })
 	bonus = Ui.label("Bonus", UDim2.new(0.5, -300, 1, -216), UDim2.fromOffset(290, 24), 19, area)
 	bonus.TextColor3 = Ui.Gold
 	speed = Ui.label("Speed", UDim2.new(0.5, 10, 1, -216), UDim2.fromOffset(290, 24), 19, area)
-	hit = Sounds.phonkHit(gui)
+	hit = Sounds.phonk("Pop", gui)
 	coach = People.build("CoachBody", COACH)
 	-- PreSimulation runs after Roblox's own animations, so our pose wins.
 	RunService.PreSimulation:Connect(function(elapsed)

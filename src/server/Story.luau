@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local List = require(Shared:WaitForChild("Story"))
+local Rewards = require(script.Parent.Rewards)
 local Sessions = require(script.Parent.Sessions)
 
 local GOLD = Color3.fromRGB(255, 215, 70)
@@ -25,6 +26,7 @@ end
 function Story.beatHush(player: Player, session: Sessions.Session)
 	if Story.hushWaits(session) then
 		finish(player, session, List.Last)
+		Rewards.give(player, session, { pet = "astra" })
 	end
 end
 

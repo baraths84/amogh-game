@@ -87,9 +87,9 @@ function Index.build(gui: Instance)
 
 	local tabs = {}
 	for i, group in Pets.Groups do
-		local tab = Ui.button(group.id .. "Tab", UDim2.fromOffset(18 + (i - 1) * 90, 56), UDim2.fromOffset(84, 34), Vector2.zero, Panels.Card, frame)
+		local tab = Ui.button(group.id .. "Tab", UDim2.fromOffset(18 + (i - 1) * 69.6, 56), UDim2.fromOffset(66, 34), Vector2.zero, Panels.Card, frame)
 		tab.Text = group.name
-		tab.TextSize = if #group.name > 8 then 12 else 13
+		tab.TextSize = if #group.name > 7 then 10 else 13
 		tab.Activated:Connect(function()
 			page = group
 			chosen = Pets.of(group.id)[1]

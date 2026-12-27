@@ -49,6 +49,7 @@ export type Session = {
 	toldAsleep: boolean,
 	onTree: boolean, -- been to the top of the Spirit Tree, and not back down yet
 	treeUntil: number, -- earning double until then
+	spinUntil: number,
 	codeAgain: number, -- when another code can be tried
 	shrineUntil: number, -- calmed by the quiet shrine until then
 	treeReady: number,
@@ -136,6 +137,7 @@ function Sessions.create(data: Stats.Data, canSave: boolean): Session
 		toldAsleep = false,
 		onTree = false,
 		treeUntil = 0,
+		spinUntil = 0,
 		codeAgain = 0,
 		shrineUntil = 0,
 		treeReady = 0,
@@ -225,6 +227,7 @@ function Sessions.publish(player: Player)
 	player:SetAttribute("PetRadiant", data.radiant[data.pet] == true)
 	player:SetAttribute("Keys", data.keys)
 	player:SetAttribute("SpinDay", data.spinDay)
+	player:SetAttribute("Spins", data.spins)
 	player:SetAttribute("LastDaily", data.lastDaily)
 	player:SetAttribute("EggDay", data.eggDay)
 	player:SetAttribute("EggPet", data.eggPet)
