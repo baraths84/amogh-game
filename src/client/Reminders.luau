@@ -6,6 +6,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Bosses = require(Shared:WaitForChild("Bosses"))
+local Config = require(Shared:WaitForChild("Config"))
 local Missions = require(Shared:WaitForChild("Missions"))
 local Pets = require(Shared:WaitForChild("Pets"))
 local Skills = require(Shared:WaitForChild("Skills"))
@@ -43,6 +44,13 @@ topics.Boss = function(): string?
 		return `{boss.name} is awake! Press BATTLE to join the fight.`
 	elseif wait > 0 and wait < BOSS_SOON then
 		return `{boss.name} wakes in about {math.ceil(wait / 10) * 10} seconds. Get ready!`
+	end
+	return nil
+end
+
+topics.Chest = function(): string?
+	if os.time() >= stat("ChestAt") + Config.ChestSeconds then
+		return "The treasure chest is full again. Cross the little bridge by the market!"
 	end
 	return nil
 end

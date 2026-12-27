@@ -816,6 +816,77 @@ for n in range(84):
     if min(abs(x), abs(z)) > 9 and abs(abs(x) - abs(z)) > 9:  # not on a path
         trees += tuft(x, z)
 
+# A market along the roads, with paper lanterns strung over them
+trees += stall(-19, 28, 90, AMBER, [AMBER, RED, LEAF_PINK]) + stall(-34, 14, 100, LEAF_PINK, [PURPLE, AMBER, RED])
+for a in range(0, 360, 45):
+    if a in (180, 225, 135, 0, 90, 270, 315):
+        for side in (-1, 1):
+            if a % 90:
+                trees += stone_lantern(*Spot([], 0, 0, a).where(side * 11, 40), a)
+        wire = Spot(trees, 0, 0, a)
+        for side in (-1, 1):
+            wire.post("LanternPole", side * 10, 35, 0, 13, 0.25, RED, "Wood")
+            wire.add("PoleCap", side * 10, 13.2, 35, 0.9, 0.5, 0.9, AMBER, "Metal")
+        for n in range(5):
+            dx = (n - 2) * 4
+            wire.add("PaperLantern", dx, 11.1 + dx * dx * 0.03, 35, 1.4, 1.7, 1.4, [rgb(255, 196, 130), rgb(255, 160, 130)][n % 2], "Neon", shape="Ball")
+            wire.add("LanternCap", dx, 12 + dx * dx * 0.03, 35, 0.8, 0.25, 0.8, DARK, "Wood")
+        for side in (-1, 1):
+            wire.add("LanternString", side * 5, 12.55, 35, 10.1, 0.1, 0.1, DARK, rot=tilt(side * 5, a))
+
+# The small islands and what's on them. src/shared/Islets.luau knows where they are.
+CHEST_X, CHEST_Z, RANGE_X, RANGE_Z, SHRINE_X, SHRINE_Z, HIGH = 70, -30, 66, 64, -66, -38, 26
+ground += round_island(CHEST_X, CHEST_Z, 12) + round_island(RANGE_X, RANGE_Z, 12, HIGH) + round_island(SHRINE_X, SHRINE_Z, 12, HIGH)
+bridges += bridge((46, 0.06, -19.7), (60, 0.06, -25.7), 7)
+islets = [disc("TreasureSand", CHEST_X, CHEST_Z, 0.2, 8, 0.4, SAND, "Sand"), sign(CHEST_X, 12, CHEST_Z, "TREASURE", "Fills up every 20 minutes", AMBER)]
+box = Spot(islets, CHEST_X, CHEST_Z, -67)  # facing the bridge
+box.add("Chest", 0, 1.8, 0, 4.4, 2.8, 3, tone(WOOD, -0.1), "WoodPlanks", solid=True)
+for dx in (-1.9, 0, 1.9):
+    box.add("ChestBand", dx, 1.8, 0, 0.4, 2.9, 3.15, AMBER, "Metal")
+    box.add("ChestLidBand", dx, 3.75, 0, 0.42, 1.25, 3.2, AMBER, "Metal")
+box.add("ChestGold", 0, 3.1, 0, 3.8, 0.5, 2.5, rgb(255, 214, 120), "Metal")
+box.add("ChestLid", 0, 3.7, 0, 4.5, 1.1, 3.1, WOOD, "WoodPlanks")
+box.add("ChestLidLock", 0, 3.3, 1.65, 0.8, 1, 0.3, rgb(255, 214, 120), "Metal")
+for n in range(9):
+    box.add("Coin", rng.uniform(-4, 4), 0.45, rng.uniform(2.4, 4.4), 0.7, 0.12, 0.7, rgb(255, 214, 120), "Metal", turn=n * 20)
+trees += tree(CHEST_X + 5, CHEST_Z - 7, 7, LEAF_TEAL) + bush(CHEST_X + 7, CHEST_Z + 5, LEAF_PINK) + bush(CHEST_X - 3, CHEST_Z - 9, LEAF_GOLD)
+
+islets += [disc("RangeMat", RANGE_X, RANGE_Z, HIGH + 0.25, 4.5, 0.5, RED, "Fabric"), disc("RangeMatMiddle", RANGE_X, RANGE_Z, HIGH + 0.3, 3, 0.5, PALE, "Fabric"),
+           disc("RangeDot", RANGE_X, RANGE_Z, HIGH + 0.35, 1.4, 0.5, RED, "Fabric"), sign(RANGE_X, HIGH + 13, RANGE_Z, "TARGET RANGE", "Tap the glowing targets", RED)]
+frame = Spot(islets, RANGE_X, RANGE_Z, 45)
+for side in (-1, 1):
+    frame.post("RangePost", side * 9, 6, HIGH, 9, 0.45, RED, "Wood", solid=True)
+    frame.add("RangeFlag", side * 9, HIGH + 7.5, 6.6, 1.8, 3, 0.15, PALE, "Fabric")
+frame.add("RangeBeam", 0, HIGH + 9.2, 6, 20, 0.7, 0.9, NAVY, "Wood")
+trees += bush(RANGE_X - 8, RANGE_Z - 3, LEAF, HIGH) + bush(RANGE_X - 2, RANGE_Z - 9, LEAF_PINK, HIGH)
+
+islets += [disc("ShrineFloor", SHRINE_X, SHRINE_Z, HIGH + 0.25, 6.5, 0.5, ASH, "Slate"), disc("ShrineRing", SHRINE_X, SHRINE_Z, HIGH + 0.3, 4.6, 0.5, TEAL, "Neon", Transparency=0.4),
+           disc("ShrineSeat", SHRINE_X, SHRINE_Z, HIGH + 0.35, 4.2, 0.5, PALE, "Marble"), sign(SHRINE_X, HIGH + 15, SHRINE_Z, "QUIET SHRINE", "Rest for a short 1.5x boost", TEAL)]
+hall = Spot(islets, SHRINE_X, SHRINE_Z, 60)
+for dx in (-5.2, 5.2):
+    for dz in (-5.2, 5.2):
+        hall.post("ShrinePost", dx, dz, HIGH, 7.6, 0.45, RED, "Wood", solid=True)
+for step, wide in enumerate((14, 9.6, 5)):
+    hall.add("ShrineRoof", 0, HIGH + 8 + step * 1.3, 0, wide, 0.8, wide, NAVY if step % 2 == 0 else tone(NAVY, 0.15), "Slate")
+hall.add("ShrineTip", 0, HIGH + 12, 0, 1.4, 1.8, 1.4, AMBER, "Metal", shape="Ball")
+for dx in (-1, 1):
+    islets += moved(stone_lantern(*hall.where(dx * 4, 9), 60), 0, HIGH, 0)
+
+for n in range(8):  # the sky rings, in a circle over the start island
+    a = math.radians(22.5 + n * 45)
+    x, y, z = 38 * math.sin(a), 25 + 2 * math.sin(a * 2), 38 * math.cos(a)
+    for m in range(16):
+        b = math.tau * m / 16
+        out, up = 6 * math.cos(b), 6 * math.sin(b)
+        ox, oz = math.sin(a), math.cos(a)
+        tx, ty, tz = -math.sin(b) * ox, math.cos(b), -math.sin(b) * oz  # along the hoop
+        fx, fz = math.cos(a), -math.sin(a)  # along the course
+        nx, ny, nz = ty * fz, tz * fx - tx * fz, -ty * fx  # out of the hoop
+        spin = [round(v, 5) for v in (tx, nx, fx, ty, ny, 0, tz, nz, fz)]
+        islets.append(part(f"SkyRing{n + 1}", (x + out * ox, y + up, z + out * oz), (2.5, 0.6, 0.6), rgb(255, 206, 110) if m % 2 else rgb(255, 232, 178),
+                           "Neon" if n == 0 else "SmoothPlastic", rot=spin, CanCollide=False, CanQuery=False, CastShadow=False))
+islets.append(sign(38 * math.sin(math.radians(22.5)), 35, 38 * math.cos(math.radians(22.5)), "SKY RINGS", "Fly through all 8", AMBER))
+
 # The AFK island: a quiet place to stand still and keep earning
 afk = [disc("Deck", AFK_X, AFK_Z, 0.5, 15, 0.8, WOOD, "WoodPlanks"), disc("DeckRim", AFK_X, AFK_Z, 0.4, 16, 0.8, tone(WOOD, -0.2), "Wood"),
        disc("Rug", AFK_X, AFK_Z, 0.58, 8, 0.2, PURPLE, "Fabric"), disc("RugRing", AFK_X, AFK_Z, 0.62, 6.4, 0.2, PALE, "Fabric"),
@@ -2010,7 +2081,7 @@ model = {"className": "Folder", "children": [
     folder("IronGym", gym), folder("Equipment", equipment), folder("Weights", weights), folder("Coach", coach),
     folder("StaminaTrack", track), folder("AuraPlaza", aura), folder("SpiritTree", elder), folder("Arenas", arenas), folder("Gates", gates),
     folder("BotBattle", brawl), folder("Cover", cover), folder("AuraArena", arena_lot), folder("Tower", tower), folder("Boards", boards),
-    folder("AfkIsland", afk), folder("GuardianIsland", guard), folder("EmberIsle", ember), folder("TideIsle", tide), folder("GaleIsle", gale), folder("StormIsle", storm),
+    folder("AfkIsland", afk), folder("Islets", islets), folder("GuardianIsland", guard), folder("EmberIsle", ember), folder("TideIsle", tide), folder("GaleIsle", gale), folder("StormIsle", storm),
     folder("Zones", zones)]}
 made_solid = sum(solidify(one["name"], one["children"]) for one in model["children"])
 out = Path(__file__).resolve().parent.parent / "map" / "Map.model.json"

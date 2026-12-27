@@ -101,9 +101,17 @@ CFrame.identity = CFrame.new()
 cf.__mul = function(a, b) return cframe(a.Position + rotate(a.r, b.Position), times(a.r, b.r)) end
 cf.__add = function(a, v) return cframe(a.Position + v, a.r) end
 cf.__index = function(self, key)
+	if key == "UpVector" then return Vector3.new(self.r[2], self.r[5], self.r[8]) end
 	if key == "LookVector" then return Vector3.new(-self.r[3], -self.r[6], -self.r[9]) end
 	if key == "Rotation" then return cframe(Vector3.zero, self.r) end
 	if key == "VectorToWorldSpace" then return function(a, v) return rotate(a.r, v) end end
+	if key == "Inverse" then
+		return function(a)
+			local r = a.r
+			local back = { r[1], r[4], r[7], r[2], r[5], r[8], r[3], r[6], r[9] }
+			return cframe(rotate(back, a.Position) * -1, back)
+		end
+	end
 	-- Good enough here: poses are only checked once fully blended.
 	if key == "Lerp" then return function(a, b, t) return if t >= 0.999 then b else a end end
 	if key == "ToEulerAnglesXYZ" then return function(a) local r = a.r return math.atan2(-r[6], r[9]), math.asin(math.clamp(r[3], -1, 1)), math.atan2(-r[2], r[1]) end end
@@ -122,6 +130,7 @@ local UDim2 = {}
 local ud = {}
 function UDim2.new(xs, xo, ys, yo) return setmetatable({ X = UDim.new(xs, xo), Y = UDim.new(ys, yo) }, ud) end
 ud.__sub = function(a, b) return UDim2.new(a.X.Scale - b.X.Scale, a.X.Offset - b.X.Offset, a.Y.Scale - b.Y.Scale, a.Y.Offset - b.Y.Offset) end
+ud.__add = function(a, b) return UDim2.new(a.X.Scale + b.X.Scale, a.X.Offset + b.X.Offset, a.Y.Scale + b.Y.Scale, a.Y.Offset + b.Y.Offset) end
 function UDim2.fromScale(x, y) return UDim2.new(x, 0, y, 0) end
 function UDim2.fromOffset(x, y) return UDim2.new(0, x, 0, y) end
 local Color3 = {}

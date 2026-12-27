@@ -20,7 +20,7 @@ for path in sorted((ROOT / "src").rglob("*.luau")):
     source = re.sub(r"^export type", "type", path.read_text(), flags=re.M)
     out.append(f'SOURCES["{name}"] = function(script, game, require)\n{source}\nend')
 for folder in json.loads((ROOT / "map/Map.model.json").read_text())["children"]:
-    if folder["name"] in ("Zones", "SpiritTree", "Equipment", "Weights", "Coach", "Cover", "Boards"):
+    if folder["name"] in ("Zones", "Islets", "SpiritTree", "Equipment", "Weights", "Coach", "Cover", "Boards"):
         rows = [(p["name"], *p["properties"]["CFrame"]["CFrame"]["position"], *p["properties"]["Size"]) for p in folder["children"]]
         out.append(f"MAP.{folder['name']} = {{" + ",".join("{" + ",".join(json.dumps(v) for v in r) + "}" for r in rows) + "}")
 # The spec is split at its "-- Title / do" sections, which run at the same time.

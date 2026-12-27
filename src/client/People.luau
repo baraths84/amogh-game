@@ -7,7 +7,7 @@ local Glow = require(script.Parent.Glow)
 
 type Joint = Motor6D | AnimationConstraint
 -- A real Roblox avatar. lift is how far its root is above its feet.
-type Rig = { root: BasePart, lift: number, joints: { [string]: Joint } }
+type Rig = { root: BasePart, lift: number, feet: { BasePart }, floor: number?, joints: { [string]: Joint } }
 type Piece = { part: BasePart, joint: string, offset: CFrame }
 export type Look = {
 	skin: Color3,
@@ -49,6 +49,8 @@ export type Pose = {
 	nod: number,
 	drop: number, -- how far the hips sink
 }
+
+local SUNK, DEEPEST = 0.3, 6 -- how far under the floor counts as sunk
 
 local People = {}
 
@@ -284,6 +286,11 @@ function People.wear(name: string, model: Model, scale: number): Person?
 	then
 		return nil
 	end
+	-- How high the middle of the body stands. The parts only settle into place in
+	-- the world, so measuring them now can put someone's feet under the ground.
+	local standing = if humanoid.HipHeight > 0.5
+		then (humanoid.HipHeight + root.Size.Y / 2) * scale
+		else (root.Position.Y - (foot.Position.Y - foot.Size.Y / 2)) * scale
 	if scale ~= 1 then
 		body:ScaleTo(body:GetScale() * scale)
 	end
@@ -294,7 +301,7 @@ function People.wear(name: string, model: Model, scale: number): Person?
 
 	local folder = Instance.new("Folder")
 	folder.Name = name
-	local rig: Rig = { root = root, lift = root.Position.Y - (foot.Position.Y - foot.Size.Y / 2), joints = {} }
+	local rig: Rig = { root = root, lift = standing, feet = {}, joints = {} }
 	local person: Person = { folder = folder, head = head, torso = torso, scale = scale, pieces = {}, parts = {}, rig = rig }
 	for _, item in body:GetDescendants() do
 		if item:IsA("BasePart") then
@@ -302,6 +309,9 @@ function People.wear(name: string, model: Model, scale: number): Person?
 			item.CanCollide = false
 			item.CanTouch = false
 			item.CanQuery = false
+			if string.find(item.Name, "Foot") then
+				table.insert(rig.feet, item)
+			end
 			if item ~= root then
 				table.insert(person.parts, item)
 			end
@@ -419,6 +429,24 @@ local function bend(rig: Rig, pose: Pose, scale: number)
 	end
 end
 
+-- If the lower foot has been under the floor since the last frame, stand taller.
+-- Avatars come in every size, so this catches whatever the sums above miss.
+local function unsink(rig: Rig, base: CFrame)
+	local floor = rig.floor
+	rig.floor = if base.UpVector.Y > 0.99 then base.Position.Y else nil
+	if not floor or #rig.feet < 2 then
+		return
+	end
+	local lowest = math.huge
+	for _, foot in rig.feet do
+		lowest = math.min(lowest, foot.Position.Y - foot.Size.Y / 2)
+	end
+	local under = floor - lowest
+	if under > SUNK and under < DEEPEST then
+		rig.lift += under * 0.2
+	end
+end
+
 -- Eases one pose toward another, so nobody snaps between moves.
 function People.blend(from: Pose, to: Pose, amount: number): Pose
 	local mixed: any = {}
@@ -433,6 +461,7 @@ end
 function People.place(person: Person, base: CFrame, pose: Pose, parts: { BasePart }, places: { CFrame })
 	local rig = person.rig
 	if rig then
+		unsink(rig, base)
 		bend(rig, pose, person.scale)
 		table.insert(parts, rig.root)
 		table.insert(places, base * CFrame.new(0, rig.lift, 0))

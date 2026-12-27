@@ -49,6 +49,7 @@ export type Session = {
 	toldAsleep: boolean,
 	onTree: boolean, -- been to the top of the Spirit Tree, and not back down yet
 	treeUntil: number, -- earning double until then
+	shrineUntil: number, -- calmed by the quiet shrine until then
 	treeReady: number,
 	formUntil: number,
 	formReady: number,
@@ -134,6 +135,7 @@ function Sessions.create(data: Stats.Data, canSave: boolean): Session
 		toldAsleep = false,
 		onTree = false,
 		treeUntil = 0,
+		shrineUntil = 0,
 		treeReady = 0,
 		formUntil = 0,
 		formReady = 0,
@@ -252,6 +254,9 @@ local function rate(session: Session, pass: string?): number
 	end
 	if os.clock() < session.treeUntil then
 		total *= 2
+	end
+	if os.clock() < session.shrineUntil then
+		total *= Config.ShrineBoost
 	end
 	local pet = session.data.pet
 	total *= 1 + Pets.boost(pet, (Pets.level(session.data.petXp[pet] or 0)), session.data.radiant[pet])

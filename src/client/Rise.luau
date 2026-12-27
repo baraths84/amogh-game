@@ -18,7 +18,6 @@ local MILESTONES = { Config.FormAura, Config.DoubleJumpAura, Config.FlyAura, Con
 local player = Players.LocalPlayer
 local Rise = {}
 local nextSmall = 0
-local counter: UIScale
 local deep: () -> ()
 
 local function rootOf(who: Player): BasePart?
@@ -28,11 +27,6 @@ end
 
 local function colorOf(who: Player): Color3
 	return Stats.auraColor(who:GetAttribute("Aura") :: number? or 0, who:GetAttribute("Style") :: string? or "")
-end
-
-local function bounce(size: number)
-	counter.Scale = size
-	TweenService:Create(counter, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 end
 
 -- Lights curl in from around you and sink into your chest.
@@ -128,21 +122,17 @@ local function watch(who: Player)
 		if passed(before, aura) then
 			big(root, colorOf(who))
 			if who == player then
-				bounce(1.3)
 				deep()
 			end
 		elseif who == player and math.floor(aura) > math.floor(before) and os.clock() >= nextSmall then
 			nextSmall = os.clock() + SMALL_EVERY
 			small(root, colorOf(who))
-			bounce(1.1)
 		end
 	end)
 end
 
 -- panel is the part of the display that shows your aura
-function Rise.start(panel: GuiObject)
-	counter = Instance.new("UIScale")
-	counter.Parent = panel
+function Rise.start()
 	deep = Sounds.phonk("Deep", player:WaitForChild("PlayerGui"))
 	Players.PlayerAdded:Connect(watch)
 	for _, who in Players:GetPlayers() do

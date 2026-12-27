@@ -73,6 +73,19 @@ local Config = {
 
 	AutosaveSeconds = 60,
 	-- Flying, once you have enough aura. Every time your aura doubles, flights get longer.
+	-- The small islands
+	ChestSeconds = 1200,
+	ChestCash = 100,
+	RingSeconds = 60,
+	RingCash = 300,
+	RangeSeconds = 20,
+	RangeGoal = 12, -- targets for the prize
+	RangeCash = 200,
+	RangeAgain = 4,
+	ShrineRest = 3,
+	ShrineSeconds = 60,
+	ShrineBoost = 1.5,
+	ShrineAgain = 600,
 	FlyAura = 500,
 	FlySeconds = 5,
 	FlyGrowth = 1.5,

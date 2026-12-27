@@ -33,10 +33,10 @@ function Overhead.attach(player: Player, character: Model)
 
 	local tag = Instance.new("BillboardGui")
 	tag.Name = "NameTag"
-	tag.Size = UDim2.fromScale(9, 3.2)
-	tag.StudsOffset = Vector3.new(0, 3, 0)
+	tag.Size = UDim2.fromScale(10, 3.6)
+	tag.StudsOffset = Vector3.new(0, 3.2, 0)
 	tag.LightInfluence = 0 -- so the glow shows at any time of day
-	tag.MaxDistance = 120
+	tag.MaxDistance = 250
 	-- The aura count is chrome lettering over a thick soft outline in the aura's
 	-- color, which looks like a glow. Each player's screen makes GlowStroke pulse.
 	label("Title", 0, 0.24, tag).Text = ""

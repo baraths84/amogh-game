@@ -40,6 +40,7 @@ local Popup = require(script.Popup)
 local Powers = require(script.Powers)
 local Rise = require(script.Rise)
 local Speech = require(script.Speech)
+local Islets = require(script.Islets)
 local Spirits = require(script.Spirits)
 local Ui = require(script.Ui)
 local Voice = require(script.Voice)
@@ -60,7 +61,6 @@ local NUMBER_SECONDS = 4
 local GOLD = Color3.fromRGB(255, 215, 70)
 
 local hud = Hud.build(player:WaitForChild("PlayerGui"))
-hud.playerName.Text = player.DisplayName
 
 local function stat(name: string): number
 	return player:GetAttribute(name) :: number? or 0
@@ -78,11 +78,9 @@ local function refresh()
 		hud.levelText.Text = "LOADING"
 		return
 	end
-	local strength, stamina, aura, rebirths = stat("Strength"), stat("Stamina"), stat("Aura"), stat("Rebirths")
+	local strength, stamina, rebirths = stat("Strength"), stat("Stamina"), stat("Rebirths")
 	local need = Stats.rebirthNeed(rebirths)
 
-	hud.setAura(`{Stats.format(aura)} AURA`)
-	hud.auraRim.Color = Stats.auraColor(aura, player:GetAttribute("Style") :: string? or "")
 	local progress = Stats.levelProgress(strength, stamina)
 	hud.levelText.Text = `LEVEL {stat("Level")}   {math.floor(progress * 100)}%`
 	hud.levelFill.Size = UDim2.fromScale(progress, 1)
@@ -104,7 +102,8 @@ local function refresh()
 	hud.energyFill.Size = UDim2.new(energy, -6 * energy, 0, 3)
 	local grown = (math.min(strength, need) + math.min(stamina, need)) / (need * 2)
 	hud.growTree(grown)
-	hud.rebirthWord.Text = if grown >= 1 then "REBIRTH" else `{math.floor(grown * 100)}%`
+	hud.rebirthWord.Text = `REBIRTH {rebirths}`
+	hud.rebirthFill.Size = UDim2.new(grown, -24 * grown, 0, 4)
 
 	hud.healthFill.Size = UDim2.fromScale(math.clamp(stat("Health") / math.max(1, stat("MaxHealth")), 0, 1), 1)
 	hud.healthText.Text = `{math.ceil(stat("Health"))} / {math.ceil(stat("MaxHealth"))}`
@@ -118,13 +117,14 @@ Menus.build(hud.gui, Guide.tour, Music.toggle, Voice.toggle)
 Fight.start()
 Bots.start()
 Meditation.start()
-Rise.start(hud.top)
+Rise.start()
 Finds.start()
 Reminders.start()
 Festival.start()
 Pets.start()
 Meadow.start()
 Guardian.start()
+Islets.start()
 Spirits.start()
 Powers.start()
 Speech.start(hud.gui)
@@ -350,7 +350,7 @@ local function hintFor(place: string?): string
 	return ""
 end
 
--- Bonuses that are running right now, in one line
+-- Bonuses that are running right now, one to a line
 local function statusText(): string
 	local parts = {}
 	local storm = (Workspace:GetAttribute("StormUntil") :: number? or 0) - Workspace:GetServerTimeNow()
@@ -375,7 +375,7 @@ local function statusText(): string
 	elseif event == "Boss" then
 		table.insert(parts, "BOSS SUNDAY more spirits")
 	end
-	return table.concat(parts, "   •   ")
+	return table.concat(parts, "\n")
 end
 
 -- The next aura upgrade is the one thing sold on the main screen.
@@ -439,8 +439,7 @@ while true do
 		Panels.close() -- the workout gets the whole screen
 	end
 	local menu = Panels.isOpen()
-	hud.top.Visible = not menu -- menus get the whole middle of the screen
-	hud.notice.Position = UDim2.new(0.5, -350, 0, if menu then 4 else 50)
+	hud.notice.Position = UDim2.new(0.5, -350, 0, if menu then 4 else 8)
 	hud.left.Visible = hud.left.Visible and not menu
 	Fight.updateShields()
 	Workout.update()
@@ -461,7 +460,8 @@ while true do
 			elseif fighting or gym then ""
 			else hintFor(zone)
 		local goal = guide or Lessons.status()
-		hud.status.Text = if gym then "" else goal or statusText()
+		hud.status.Text = if gym then "" else goal or Islets.status() or ""
+		hud.news.Text = if gym or menu then "" else statusText()
 		hud.status.TextColor3 = if goal then GOLD else Color3.new(1, 1, 1)
 		hud.sprint.Visible = UserInputService.TouchEnabled
 		hud.dash.Visible = UserInputService.TouchEnabled and Powers.canDash()

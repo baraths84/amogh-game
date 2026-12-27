@@ -240,7 +240,7 @@ do
 	server.frames(12)
 	local auraBefore = player:GetAttribute("Aura")
 	check("no aura shows during a set", server.workspace:FindFirstChild("AuraMotion") == nil and root.AuraParticles.Rate == 0
-		and root.AuraLight.Brightness == 0 and not player.Character.Head.NameTag.Aura.Visible and not hud.Top.Aura.Visible)
+		and root.AuraLight.Brightness == 0 and not player.Character.Head.NameTag.Aura.Visible)
 	check("stopping on a mat starts a set", player:GetAttribute("Station") == "Squat1" and root.Anchored == true and hud.Stop.Visible)
 	check("the workout screen opens", player.PlayerGui.WorkoutDim.Enabled and hud.Bubbles.Visible and not hud.Left.Visible
 		and hud.Bubbles.Title.Text == "SQUAT RACK" and server.workspace.CurrentCamera.CameraType == "CameraType.Scriptable")
@@ -302,7 +302,7 @@ do
 	check("walking ends the set", player:GetAttribute("Station") == nil and root.Anchored == false
 		and bubble() == nil and hud.Left.Visible and not player.PlayerGui.WorkoutDim.Enabled
 		and server.workspace.CurrentCamera.CameraType == "CameraType.Custom" and server.workspace.Map.Weights.Squat1.Transparency == 0)
-	check("aura comes back after", server.workspace:FindFirstChild("AuraMotion") ~= nil and root.AuraParticles.Rate > 0 and hud.Top.Aura.Visible)
+	check("aura comes back after", server.workspace:FindFirstChild("AuraMotion") ~= nil and root.AuraParticles.Rate > 0 and player.Character.Head.NameTag.Aura.Visible)
 	humanoid.MoveDirection = Vector3.zero
 	advance(1)
 	server.frames(2)
@@ -728,7 +728,7 @@ do
 	Combat.decoy(player, Vector3.new(bx + 30, 3, bz), 5)
 	check("rivals fall for the clone", true)
 
-	hud.Left.Settings.Activated:Fire()
+	player.PlayerGui.TopBar.Settings.Activated:Fire()
 	check("one button holds the settings", hud.Settings.Visible)
 	hud.Settings.Guide.Activated:Fire()
 	server.frames(20)
@@ -742,7 +742,7 @@ do
 	local theirs = outside.client(someone)
 	outside.frames(30)
 	outside.fire(someone, "Test", "Aura")
-	check("no test menu in the published game", someone:GetAttribute("Aura") < 100 and not theirs.Left.Test.Visible)
+	check("no test menu in the published game", someone:GetAttribute("Aura") < 100 and not someone.PlayerGui.TopBar.Test.Visible)
 
 	local saved = {}
 	local server = newServer(saved, { studio = true })
@@ -751,8 +751,8 @@ do
 	local session = server.server("Sessions").all[player]
 	session.data.aura = 42
 	server.frames(30)
-	hud.Left.Test.Activated:Fire()
-	check("TEST opens it in Studio", hud.Left.Test.Visible and hud.Tests.Visible)
+	player.PlayerGui.TopBar.Test.Activated:Fire()
+	check("TEST opens it in Studio", player.PlayerGui.TopBar.Test.Visible and hud.Tests.Visible)
 	hud.Tests.Aura.Activated:Fire()
 	check("it adds aura", player:GetAttribute("Aura") >= 1042)
 	hud.Tests.Ryo.Activated:Fire()
@@ -1528,6 +1528,55 @@ do
 	check("jumping over a gate doesn't get you in", not near(root.Position.X, lx, 5) and string.find(hud.Notice.Text, "unlocks at rebirth 1") ~= nil)
 end
 
+-- The small islands: chest, sky rings, targets and the quiet shrine
+do
+	local server = newServer({})
+	local player, root = server.join(69, 0, 0)
+	server.client(player)
+	local Islets = server.shared("Islets")
+	local session = server.server("Sessions").all[player]
+	local data = session.data
+	local function go(at, seconds)
+		root.Position = at + Vector3.new(0, 3, 0)
+		advance(seconds or 0.3)
+	end
+	local cash, keys = data.cash, data.keys
+	go(Islets.Chest)
+	check("the treasure chest pays Ryo and a key", data.cash == cash + 100 and data.keys == keys + 1)
+	advance(5)
+	check("and then has to fill up again", data.cash == cash + 100 and data.keys == keys + 1)
+
+	go(Vector3.zero)
+	cash = data.cash
+	session.flyUntil = os.clock() + 1e6
+	for number = 1, Islets.RingCount do
+		root.Position = Islets.ring(number)
+		advance(0.3)
+	end
+	check("all the sky rings pay once a day", data.cash == cash + 300 and data.ringsBest > 0)
+	for number = 1, Islets.RingCount do
+		root.Position = Islets.ring(number)
+		advance(0.3)
+	end
+	check("but not twice", data.cash == cash + 300)
+	session.flyUntil = 0
+
+	go(Islets.Range)
+	check("standing on the mat lights a target", player:GetAttribute("Target") ~= nil)
+	local wrong = player:GetAttribute("Target") % Islets.TargetCount + 1
+	server.fire(player, "PopTarget", wrong)
+	check("only the lit one counts", player:GetAttribute("Hits") == 0)
+	for _ = 1, 12 do
+		server.fire(player, "PopTarget", player:GetAttribute("Target"))
+		advance(0.3)
+	end
+	advance(20)
+	check("twelve targets win the daily prize", data.rangeBest == 12 and data.cash == cash + 500)
+
+	go(Islets.Shrine, 4)
+	check("resting at the shrine gives a boost", player:GetAttribute("ShrineUntil") ~= nil and session.shrineUntil > os.clock())
+end
+
 -- The lookout at the top of the Spirit Tree
 do
 	local server = newServer({})
@@ -1547,7 +1596,7 @@ do
 	advance(0.3)
 	server.frames(20)
 	check("the top of the tree doubles what you earn", near(strengthFrom(), usual * 2, 0.01))
-	check("and counts down", string.find(hud.Status.Text, "TREETOP 2x", 1, true) ~= nil)
+	check("and counts down", string.find(hud.News.Text, "TREETOP 2x", 1, true) ~= nil)
 	advance(5)
 	check("for five seconds", near(strengthFrom(), usual, 0.01))
 	advance(40)

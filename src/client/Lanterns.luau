@@ -46,9 +46,9 @@ function Lanterns.new(name: string, position: UDim2, width: number, color: Color
 	body.BackgroundTransparency = 0
 	Ui.round(body, math.floor(width * 0.3))
 	Lettering.shade(body, {
-		{ at = 0, color = color:Lerp(INK, 0.35) },
+		{ at = 0, color = color:Lerp(INK, 0.22) },
 		{ at = 0.3, color = color },
-		{ at = 0.62, color = color:Lerp(rgb(255, 232, 170), 0.45) },
+		{ at = 0.62, color = color:Lerp(rgb(255, 214, 130), 0.28) },
 		{ at = 1, color = color:Lerp(INK, 0.3) },
 	})
 	local edge = Ui.outline(body, INK)
@@ -102,7 +102,7 @@ local function shape(name: string, x: number, y: number, wide: number, tall: num
 end
 
 local function canvas(parent: Instance): Frame
-	local new = Ui.frame("Picture", UDim2.fromScale(0.5, 0.42), UDim2.fromScale(0.62, 0.62), Vector2.new(0.5, 0.5), parent)
+	local new = Ui.frame("Picture", UDim2.fromScale(0.5, 0.42), UDim2.fromScale(0.72, 0.72), Vector2.new(0.5, 0.5), parent)
 	new.BackgroundTransparency = 1
 	new.ZIndex = 2
 	local square = Instance.new("UIAspectRatioConstraint")

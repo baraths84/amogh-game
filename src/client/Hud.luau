@@ -19,14 +19,6 @@ function Hud.build(parent: Instance)
 	-- and buttons are only bigger where a finger has to hit them.
 	local touch = game:GetService("UserInputService").TouchEnabled
 
-	-- Top: your nametag and aura
-	local top = Ui.frame("Top", UDim2.new(0.5, 0, 0, 4), UDim2.fromOffset(200, 42), Vector2.new(0.5, 0), gui)
-	top.BackgroundTransparency = 0.45
-	local auraRim = Ui.outline(top, Ui.Rim) -- takes on your aura's color
-	auraRim.Thickness = 1.5
-	local playerName = Ui.label("PlayerName", UDim2.fromOffset(0, 3), UDim2.new(1, 0, 0, 14), 13, top)
-	local setAura, aura = Chrome.line("Aura", UDim2.fromOffset(0, 15), UDim2.new(1, 0, 0, 25), 21, top)
-
 	-- Bottom: your level, then strength and stamina, as thin bars
 	local bottom = Ui.frame("Bottom", UDim2.new(0.5, 0, 1, -8), UDim2.fromOffset(400, 40), Vector2.new(0.5, 1), gui)
 	bottom.BackgroundTransparency = 1
@@ -65,54 +57,124 @@ function Hud.build(parent: Instance)
 		button.Visible = false
 	end
 
-	-- Top left: five lanterns on a cord
-	local size = if touch then 86 else 56
-	local step = size + 9
-	local left = Ui.frame("Left", UDim2.fromOffset(14, 6), UDim2.fromOffset(step * 5 + 44, size + 60), Vector2.zero, gui)
+	-- Top left: your spirit tree, what you own, and four lanterns in a shrine frame
+	local size = if touch then 100 else 80
+	local gap = 10
+	local wide2 = size * 2 + gap * 3
+	local treeTall, ribbonTall = if touch then 62 else 50, if touch then 34 else 28
+	local left = Ui.frame("Left", UDim2.fromOffset(14, 4), UDim2.fromOffset(wide2, 380), Vector2.zero, gui)
 	left.BackgroundTransparency = 1
-	local cord = Ui.frame("Cord", UDim2.fromOffset(0, 0), UDim2.fromOffset(step * 5 - 9, 3), Vector2.zero, left)
-	cord.BackgroundColor3 = Color3.fromRGB(74, 40, 34)
-	cord.BackgroundTransparency = 0
-	local lanterns: { [string]: Lanterns.Lantern } = {}
-	local words: { [string]: TextLabel } = {}
-	local colors = {
-		{ name = "Battle", color = Color3.fromRGB(236, 72, 64) },
-		{ name = "Shop", color = Color3.fromRGB(58, 176, 112) },
-		{ name = "Spirits", color = Color3.fromRGB(64, 140, 214) },
-		{ name = "Rebirth", color = Color3.fromRGB(150, 92, 214) },
-		{ name = "Rewards", color = Color3.fromRGB(244, 142, 42) },
-	}
-	for i, info in colors do
-		local lantern = Lanterns.new(info.name, UDim2.fromOffset((i - 1) * step, 9), size, info.color, left)
-		local word = Ui.label("Word", UDim2.fromScale(-0.1, 0.68), UDim2.fromScale(1.2, 0.24), if touch then 17 else 12, lantern.button)
-		word.Text = string.upper(info.name)
-		word.ZIndex = 5
-		local ink = Instance.new("UIStroke")
-		ink.Thickness = 2
-		ink.Color = Color3.fromRGB(34, 18, 28)
-		ink.Parent = word
-		lanterns[info.name], words[info.name] = lantern, word
+	local wood, darkWood = Color3.fromRGB(122, 66, 46), Color3.fromRGB(58, 30, 30)
+	local function plank(name: string, position: UDim2, area: UDim2, color: Color3, parentTo: Instance): Frame
+		local new = Ui.frame(name, position, area, Vector2.zero, parentTo)
+		new.BackgroundColor3 = color
+		new.BackgroundTransparency = 0
+		return new
 	end
-	Lanterns.Pictures.Battle(lanterns.Battle.body)
-	Lanterns.Pictures.Shop(lanterns.Shop.body)
-	Lanterns.Pictures.Spirits(lanterns.Spirits.body)
-	Lanterns.Pictures.Rewards(lanterns.Rewards.body)
-	local growTree = Lanterns.Pictures.Rebirth(lanterns.Rebirth.body)
+	local function ink(text: TextLabel)
+		local edge = Instance.new("UIStroke")
+		edge.Thickness = 2
+		edge.Color = Color3.fromRGB(34, 18, 28)
+		edge.Parent = text
+	end
 
-	-- Under them: your Ryo, keys and friends, in one line
-	local under = 9 + math.floor(size * 1.16) + 8
-	Ui.coin(UDim2.fromOffset(9, under + 12), 21, left)
+	-- The tree grows as you get near a rebirth. The tag counts the ones you've had.
+	local rebirth = Instance.new("TextButton")
+	rebirth.Name = "Rebirth"
+	rebirth.Text = ""
+	rebirth.BackgroundTransparency = 1
+	rebirth.Size = UDim2.fromOffset(wide2, treeTall)
+	rebirth.Parent = left
+	local tag = plank("Tag", UDim2.new(0, treeTall - 14, 0.5, -treeTall // 4 - 2), UDim2.new(1, 14 - treeTall, 0, treeTall // 2 + 4), wood, rebirth)
+	Ui.round(tag, 8)
+	Ui.outline(tag, darkWood)
+	local rebirthWord = Ui.label("Word", UDim2.new(0, 16, 0, 0), UDim2.new(1, -20, 1, -6), if touch then 21 else 16, tag)
+	rebirthWord.ZIndex = 3
+	ink(rebirthWord)
+	local rebirthFill = plank("Grown", UDim2.new(0, 16, 1, -7), UDim2.new(0, 0, 0, 4), Color3.fromRGB(255, 150, 190), tag)
+	rebirthFill.ZIndex = 3
+	local treeSpot = Ui.frame("Tree", UDim2.fromOffset(-6, -2), UDim2.fromOffset(treeTall + 8, treeTall + 8), Vector2.zero, rebirth)
+	treeSpot.BackgroundTransparency = 1
+	treeSpot.ZIndex = 4
+	local growTree = Lanterns.Pictures.Rebirth(treeSpot)
+	local rebirthMark = Ui.label("Alert", UDim2.new(1, -18, 0, -2), UDim2.fromOffset(26, 22), 16, rebirth)
+	rebirthMark.BackgroundTransparency = 0
+	rebirthMark.BackgroundColor3 = Ui.Red
+	rebirthMark.ZIndex = 6
+	rebirthMark.Visible = false
+	Ui.round(rebirthMark, 20)
+
+	-- A cloth ribbon with your Ryo and keys
+	local ribbonAt = treeTall + 4
+	local ribbon = plank("Ribbon", UDim2.fromOffset(4, ribbonAt), UDim2.fromOffset(wide2 - 8, ribbonTall), Color3.fromRGB(38, 28, 66), left)
+	ribbon.BackgroundTransparency = 0.15
+	for _, x in { 0, wide2 - 11 } do -- gold hems
+		plank("Hem", UDim2.fromOffset(x, 0), UDim2.new(0, 3, 1, 0), Ui.Gold, ribbon)
+	end
+	local middle = ribbonAt + ribbonTall // 2
+	Ui.coin(UDim2.fromOffset(20, middle), ribbonTall - 6, left).ZIndex = 3
 	local function count(name: string, x: number, width: number, color: Color3): TextLabel
-		local new = Ui.label(name, UDim2.fromOffset(x, under), UDim2.fromOffset(width, 24), if touch then 21 else 16, left)
+		local new = Ui.label(name, UDim2.fromOffset(x, ribbonAt), UDim2.fromOffset(width, ribbonTall), if touch then 20 else 16, left)
 		new.TextColor3 = color
 		new.TextStrokeTransparency = 0.3
 		new.TextXAlignment = Enum.TextXAlignment.Left
+		new.ZIndex = 3
 		return new
 	end
-	local cash = count("Cash", 22, 92, Ui.Gold)
-	local keys = count("Keys", 142, 40, Ui.White)
-	local keyIcon = Icons.draw("Key", UDim2.fromOffset(128, under + 12), 21, left)
-	local friends = Ui.button("Friends", UDim2.fromOffset(178, under - 1), UDim2.fromOffset(if touch then 130 else 92, if touch then 40 else 24), Vector2.zero, Ui.Panel, left)
+	local cash = count("Cash", 34, wide2 - 108, Ui.Gold)
+	local keys = count("Keys", wide2 - 42, 34, Ui.White)
+	local keyIcon = Icons.draw("Key", UDim2.fromOffset(wide2 - 56, middle), ribbonTall - 6, left)
+	keyIcon.ZIndex = 3
+
+	-- The shrine frame: a roof with raised tips, and lanterns hanging under it
+	local roofAt = ribbonAt + ribbonTall + 8
+	local tall2 = math.floor(size * 1.16)
+	local frame = plank("Shrine", UDim2.fromOffset(2, roofAt + 8), UDim2.fromOffset(wide2 - 4, tall2 * 2 + gap * 2 + 14), Color3.fromRGB(34, 24, 52), left)
+	frame.BackgroundTransparency = 0.4
+	Ui.round(frame, 10)
+	Ui.outline(frame, wood)
+	plank("Roof", UDim2.fromOffset(-4, roofAt), UDim2.fromOffset(wide2 + 8, 9), Color3.fromRGB(196, 52, 46), left).ZIndex = 3
+	local ridge = plank("Ridge", UDim2.fromOffset(-8, roofAt - 5), UDim2.fromOffset(wide2 + 16, 6), Color3.fromRGB(44, 34, 74), left)
+	ridge.ZIndex = 4
+	Ui.round(ridge, 3)
+	for side = 0, 1 do
+		local tip = plank("Tip", UDim2.fromOffset(if side == 0 then -13 else wide2 - 3, roofAt - 9), UDim2.fromOffset(16, 6), Color3.fromRGB(44, 34, 74), left)
+		tip.Rotation = if side == 0 then 28 else -28
+		tip.ZIndex = 4
+		Ui.round(tip, 3)
+	end
+	local lanterns: { [string]: Lanterns.Lantern } = {}
+	local colors = {
+		{ name = "Battle", color = Color3.fromRGB(232, 48, 52), draw = Lanterns.Pictures.Battle },
+		{ name = "Shop", color = Color3.fromRGB(26, 170, 98), draw = Lanterns.Pictures.Shop },
+		{ name = "Spirits", color = Color3.fromRGB(36, 126, 226), draw = Lanterns.Pictures.Spirits },
+		{ name = "Rewards", color = Color3.fromRGB(250, 140, 24), draw = Lanterns.Pictures.Rewards },
+	}
+	for i, info in colors do
+		local x = gap + (i - 1) % 2 * (size + gap)
+		local y = roofAt + 17 + (i - 1) // 2 * (tall2 + gap)
+		local lantern = Lanterns.new(info.name, UDim2.fromOffset(x, y), size, info.color, left)
+		lantern.button.ZIndex = 5
+		local word = Ui.label("Word", UDim2.fromScale(-0.05, 0.69), UDim2.fromScale(1.1, 0.24), if touch then 21 else 16, lantern.button)
+		word.Text = string.upper(info.name)
+		word.ZIndex = 5
+		ink(word)
+		info.draw(lantern.body)
+		lanterns[info.name] = lantern
+	end
+	lanterns.Rebirth = {
+		button = rebirth,
+		body = treeSpot,
+		light = function() end,
+		alert = function(text: string?)
+			rebirthMark.Visible = text ~= nil
+			rebirthMark.Text = text or ""
+		end,
+	}
+	local blockTall = roofAt + tall2 * 2 + gap * 2 + 24
+
+	-- Beside it: the friends bonus, and the match you're waiting for
+	local friends = Ui.button("Friends", UDim2.fromOffset(wide2 + 16, ribbonAt), UDim2.fromOffset(if touch then 130 else 92, if touch then 40 else 26), Vector2.zero, Ui.Panel, left)
 	friends.TextSize = if touch then 18 else 13
 	friends.BackgroundTransparency = 0.35
 	friends.TextXAlignment = Enum.TextXAlignment.Right
@@ -120,24 +182,29 @@ function Hud.build(parent: Instance)
 	space.PaddingRight = UDim.new(0, 8)
 	space.Parent = friends
 	Icons.draw("Friends", UDim2.new(0, if touch then 20 else 14, 0.5, 0), if touch then 28 else 18, friends)
-	local queue = Ui.label("Queue", UDim2.fromOffset(2, under + (if touch then 44 else 28)), UDim2.fromOffset(260, 20), 14, left)
+	local queue = Ui.label("Queue", UDim2.fromOffset(wide2 + 16, ribbonAt + (if touch then 46 else 32)), UDim2.fromOffset(260, 20), 15, left)
 	queue.TextColor3 = Ui.Gold
 	queue.TextStrokeTransparency = 0.2
 	queue.TextXAlignment = Enum.TextXAlignment.Left
 	queue.Text = ""
-	-- Sound, voices, the guide and everything else you rarely need
-	local small = if touch then 60 else 32
-	local settings = Ui.button("Settings", UDim2.fromOffset(step * 5, 12), UDim2.fromOffset(small, small), Vector2.zero, Ui.Panel, left)
+
+	-- Settings sits in Roblox's own top bar, right after the chat button.
+	-- TopbarSafeInsets is exactly the free part of that bar on every device.
+	local bar = Instance.new("ScreenGui")
+	bar.Name = "TopBar"
+	bar.ResetOnSpawn = false
+	bar.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets
+	local settings = Ui.button("Settings", UDim2.new(0, 8, 0.5, 0), UDim2.fromOffset(44, 44), Vector2.new(0, 0.5), Ui.Panel, bar)
 	settings.Text = ""
-	Icons.draw("Gear", UDim2.fromScale(0.5, 0.5), math.floor(small * 0.68), settings)
-	settings.BackgroundTransparency = 0.35
-	Ui.outline(settings, Ui.Rim).Thickness = 1.5
+	Ui.round(settings, 22)
+	Icons.draw("Gear", UDim2.fromScale(0.5, 0.5), 28, settings)
 	-- Only in Roblox Studio
-	local test = Ui.button("Test", UDim2.fromOffset(step * 5, 18 + small), UDim2.fromOffset(42, 22), Vector2.zero, Ui.Panel, left)
+	local test = Ui.button("Test", UDim2.new(0, 60, 0.5, 0), UDim2.fromOffset(52, 30), Vector2.new(0, 0.5), Ui.Panel, bar)
 	test.Text = "TEST"
-	test.TextSize = 12
+	test.TextSize = 13
 	test.Visible = false
 	Ui.outline(test, Ui.Green).Thickness = 1.5
+	bar.Parent = parent
 
 	-- Right side: the one thing for sale on the main screen, gone once you own it
 	local offer = Lanterns.new("Offer", UDim2.new(1, -(if touch then 84 else 58) - 14, 0.5, -90), if touch then 84 else 58, Color3.fromRGB(255, 176, 48), gui)
@@ -185,27 +252,31 @@ function Hud.build(parent: Instance)
 		end
 	end
 
-	-- The boss's health, while you fight it
-	local bossFill, bossText =
-		Chrome.bar("Boss", UDim2.new(0.5, -190, 0, 100), UDim2.fromOffset(380, 20), Ui.Orange, Color3.fromRGB(170, 40, 30), gui)
+	-- Bottom left: the boss's health while you fight it, and what's going on. On
+	-- a phone it sits above the thumbstick.
+	local low = if touch then UDim2.new(0, 16, 0, blockTall + 4) else UDim2.new(0, 16, 1, -112)
+	local bossFill, bossText = Chrome.bar("Boss", low, UDim2.fromOffset(250, 20), Ui.Orange, Color3.fromRGB(170, 40, 30), gui)
 	local boss = gui:FindFirstChild("Boss") :: Frame
 	boss.Visible = false
+	local news = Ui.label("News", low + UDim2.fromOffset(0, 26), UDim2.fromOffset(300, 74), if touch then 17 else 15, gui)
+	news.TextStrokeTransparency = 0.3
+	news.TextXAlignment = Enum.TextXAlignment.Left
+	news.TextYAlignment = if touch then Enum.TextYAlignment.Top else Enum.TextYAlignment.Bottom
+	news.Text = ""
 
-	local notice = Ui.label("Notice", UDim2.new(0.5, -350, 0, 50), UDim2.fromOffset(700, 26), 20, gui)
+	-- Top middle: messages, and your goal
+	local notice = Ui.label("Notice", UDim2.new(0.5, -350, 0, 8), UDim2.fromOffset(700, 26), 20, gui)
 	notice.TextStrokeTransparency = 0.3
 	notice.Text = ""
-	local status = Ui.label("Status", UDim2.new(0.5, -350, 0, 76), UDim2.fromOffset(700, 20), 15, gui)
+	local status = Ui.label("Status", UDim2.new(0.5, -350, 0, 36), UDim2.fromOffset(700, 20), 16, gui)
 	status.TextStrokeTransparency = 0.4
 	status.Text = ""
 
 	gui.Parent = parent
 	return {
 		gui = gui,
-		menus = { left, notice, aura } :: { GuiObject },
+		menus = { left, notice } :: { GuiObject },
 		scale = scale,
-		playerName = playerName,
-		setAura = setAura,
-		auraRim = auraRim,
 		levelFill = levelFill,
 		levelText = levelText,
 		strengthFill = strengthFill,
@@ -228,7 +299,8 @@ function Hud.build(parent: Instance)
 		keyIcon = keyIcon,
 		lanterns = lanterns,
 		growTree = growTree,
-		rebirthWord = words.Rebirth,
+		rebirthWord = rebirthWord,
+		rebirthFill = rebirthFill,
 		queue = queue,
 		offer = offer,
 		offerBig = offerBig,
@@ -251,12 +323,12 @@ function Hud.build(parent: Instance)
 		arrange = arrange,
 		test = test,
 		friends = friends,
-		top = top,
 		boss = boss,
 		bossFill = bossFill,
 		bossText = bossText,
 		notice = notice,
 		status = status,
+		news = news,
 	}
 end
 
