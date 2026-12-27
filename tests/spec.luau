@@ -50,8 +50,8 @@ local function newServer(records, options)
 		return nil
 	end
 	function methods:IsFriendsWithAsync() return options.friends or false end
-	function methods:UserOwnsGamePassAsync() return false end
-	function methods:GetPolicyInfoForPlayerAsync() return { ArePaidRandomItemsRestricted = options.restricted or false } end
+	function methods:UserOwnsGamePassAsync(_, id) return options.passes ~= nil and options.passes[id] == true end
+	function methods:GetPolicyInfoForPlayerAsync() return { ArePaidRandomItemsRestricted = options.restricted or false, IsPaidItemTradingAllowed = options.noTrades ~= true } end
 	function methods:PromptGamePassPurchase(_, id) options.prompted = id end
 	function methods:PromptProductPurchase(_, id) options.prompted = id end
 	function methods:GetMouseLocation() return Vector2.new(640, 360) end
@@ -2343,4 +2343,94 @@ do
 	for _ = 1, 20 do
 		check("it only gives its own spirits", Pets.find(under2.pick(session)).group == "Under")
 	end
+end
+
+-- Trading, the season track, bundles and extra spins
+do
+	local store = {}
+	local server = newServer(store)
+	local a, b = server.join(60, 0, 0), server.join(61, 6, 0)
+	server.frames(20)
+	local sessions, Items = server.server("Sessions"), server.shared("Items")
+	local one, two = sessions.all[a], sessions.all[b]
+	one.data.tutorial, two.data.tutorial = 1, 1
+	one.data.spares.sprout, two.data.spares.grim = 2, 1
+	two.data.owned.pet_grim = true
+	one.data.cash, two.data.cash = 50, 500
+	server.fire(a, "Trade", "Ask", 61)
+	server.fire(b, "Trade", "Yes")
+	server.fire(a, "Trade", "Add", "sprout")
+	server.fire(a, "Trade", "Add", "sprout")
+	server.fire(a, "Trade", "Add", "sprout") -- a third they don't have
+	server.fire(a, "Trade", "Add", "nova")
+	server.fire(b, "Trade", "Add", "grim")
+	server.fire(a, "Trade", "Agree")
+	server.fire(b, "Trade", "Agree")
+	server.fire(a, "Trade", "Agree")
+	server.fire(b, "Trade", "Agree")
+	check("nobody can rush a trade", one.data.spares.sprout == 2)
+	advance(4)
+	local function agree()
+		for _ = 1, 2 do
+			server.fire(a, "Trade", "Agree")
+			server.fire(b, "Trade", "Agree")
+		end
+	end
+	agree()
+	check("both have to pay the fee", one.data.spares.sprout == 2 and one.data.cash == 50 and two.data.cash == 500)
+	one.data.cash = 500
+	agree()
+	server.fire(b, "Trade", "Agree")
+	server.fire(a, "Trade", "Agree")
+	check("a trade swaps only what was offered", one.data.spares.sprout == 0 and two.data.owned.pet_sprout and two.data.spares.sprout == 1 and one.data.owned.pet_grim and two.data.spares.grim == 0)
+	check("and costs each a little Ryo", one.data.cash == 400 and two.data.cash == 400)
+	advance(1)
+	check("it's saved straight away", store.player_60.data.owned.pet_grim == true and store.player_61.data.owned.pet_sprout == true)
+	server.fire(a, "Trade", "Agree")
+	check("a finished trade is over", one.data.cash == 400)
+
+	-- Season
+	local Track = server.shared("Season")
+	local cash = one.data.cash
+	one.data.seasonPoints = Track.total(2)
+	advance(1)
+	server.fire(a, "SeasonClaim")
+	server.fire(a, "SeasonClaim")
+	check("the season pays each prize once", one.data.seasonPaid == 2 and one.data.cash == cash + 120 + 140)
+	one.data.seasonPoints = Track.total(3)
+	local keys = one.data.keys
+	one.data.season -= 1
+	advance(1)
+	check("a new season hands over what was left, then starts over", one.data.keys > keys and one.data.seasonPaid == 0 and one.data.seasonPoints < 50)
+
+	-- Extra spins
+	for _, product in Items.Products do if product.key == "Spin5" then product.id = 900 end end
+	local deliver = server.game:GetService("MarketplaceService").ProcessReceipt
+	deliver({ PlayerId = 60, ProductId = 900, PurchaseId = "s5", CurrencySpent = 35 })
+	deliver({ PlayerId = 60, ProductId = 900, PurchaseId = "s5", CurrencySpent = 35 })
+	check("five spins, once", one.data.spins == 5)
+
+	-- Auras from rebirths
+	server.fire(a, "Item", "moonlit")
+	check("rebirth auras wait for the rebirth", a:GetAttribute("Style") ~= "moonlit")
+	one.data.rebirths = 1
+	server.fire(a, "Item", "moonlit")
+	check("and are free then", a:GetAttribute("Style") == "moonlit")
+
+	-- Bundles, the bigger jar
+	for _, pass in Items.Passes do if pass.key == "StarterBundle" then pass.id = 41 elseif pass.key == "BigJar" then pass.id = 42 end end
+	local before = one.data.cash
+	server.game:GetService("MarketplaceService").PromptGamePassPurchaseFinished:Fire(a, 41, true)
+	server.game:GetService("MarketplaceService").PromptGamePassPurchaseFinished:Fire(a, 41, true)
+	check("a bundle turns on all it holds, once", one.passes.DoubleStrength and one.passes.DoubleStamina and one.data.cash == before + 3000)
+	one.member = true
+	before = one.data.cash
+	sessions.earnCash(a, 100)
+	check("the group bonus", one.data.cash == before + 110)
+	server.leave(a)
+	local later = newServer(store, { passes = { [42] = true } })
+	for _, pass in later.shared("Items").Passes do if pass.key == "BigJar" then pass.id = 42 end end
+	advance(10 * 3600)
+	local back = later.join(60, 0, 0)
+	check("the bigger jar holds eight hours", back:GetAttribute("JarSeconds") == 8 * 3600)
 end

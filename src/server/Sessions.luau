@@ -50,6 +50,7 @@ export type Session = {
 	cloneUntil: number, -- faster until then
 	toldAsleep: boolean,
 	onTree: boolean, -- been to the top of the Spirit Tree, and not back down yet
+	member: boolean, -- in your Roblox group
 	treeUntil: number, -- earning double until then
 	spinUntil: number,
 	codeAgain: number, -- when another code can be tried
@@ -60,6 +61,8 @@ export type Session = {
 	petFed: number, -- how much your pet has grown since the last look
 	afk: { seconds: number, strength: number, stamina: number, aura: number }?, -- earned this time on the AFK island
 }
+
+local Live = require(script.Parent.Live)
 
 local Sessions = {}
 Sessions.all = {} :: { [Player]: Session }
@@ -140,6 +143,7 @@ function Sessions.create(data: Stats.Data, canSave: boolean): Session
 		cloneUntil = 0,
 		toldAsleep = false,
 		onTree = false,
+		member = false,
 		treeUntil = 0,
 		spinUntil = 0,
 		codeAgain = 0,
@@ -283,12 +287,12 @@ end
 
 function Sessions.addStrength(session: Session, amount: number)
 	session.petFed = 2
-	session.data.strength += amount * rate(session, "DoubleStrength")
+	session.data.strength += amount * rate(session, "DoubleStrength") * Live.times("StrengthTimes")
 end
 
 function Sessions.addStamina(session: Session, amount: number)
 	session.petFed = 2
-	session.data.stamina += amount * rate(session, "DoubleStamina")
+	session.data.stamina += amount * rate(session, "DoubleStamina") * Live.times("StaminaTimes")
 end
 
 local function upgrade(session: Session, line: Items.Line): number
@@ -306,7 +310,7 @@ function Sessions.addAura(session: Session, amount: number)
 	end
 	session.petFed = math.max(session.petFed, 1)
 	amount *= upgrade(session, "Aura")
-	session.data.aura += amount * rate(session)
+	session.data.aura += amount * rate(session) * Live.times("AuraTimes")
 end
 
 -- Ryo earned by playing, with the Ryo upgrade. Returns how much it came to.
@@ -318,8 +322,10 @@ function Sessions.earnCash(player: Player, amount: number): number
 		return 0
 	end
 	local gold = if session.data.rebirths >= Config.GoldRebirths then Config.GoldBonus else 1
-	amount = math.floor(amount * upgrade(session, "Ryo") * gold)
+	local group = if session.member then 1 + Config.GroupBonus else 1
+	amount = math.floor(amount * upgrade(session, "Ryo") * gold * group * Live.times("RyoTimes") + 0.001)
 	session.data.cash += amount
+	Live.earned(player, "Ryo", amount, session.data.cash)
 	return amount
 end
 

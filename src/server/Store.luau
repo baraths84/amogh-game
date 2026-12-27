@@ -263,6 +263,18 @@ function Store.welcome(player: Player, session: Sessions.Session)
 	Rewards.layEgg(session, now)
 	Rewards.checkPolicy(player, session)
 
+	if Items.GroupId ~= 0 then
+		task.spawn(function()
+			local ok, inside = pcall(function()
+				return player:IsInGroupAsync(Items.GroupId)
+			end)
+			if ok and inside then
+				session.member = true
+				Sessions.notify(player, `Thanks for being in our group! +{math.floor(Config.GroupBonus * 100 + 0.5)}% Ryo`, GOLD)
+			end
+		end)
+	end
+
 	for _, pass in Items.Passes do
 		if pass.id ~= 0 then
 			task.spawn(function()
@@ -271,6 +283,9 @@ function Store.welcome(player: Player, session: Sessions.Session)
 				end)
 				if ok and owns then
 					own(session, pass)
+					if pass.key == "BigJar" and session.data.jarSeconds > 0 then
+						Rewards.fillJar(session, now) -- it was filled before we knew
+					end
 					Sessions.publish(player)
 				end
 			end)

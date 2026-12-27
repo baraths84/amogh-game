@@ -264,7 +264,7 @@ end
 
 -- Robux items stay hidden until their ids are set, except in Studio.
 type RobuxItem = { key: string, name: string, about: string, pass: boolean, robux: number, line: Items.Line?, gives: { string }? }
-local ICONS = { StarterBundle = "Gift", HeroBundle = "Crown", Vip = "Crown", DoubleStrength = "Dumbbell", DoubleStamina = "Shoe", DoubleAura = "Spark", DoubleRyo = "Coins", DoubleKeys = "Key", AutoTrain = "Target", PetNova = "Star", Boost = "Rocket", CashSmall = "Coins", CashBig = "Pile" }
+local ICONS = { StarterBundle = "Gift", HeroBundle = "Crown", Vip = "Crown", DoubleStrength = "Dumbbell", DoubleStamina = "Shoe", DoubleAura = "Spark", DoubleRyo = "Coins", DoubleKeys = "Key", AutoTrain = "Target", PetNova = "Star", BigJar = "Gift", Boost = "Rocket", CashSmall = "Coins", CashBig = "Pile" }
 
 -- The cheapest come first.
 local function robuxItems(): { RobuxItem }

@@ -12,6 +12,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Pets = require(Shared:WaitForChild("Pets"))
 local Prizes = require(Shared:WaitForChild("Prizes"))
 local Combat = require(script.Parent.Combat)
+local Live = require(script.Parent.Live)
 local Sessions = require(script.Parent.Sessions)
 local Stats = require(Shared:WaitForChild("Stats"))
 
@@ -141,6 +142,7 @@ function Rewards.open(player: Player, session: Sessions.Session, id: string)
 	local prize, index = Prizes.pick(crate.prizes, math.random())
 	local message = Rewards.give(player, session, prize :: any)
 	session.data.crates += 1
+	Live.count(player, "Crate" .. id)
 	crateRemote:FireClient(player, id, index, message)
 end
 
@@ -233,7 +235,7 @@ function Rewards.fillJar(session: Sessions.Session, now: number)
 	if away < Config.JarMinutes * 60 then
 		return
 	end
-	local seconds = math.min(away, Config.JarHours * 3600)
+	local seconds = math.min(away, (if session.passes.BigJar then Config.BigJarHours else Config.JarHours) * 3600)
 	local function fill(rate: number, have: number): number
 		return math.floor(math.min(seconds * rate * Config.JarRate, math.max(Config.JarSmallest, have)))
 	end

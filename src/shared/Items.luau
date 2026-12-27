@@ -13,6 +13,9 @@ export type Pass = { key: string, name: string, about: string, robux: number, id
 export type Product = { key: string, name: string, about: string, robux: number, id: number, cash: number, boostMinutes: number, crate: string?, spins: number? }
 
 local Items = {
+	-- Your Roblox group (community). 0 hides everything about it.
+	GroupId = 0,
+
 	Cash = {
 		{ id = "toxic", kind = "Style", name = "Toxic Aura", price = 250, color = Color3.fromRGB(170, 255, 40) },
 		{ id = "frost", kind = "Style", name = "Frost Aura", price = 500, color = Color3.fromRGB(150, 235, 255) },
@@ -58,6 +61,7 @@ local Items = {
 		{ key = "Keys8", name = "8x Keys", about = "8x keys you earn, forever, instead of 4x", robux = 20, id = 0, line = "Keys", times = 8 },
 		{ key = "Keys16", name = "16x Keys", about = "16x keys you earn, forever, instead of 8x", robux = 40, id = 0, line = "Keys", times = 16 },
 		{ key = "AutoTrain", name = "Auto Train", about = "Pops the gym bubbles for you", robux = 79, id = 0 },
+		{ key = "BigJar", name = "Bigger Jar", about = "Your spirit jar fills for 8 hours, not 3", robux = 25, id = 0 },
 		{ key = "PetNova", name = "Nova Spirit", about = "Star spirit pet, +30% training", robux = 79, id = 0 },
 	} :: { Pass },
 

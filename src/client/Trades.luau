@@ -4,6 +4,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Pets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Pets"))
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
@@ -206,7 +207,7 @@ local function buildTable(gui: Instance): Frame
 		local wait = math.ceil(waitUntil - os.clock())
 		agree.Text = if empty then "PUT SOMETHING ON THE TABLE"
 			elseif wait > 0 then `LOOK IT OVER... {wait}`
-			elseif now.myYes == 0 then "READY"
+			elseif now.myYes == 0 then `READY  •  costs {Config.TradeFee} Ryo each`
 			elseif now.myYes == 1 and now.theirYes == 0 then `WAITING FOR {string.upper(now.with)}`
 			elseif now.myYes == 1 then "YES, I'M SURE. TRADE!"
 			else "ALMOST DONE..."

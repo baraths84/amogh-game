@@ -38,6 +38,10 @@ local afkRemote = remotes:WaitForChild("GoAfk") :: RemoteEvent
 local stat = Panels.stat
 
 local Treats = {}
+
+local function jarHours(): number
+	return if Panels.pass("BigJar") then Config.BigJarHours else Config.JarHours
+end
 local spinning = false
 local shownJar, shownDays = false, false
 local nextLeave = 0
@@ -389,7 +393,7 @@ local function buildJar(gui: Instance)
 	local tip = Ui.label("Tip", UDim2.new(0, 14, 1, -44), UDim2.new(1, -28, 0, 32), 13, frame)
 	tip.TextColor3 = Panels.Soft
 	tip.TextWrapped = true
-	tip.Text = `It fills at half the AFK Island's speed, for up to {Config.JarHours} hours.`
+	tip.Text = `It fills at half the AFK Island's speed, for up to {jarHours()} hours.`
 	go.Activated:Connect(function()
 		TweenService:Create(light, TweenInfo.new(0.5), { Size = UDim2.fromScale(1, 0) }):Play()
 		jarRemote:FireServer()
@@ -402,7 +406,8 @@ local function buildJar(gui: Instance)
 		if seconds == 0 then
 			return -- just collected
 		end
-		light.Size = UDim2.fromScale(1, 0.25 + 0.6 * math.min(1, seconds / (Config.JarHours * 3600)))
+		light.Size = UDim2.fromScale(1, 0.25 + 0.6 * math.min(1, seconds / (jarHours() * 3600)))
+		tip.Text = `It fills at half the AFK Island's speed, for up to {jarHours()} hours.`
 		about.Text = `You were away for {if seconds >= 3600 then `{seconds // 3600}h {seconds % 3600 // 60}m` else `{seconds // 60} minutes`}`
 		lines.Aura.Visible = stat("JarAura") > 0
 		lines.Aura.Text = `+{Stats.format(stat("JarAura"))} AURA`

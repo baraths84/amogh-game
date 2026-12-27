@@ -13,6 +13,7 @@ local Pets = require(Shared:WaitForChild("Pets"))
 local Worlds = require(Shared:WaitForChild("Worlds"))
 local Combat = require(script.Parent.Combat)
 local Flight = require(script.Parent.Flight)
+local Live = require(script.Parent.Live)
 local Rewards = require(script.Parent.Rewards)
 local Sessions = require(script.Parent.Sessions)
 local Strikes = require(script.Parent.Strikes)
@@ -101,6 +102,7 @@ local function enter(player: Player, session: Sessions.Session, root: BasePart)
 		Flight.land(player, session)
 	end
 	local first = session.data.underSeen == 0
+	Live.count(player, "GoUnder")
 	session.data.underSeen += 1
 	visits[player] = { pad = Worlds.Under.start, near = 0, since = 0, told = 0 }
 	player:SetAttribute("World", "Under")

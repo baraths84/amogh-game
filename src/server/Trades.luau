@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
 local Pets = require(Shared:WaitForChild("Pets"))
 local Combat = require(script.Parent.Combat)
 local Saves = require(script.Parent.Saves)
@@ -76,6 +77,9 @@ local function canGive(side: Side): boolean
 	if not session then
 		return false
 	end
+	if session.data.cash < Config.TradeFee then
+		return false
+	end
 	for _, id in side.offer do
 		if (session.data.spares[id] or 0) < countIn(side.offer, id) then
 			return false
@@ -141,6 +145,8 @@ local function swap(deal: Deal)
 		return
 	end
 	-- Nothing in here waits, so it all happens or none of it does.
+	first.data.cash -= Config.TradeFee
+	second.data.cash -= Config.TradeFee
 	for _, id in one.offer do
 		first.data.spares[id] -= 1
 	end
@@ -252,6 +258,9 @@ tradeRemote.OnServerEvent:Connect(function(player: Player, what: unknown, value:
 	elseif what == "Agree" and os.clock() >= deal.changed + LOOK_SECONDS then
 		local other = if deal.sides[1] == side then deal.sides[2] else deal.sides[1]
 		if #side.offer + #other.offer == 0 then
+			return
+		elseif session.data.cash < Config.TradeFee then
+			Sessions.notify(player, `A trade costs each of you {Config.TradeFee} Ryo`)
 			return
 		end
 		-- The second yes only counts once the other player has said their first.

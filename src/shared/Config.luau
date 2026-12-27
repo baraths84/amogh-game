@@ -53,6 +53,9 @@ local Config = {
 	-- a few hours, and never more than you already have, so nobody skips ahead.
 	JarRate = 0.5,
 	JarHours = 3,
+	BigJarHours = 8, -- with the Bigger Jar pass
+	GroupBonus = 0.1, -- more Ryo for members of the group in Items.GroupId
+	TradeFee = 100, -- Ryo from each player, for every trade
 	JarSmallest = 300, -- it always has room for this much of each
 	JarMinutes = 5, -- it stays empty if you were away for less
 	-- The AFK island pays strength and stamina too, far slower than training.

@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Islets = require(script.Islets)
+local Live = require(script.Live)
 local Trials = require(script.Trials)
 local Spirits = require(script.Spirits)
 local Stats = require(Shared:WaitForChild("Stats"))
@@ -158,6 +159,9 @@ local function onPlayer(player: Player)
 
 	local session = Sessions.create(data, canSave)
 	Sessions.all[player] = session
+	if data.tutorial == 0 then
+		Live.step(player, 1, "Joined")
+	end
 	Rewards.catchUp(session)
 	Store.welcome(player, session)
 	Sessions.publish(player)
@@ -202,6 +206,7 @@ local function closeSession(player: Player)
 	countFriends()
 end
 
+Live.start()
 Training.start()
 Gym.start()
 Flight.start()
@@ -263,6 +268,10 @@ rebirthRemote.OnServerEvent:Connect(function(player: Player)
 	end
 	session.energy = Stats.maxEnergy(0)
 	Sessions.publish(player)
+	Live.count(player, "Rebirth", session.data.rebirths)
+	if session.data.rebirths == 1 then
+		Live.step(player, 4, "First rebirth")
+	end
 	local message = `Rebirth {session.data.rebirths}!`
 	for _, perk in Config.Perks do
 		if perk.rebirths == session.data.rebirths then
@@ -273,9 +282,10 @@ rebirthRemote.OnServerEvent:Connect(function(player: Player)
 end)
 
 -- New players start with enough aura for their first power. It works once.
-local function spark(session: Sessions.Session)
+local function spark(player: Player, session: Sessions.Session)
 	if session.data.sparked == 0 then
 		session.data.sparked = 1
+		Live.step(player, 2, "First power")
 		session.data.aura = math.max(session.data.aura, Config.FormAura)
 	end
 end
@@ -283,7 +293,7 @@ end
 sparkRemote.OnServerEvent:Connect(function(player: Player)
 	local session = Sessions.all[player]
 	if session and session.data.tutorial == 0 then
-		spark(session)
+		spark(player, session)
 		Sessions.publish(player)
 	end
 end)
@@ -294,7 +304,9 @@ tutorialRemote.OnServerEvent:Connect(function(player: Player, finished: unknown)
 		return
 	end
 	session.data.tutorial = 1
-	spark(session)
+	spark(player, session)
+	Live.step(player, 3, "Tour over")
+	Live.count(player, if finished == true then "TourFinished" else "TourSkipped")
 	if finished == true and session.data.timePlayed >= TOUR_SECONDS then
 		session.data.cash += Tour.Cash
 		Sessions.notify(player, `Tutorial complete! +{Tour.Cash} Ryo`, Color3.fromRGB(255, 200, 70))
