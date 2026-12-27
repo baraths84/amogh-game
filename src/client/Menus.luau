@@ -762,7 +762,7 @@ local function buildTest(gui: Instance)
 	local frame = panel("Tests", "TEST MENU", 500, gui)
 	for i, test in TESTS do
 		local column, row = (i - 1) % 2, (i - 1) // 2
-		local button = Ui.button(test[1], UDim2.fromOffset(20 + column * 296, 58 + row * 54), UDim2.fromOffset(284, 46), Vector2.zero, Ui.Panel, frame)
+		local button = Ui.button(test[1], UDim2.fromOffset(20 + column * 296, 58 + row * 48), UDim2.fromOffset(284, 42), Vector2.zero, Ui.Panel, frame)
 		button.Text = test[2]
 		button.TextSize = 17
 		button.Activated:Connect(function()
