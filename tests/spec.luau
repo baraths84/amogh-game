@@ -1574,22 +1574,26 @@ do
 	check("only 2x Aura is offered at first", aura and not ryo and not keys)
 	session.passes.DoubleAura = true
 	aura, ryo, keys = showing()
-	check("owning it brings Ryo and Keys next to it, and offers 4x", aura and ryo and keys and hud.OfferAura.Body.Big.Text == "4x"
-		and hud.OfferRyo.Position.X.Offset < hud.OfferAura.Position.X.Offset)
+	check("owning it swaps it for 2x Ryo and 2x Keys", not aura and ryo and keys and hud.OfferRyo.Body.Big.Text == "2x"
+		and hud.OfferKeys.Position.X.Offset < hud.OfferRyo.Position.X.Offset)
 	player:SetAttribute("MayBuyRandom", false)
 	aura, ryo, keys = showing()
 	check("keys aren't offered where random items can't be bought", ryo and not keys)
 
-	session.passes.Ryo4, session.passes.Keys16 = true, true
+	session.passes.DoubleRyo, session.passes.DoubleKeys = true, true
+	player:SetAttribute("MayBuyRandom", true)
+	aura, ryo, keys = showing()
+	check("nothing is left to offer once you own all three", not aura and not ryo and not keys)
+	player:SetAttribute("MayBuyRandom", false)
 	local cash, earned = data.cash, data.cashEarned
-	check("4x Ryo pays four times", sessions.winCash(player, 100) == 400 and data.cash == cash + 400)
+	check("2x Ryo pays double", sessions.winCash(player, 100) == 200 and data.cash == cash + 200)
 	check("but the leaderboard counts what was won", data.cashEarned == earned + 100)
 	local before = data.keys
 	sessions.earnKeys(player, 1)
 	check("the keys upgrade does nothing there either", data.keys == before + 1)
 	player:SetAttribute("MayBuyRandom", true)
 	sessions.earnKeys(player, 1)
-	check("and gives 16 where it may", data.keys == before + 17)
+	check("and gives 2 where it may", data.keys == before + 3)
 	cash = data.cash
 	rewards.give(player, session, { cash = 500 })
 	check("prizes from crates stay what they say", data.cash == cash + 500)

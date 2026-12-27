@@ -7,7 +7,7 @@
 -- takes, for auras that are earned and never sold. under means it stays off the
 -- shelf until you know about the Under.
 export type Item = { id: string, kind: "Style" | "Title", name: string, price: number, color: Color3, look: string?, rebirths: number?, under: boolean? }
--- Upgrades you can only take one step at a time
+-- What a 2x upgrade is for
 export type Line = "Aura" | "Ryo" | "Keys"
 export type Pass = { key: string, name: string, about: string, robux: number, id: number, line: Line?, times: number?, gives: { string }?, cash: number? }
 export type Product = { key: string, name: string, about: string, robux: number, id: number, cash: number, boostMinutes: number, crate: string?, spins: number? }
@@ -47,19 +47,10 @@ local Items = {
 		{ key = "HeroBundle", name = "Hero Bundle", about = "VIP, Auto Train and the Nova Spirit", robux = 249, id = 0, gives = { "Vip", "AutoTrain", "PetNova" } },
 		{ key = "DoubleStrength", name = "2x Strength", about = "Double strength forever", robux = 10, id = 2134095507 },
 		{ key = "DoubleStamina", name = "2x Stamina", about = "Double stamina forever", robux = 10, id = 2133652062 },
-		-- Upgrades in steps. Each one replaces the one before it, and only the next is offered.
-		{ key = "DoubleAura", name = "2x Aura", about = "2x aura forever. Next: 4x", robux = 5, id = 2134117542, line = "Aura", times = 2 },
-		{ key = "Aura4", name = "4x Aura", about = "4x aura forever, instead of 2x", robux = 10, id = 0, line = "Aura", times = 4 },
-		{ key = "Aura8", name = "8x Aura", about = "8x aura forever, instead of 4x", robux = 20, id = 0, line = "Aura", times = 8 },
-		{ key = "Aura16", name = "16x Aura", about = "16x aura forever, instead of 8x", robux = 40, id = 0, line = "Aura", times = 16 },
-		{ key = "DoubleRyo", name = "2x Ryo", about = "2x Ryo you earn, forever. Next: 4x", robux = 5, id = 2133971559, line = "Ryo", times = 2 },
-		{ key = "Ryo4", name = "4x Ryo", about = "4x Ryo you earn, forever, instead of 2x", robux = 10, id = 0, line = "Ryo", times = 4 },
-		{ key = "Ryo8", name = "8x Ryo", about = "8x Ryo you earn, forever, instead of 4x", robux = 20, id = 0, line = "Ryo", times = 8 },
-		{ key = "Ryo16", name = "16x Ryo", about = "16x Ryo you earn, forever, instead of 8x", robux = 40, id = 0, line = "Ryo", times = 16 },
-		{ key = "DoubleKeys", name = "2x Keys", about = "2x keys you earn, forever. Next: 4x", robux = 5, id = 2134000002, line = "Keys", times = 2 },
-		{ key = "Keys4", name = "4x Keys", about = "4x keys you earn, forever, instead of 2x", robux = 10, id = 0, line = "Keys", times = 4 },
-		{ key = "Keys8", name = "8x Keys", about = "8x keys you earn, forever, instead of 4x", robux = 20, id = 0, line = "Keys", times = 8 },
-		{ key = "Keys16", name = "16x Keys", about = "16x keys you earn, forever, instead of 8x", robux = 40, id = 0, line = "Keys", times = 16 },
+		-- The 2x upgrades on the side of the screen. Each goes away once you own it.
+		{ key = "DoubleAura", name = "2x Aura", about = "Double aura forever", robux = 5, id = 2134117542, line = "Aura", times = 2 },
+		{ key = "DoubleRyo", name = "2x Ryo", about = "Double the Ryo you earn, forever", robux = 5, id = 2133971559, line = "Ryo", times = 2 },
+		{ key = "DoubleKeys", name = "2x Keys", about = "Double the keys you earn, forever", robux = 5, id = 2134000002, line = "Keys", times = 2 },
 		{ key = "AutoTrain", name = "Auto Train", about = "Pops the gym bubbles for you", robux = 79, id = 2134173268 },
 		{ key = "BigJar", name = "Bigger Jar", about = "Your spirit jar fills for 8 hours, not 3", robux = 25, id = 0 },
 		{ key = "PetNova", name = "Nova Spirit", about = "Star spirit pet, +30% training", robux = 79, id = 0 },
@@ -96,7 +87,7 @@ function Items.times(line: Line, owns: (string) -> boolean): number
 	return best
 end
 
--- The step of an upgrade line to offer next, or nil if they have the last one
+-- The upgrade to offer for a line, or nil if they own it
 function Items.next(line: Line, owns: (string) -> boolean): Pass?
 	local best = Items.times(line, owns)
 	for _, pass in Items.Passes do -- in order

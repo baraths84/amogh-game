@@ -270,7 +270,7 @@ local ICONS = { StarterBundle = "Gift", HeroBundle = "Crown", Vip = "Crown", Dou
 local function robuxItems(): { RobuxItem }
 	local list: { RobuxItem } = {}
 	for _, pass in Items.Passes do
-		if (pass.id ~= 0 or RunService:IsStudio()) and (not pass.line or pass.times == 2) then -- one card for all the steps
+		if (pass.id ~= 0 or RunService:IsStudio()) then
 			table.insert(list, { key = pass.key, name = pass.name, about = pass.about, pass = true, robux = pass.robux, line = pass.line, gives = pass.gives })
 		end
 	end

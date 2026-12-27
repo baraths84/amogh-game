@@ -20,17 +20,8 @@ In the [Creator Dashboard](https://create.roblox.com/dashboard/creations), open 
 | Pass | 2x Strength | 10 |
 | Pass | 2x Stamina | 10 |
 | Pass | 2x Aura | 5 |
-| Pass | 4x Aura | 10 |
-| Pass | 8x Aura | 20 |
-| Pass | 16x Aura | 40 |
 | Pass | 2x Ryo | 5 |
-| Pass | 4x Ryo | 10 |
-| Pass | 8x Ryo | 20 |
-| Pass | 16x Ryo | 40 |
 | Pass | 2x Keys | 5 |
-| Pass | 4x Keys | 10 |
-| Pass | 8x Keys | 20 |
-| Pass | 16x Keys | 40 |
 | Pass | Auto Train | 79 |
 | Pass | Nova Spirit | 79 |
 | Pass | Bigger Jar | 25 |
@@ -41,11 +32,11 @@ In the [Creator Dashboard](https://create.roblox.com/dashboard/creations), open 
 | Developer product | 1 Extra Spin | 9 |
 | Developer product | 5 Extra Spins | 35 |
 
-Each Aura, Ryo and Keys pass replaces the one before it, and the game only offers the next one. Ryo and Keys are offered on the main screen once a player owns 2x Aura.
+The 2x Aura button on the main screen goes away once a player owns it. Then 2x Ryo and 2x Keys show up there, until they own those too.
 
-Spirit Crates (Ryo, which Robux can buy), Mythic Crates and extra wheel spins (Robux) are [paid random items](https://create.roblox.com/docs/production/monetization/paid-random-items). The game shows every prize and its chance before you open one, and turns them off for players Roblox says can't buy them. The Keys passes are hidden from those players too, because keys open crates. Say yes to paid random items in the content questionnaire.
+Spirit Crates (Ryo, which Robux can buy), Mythic Crates and extra wheel spins (Robux) are [paid random items](https://create.roblox.com/docs/production/monetization/paid-random-items). The game shows every prize and its chance before you open one, and turns them off for players Roblox says can't buy them. The 2x Keys pass is hidden from those players too, because keys open crates. Say yes to paid random items in the content questionnaire.
 
-Ryo bought with Robux, and the extra from the Ryo passes, doesn't count on the Ryo leaderboard.
+Ryo bought with Robux, and the extra from the 2x Ryo pass, doesn't count on the Ryo leaderboard.
 
 **The easy way:** send the id numbers to Claude in the project. They get saved in the code, so every new file has them.
 
