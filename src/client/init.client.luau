@@ -511,7 +511,7 @@ while true do
 		hud.lanterns.Rebirth.alert(if ready then "!" else nil)
 		if ready and not toldReady and not fighting and not gym then
 			toldReady = true
-			notify("You can REBIRTH! Tap the REBIRTH lantern", Ui.Gold)
+			notify("You can REBIRTH! Tap the REBIRTH tree", Ui.Gold)
 		elseif not ready then
 			toldReady = false
 		end

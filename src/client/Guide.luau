@@ -43,6 +43,7 @@ local skipButton: TextButton
 local skipIntroButton: TextButton
 local skipScale: UIScale
 local pointer: TextLabel
+local pointerHome: Instance -- the main buttons
 local confirmUntil = 0
 
 local function playerAt(): Vector3?
@@ -129,7 +130,14 @@ local function pause(id: number, seconds: number): boolean
 end
 
 local function pointAt(name: string?)
-	local button = name and (pointer.Parent :: Instance):FindFirstChild(name)
+	pointer.Parent = pointerHome
+	if name == "Settings" then -- it's in Roblox's top bar, away from the others
+		pointer.Parent = player:WaitForChild("PlayerGui"):WaitForChild("TopBar"):WaitForChild("Settings")
+		pointer.Position = UDim2.new(0.5, -30, 1, 4)
+		pointer.Visible = true
+		return
+	end
+	local button = name and pointerHome:FindFirstChild(name)
 	if button and button:IsA("GuiObject") then
 		local size = button.Size
 		pointer.Position = UDim2.fromOffset(button.Position.X.Offset + size.X.Offset // 2 - 30, button.Position.Y.Offset + size.Y.Offset + 4)
@@ -404,6 +412,7 @@ function Guide.start(menu: Frame, openMissions: () -> ())
 	end)
 	gui.Parent = player:WaitForChild("PlayerGui")
 
+	pointerHome = menu
 	pointer = Ui.label("Pointer", UDim2.fromOffset(0, 0), UDim2.fromOffset(60, 40), 38, menu)
 	pointer.Text = "▲"
 	pointer.ZIndex = 9

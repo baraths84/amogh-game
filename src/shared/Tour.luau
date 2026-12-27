@@ -81,8 +81,9 @@ Tour.Stops = {
 		path = { { 22, 104 }, { 24, 106 }, { 34, 124 } },
 		lines = {
 			{ text = "Those islands give even more aura. Each rebirth unlocks the next one, and a new power like the Aura Dash." },
-			{ text = "Tap the REBIRTH lantern to see what you need. Watch its little tree grow!", point = "Rebirth" },
+			{ text = "Tap the REBIRTH tree to see what you need. It grows as you get closer!", point = "Rebirth" },
 			{ text = "Spirits are hiding around here too. Find one and it'll follow you and boost your training. See them all here!", point = "Spirits" },
+			{ text = "Fill a page of the INDEX in there for a prize. And some Light and Shadow spirits can FUSE into a stronger one!", point = "Spirits" },
 		},
 	},
 	{
@@ -110,7 +111,9 @@ Tour.Stops = {
 		path = { { -90, -90 }, { -24, -30 }, { 0, -20 } },
 		lines = {
 			{ text = "Press BATTLE to fight other players for Ryo, the gold coins of the islands. Pick your element in there too!", point = "Battle" },
-			{ text = "Five bosses take turns waking up, and we all fight them together. The element bosses drop their own spirits!" },
+			{ text = "See another player? Walk up to them and press DUEL. No hard feelings, right?" },
+			{ text = "Five bosses take turns waking up, each on its own island, and we all fight them together. The element bosses drop their own spirits!" },
+			{ text = "Over that little bridge there's a treasure chest that fills up again and again. And once you can fly, try the sky rings!" },
 			{ text = "Want a real test? Climb the Endless Tower. It's under BATTLE too, and nobody has ever reached the top!" },
 			{ text = "Going away? Stay on the AFK Island to keep earning. Even with the game closed, your spirit jar fills up." },
 			{ text = "The best players get their names on those leaderboards." },
@@ -125,7 +128,7 @@ Tour.Stops = {
 			point = "Shop",
 			seconds = 60,
 		},
-		praise = { text = "Light a REWARDS lantern every day, and come see me for new missions. Now go light up the sky, trainee!" },
+		praise = { text = "Spin the free wheel and light a lantern in REWARDS every day, and come see me for new missions. Now go light up the sky, trainee!" },
 	},
 } :: { Stop }
 
