@@ -49,7 +49,7 @@ def label(x, y, z, title, subtitle, color):
         return {"name": name, "className": "TextLabel", "properties": {
             "BackgroundTransparency": 0.3, "BackgroundColor3": rgb(24, 20, 38), "BorderSizePixel": 0, "Position": udim2(0, top), "Size": udim2(1, height),
             "Text": value, "TextScaled": True, "TextColor3": tint, "TextStrokeTransparency": 0.5,
-            "FontFace": {"Font": {"family": "rbxasset://fonts/families/GothamSSm.json", "weight": "Bold", "style": "Normal"}}}}
+            "FontFace": {"Font": {"family": "rbxasset://fonts/families/Kalam.json", "weight": "Bold", "style": "Normal"}}}}
     color = [round(0.55 * c + 0.4, 4) for c in color]  # a paler shade, so it reads easily
     gui = {"name": "Sign", "className": "BillboardGui", "properties": {
         "Size": udim2(22, 5), "MaxDistance": 160, "LightInfluence": 0},
@@ -145,7 +145,7 @@ def street_sign(side, x, y, z, width, height, text):
     size = (width, height, 0.6) if dz else (0.6, height, width)
     trim = (width + 0.8, height + 0.8, 0.4) if dz else (0.4, height + 0.8, width + 0.8)
     gui = {"name": "Lettering", "className": "SurfaceGui", "properties": {
-        "Face": face, "SizingMode": "PixelsPerStud", "PixelsPerStud": 30, "LightInfluence": 0, "Brightness": 0.8},
+        "Face": face, "SizingMode": "PixelsPerStud", "PixelsPerStud": 30, "LightInfluence": 0.4, "Brightness": 1},
         "children": [{"name": "Text", "className": "TextLabel", "properties": {
             "BackgroundTransparency": 1, "Position": udim2(0.04, 0.06), "Size": udim2(0.92, 0.88), "Text": text,
             "TextScaled": True, "TextColor3": PALE,
@@ -906,7 +906,7 @@ for n in range(84):
 # A market along the roads, with paper lanterns strung over them
 trees += stall(-19, 28, 90, AMBER, [AMBER, RED, LEAF_PINK]) + stall(-34, 14, 100, LEAF_PINK, [PURPLE, AMBER, RED])
 for a in range(0, 360, 45):
-    if a in (180, 225, 135, 0, 90, 270, 315):
+    if a in (225, 135, 0, 90, 270, 315):  # not over the sword and the boards
         for side in (-1, 1):
             if a % 90:
                 trees += stone_lantern(*Spot([], 0, 0, a).where(side * 11, 40), a)
@@ -2292,20 +2292,20 @@ tower.append({"name": "Spiral", "className": "Model", "properties": {}, "childre
 
 # Leaderboards on the start island. The server fills in the names.
 boards = []
-for name, title, x, z, tint in [("AuraBoard", "Most Aura", -8.3, -42, PURPLE), ("CashBoard", "Most Ryo Won", 8.3, -42, AMBER),
+for name, title, x, z, tint in [("AuraBoard", "Most Aura", -14.5, -42, PURPLE), ("CashBoard", "Most Ryo Won", 14.5, -42, AMBER),
                                 ("TimeBoard", "Most Time Played", -19, 41, STEEL), ("RobuxBoard", "Top Robux", 19, 41, GREEN)]:
     behind = 0.1 if z > 0 else -0.1  # they all face spawn
     def text(label, value, top, height, color, align="Center", size=None):
         props = {"BackgroundTransparency": 1, "Position": udim2(0.04, top), "Size": udim2(0.92, height), "Text": value,
                  "TextColor3": color, "TextXAlignment": align, "TextYAlignment": "Top",
-                 "FontFace": {"Font": {"family": SIGN_FONT if not size else "rbxasset://fonts/families/GothamSSm.json",
+                 "FontFace": {"Font": {"family": SIGN_FONT if not size else "rbxasset://fonts/families/Kalam.json",
                                        "weight": "Regular" if not size else "Bold", "style": "Normal"}}}
         props.update({"TextSize": size} if size else {"TextScaled": True})
         return {"name": label, "className": "TextLabel", "properties": props}
     gui = {"name": "Board", "className": "SurfaceGui", "properties": {
-        "Face": "Front" if z > 0 else "Back", "SizingMode": "PixelsPerStud", "PixelsPerStud": 30, "LightInfluence": 0, "Brightness": 0.8},
-        "children": [text("Title", title, 0.02, 0.12, PALE), text("List", "Loading...", 0.17, 0.8, PALE, "Left", 27)]}
-    boards.append(part(name, (x, 8, z), (15, 13, 0.6), rgb(72, 54, 66), children=[gui]))
+        "Face": "Front" if z > 0 else "Back", "SizingMode": "PixelsPerStud", "PixelsPerStud": 30, "LightInfluence": 0.4, "Brightness": 1},
+        "children": [text("Title", title, 0.02, 0.12, rgb(166, 44, 36)), text("List", "Loading...", 0.17, 0.8, rgb(44, 30, 34), "Left", 27)]}
+    boards.append(part(name, (x, 8, z), (15, 13, 0.6), rgb(236, 220, 188), children=[gui]))
     ground += [part("BoardTrim", (x, 8, z + behind), (15.8, 13.8, 0.4), tint, "SmoothPlastic"),
                part("BoardPost", (x - 5, 0.8, z + behind), (1, 1.6, 0.6), DARK, "Metal"), part("BoardPost", (x + 5, 0.8, z + behind), (1, 1.6, 0.6), DARK, "Metal")]
 

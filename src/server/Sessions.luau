@@ -37,6 +37,8 @@ export type Session = {
 	staminaComboAt: number,
 	runnersNear: { [number]: boolean },
 	safeUntil: number, -- can't be hit by another runner until then
+	lungeAt: number, -- when a runner may try to bump them again
+	lungers: { [number]: boolean }, -- runners who are trying right now
 	slowUntil: number,
 	flyUntil: number,
 	flyReady: number,
@@ -125,6 +127,8 @@ function Sessions.create(data: Stats.Data, canSave: boolean): Session
 		staminaComboAt = 0,
 		runnersNear = {},
 		safeUntil = 0,
+		lungeAt = 0,
+		lungers = {},
 		slowUntil = 0,
 		flyUntil = 0,
 		flyReady = 0,

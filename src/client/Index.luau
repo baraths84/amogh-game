@@ -186,7 +186,7 @@ function Index.build(gui: Instance)
 		about.Text = table.concat(lines, "\n")
 		radiant.Visible = have and not shines and Panels.has("Owned", Pets.key(pet))
 		radiant.Text = `MAKE RADIANT  {math.min(spares, Pets.RadiantCost)}/{Pets.RadiantCost}`
-		radiant.BackgroundTransparency = if spares >= Pets.RadiantCost then 0 else 0.6
+		Panels.dim(radiant, spares < Pets.RadiantCost, Ui.Purple)
 
 		local text, color, faint = "", Ui.Blue, false
 		if player:GetAttribute("Pet") == pet.id then
@@ -207,9 +207,8 @@ function Index.build(gui: Instance)
 		end
 		go.Text = text
 		go.TextSize = if #text > 16 then 13 else 17
-		go.TextColor3 = if color == Ui.Gold then Ui.Panel else Ui.White
-		go.BackgroundColor3 = color
-		go.BackgroundTransparency = if faint then 0.4 else 0
+		go.TextColor3 = if color == Ui.Gold and not faint then Ui.Panel else Ui.White
+		Panels.dim(go, faint, color)
 	end
 
 	Panels.onRefresh(function()

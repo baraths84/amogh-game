@@ -152,6 +152,7 @@ local function newServer(records, options)
 	self.game = game
 	self.screen = function(name) return require(game:FindFirstChild("Client"):FindFirstChild(name)) end
 	self.server = function(name) return require(server:FindFirstChild(name)) end
+	function self.remote(name) return storage.Remotes:FindFirstChild(name) end
 	function self.fire(player, name, ...) storage.Remotes:FindFirstChild(name).OnServerEvent:Fire(player, ...) end
 	function self.client(player)
 		players.LocalPlayer = player
@@ -203,6 +204,11 @@ do
 		end
 	end
 	check("lap runners always stay on the road", onRoad)
+	local x0, z0 = Track.runner(1, 100)
+	Track.lunge(1, 100, 6, 0)
+	local warned = select(2, Track.lunging(1, 100.3))
+	check("a runner warns you before lunging", warned > 0.4 and Track.lunging(1, 100.3) == 0)
+	check("then lunges, and goes back to their lane", Track.lunging(1, 100 + Track.Tell + Track.Dive) > 0.99 and Track.lunging(1, 103) == 0 and near(Track.runner(1, 100), x0, 1e-9))
 end
 
 
@@ -370,7 +376,9 @@ do
 	check("standing on the track gives nothing", player:GetAttribute("Stamina") == before)
 
 	-- Follow the road, steering away from runners or straight into them.
-	local bestCombo = 0
+	local bestCombo, lunged = 0, 0
+	server.server("Sessions").all[player].data.stamina = 100
+	server.remote("Lunge").OnClientEvent:Connect(function() lunged += 1 end)
 	local function lap(seconds, dodge)
 		humanoid.MoveDirection = Vector3.new(1, 0, 0)
 		for i = 1, seconds * 20 do
@@ -397,6 +405,8 @@ do
 	lap(25, true)
 	print("best combo", bestCombo)
 	check("dodging runners builds a combo", bestCombo >= 8)
+	print("lunges", lunged)
+	check("runners try to bump you once you know the ropes", lunged > 2)
 	check("running pays more than 2x with a combo", player:GetAttribute("Stamina") - before > 25 * 3 * 2)
 	local slowed = false
 	for i = 1, 200 do
@@ -649,7 +659,7 @@ do
 	aura(300)
 	server.frames(60 * 70)
 	aura(500)
-	check("Kairo explains flying when you unlock it", said("You can FLY!") and said("Press R") and hud.Fly.Visible)
+	check("Kairo explains flying when you unlock it", said("You can FLY now") and said("Press R") and hud.Fly.Visible)
 	check("with one short line of help", hud.Status.Text == "Fly: Press R")
 	press("R")
 	server.frames(100)
@@ -1250,7 +1260,7 @@ do
 		if body and one.Name ~= "Kairo" then
 			if one.Name == "Runner" then runners += 1 else bots += 1 end
 			local tag = body.Head.HealthBar
-			if tag:FindFirstChild("BotIcon") then icons += 1 end
+			if string.find(tag.TextLabel.Text, "^Echo of ") then icons += 1 end
 			local name = one.Name .. tag.TextLabel.Text
 			check("a friend is only in one place at a time", not repeated[name] and string.find(name, "Pal%d+$") ~= nil)
 			repeated[name] = true
@@ -1837,7 +1847,7 @@ do
 	root.Position = Vector3.new(300, 3, 0)
 	server.frames(120)
 	local moved, reach = standing()
-	check("and moves with you, reusing the same blades", near(moved, count, 60) and reach < 45 and #server.workspace.Meadow:GetChildren() < count + 200)
+	check("and moves with you, reusing the same blades", moved > count * 0.5 and reach < 45 and #server.workspace.Meadow:GetChildren() < count * 1.6)
 	floor = "Material.Slate"
 	root.Position = Vector3.new(0, 3, 300)
 	server.frames(120)

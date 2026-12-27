@@ -14,7 +14,7 @@ local function label(name: string, y: number, height: number, parent: Instance):
 	text.BackgroundTransparency = 1
 	text.Position = UDim2.fromScale(0, y)
 	text.Size = UDim2.fromScale(1, height)
-	text.Font = Enum.Font.GothamBold
+	text.FontFace = Font.new("rbxasset://fonts/families/Kalam.json", Enum.FontWeight.Bold)
 	text.TextScaled = true
 	text.TextColor3 = Color3.new(1, 1, 1)
 	text.TextStrokeTransparency = 0.4

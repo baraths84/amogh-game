@@ -19,6 +19,9 @@ export type Data = {
 	streak: number,
 	lastDaily: number, -- day number of the last daily reward
 	lastSeen: number, -- for aura earned while away
+	week: number, -- the week the next two started counting in
+	weekAura: number, -- how much you had when it began
+	weekCash: number,
 	awake: number, -- 1 once you have been to the Aura Plaza. No aura from meditating before that.
 	afk: number, -- 1 if you left from the AFK island
 	boostUntil: number,
@@ -99,6 +102,9 @@ function Stats.new(): Data
 		streak = 0,
 		lastDaily = 0,
 		lastSeen = 0,
+		week = 0,
+		weekAura = 0,
+		weekCash = 0,
 		awake = 0,
 		afk = 0,
 		boostUntil = 0,

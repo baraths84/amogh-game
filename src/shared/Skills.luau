@@ -29,7 +29,7 @@ Skills.List = {
 		about = "Train faster and hit harder for a few seconds",
 		key = "Press T",
 		touch = "Tap FORM",
-		lesson = "You can hold an aura form now! It makes you train faster and hit harder.",
+		lesson = "You can hold an aura form now. You train faster in it, and hit harder.",
 		used = "FormReadyAt",
 	},
 	{
@@ -41,7 +41,7 @@ Skills.List = {
 		about = "Jump a second time in the air",
 		key = "Jump, then press Space again",
 		touch = "Jump, then tap jump again",
-		lesson = "Feel how light you are? You can jump again in the air!",
+		lesson = "Feel how light you are? Jump, then jump again before you land.",
 		used = "AirJumped",
 	},
 	{
@@ -53,7 +53,7 @@ Skills.List = {
 		about = "Look where you want to go. Hold jump to climb",
 		key = "Press R",
 		touch = "Tap FLY",
-		lesson = "Your aura can carry you now. You can FLY! Move and look to steer, and hold jump to climb.",
+		lesson = "Okay. Don't panic. You can FLY now. Look where you want to go, and hold jump to climb.",
 		used = "Flying",
 	},
 	{
@@ -65,7 +65,7 @@ Skills.List = {
 		about = "Pick an island on the map and appear there",
 		key = "Press G",
 		touch = "Tap WARP",
-		lesson = "You're fast enough to teleport! Open the map and pick any island.",
+		lesson = "You're quick enough to teleport now. Open the map and pick an island.",
 		used = "WarpReadyAt",
 	},
 	{
@@ -77,7 +77,7 @@ Skills.List = {
 		about = "Dive into the ground, any time you're in the air. Long falls slam by themselves",
 		key = "In the air, press C",
 		touch = "In the air, tap SLAM",
-		lesson = "Time for the aura slam! Get up high, then crash down like a comet. There's no wait, so do it all day!",
+		lesson = "This one's loud. Get up high, then come down like a comet. Aura slam. Sorry in advance to the grass.",
 		used = "Slamming",
 	},
 	{

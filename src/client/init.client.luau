@@ -12,6 +12,7 @@ local Bosses = require(Shared:WaitForChild("Bosses"))
 local Items = require(Shared:WaitForChild("Items"))
 local Skills = require(Shared:WaitForChild("Skills"))
 local Stats = require(Shared:WaitForChild("Stats"))
+local Track = require(Shared:WaitForChild("Track"))
 local Zones = require(Shared:WaitForChild("Zones"))
 local Arts = require(script.Arts)
 local Bots = require(script.Bots)
@@ -219,13 +220,20 @@ end)
 
 local COMBO_TEXT: { [string]: { text: string, color: Color3 } } = {
 	Dodge = { text = "DODGE!", color = Color3.fromRGB(90, 255, 160) },
+	Sidestep = { text = "SIDESTEP! x2", color = Color3.fromRGB(255, 214, 110) },
 	Hit = { text = "OUCH!", color = Color3.fromRGB(255, 90, 80) },
 }
-comboRemote.OnClientEvent:Connect(function(kind: string)
+local lungeRemote = remotes:WaitForChild("Lunge") :: RemoteEvent
+lungeRemote.OnClientEvent:Connect(Track.lunge)
+comboRemote.OnClientEvent:Connect(function(kind: string, from: Vector3?)
 	local info = COMBO_TEXT[kind]
 	local here = root()
 	if info and here then
 		Popup.over(here, info.text, info.color)
+	end
+	if from and here then -- a light shove away from them
+		local away = Vector3.new(here.Position.X - from.X, 0, here.Position.Z - from.Z)
+		here.AssemblyLinearVelocity += (if away.Magnitude > 0.1 then away.Unit else Vector3.new(0, 0, 1)) * 34 + Vector3.new(0, 16, 0)
 	end
 end)
 
@@ -422,10 +430,10 @@ while true do
 	hud.shield.Visible = fighting
 	if fighting then
 		local charge = math.floor(stat("Charge"))
-		hud.burst.Text = if charge >= 100 then "BURST! (E)" else `BURST {charge}%`
+		hud.burst.Text = if charge >= 100 then (if UserInputService.TouchEnabled then "BURST!" else "BURST! (E)") else `BURST {charge}%`
 		hud.burst.BackgroundTransparency = if charge >= 100 then 0 else 0.5
 		local wait = Fight.shieldWait()
-		hud.shield.Text = if wait > 0 then `SHIELD {math.ceil(wait)}s` else "SHIELD (F)"
+		hud.shield.Text = if wait > 0 then `SHIELD {math.ceil(wait)}s` elseif UserInputService.TouchEnabled then "SHIELD" else "SHIELD (F)"
 		hud.shield.BackgroundTransparency = if wait > 0 then 0.5 else 0
 	end
 

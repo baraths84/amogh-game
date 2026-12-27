@@ -122,6 +122,19 @@ local function countFriends()
 	end)
 end
 
+-- Their real save is safe, because nothing is written over it. They should know that
+-- what they do now won't be kept, so this comes back every minute.
+local function warnUnsaved(player: Player, session: Sessions.Session)
+	while Sessions.all[player] == session do
+		if game.PlaceId == 0 then
+			Sessions.notify(player, "Not published yet, so progress won't be saved")
+			return
+		end
+		Sessions.notify(player, "Roblox couldn't open your save. It's safe! Rejoin in a minute, nothing you do now is kept", Color3.fromRGB(255, 120, 90))
+		task.wait(60)
+	end
+end
+
 local function onPlayer(player: Player)
 	player.CharacterAdded:Connect(function(character)
 		onCharacter(player, character)
@@ -148,7 +161,7 @@ local function onPlayer(player: Player)
 	Sessions.publish(player)
 	player:SetAttribute("Loaded", true)
 	if not canSave then
-		Sessions.notify(player, "Progress won't be saved this time")
+		task.spawn(warnUnsaved, player, session)
 	end
 	countFriends()
 end

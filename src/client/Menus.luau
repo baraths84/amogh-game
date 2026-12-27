@@ -160,7 +160,7 @@ local function buildBattle(gui: Instance)
 		guardian.Text = if awake
 			then `FIGHT {boss.name}\nwith everyone!`
 			else `{boss.name} wakes in\n{wait // 60}:{string.format("%02d", wait % 60)}`
-		guardian.BackgroundTransparency = if awake then 0 else 0.6
+		Panels.dim(guardian, not awake, Ui.Orange)
 	end)
 end
 
@@ -528,7 +528,7 @@ local function buildRebirth(gui: Instance)
 		end
 		local ready = Stats.canRebirth(strength, stamina, rebirths)
 		go.Text = if ready then "REBIRTH NOW" else `KEEP TRAINING   {math.floor(grown * 100)}%`
-		go.BackgroundTransparency = if ready then 0 else 0.6
+		Panels.dim(go, not ready, Ui.Red)
 	end)
 end
 
@@ -644,8 +644,7 @@ local function buildWarp(gui: Instance)
 		Panels.onRefresh(function()
 			local open = stat("Rebirths") >= place.rebirths
 			button.Text = if open then place.name else `{place.name}\nRebirth {place.rebirths}`
-			button.BackgroundTransparency = if open then 0 else 0.35
-			button.TextTransparency = if open then 0 else 0.3
+			Panels.dim(button, not open, Ui.Blue)
 			Ui.outline(button, if open then Ui.Orange else Ui.Rim)
 		end)
 	end
@@ -708,12 +707,11 @@ local function buildGuide(gui: Instance)
 				then (if UserInputService.TouchEnabled then skill.touch else skill.key)
 				else `{if coming then "NEXT" else "Unlocks"}: {Skills.need(skill)}`
 			how.TextColor3 = if has then Ui.Green else Ui.Gold
-			card.BackgroundTransparency = if has or coming then 0 else 0.55
 			if faded ~= not has then
 				faded = not has
-				Icons.fade(icon, if has then 0 else 0.55)
+				Icons.fade(icon, if has then 0 else 0.4)
 			end
-			Ui.outline(card, if coming then Ui.Gold elseif has then Ui.Green else Ui.Rim).Transparency = if has or coming then 0 else 0.7
+			Ui.outline(card, if coming then Ui.Gold elseif has then Ui.Green else Ui.Rim).Transparency = 0
 		end)
 	end
 	for i, tip in TIPS do

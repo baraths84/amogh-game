@@ -166,6 +166,13 @@ local Config = {
 	Track = { x = 165, z = 0, halfWidth = 62, halfDepth = 37, runners = 12, speed = 14, weave = 5.2 },
 	RunnerHitRadius = 2.7,
 	RunnerNearRadius = 10,
+	-- Once you've found your feet, runners start trying to bump you.
+	LungeStamina = 60,
+	LungeReach = 9, -- the farthest a runner leaves their line
+	LungeNear = 12, -- they start from between here...
+	LungeFar = 26, -- ...and here
+	LungeWait = 6.5, -- seconds between lunges at you, shorter with a combo
+	LungeSoonest = 3,
 
 	-- Fighting with aura powers
 	BlastSeconds = 0.25,

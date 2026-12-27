@@ -153,7 +153,7 @@ local function buildTable(gui: Instance): Frame
 				id = pet.id
 				button.Text = `{pet.name}  x{left}`
 				button.TextColor3 = Pets.Rarities[pet.rarity]
-				button.BackgroundTransparency = if left > 0 then 0 else 0.6
+				button.TextTransparency = if left > 0 then 0 else 0.45
 			end
 		end
 	end
@@ -211,7 +211,7 @@ local function buildTable(gui: Instance): Frame
 			elseif now.myYes == 1 then "YES, I'M SURE. TRADE!"
 			else "ALMOST DONE..."
 		local press = not empty and wait <= 0 and (now.myYes == 0 or (now.myYes == 1 and now.theirYes >= 1))
-		agree.BackgroundTransparency = if press then 0 else 0.6
+		Panels.dim(agree, not press, Ui.Green)
 	end)
 	return frame
 end

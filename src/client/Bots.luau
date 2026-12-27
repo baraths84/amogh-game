@@ -14,9 +14,10 @@ local Track = require(Shared:WaitForChild("Track"))
 local Friends = require(script.Parent.Friends)
 local Glow = require(script.Parent.Glow)
 local People = require(script.Parent.People)
+local Popup = require(script.Parent.Popup)
 local Ui = require(script.Parent.Ui)
 
-type Runner = { person: People.Person, stride: number, placed: boolean, isFriend: boolean }
+type Runner = { person: People.Person, stride: number, placed: boolean, isFriend: boolean, warned: boolean? }
 type Fighter = {
 	person: People.Person,
 	friend: Friends.Friend?,
@@ -133,6 +134,20 @@ local function updateRunners(elapsed: number, parts: { BasePart }, places: { CFr
 		if near(at) or not runner.placed then
 			runner.placed = true
 			local pose = People.stride(runner.stride, Config.Track.speed, 1, 0)
+			local pull, warning = Track.lunging(i, time)
+			if warning > 0 then -- they look right at you, and pull their arms back
+				pose.leftArm, pose.rightArm = -0.9, -0.9
+				pose.lean = 0.1 + warning * 0.35
+				if not runner.warned then
+					runner.warned = true
+					Glow.ripple(at + Vector3.new(0, 0.2, 0), ENEMY, 5, Track.Tell)
+					Popup.over(runner.person.head, "!", ENEMY)
+				end
+			elseif pull > 0 then -- shoulder first
+				pose.lean = 0.45 + pull * 0.2
+				pose.leftArm, pose.rightArm = 1.3 * pull, 1.3 * pull
+				runner.warned = false
+			end
 			People.place(runner.person, CFrame.new(at) * CFrame.Angles(0, math.atan2(-dx, -dz), 0), pose, parts, places)
 		end
 	end

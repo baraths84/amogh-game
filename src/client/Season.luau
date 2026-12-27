@@ -93,7 +93,7 @@ function Season.build(gui: Instance)
 		end
 		local waiting = open - paid
 		claim.Text = if waiting > 0 then `CLAIM {waiting} {if waiting == 1 then "PRIZE" else "PRIZES"}` else "PLAY TO OPEN THE NEXT ONE"
-		claim.BackgroundTransparency = if waiting > 0 then 0 else 0.6
+		Panels.dim(claim, waiting <= 0, Ui.Orange)
 		if shown ~= open * 100 + paid + 1 then
 			shown = open * 100 + paid + 1
 			for _, set in cards do

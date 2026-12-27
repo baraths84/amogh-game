@@ -20,7 +20,8 @@ type Session = Sessions.Session
 local map = Workspace:WaitForChild("Map")
 local zoneFolder = map:WaitForChild("Zones")
 local sprintRemote = Sessions.remote("Sprint")
-local comboRemote = Sessions.remote("Combo") -- tells the player "Dodge" or "Hit"
+local comboRemote = Sessions.remote("Combo") -- tells the player "Dodge", "Sidestep" or "Hit"
+local lungeRemote = Sessions.remote("Lunge") -- which runner, when, and how far off their line
 
 sprintRemote.OnServerEvent:Connect(function(player: Player, wants: unknown)
 	local session = Sessions.all[player]
@@ -132,6 +133,36 @@ local function train(player: Player, session: Session, elapsed: number)
 	Sessions.publish(player)
 end
 
+-- Picks a runner coming towards someone to try to bump them. They aim at where you
+-- are when they start, and a little ahead of you once you're good at this.
+local function pickLunge(session: Session, root: BasePart, time: number)
+	local now, stamina = os.clock(), session.data.stamina
+	if now < session.lungeAt or stamina < Config.LungeStamina or session.data.tutorial == 0 or now < session.safeUntil or session.speed < Config.WalkSpeed * 0.5 then
+		return
+	end
+	local ahead = math.clamp((stamina - 200) / 1500, 0, 0.6) * (Track.Tell + Track.Dive)
+	local speed = root.AssemblyLinearVelocity
+	local aimX, aimZ = root.Position.X + speed.X * ahead, root.Position.Z + speed.Z * ahead
+	for i = 1, Config.Track.runners do
+		local x, z, dx, dz = Track.runner(i, time)
+		local pull, warning = Track.lunging(i, time)
+		local awayX, awayZ = root.Position.X - x, root.Position.Z - z
+		local distance = math.sqrt(awayX ^ 2 + awayZ ^ 2)
+		if pull == 0 and warning == 0 and distance > Config.LungeNear and distance < Config.LungeFar and awayX * dx + awayZ * dz > 0 then
+			local lands = time + Track.Tell + Track.Dive
+			local thereX, thereZ = Track.runner(i, lands) -- where they'd be without lunging
+			local offX, offZ = aimX - thereX, aimZ - thereZ
+			local far = math.sqrt(offX ^ 2 + offZ ^ 2)
+			local reach = math.min(1, Config.LungeReach / math.max(far, 0.01))
+			Track.lunge(i, time, offX * reach, offZ * reach)
+			lungeRemote:FireAllClients(i, time, offX * reach, offZ * reach)
+			session.lungers[i] = true
+			session.lungeAt = now + math.max(Config.LungeSoonest, Config.LungeWait - session.staminaCombo * 0.3)
+			return
+		end
+	end
+end
+
 -- Did anyone dodge a lap runner, or run into one?
 local function checkRunners(player: Player, session: Session)
 	local root = Sessions.rootOf(player)
@@ -141,6 +172,7 @@ local function checkRunners(player: Player, session: Session)
 	end
 	local now, time = os.clock(), Workspace:GetServerTimeNow()
 	local here = root.Position
+	pickLunge(session, root, time)
 	for i = 1, Config.Track.runners do
 		local x, z = Track.runner(i, time)
 		local distance = math.sqrt((x - here.X) ^ 2 + (z - here.Z) ^ 2)
@@ -149,7 +181,8 @@ local function checkRunners(player: Player, session: Session)
 			session.safeUntil = now + 1.5
 			session.slowUntil = now + 0.8
 			table.clear(session.runnersNear)
-			comboRemote:FireClient(player, "Hit")
+			table.clear(session.lungers)
+			comboRemote:FireClient(player, "Hit", Vector3.new(x, here.Y, z))
 			player:SetAttribute("StaminaCombo", 0)
 		elseif distance < Config.RunnerNearRadius then
 			if now > session.safeUntil then
@@ -158,12 +191,14 @@ local function checkRunners(player: Player, session: Session)
 		elseif session.runnersNear[i] then
 			session.runnersNear[i] = nil
 			if session.speed > Config.WalkSpeed * 0.5 then
-				session.staminaCombo += 1
+				local lunged = session.lungers[i] == true -- slipping past someone who went for you counts twice
+				session.staminaCombo += if lunged then 2 else 1
 				session.data.dodges += 1
 				session.staminaComboAt = now
-				comboRemote:FireClient(player, "Dodge")
+				comboRemote:FireClient(player, if lunged then "Sidestep" else "Dodge")
 				player:SetAttribute("StaminaCombo", session.staminaCombo)
 			end
+			session.lungers[i] = nil
 		end
 	end
 end

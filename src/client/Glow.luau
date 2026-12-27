@@ -199,11 +199,11 @@ end
 -- Sparkles that drift up from a part for as long as it exists
 function Glow.motes(part: Instance, color: Color3, rate: number): ParticleEmitter
 	local new = sparkles(color, part)
-	new.Size = NumberSequence.new(0.45, 0)
+	new.Size = NumberSequence.new(0.26, 0)
 	new.Lifetime = NumberRange.new(1.2, 2.4)
 	new.Speed = NumberRange.new(1.5, 4)
 	new.SpreadAngle = Vector2.new(12, 12)
-	new.Rate = if Glow.soft then rate * 0.4 else rate
+	new.Rate = rate * (if Glow.soft then 0.25 else 0.5)
 	return new
 end
 
@@ -238,7 +238,7 @@ function Glow.mist(part: Instance, color: Color3, rate: number, size: number): P
 	new.Lifetime = NumberRange.new(0.9, 1.7)
 	new.Speed = NumberRange.new(0.6, 2)
 	new.SpreadAngle = Vector2.new(35, 35)
-	new.Rate = if Glow.soft then rate * 0.4 else rate
+	new.Rate = rate * (if Glow.soft then 0.25 else 0.5)
 	return new
 end
 

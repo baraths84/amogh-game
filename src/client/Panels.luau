@@ -39,6 +39,11 @@ function Panels.has(attribute: string, key: string): boolean
 	return table.find(string.split(player:GetAttribute(attribute) :: string? or "", ","), key) ~= nil
 end
 
+-- A button you can't use yet goes dull, but stays easy to read.
+function Panels.dim(button: GuiObject, off: boolean, bright: Color3)
+	button.BackgroundColor3 = if off then Panels.Card else bright
+end
+
 -- Passes show as their own attribute.
 function Panels.pass(key: string): boolean
 	return player:GetAttribute(key) == true

@@ -84,7 +84,7 @@ end
 local function price(crate: Prizes.Crate): (string, Color3, string?)
 	if crate.keys then
 		local have = Panels.stat("Keys")
-		return if crate.keys == 1 then "1 KEY" else `{crate.keys} KEYS`, Ui.Blue, if have < crate.keys then "Earn keys from missions, bosses and lanterns" else nil
+		return if crate.keys == 1 then "1 KEY" else `{crate.keys} KEYS`, Ui.Blue, if have < crate.keys then "Missions and bosses give keys" else nil
 	elseif player:GetAttribute("MayBuyRandom") ~= true then
 		return "NOT IN YOUR REGION", Ui.Panel, "Island Crates are for everyone"
 	elseif crate.price then
@@ -249,9 +249,8 @@ local function buildCrate(gui: Instance)
 		have.Text = purse(looking)
 		go.Text = if why and looking.keys == nil and looking.price == nil then text else "OPEN: " .. text
 		go.TextSize = if #go.Text > 16 then 15 else 20
-		go.BackgroundColor3 = color
-		go.TextColor3 = if color == Ui.Gold then Ui.Panel else Ui.White
-		go.BackgroundTransparency = if why then 0.6 else 0
+		Panels.dim(go, why ~= nil, color)
+		go.TextColor3 = if color == Ui.Gold and not why then Ui.Panel else Ui.White
 		note.Text = why or "New pets: 2% chance to be Radiant"
 	end)
 end

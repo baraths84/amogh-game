@@ -86,7 +86,7 @@ local function line(text: string, y: number, tall: number, color: Color3, parent
 	new.Position = UDim2.fromScale(0.5, y)
 	new.Size = UDim2.fromScale(0.86, tall)
 	new.BackgroundTransparency = 1
-	new.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy, Enum.FontStyle.Italic)
+	new.FontFace = Font.new("rbxasset://fonts/families/PermanentMarker.json")
 	new.Text = text
 	new.TextColor3 = color
 	new.TextScaled = true

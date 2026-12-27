@@ -347,7 +347,7 @@ local function buildWheel(gui: Instance)
 	Panels.onRefresh(function()
 		local free, own = Treats.spinReady(), stat("Spins")
 		go.Text = if spinning then "" else "SPIN"
-		go.BackgroundTransparency = if maySpin() or spinning then 0 else 0.35
+		Panels.dim(go, not (maySpin() or spinning), Ui.Red)
 		ready.Text = if free
 			then "Your free spin is ready!"
 			elseif own > 0 then `{own} extra {if own == 1 then "spin" else "spins"} left`
