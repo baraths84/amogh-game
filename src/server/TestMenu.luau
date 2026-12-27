@@ -93,6 +93,11 @@ function actions.Rebirth(_, session)
 	return "Ready to rebirth"
 end
 
+function actions.Under(_, session)
+	session.data.rebirths = math.max(session.data.rebirths, 5)
+	return "Five rebirths. Kairo wants a word, by the big sword"
+end
+
 -- Each press wakes the next boss, so you can try them all.
 local nextBoss = 0
 function actions.Boss()

@@ -212,7 +212,15 @@ function Index.build(gui: Instance)
 	end
 
 	Panels.onRefresh(function()
+		local pages = 0
 		for i, group in Pets.Groups do
+			tabs[i].Visible = not group.rebirths or Panels.stat("Rebirths") >= group.rebirths
+			pages += if tabs[i].Visible then 1 else 0
+		end
+		local step = 626 / pages
+		for i, group in Pets.Groups do
+			tabs[i].Position = UDim2.fromOffset(18 + (i - 1) * step, 56)
+			tabs[i].Size = UDim2.fromOffset(step - 4, 34)
 			local on = group == page
 			tabs[i].BackgroundColor3 = if on then group.color else group.color:Lerp(Ui.Panel, 0.72)
 			tabs[i].TextColor3 = if on then Ui.Panel else Ui.White

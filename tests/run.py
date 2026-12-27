@@ -27,6 +27,10 @@ for folder in json.loads((ROOT / "map/Map.model.json").read_text())["children"]:
         parts = [{**p["children"][0], "name": p["name"]} if p["name"].startswith("Target") and p["className"] == "Model" else p for p in folder["children"]]
         rows = [(p["name"], *p["properties"]["CFrame"]["CFrame"]["position"], *p["properties"]["Size"]) for p in parts if "CFrame" in p.get("properties", {})]
         out.append(f"MAP.{folder['name']} = {{" + ",".join("{" + ",".join(json.dumps(v) for v in r) + "}" for r in rows) + "}")
+# The Under, moved to where its script puts it. Only the parts with a name matter here.
+under = [p for p in json.loads((ROOT / "map/Under.model.json").read_text())["children"] if re.match(r"Lantern\d|ChestLid\d", p["name"])]
+rows = [(p["name"], *p["properties"]["CFrame"]["CFrame"]["position"], *p["properties"]["Size"]) for p in under]
+out.append("MAP.Under = {" + ",".join("{" + ",".join(json.dumps(v) for v in r) + "}" for r in rows) + "}")
 # The spec is split at its "-- Title / do" sections, which run at the same time.
 # Saving carries on from Training, so those two stay together.
 setup, *sections = re.split(r"\n(?=-- [^\n]+\n(?:local [^\n]+\n)*do\n)", (ROOT / "tests/spec.luau").read_text())

@@ -79,7 +79,8 @@ function Rewards.givePet(player: Player, session: Sessions.Session, id: string):
 		-- Everyone nearby sees it, drawn in src/client/Finds.luau
 		player:SetAttribute("NewPet", `{id},{Workspace:GetServerTimeNow()}`)
 	end
-	if radiant or pet.rarity == "Epic" or pet.rarity == "Mythic" then
+	-- The Under stays a secret for everyone who hasn't found it.
+	if pet.group ~= "Under" and (radiant or pet.rarity == "Epic" or pet.rarity == "Mythic") then
 		Rewards.announce(player, `{player.DisplayName} found {pet.name}, {if radiant then "a Radiant" else "a"} {pet.rarity} {pet.animal}!`)
 	end
 	return `{if radiant then "RADIANT! " else ""}You got {pet.name} the {pet.animal}! +{math.floor(Pets.boost(id, 1, radiant) * 100 + 0.5)}% training`
@@ -309,7 +310,9 @@ radiantRemote.OnServerEvent:Connect(function(player: Player, id: unknown)
 	data.radiant[pet.id] = true
 	player:SetAttribute("NewPet", `{pet.id},{Workspace:GetServerTimeNow()}`)
 	Sessions.notify(player, `{pet.name} is RADIANT! +{math.floor(Pets.RadiantBoost * 100 + 0.5)}% more training`, GOLD)
-	Rewards.announce(player, `{player.DisplayName} made a Radiant {pet.name}!`)
+	if pet.group ~= "Under" then
+		Rewards.announce(player, `{player.DisplayName} made a Radiant {pet.name}!`)
+	end
 	Sessions.publish(player)
 end)
 
@@ -326,7 +329,9 @@ pageRemote.OnServerEvent:Connect(function(player: Player, id: unknown)
 			session.data.prizes[group.id] = true
 			Rewards.give(player, session, { keys = 3 }, true)
 			Rewards.give(player, session, { cash = group.prize }, true)
-			Rewards.announce(player, `{player.DisplayName} finished the {group.name} page of the Index!`)
+			if not group.rebirths then
+				Rewards.announce(player, `{player.DisplayName} finished the {group.name} page of the Index!`)
+			end
 		end
 	end
 end)

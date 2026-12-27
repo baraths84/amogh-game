@@ -17,7 +17,8 @@ export type Pet = {
 	where: string, -- a clue for the Index
 	pass: string?, -- the Robux pass in Items.Passes that gives it
 }
-export type Group = { id: string, name: string, color: Color3, prize: number }
+-- rebirths hides a page, and everyone on it, until you have that many
+export type Group = { id: string, name: string, color: Color3, prize: number, rebirths: number? }
 export type Recipe = { light: string, shadow: string, makes: string }
 
 local rgb = Color3.fromRGB
@@ -35,6 +36,7 @@ Pets.Groups = {
 	{ id = "Wild", name = "WILD", color = rgb(178, 214, 110), prize = 2000 },
 	{ id = "Quest", name = "QUEST", color = rgb(140, 220, 255), prize = 7500 },
 	{ id = "Twilight", name = "TWILIGHT", color = rgb(255, 150, 214), prize = 5000 },
+	{ id = "Under", name = "UNDER", color = rgb(110, 206, 196), prize = 12000, rebirths = 5 },
 } :: { Group }
 
 Pets.Rarities = {
@@ -45,6 +47,7 @@ Pets.Rarities = {
 } :: { [string]: Color3 }
 
 local FIRE, WATER, WIND, STORM = "beat Emberjaw, the fire boss", "beat Tidemaw, the water boss", "beat Galewing, the wind boss", "beat Voltusk, the lightning boss"
+local UNDER = "down in the Under. Open its chests, or beat the Hollow"
 
 Pets.List = {
 	{ id = "sprout", group = "Light", side = "Light", rarity = "Common", name = "Sprout", animal = "Fawn", boost = 0.05, color = rgb(222, 176, 126), accent = rgb(92, 178, 96), at = Vector3.new(24, 3, 145), where = "hiding near the Spirit Tree" },
@@ -95,6 +98,13 @@ Pets.List = {
 	{ id = "eclipse", group = "Twilight", side = "Shadow", rarity = "Mythic", name = "Eclipse", animal = "Panther", boost = 0.34, color = rgb(44, 36, 74), accent = rgb(255, 170, 84), where = "fuse Cinder with Volt" },
 	{ id = "solstice", group = "Twilight", side = "Light", rarity = "Mythic", name = "Solstice", animal = "Owl", boost = 0.38, color = rgb(156, 132, 206), accent = rgb(255, 214, 130), where = "fuse Ripple with Hex" },
 	{ id = "zenith", group = "Twilight", side = "Shadow", rarity = "Mythic", name = "Zenith", animal = "Star dragon", boost = 0.45, color = rgb(74, 58, 134), accent = rgb(255, 168, 220), where = "fuse Lumi with Umbra" },
+
+	{ id = "gloam", group = "Under", side = "Shadow", rarity = "Rare", name = "Gloam", animal = "Lantern fish", boost = 0.3, color = rgb(52, 60, 96), accent = rgb(140, 255, 214), where = UNDER },
+	{ id = "wick", group = "Under", side = "Light", rarity = "Rare", name = "Wick", animal = "Candle mole", boost = 0.32, color = rgb(104, 82, 88), accent = rgb(255, 196, 110), where = UNDER },
+	{ id = "murmur", group = "Under", side = "Light", rarity = "Epic", name = "Murmur", animal = "Cave salamander", boost = 0.38, color = rgb(238, 214, 222), accent = rgb(150, 120, 236), where = UNDER },
+	{ id = "rattle", group = "Under", side = "Shadow", rarity = "Epic", name = "Rattle", animal = "Bone fox", boost = 0.4, color = rgb(50, 46, 66), accent = rgb(112, 232, 214), where = UNDER },
+	{ id = "veil", group = "Under", side = "Light", rarity = "Mythic", name = "Veil", animal = "Manta ray", boost = 0.5, color = rgb(40, 62, 112), accent = rgb(150, 220, 255), where = UNDER },
+	{ id = "whisper", group = "Under", side = "Shadow", rarity = "Mythic", name = "Whisper", animal = "Hushling", boost = 0.55, color = rgb(24, 22, 42), accent = rgb(190, 160, 255), where = UNDER },
 } :: { Pet }
 
 -- Fusing uses up both spirits. What you get is always the same, and shown first.

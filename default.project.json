@@ -12,6 +12,14 @@
         "$path": "src/first/Loading.client.luau"
       }
     },
+    "ServerStorage": {
+      "Worlds": {
+        "$className": "Folder",
+        "Under": {
+          "$path": "map/Under.model.json"
+        }
+      }
+    },
     "ServerScriptService": {
       "Server": {
         "$path": "src/server"

@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Items = require(Shared:WaitForChild("Items"))
+local Worlds = require(Shared:WaitForChild("Worlds"))
 local Rewards = require(script.Parent.Rewards)
 local Saves = require(script.Parent.Saves)
 local Sessions = require(script.Parent.Sessions)
@@ -56,6 +57,9 @@ itemRemote.OnServerEvent:Connect(function(player: Player, id: unknown)
 	local data = session.data
 	if item.rebirths and data.rebirths < item.rebirths then
 		Sessions.notify(player, `Unlocks at rebirth {item.rebirths}`)
+		return
+	end
+	if item.under and not Worlds.knows(data.rebirths) then
 		return
 	end
 	if not item.rebirths and not data.owned[item.id] then

@@ -12,6 +12,7 @@ local Bosses = require(Shared:WaitForChild("Bosses"))
 local Config = require(Shared:WaitForChild("Config"))
 local Elements = require(Shared:WaitForChild("Elements"))
 local Items = require(Shared:WaitForChild("Items"))
+local Worlds = require(Shared:WaitForChild("Worlds"))
 local Missions = require(Shared:WaitForChild("Missions"))
 local Skills = require(Shared:WaitForChild("Skills"))
 local Stats = require(Shared:WaitForChild("Stats"))
@@ -181,6 +182,9 @@ local LOOKS: { [string]: { count: number, wide: number, tall: number, corner: nu
 	Drums = { count = 6, wide = 13, tall = 13, corner = 7, out = 28 },
 	Sun = { count = 12, wide = 14, tall = 5, corner = 2, out = 30 },
 	Tree = { count = 6, wide = 15, tall = 13, corner = 7, out = 26 },
+	Wisps = { count = 5, wide = 11, tall = 15, corner = 7, out = 28 },
+	Roots = { count = 7, wide = 24, tall = 6, corner = 3, out = 27 },
+	Ink = { count = 10, wide = 16, tall = 7, corner = 4, out = 28 },
 }
 
 local function buildItems(whole: Frame)
@@ -196,12 +200,19 @@ local function buildItems(whole: Frame)
 	heading("SPECIAL AURAS", 178, Ui.Orange, page)
 	heading("REBIRTH AURAS: EARNED, NEVER SOLD", 356, Ui.Orange, page)
 	heading("NAME TAGS", 534, Ui.Orange, page)
-	local rows = { Color = 22, Special = 200, Rebirth = 378, Title = 556 }
-	local places = { Color = 0, Special = 0, Rebirth = 0, Title = 0 }
+	local deep = Ui.frame("Deep", UDim2.fromOffset(0, 712), UDim2.new(1, 0, 0, 176), Vector2.zero, page)
+	deep.BackgroundTransparency = 1
+	heading("AURAS FROM THE UNDER", 0, Ui.Orange, deep)
+	Panels.onRefresh(function()
+		deep.Visible = Worlds.knows(stat("Rebirths"))
+		page.CanvasSize = UDim2.fromOffset(0, if deep.Visible then 896 else 718)
+	end)
+	local rows = { Color = 22, Special = 200, Rebirth = 378, Title = 556, Under = 22 }
+	local places = { Color = 0, Special = 0, Rebirth = 0, Title = 0, Under = 0 }
 	for i, item in Items.Cash do
-		local row = if item.kind == "Title" then "Title" elseif item.rebirths then "Rebirth" elseif item.look then "Special" else "Color"
+		local row = if item.kind == "Title" then "Title" elseif item.under then "Under" elseif item.rebirths then "Rebirth" elseif item.look then "Special" else "Color"
 		places[row] += 1
-		local new = card("Card" .. i, places[row], rows[row], item.color, page)
+		local new = card("Card" .. i, places[row], rows[row], item.color, if item.under then deep else page)
 		if item.kind == "Style" then
 			new.name.Text = string.gsub(item.name, " Aura", "")
 			for ring = 3, 1, -1 do -- a soft glowing ball
@@ -741,6 +752,7 @@ local TESTS = {
 	{ "Boss", "WAKE THE NEXT BOSS" },
 	{ "Wild", "CALL A WILD SPIRIT" },
 	{ "Keys", "+10 KEYS" },
+	{ "Under", "5 REBIRTHS" },
 	{ "NextDay", "SKIP TO TOMORROW" },
 	{ "Jar", "4 HOURS AWAY" },
 	{ "Replay", "REPLAY THE OPENING" },

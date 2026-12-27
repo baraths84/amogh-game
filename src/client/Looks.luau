@@ -189,6 +189,69 @@ function MAKERS.Tree(add, color)
 	climb(add, 10, { color, rgb(255, 214, 120) }, v(0.36, 0.08, 0.26), 2.6)
 end
 
+-- Cold little flames that wander round you, each with a tail of light
+function MAKERS.Wisps(add, color)
+	for i = 1, 5 do
+		local function on(back: number): Place
+			return function(now)
+				local time = now * 0.8 + i * 1.9 - back * 0.13
+				local out = 2.7 + math.sin(time * 1.3 + i) * 0.6
+				return CFrame.new(math.cos(time) * out, 0.6 + math.sin(time * 1.7 + i * 2) * 1.5 + back * 0.05, math.sin(time) * out)
+			end
+		end
+		add(v(0.42, 0.6, 0.42), color, true, false, on(0))
+		add(v(0.22, 0.32, 0.22), WHITE, true, false, on(-0.1))
+		for back = 1, 4 do
+			local size = 0.36 - back * 0.065
+			add(v(size, size * 1.3, size), color:Lerp(rgb(60, 80, 160), back * 0.18), true, false, on(back))
+		end
+	end
+end
+
+-- Dead roots that curl up out of the ground around you, still glowing inside
+function MAKERS.Roots(add, color)
+	for i = 0, 6 do
+		local angle = i * math.pi * 2 / 7
+		for step = 0, 5 do
+			local thick = 0.4 - step * 0.055
+			local out = 2.9 - step * step * 0.06 + math.sin(i * 2.1) * 0.3
+			local function on(near: number): Place
+				return function(now)
+					local sway = math.sin(now * 0.8 + i + step * 0.4) * 0.03 * step
+					return turn(0, angle + sway + step * 0.09, 0) * CFrame.new(0, -2.7 + step * 0.62, out - near) * turn(-0.1 - step * 0.17, 0, 0.12)
+				end
+			end
+			add(v(thick * 1.2, 1.25, thick * 1.2), rgb(58, 46, 62), false, false, on(0))
+			if step % 2 == 1 then
+				add(v(thick * 0.5, 0.6, thick * 0.4), color, true, false, on(thick * 0.5))
+			end
+		end
+	end
+	climb(add, 8, { color, color:Lerp(WHITE, 0.4) }, v(0.14, 0.14, 0.14), 2.4)
+end
+
+-- Two ribbons of black water that pour round you the wrong way up
+function MAKERS.Ink(add, color)
+	for ribbon = 0, 1 do
+		for i = 0, 15 do
+			local along = i / 15
+			local thick = 0.2 + math.sin(along * math.pi) * 0.42
+			local function on(up: number): Place
+				return function(now)
+					local angle = now * 1.1 + ribbon * math.pi + along * 4.6
+					local out = 2.2 + along * 0.7 + math.sin(now * 1.6 + i * 0.5) * 0.1
+					return CFrame.new(math.cos(angle) * out, along * 4.8 - 2.5 + up, math.sin(angle) * out) * turn(0, -angle, 0.3)
+				end
+			end
+			add(v(0.34, thick * 1.25, 1.5), if i % 4 == 0 then color:Lerp(rgb(16, 18, 40), 0.55) else rgb(16, 18, 40), false, false, on(0))
+			if i % 3 == 0 then
+				add(v(0.14, 0.12, 1.3), color:Lerp(WHITE, 0.3), true, false, on(thick * 0.6))
+			end
+		end
+	end
+	climb(add, 6, { rgb(20, 24, 52), color }, v(0.26, 0.34, 0.26), 3)
+end
+
 -- Makes the named look. It's nil for a plain color.
 function Looks.build(name: string?, color: Color3, folder: Instance): Look?
 	local make = name and MAKERS[name]

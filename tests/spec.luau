@@ -1361,7 +1361,7 @@ do
 	hud.Left.Spirits.Activated:Fire()
 	server.frames(70)
 	local Pets = server.shared("Pets")
-	check("the Index opens", hud.Spirits.Visible and #Pets.List == 40)
+	check("the Index opens", hud.Spirits.Visible and #Pets.List == 46)
 	local pictures = {}
 	for _, group in Pets.Groups do
 		hud.Spirits[group.id .. "Tab"].Activated:Fire()
@@ -2232,4 +2232,115 @@ do
 	server.frames(400)
 	local post = folder:FindFirstChild("ToriiPost")
 	check("then every piece flies into place", #folder:GetChildren() > 60 and post ~= nil and near(post.CFrame.Position.Y, post.Position.Y, 0.01))
+end
+
+-- The Under, a secret until five rebirths
+do
+	local server = newServer({})
+	local player, root = server.join(77, 0, 0)
+	local hud = server.client(player)
+	server.frames(20)
+	local Worlds, Pets = server.shared("Worlds"), server.shared("Pets")
+	local session = server.server("Sessions").all[player]
+	local sessions = server.server("Sessions")
+	local under = Worlds.Under
+	hud.Rewards.Visible = false
+	root.Position = Worlds.Rift
+	server.frames(30)
+	server.fire(player, "World", "Enter")
+	check("nobody gets in early", player:GetAttribute("World") == nil and not hud.GoUnder.Visible and server.workspace:FindFirstChild("Rift") == nil)
+	hud.Left.Spirits.Activated:Fire()
+	server.frames(20)
+	check("the Index doesn't mention it", not hud.Spirits.UnderTab.Visible and hud.Spirits.LightTab.Visible)
+	hud.Spirits.Visible = false
+	session.data.cash = 100000
+	server.fire(player, "Item", "wisps")
+	check("its auras can't be bought yet", not session.data.owned.wisps and session.data.cash == 100000)
+
+	session.data.rebirths = 5
+	sessions.publish(player)
+	advance(60) -- Kairo has a few things to say first
+	hud.Rewards.Visible = false
+	root.Position = Worlds.Rift
+	server.frames(40)
+	check("the way down opens at five rebirths", server.workspace:FindFirstChild("Rift") ~= nil and hud.GoUnder.Visible)
+	hud.Left.Spirits.Activated:Fire()
+	server.frames(20)
+	check("and the Index gets a page", hud.Spirits.UnderTab.Visible)
+	hud.Spirits.Visible = false
+	root.Position = Vector3.new(100, 3, 0)
+	server.fire(player, "World", "Enter")
+	check("only from the rift", player:GetAttribute("World") == nil)
+	root.Position = Worlds.Rift
+	local keys = session.data.keys
+	server.fire(player, "World", "Enter")
+	server.frames(20)
+	check("down you go, with keys the first time", player:GetAttribute("World") == "Under" and root.Position.X > 2900 and session.data.keys == keys + 3)
+	check("it's lighter down there", server.workspace.Gravity == under.gravity)
+
+	root.Position = Vector3.new(3040, -5, 60)
+	server.frames(20)
+	check("the water throws you back", root.Position.Y > 2)
+
+	local before = 0
+	for _ in session.data.owned do before += 1 end
+	local cash, had = session.data.cash, session.data.keys
+	root.Position = Worlds.Chests[1] + Vector3.new(0, 3, 0)
+	server.frames(20)
+	local after = 0
+	for _ in session.data.owned do after += 1 end
+	check("chests pay", session.data.cash > cash or session.data.keys > had or after > before)
+	cash, had = session.data.cash, session.data.keys
+	advance(5)
+	check("once", session.data.cash == cash and session.data.keys == had)
+
+	for number, at in Worlds.Lanterns do
+		root.Position = at + Vector3.new(4, 3, 0)
+		advance(2)
+		check(`lantern {number} is lit`, number == 4 or #string.split(server.workspace:GetAttribute("UnderLit") or "", ",") == number)
+	end
+	check("all four wake the Hollow", server.workspace:GetAttribute("HollowUntil") ~= nil)
+	server.frames(30)
+	check("and the screen says so", string.find(hud.Status.Text, "HOLLOW IS AWAKE") ~= nil)
+	root.Position = Worlds.Heart + Vector3.new(0, 3, 20)
+	server.frames(20)
+	check("walking up to it starts the fight", player:GetAttribute("Arena") == "Under")
+	local Combat = server.server("Combat")
+	local boss
+	for _, one in Combat.inArena("Under") do if one.bot then boss = one end end
+	check("it's sized to who came", boss and boss.maxHealth > 500 and boss.damage > 0)
+	local me = Combat.fighterOf(player)
+	me.health, me.maxHealth = 1e6, 1e6
+	Combat.hurt(boss, me, boss.maxHealth * 0.6)
+	for _ = 1, 8 do
+		root.Position = Worlds.Heart + Vector3.new(0, 3, 20)
+		advance(1)
+	end
+	local shades = 0
+	for _, one in Combat.inArena("Under") do shades += if one.bot and one ~= boss then 1 else 0 end
+	check("two shades join at half health", shades == 2)
+	cash = session.data.cash
+	boss.shieldUntil = 0
+	Combat.hurt(boss, me, boss.maxHealth)
+	advance(1)
+	check("winning pays, and it rests", session.data.hollows == 1 and session.data.cash >= cash + 600 and server.workspace:GetAttribute("HollowUntil") == nil and player:GetAttribute("Arena") == nil and #Combat.inArena("Under") == 0)
+	for _ = 1, 2 do
+		-- A spirit is certain by the third win
+		session.data.meters.Under = 2
+	end
+	server.fire(player, "Item", "wisps")
+	check("its auras are for sale now", session.data.owned.wisps == true)
+
+	advance(20)
+	hud.Rewards.Visible = false
+	root.Position = Worlds.WayBack
+	server.frames(30)
+	check("the way back", hud.GoUnder.Visible)
+	server.fire(player, "World", "Leave")
+	server.frames(20)
+	check("home again", player:GetAttribute("World") == nil and root.Position.X < 100 and server.workspace.Gravity > 190)
+	local under2 = server.server("Under")
+	for _ = 1, 20 do
+		check("it only gives its own spirits", Pets.find(under2.pick(session)).group == "Under")
+	end
 end

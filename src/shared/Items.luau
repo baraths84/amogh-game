@@ -4,8 +4,9 @@
 -- Robux items need an id from create.roblox.com. An id of 0 keeps the item
 -- hidden from players until it is set up (see LAUNCH.md).
 -- look is the shape around you (src/client/Looks.luau). rebirths is how many it
--- takes, for auras that are earned and never sold.
-export type Item = { id: string, kind: "Style" | "Title", name: string, price: number, color: Color3, look: string?, rebirths: number? }
+-- takes, for auras that are earned and never sold. under means it stays off the
+-- shelf until you know about the Under.
+export type Item = { id: string, kind: "Style" | "Title", name: string, price: number, color: Color3, look: string?, rebirths: number?, under: boolean? }
 -- Upgrades you can only take one step at a time
 export type Line = "Aura" | "Ryo" | "Keys"
 export type Pass = { key: string, name: string, about: string, robux: number, id: number, line: Line?, times: number?, gives: { string }?, cash: number? }
@@ -27,6 +28,9 @@ local Items = {
 		{ id = "tempest", kind = "Style", name = "Storm Drums", price = 0, color = Color3.fromRGB(255, 226, 110), look = "Drums", rebirths = 3 },
 		{ id = "sunrise", kind = "Style", name = "Sunrise Aura", price = 0, color = Color3.fromRGB(255, 150, 80), look = "Sun", rebirths = 6 },
 		{ id = "worldtree", kind = "Style", name = "World Tree", price = 0, color = Color3.fromRGB(120, 230, 140), look = "Tree", rebirths = 10 },
+		{ id = "wisps", kind = "Style", name = "Grave Lights", price = 15000, color = Color3.fromRGB(120, 236, 214), look = "Wisps", under = true },
+		{ id = "roots", kind = "Style", name = "Old Roots", price = 30000, color = Color3.fromRGB(196, 150, 255), look = "Roots", under = true },
+		{ id = "blackwater", kind = "Style", name = "Black Water", price = 60000, color = Color3.fromRGB(96, 128, 220), look = "Ink", under = true },
 		{ id = "rookie", kind = "Title", name = "ROOKIE", price = 100, color = Color3.fromRGB(190, 200, 215) },
 		{ id = "farmer", kind = "Title", name = "AURA FARMER", price = 750, color = Color3.fromRGB(120, 230, 130) },
 		{ id = "boss", kind = "Title", name = "FINAL BOSS", price = 3000, color = Color3.fromRGB(255, 90, 90) },

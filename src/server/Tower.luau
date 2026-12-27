@@ -14,6 +14,7 @@ local BotBrain = require(script.Parent.BotBrain)
 local Combat = require(script.Parent.Combat)
 local Matches = require(script.Parent.Matches)
 local Sessions = require(script.Parent.Sessions)
+local Strikes = require(script.Parent.Strikes)
 local Story = require(script.Parent.Story)
 
 local GOLD, BLUE, PINK = Color3.fromRGB(255, 215, 70), Color3.fromRGB(150, 190, 255), Color3.fromRGB(255, 176, 214)
@@ -21,11 +22,9 @@ local HUSH_HITS = 45 -- how many of your blasts the Hush can take
 local HUSH_POWER = 0.09 -- the share of your health each of its blasts takes
 local STAND = 3.3
 local WALK_SECONDS = 20 -- to take the stairs before you're carried up
-local STRIKE_SECONDS, STRIKE_RADIUS = 1.4, 7 -- a boss's red circles
 local TRICK_SECONDS = 5 -- between healing, or vanishing
 
 local towerRemote = Sessions.remote("Tower") -- true to climb, false to stop
-local strikeRemote = Sessions.remote("TowerStrike") -- places, radius, seconds until they land
 local climbing: { [Player]: boolean } = {}
 local busy: { [number]: boolean } = {}
 local lower: { [Player]: number } = {} -- checkpoints to go back, after losing straight away
@@ -80,38 +79,6 @@ local function gate(built: Model?, storey: number, open: boolean)
 end
 
 local Tower = {}
-
--- Red circles that land where you're standing. Shields and quick feet beat them.
-local function strike(player: Player, me: Combat.Fighter, by: Combat.Fighter, storeyAt: Vector3, count: number)
-	local root = Sessions.rootOf(player)
-	if not root then
-		return
-	end
-	local places = {}
-	for i = 1, count do
-		local off = if i == 1 then Vector3.zero else Vector3.new(math.random(-14, 14), 0, math.random(-14, 14))
-		local half = Climb.Half - 3
-		table.insert(places, Vector3.new(
-			math.clamp(root.Position.X + off.X, storeyAt.X - half, storeyAt.X + half),
-			storeyAt.Y + 0.6,
-			math.clamp(root.Position.Z + off.Z, storeyAt.Z - half, storeyAt.Z + half)
-		))
-	end
-	strikeRemote:FireClient(player, places, STRIKE_RADIUS, STRIKE_SECONDS)
-	task.delay(STRIKE_SECONDS, function()
-		local now = Sessions.rootOf(player)
-		if not now or Combat.fighterOf(player) ~= me or by.health <= 0 then
-			return
-		end
-		for _, place in places do
-			local gap = now.Position - place
-			if Vector3.new(gap.X, 0, gap.Z).Magnitude < STRIKE_RADIUS and gap.Y < 8 then
-				Combat.hurt(me, by, by.damage * 1.6)
-				return -- one hit, however many circles you're in
-			end
-		end
-	end)
-end
 
 local function stand(player: Player, place: Vector3, ahead: Vector3)
 	local at = place + Vector3.new(0, STAND + 0.6, 0)
@@ -216,7 +183,7 @@ local function climb(player: Player, room: number)
 			local now = os.clock()
 			if boss and now >= nextStrike then
 				nextStrike = now + math.max(2.6, 5.2 - number * 0.06)
-				strike(player, me, foes[1].fighter, middle, math.min(4, 1 + number // 10))
+				Strikes.at(player, me, foes[1].fighter, middle, Climb.Half - 3, math.min(4, 1 + number // 10))
 			end
 			if now >= nextTrick then
 				nextTrick = now + TRICK_SECONDS

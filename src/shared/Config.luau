@@ -154,6 +154,17 @@ local Config = {
 	TowerSeconds = 90, -- for each floor
 	TowerHeal = 0.4, -- of your health, after each floor
 
+	-- The Under (src/server/Under.luau)
+	UnderBonus = 9, -- aura for standing still down there
+	UnderChestSeconds = 1200, -- before you can open the same chest again
+	LanternSeconds = 150, -- how long one burns while you light the rest
+	LanternAura = 40,
+	HollowSeconds = 240, -- to beat the boss
+	UnderRest = 120, -- before the lanterns can be lit again
+	HollowCash = 600,
+	HollowTraining = 400, -- of each stat
+
+	Gravity = 196.2, -- Roblox's own
 	FallHeight = -55, -- fall this far off an island and you go back to the start
 
 	-- Phonk from APM, one of Roblox's music partners, in the Creator Store.

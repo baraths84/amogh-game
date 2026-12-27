@@ -64,6 +64,7 @@ function SaveCodec.sanitize(raw: any): Stats.Data
 	data.scrolls = flags(source.scrolls)
 	data.blossoms = numbers(source.blossoms)
 	data.trialBest = numbers(source.trialBest)
+	data.underChests = numbers(source.underChests)
 	data.trialDay = numbers(source.trialDay)
 	data.bossWins = numbers(source.bossWins)
 	data.receipts = numbers(source.receipts)

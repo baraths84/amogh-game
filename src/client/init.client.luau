@@ -44,6 +44,7 @@ local Speech = require(script.Speech)
 local Builds = require(script.Builds)
 local Islets = require(script.Islets)
 local Trials = require(script.Trials)
+local Under = require(script.Under)
 local Nature = require(script.Nature)
 local Reborn = require(script.Reborn)
 local Story = require(script.Story)
@@ -133,6 +134,7 @@ Meadow.start()
 Guardian.start()
 Islets.start()
 Trials.build(hud.gui)
+Under.start(hud.gui)
 task.spawn(Builds.start)
 Signs.start()
 Nature.start()
@@ -358,6 +360,9 @@ local function hintFor(place: string?): string
 		end
 		return `+{Stats.format(stat("AfkStrength"))} strength   +{Stats.format(stat("AfkStamina"))} stamina   +{Stats.format(stat("AfkAura"))} aura`
 	end
+	if place == "Under" then
+		return `Stand still to meditate for {Config.UnderBonus}x aura`
+	end
 	for _, arena in Config.Arenas do
 		if arena.zone == place then
 			return if player:GetAttribute("Trial") then "" else `{arena.name}: stand still to meditate for {arena.bonus}x aura`
@@ -476,11 +481,12 @@ while true do
 		hud.hint.Text = if bossHealth
 			then "Get out of the red circles, and jump over the shockwave"
 			elseif floor then Tower.hint()
+			elseif player:GetAttribute("Arena") == "Under" then "Stay out of the red circles. The more of you there are, the better"
 			elseif fighting or gym then ""
 			else hintFor(zone)
 		local goal = guide or Lessons.status() or Story.status()
 		local round = Islets.status() -- a round has a clock, so it goes first
-		hud.status.Text = if gym then "" else round or goal or ""
+		hud.status.Text = if gym then "" else round or Under.status() or goal or ""
 		hud.news.Text = if gym then "" else statusText()
 		hud.status.TextColor3 = if goal or round then GOLD else Color3.new(1, 1, 1)
 		hud.sprint.Visible = UserInputService.TouchEnabled
@@ -509,7 +515,7 @@ while true do
 		hud.friends.Text = `+{bonus}%`
 		hud.friends.TextColor3 = Ui.Green
 		local free = not fighting and not gym and not Guide.touring() and not Speech.busy() and player:GetAttribute("Queue") == nil
-		local playing = Trials.update(zone, free)
+		local playing = Trials.update(zone, free) or Under.update(free)
 		Duels.update(free and not playing)
 		if free then
 			Treats.greet()

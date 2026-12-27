@@ -1,6 +1,7 @@
 --!strict
 -- The game's maths. No Roblox services in here, so it can be tested anywhere.
 local Config = require(script.Parent.Config)
+local Worlds = require(script.Parent.Worlds)
 local Items = require(script.Parent.Items)
 
 export type Data = {
@@ -21,6 +22,9 @@ export type Data = {
 	lastSeen: number, -- for aura earned while away
 	trialBest: { [string]: number }, -- your best on each rebirth island
 	trialDay: { [string]: number }, -- the day each one last paid its prize
+	underSeen: number, -- visits to the Under
+	underChests: { [string]: number }, -- when you last opened each chest there
+	hollows: number, -- wins against its boss
 	week: number, -- the week the next two started counting in
 	weekAura: number, -- how much you had when it began
 	weekCash: number,
@@ -106,6 +110,9 @@ function Stats.new(): Data
 		lastSeen = 0,
 		trialBest = {},
 		trialDay = {},
+		underSeen = 0,
+		underChests = {},
+		hollows = 0,
 		week = 0,
 		weekAura = 0,
 		weekCash = 0,
@@ -281,6 +288,9 @@ function Stats.arenaBonus(zone: string?, rebirths: number): number
 		if arena.zone == zone and rebirths >= arena.rebirths then
 			return arena.bonus
 		end
+	end
+	if zone == "Under" and Worlds.knows(rebirths) then
+		return Config.UnderBonus
 	end
 	return 1
 end
