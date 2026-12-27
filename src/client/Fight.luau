@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Elements = require(Shared:WaitForChild("Elements"))
 local Stats = require(Shared:WaitForChild("Stats"))
 local Bots = require(script.Parent.Bots)
 local Glow = require(script.Parent.Glow)
@@ -27,10 +28,10 @@ local mapOnly = RaycastParams.new()
 mapOnly.FilterType = Enum.RaycastFilterType.Include
 mapOnly.FilterDescendantsInstances = { Workspace:WaitForChild("Map") }
 
-type Target = { key: string, position: Vector3, shielded: boolean }
+type Target = { key: string, position: Vector3, shielded: boolean, wide: number } -- wide makes big ones easier to hit
 
 local YELLOW, BLUE = Color3.fromRGB(255, 235, 120), Color3.fromRGB(120, 220, 255)
-local blastSound: Sound, hitSound: Sound, hurtSound: Sound, burstSound: Sound, shieldSound: Sound
+local blastSound: () -> (), hitSound: () -> (), hurtSound: () -> (), burstSound: () -> (), shieldSound: () -> ()
 
 local Fight = {}
 
@@ -51,6 +52,7 @@ local function enemies(): { Target }
 				key = bot.Name,
 				position = bot:GetAttribute("Position") :: Vector3,
 				shielded = bot:GetAttribute("Shielded") == true,
+				wide = if bot:GetAttribute("Kind") == "Guardian" then 10 else 0,
 			})
 		end
 	end
@@ -63,7 +65,7 @@ local function enemies(): { Target }
 			and root
 			and root:IsA("BasePart")
 		then
-			table.insert(found, { key = "p" .. other.UserId, position = root.Position, shielded = other:GetAttribute("Shielded") == true })
+			table.insert(found, { key = "p" .. other.UserId, position = root.Position, shielded = other:GetAttribute("Shielded") == true, wide = 0 })
 		end
 	end
 	return found
@@ -82,6 +84,10 @@ type Shot = {
 	shell: BasePart,
 	winding: { BasePart },
 	aim: CFrame,
+	element: string,
+	rings: { Glow.Ring }, -- wind
+	bolt: { Attachment }?, -- lightning
+	nextMark: number,
 }
 local shots: { Shot } = {}
 
@@ -91,6 +97,34 @@ local function land(shot: Shot)
 	Glow.ripple(at, shot.color, shot.size * 1.5, 0.55, back, 0.5)
 	Glow.swell(at, shot.color, shot.size * 3.4, 0.35, 0.55)
 	Glow.sparks(at, shot.color, 12, 16 + shot.size * 4)
+	if shot.element == "fire" then
+		Glow.swell(at, Color3.fromRGB(255, 214, 110), shot.size * 2.4, 0.5, 0.45)
+		Glow.sparks(at + Vector3.new(0, 1, 0), Color3.fromRGB(255, 190, 80), 18, 12)
+	elseif shot.element == "water" then
+		for i = 1, 3 do
+			Glow.ripple(at - Vector3.new(0, 2, 0), shot.color, shot.size * (1.6 + i), 0.4 + i * 0.15, nil, 0.4 + i * 0.1)
+		end
+	elseif shot.element == "wind" then
+		for i = 1, 3 do
+			Glow.ripple(at + Vector3.new(0, i * 1.5 - 3, 0), shot.color, shot.size * 2.4, 0.3 + i * 0.12, nil, 0.55)
+		end
+	elseif shot.element == "lightning" then
+		local folder = Glow.hidden("Struck", Workspace)
+		for i = 1, 4 do
+			local angle = i * math.pi / 2 + math.random()
+			Glow.strike(Glow.bolt(shot.color, folder), at, at + Vector3.new(math.cos(angle) * 4, math.random() * 4 - 2, math.sin(angle) * 4))
+		end
+		task.delay(0.18, function()
+			folder:Destroy()
+		end)
+	end
+	for _, ring in shot.rings do
+		ring.anchor:Destroy()
+	end
+	local anchor = shot.bolt and shot.bolt[1].Parent
+	if anchor then
+		anchor:Destroy()
+	end
 	shot.shell:Destroy()
 	shot.core.Transparency = 1
 	for _, piece in shot.winding do
@@ -104,7 +138,7 @@ local function land(shot: Shot)
 	end)
 end
 
-local function drawBolt(from: Vector3, to: Vector3, seconds: number, color: Color3, power: number?)
+local function drawBolt(from: Vector3, to: Vector3, seconds: number, color: Color3, power: number?, element: string?)
 	if (to - from).Magnitude < 0.5 then
 		return
 	end
@@ -122,7 +156,22 @@ local function drawBolt(from: Vector3, to: Vector3, seconds: number, color: Colo
 		shell = Glow.shell(color, size * 2, 0.6, Workspace),
 		winding = {},
 		aim = CFrame.lookAt(from, to),
+		element = element or "",
+		rings = {},
+		bolt = nil,
+		nextMark = 0,
 	}
+	if element == "fire" then
+		local tail = Glow.motes(core, Color3.fromRGB(255, 170, 60), 90)
+		tail.Lifetime = NumberRange.new(0.15, 0.35)
+		tail.Size = NumberSequence.new(size * 1.1, 0)
+	elseif element == "wind" then
+		for i = 1, 3 do
+			table.insert(shot.rings, Glow.ring(size * (0.7 + i * 0.35), color, Workspace))
+		end
+	elseif element == "lightning" then
+		shot.bolt = Glow.bolt(color, Workspace)
+	end
 	for _ = 1, 2 do
 		table.insert(shot.winding, Glow.orb(color, Workspace, size * 0.32, 0.4))
 	end
@@ -142,6 +191,17 @@ local function moveShots()
 		for side, piece in shot.winding do
 			local angle = now * 26 + side * math.pi
 			piece.CFrame = at * CFrame.new(math.cos(angle) * shot.size * 1.1, math.sin(angle) * shot.size * 1.1, 0)
+		end
+		for n, ring in shot.rings do -- a little cyclone on its side
+			ring.anchor.CFrame = at * CFrame.new(0, 0, n * 0.9 - 1.8) * CFrame.Angles(math.pi / 2, now * 14, 0)
+		end
+		if now >= shot.nextMark then
+			shot.nextMark = now + 0.045
+			if shot.bolt then
+				Glow.strike(shot.bolt, shot.from:Lerp(shot.to, math.max(0, along - 0.5)), at.Position)
+			elseif shot.element == "water" then
+				Glow.ripple(at.Position, shot.color, shot.size * 1.3, 0.35, shot.to - shot.from, 0.55)
+			end
 		end
 		if along >= 1 then
 			table.remove(shots, i)
@@ -173,12 +233,6 @@ local function drawBurst(at: Vector3, radius: number, color: Color3)
 	end
 end
 
--- A slightly different pitch each time, so repeats don't grate
-local function play(sound: Sound, pitch: number)
-	sound.PlaybackSpeed = pitch * (0.94 + math.random() * 0.12)
-	sound:Play()
-end
-
 local lastShot = 0
 function Fight.blast()
 	local character = player.Character
@@ -203,7 +257,7 @@ function Fight.blast()
 	local bestAngle = math.rad(if mouse then 9 else 40)
 	for _, target in enemies() do
 		local offset = target.position - ray.Origin
-		local angle = math.acos(math.clamp(direction:Dot(offset.Unit), -1, 1))
+		local angle = math.acos(math.clamp(direction:Dot(offset.Unit), -1, 1)) - math.atan2(target.wide, offset.Magnitude)
 		local reach = target.position - root.Position
 		if
 			angle < bestAngle
@@ -214,22 +268,24 @@ function Fight.blast()
 		end
 	end
 
-	local color = Stats.auraColor(stat("Aura"), player:GetAttribute("Style") :: string? or "")
+	local element = player:GetAttribute("Element") :: string? or ""
+	local chosen = Elements.find(element)
+	local color = if chosen then chosen.color else Stats.auraColor(stat("Aura"), player:GetAttribute("Style") :: string? or "")
 	local _, rank = Stats.auraTier(stat("Aura"))
 	local from = root.Position + Vector3.new(0, 1, 0)
-	play(blastSound, 0.7)
+	blastSound()
 	if best then
-		drawBolt(from, best.position, 0.16, color, rank)
+		drawBolt(from, best.position, 0.16, color, rank, element)
 		if best.shielded then
 			Popup.world(best.position, "BLOCKED", BLUE)
 		else
-			Popup.world(best.position, `-{math.floor(Stats.damage(stat("Strength"), stat("Rebirths")))}`, YELLOW)
-			play(hitSound, 1.3)
+			Popup.world(best.position, `-{math.floor(Stats.damage(stat("Strength"), stat("Rebirths")) * (if player:GetAttribute("FormUntil") then Config.FormDamage else 1))}`, YELLOW)
+			hitSound()
 		end
 		fireRemote:FireServer(best.key, best.position)
 	else
 		local far = ray.Origin + direction * 80
-		drawBolt(from, far, 0.3, color, rank)
+		drawBolt(from, far, 0.3, color, rank, element)
 		fireRemote:FireServer("", far)
 	end
 end
@@ -245,7 +301,7 @@ function Fight.shield()
 	if Fight.active() and os.clock() >= shieldReady then
 		shieldReady = os.clock() + Config.ShieldCooldown
 		shieldRemote:FireServer()
-		play(shieldSound, 0.5)
+		shieldSound()
 	end
 end
 
@@ -293,15 +349,15 @@ end
 
 function Fight.start()
 	local gui = player:WaitForChild("PlayerGui")
-	blastSound = Sounds.new("electronicpingshort", 0.12, gui)
-	hitSound = Sounds.new("Kerplunk", 0.2, gui)
-	hurtSound = Sounds.new("splat", 0.2, gui)
-	burstSound = Sounds.new("collide", 0.35, gui)
-	shieldSound = Sounds.new("electronicpingshort", 0.25, gui)
+	blastSound = Sounds.phonk("Blast", gui)
+	hitSound = Sounds.phonk("Hit", gui)
+	hurtSound = Sounds.phonk("Hurt", gui)
+	burstSound = Sounds.phonk("Burst", gui)
+	shieldSound = Sounds.phonk("Shield", gui)
 	local health = stat("Health")
 	player:GetAttributeChangedSignal("Health"):Connect(function()
 		if Fight.active() and stat("Health") < health then
-			play(hurtSound, 0.9)
+			hurtSound()
 		end
 		health = stat("Health")
 	end)
@@ -310,7 +366,7 @@ function Fight.start()
 	burstFxRemote.OnClientEvent:Connect(function(at: Vector3, radius: number, color: Color3)
 		local camera = Workspace.CurrentCamera
 		if camera and (camera.CFrame.Position - at).Magnitude < 90 then
-			play(burstSound, 0.7)
+			burstSound()
 		end
 		drawBurst(at, radius, color)
 	end)

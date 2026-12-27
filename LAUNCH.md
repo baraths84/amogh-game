@@ -18,6 +18,7 @@ In the [Creator Dashboard](https://create.roblox.com/dashboard/creations), open 
 | Pass | 2x Stamina | 99 |
 | Pass | 2x Aura | 179 |
 | Pass | Auto Train | 79 |
+| Pass | Nova Spirit | 79 |
 | Developer product | 2x Everything (15 min) | 19 |
 | Developer product | 500 Ryo | 9 |
 | Developer product | 2,500 Ryo | 39 |

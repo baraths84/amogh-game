@@ -21,6 +21,21 @@ function Glow.hidden(name: string, parent: Instance): Part
 	return part
 end
 
+-- A part you can see. round squashes a ball to fit the size.
+function Glow.solid(name: string, size: Vector3, color: Color3, parent: Instance, round: boolean): Part
+	local part = Glow.hidden(name, parent)
+	part.Size = size
+	part.Color = color
+	part.Transparency = 0
+	part.Material = Enum.Material.SmoothPlastic
+	if round then
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = part
+	end
+	return part
+end
+
 function Glow.attach(parent: Instance, where: CFrame): Attachment
 	local attachment = Instance.new("Attachment")
 	attachment.CFrame = where

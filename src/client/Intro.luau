@@ -1,6 +1,7 @@
 --!strict
 -- The opening. A short legend told over slow shots of the islands, then AURA
--- BATTLES slams in as the music drops. The music is the only sound.
+-- BATTLES slams in as the music drops. The music
+-- and the storyteller are the only sounds.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -10,6 +11,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Lettering = require(Shared:WaitForChild("Lettering"))
 local Music = require(script.Parent.Music)
 local Ui = require(script.Parent.Ui)
+local Voice = require(script.Parent.Voice)
 
 local LINES = { { text = "AURA", y = 0.3 }, { text = "BATTLES", y = 0.55 } }
 local TAGS = { "TRAIN", "REBIRTH", "FIGHT" }
@@ -62,6 +64,7 @@ function Intro.stop()
 	if gui then
 		gui:Destroy()
 		gui = nil
+		Voice.stop()
 		Music.release()
 	end
 	if filming then
@@ -99,6 +102,9 @@ local function tell(screen: ScreenGui, shade: Frame, stillWanted: () -> boolean)
 			camera.CFrame = CFrame.lookAt(shot.from:Lerp(shot.to, along), shot.at)
 		end
 	end)
+	for _, scene in STORY do
+		Voice.prepare("Story", scene.text)
+	end
 	local film = layer("Story", 5, screen)
 	for _, top in { true, false } do -- black bars, like a film
 		local bar = Ui.frame("Bar", UDim2.fromScale(0, if top then 0 else 0.88), UDim2.fromScale(1, 0.12), Vector2.zero, film)
@@ -125,8 +131,15 @@ local function tell(screen: ScreenGui, shade: Frame, stillWanted: () -> boolean)
 		tween(shade, 0.7, Enum.EasingStyle.Quad, { BackgroundTransparency = 0.72 })
 		tween(line, 0.7, Enum.EasingStyle.Quad, { TextTransparency = 0 })
 		tween(ink, 0.7, Enum.EasingStyle.Quad, { Transparency = 0 })
+		Voice.say("Story", scene.text)
 		if not hold(seconds - 0.5, stillWanted) then
 			return false
+		end
+		local cap = os.clock() + 4
+		while Voice.speaking() and os.clock() < cap do
+			if not hold(0.1, stillWanted) then
+				return false
+			end
 		end
 		tween(shade, 0.5, Enum.EasingStyle.Quad, { BackgroundTransparency = 0 })
 		tween(line, 0.4, Enum.EasingStyle.Quad, { TextTransparency = 1 })

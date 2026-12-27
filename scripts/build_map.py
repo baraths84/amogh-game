@@ -297,6 +297,7 @@ GYM_X = -130  # the gym, to the left of spawn
 TRACK_X = 165  # the track, to the right
 PLAZA_Z = 128  # the Aura Plaza, behind
 AFK_X, AFK_Z = -96, 96  # the AFK island, behind on the left
+GUARD_X, GUARD_Z, GUARD_RADIUS = -222, 98, 44
 AFK_RADIUS = 30
 BRAWL_X, BRAWL_Z = -110, -200  # the Brawl Yard, ahead on the left
 ARENA_X, ARENA_Z = 110, -156  # the battle courts, ahead on the right
@@ -704,13 +705,13 @@ ground += wide_island(GYM_X + 2, 0, 88, 82)
 ground += wide_island(TRACK_X, 0, 168, 118)
 ground += wide_island(BRAWL_X, BRAWL_Z + 6, 150, 214)
 ground += wide_island(ARENA_X, ARENA_Z + 4, 254, 134)
-ground += round_island(0, PLAZA_Z, 43) + round_island(AFK_X, AFK_Z, AFK_RADIUS)
+ground += round_island(0, PLAZA_Z, 43) + round_island(AFK_X, AFK_Z, AFK_RADIUS) + round_island(GUARD_X, GUARD_Z, GUARD_RADIUS)
 for x, z, y in CLIMB:
     ground += round_island(x, z, CLIMB_RADIUS, y)
 
 for points, y in [(round_edge(0, 0, START_RADIUS, 22), 0), (wide_edge(GYM_X + 2, 0, 88, 82), 0), (wide_edge(TRACK_X, 0, 168, 118), 0),
                   (wide_edge(BRAWL_X, BRAWL_Z + 6, 150, 214, gap=17), 0), (wide_edge(ARENA_X, ARENA_Z + 4, 254, 134, gap=17), 0),
-                  (round_edge(0, PLAZA_Z, 43, 18), 0), (round_edge(AFK_X, AFK_Z, AFK_RADIUS, 14), 0)] + [(round_edge(x, z, CLIMB_RADIUS, 14), y) for x, z, y in CLIMB]:
+                  (round_edge(0, PLAZA_Z, 43, 18), 0), (round_edge(AFK_X, AFK_Z, AFK_RADIUS, 14), 0), (round_edge(GUARD_X, GUARD_Z, GUARD_RADIUS, 18), 0)] + [(round_edge(x, z, CLIMB_RADIUS, 14), y) for x, z, y in CLIMB]:
     ground += fringe(points, y)
 
 # Bridges from the start island, and the climb to the rebirth islands
@@ -720,6 +721,7 @@ for (x1, z1), (x2, z2) in [((-48, 0), (-84, 0)), ((48, 0), (83, 0)), ((0, 48), (
     far = math.hypot(x1, z1)
     ground.append(path(x1 / far * 18, z1 / far * 18, x1, z1))
     bridges += shrine_gate(x1 * 0.93, z1 * 0.93, math.degrees(math.atan2(x1, z1)))
+bridges += bridge((AFK_X - AFK_RADIUS + 2, 0.06, GUARD_Z), (GUARD_X + GUARD_RADIUS - 2, 0.06, GUARD_Z))
 before = (0, PLAZA_Z, 0, 43)
 for x, z, y in CLIMB:
     bx, bz, by, reach = before
@@ -802,6 +804,25 @@ trees += tree(AFK_X + 25, AFK_Z - 3, 9, LEAF_TEAL) + tree(AFK_X - 4, AFK_Z - 25,
 for dx, dz in ((20, 14), (-25, -5), (-14, -20), (2, 26)):
     trees += bush(AFK_X + dx, AFK_Z + dz, LEAF_PINK)
 
+# Guardian Island, where Stoneheart sleeps. The guardian itself is drawn by the game.
+guard = [disc("Arena", GUARD_X, GUARD_Z, 0.12, 36, 0.4, PATH, "Slate"), disc("ArenaRing", GUARD_X, GUARD_Z, 0.18, 24, 0.4, STONE, "Slate"),
+         disc("ArenaFloor", GUARD_X, GUARD_Z, 0.22, 22.6, 0.4, PATH, "Slate"), disc("Seat", GUARD_X, GUARD_Z, 0.7, 8, 0.9, ROCK, "Slate"),
+         path(GUARD_X + 34, GUARD_Z, GUARD_X + 42, GUARD_Z, 13), sign(GUARD_X, 34, GUARD_Z, "GUARDIAN ISLAND", "Stoneheart wakes every 15 minutes", AMBER)]
+for n in range(12):  # a ring of old standing stones with glowing marks
+    a = 90 + 360 * n / 12
+    if n in (0, 11, 1):
+        continue  # the way in
+    stone = Spot(guard, GUARD_X, GUARD_Z, a)
+    tall = 9 + n * 5 % 4 * 1.6
+    stone.add("StandingStone", 0, tall / 2 - 0.3, 38.5, 5, tall, 2.4, ROCK, "Slate", solid=True, rot=tilt((n % 3 - 1) * 4, a))
+    stone.add("StoneMoss", 0.4, tall - 0.4, 38.5, 4.6, 0.8, 2.7, LEAF, "Grass", rot=tilt((n % 3 - 1) * 4, a))
+    stone.add("Rune", 0, tall * 0.55, 37.2, 0.4, 2.6, 0.2, TEAL, "Neon")
+    stone.add("Rune", 0, tall * 0.55 + 0.7, 37.2, 1.5, 0.35, 0.2, TEAL, "Neon", rot=tilt(30 if n % 2 else -30, a))
+for side in (-1, 1):
+    guard += stone_lantern(GUARD_X + 40, GUARD_Z + side * 11, 90)
+bridges += shrine_gate(GUARD_X + 39, GUARD_Z, 90)
+trees += tree(GUARD_X - 30, GUARD_Z + 27, 11, LEAF, 0) + tree(GUARD_X - 30, GUARD_Z - 27, 10, LEAF_PINK, 0)
+
 # Clouds below and around, and small islands in the distance
 sky = []
 for n in range(54):
@@ -827,7 +848,7 @@ for n in range(11):
     a, far = math.tau * n / 11 + rng.uniform(-0.15, 0.15), rng.uniform(560, 680)
     sky += cumulus(far * math.cos(a), rng.uniform(-60, 10), far * math.sin(a), rng.uniform(110, 170))
 sky += round_island(0, -345, 27, 18) + pagoda(0, -345, 18) + tree(20, -334, 12, LEAF_PINK, 18) + tree(-20, -336, 11, LEAF, 18)
-for x, y, z, r in [(-250, 22, 90, 17), (-215, 60, -40, 11), (300, 40, 110, 18), (290, 66, -60, 12), (150, 74, -350, 20), (-150, 38, -360, 12),
+for x, y, z, r in [(-262, 22, 30, 15), (-235, 60, -50, 11), (300, 40, 110, 18), (290, 66, -60, 12), (150, 74, -350, 20), (-150, 38, -360, 12),
                    (-230, -30, 190, 20), (240, -34, 220, 22), (-300, 10, -200, 16), (330, 6, -230, 18)]:
     sky += round_island(x, z, r, y) + tree(x + r * 0.2, z, r * 0.6, [LEAF, LEAF_TEAL][r % 2], y)
     if r >= 17:
@@ -1585,6 +1606,7 @@ for name, title, x, z, tint in [("AuraBoard", "Most Aura", -8.3, -42, PURPLE), (
 
 zones = [zone("Strength", SX, 0, 60, 50), zone("Aura", 0, PLAZA_Z, 34, 34)]
 zones += [moved([zone(f"Arena{i + 1}", x, z, 28, 28)], 0, y, 0)[0] for i, (x, z, y) in enumerate(CLIMB)]
+zones.append(zone("Guardian", GUARD_X, GUARD_Z, 62, 62, 60))
 zones.append(zone("Afk", AFK_X, AFK_Z, 40, 40))
 zones.append(zone("Brawl", BRAWL_X, BRAWL_Z, BW - 2, BD - 2, 60))
 zones += [zone("Stamina", x, z, w, d) for x, z, w, d in rims]
@@ -1606,7 +1628,7 @@ model = {"className": "Folder", "children": [
     folder("IronGym", gym), folder("Equipment", equipment), folder("Weights", weights), folder("Coach", coach),
     folder("StaminaTrack", track), folder("AuraPlaza", aura), folder("SpiritTree", elder), folder("Arenas", arenas), folder("Gates", gates),
     folder("BotBattle", brawl), folder("Cover", cover), folder("AuraArena", arena_lot), folder("Boards", boards),
-    folder("AfkIsland", afk),
+    folder("AfkIsland", afk), folder("GuardianIsland", guard),
     folder("Zones", zones)]}
 out = Path(__file__).resolve().parent.parent / "map" / "Map.model.json"
 out.write_text(json.dumps(model, separators=(",", ":")) + "\n")

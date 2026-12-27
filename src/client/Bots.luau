@@ -384,7 +384,9 @@ function Bots.start()
 		local parts: { BasePart }, places: { CFrame } = {}, {}
 		updateRunners(elapsed, parts, places)
 		for _, folder in botFolder:GetChildren() do
-			updateBot(folder, elapsed, parts, places)
+			if not folder:GetAttribute("Kind") then -- the guardian has its own body
+				updateBot(folder, elapsed, parts, places)
+			end
 		end
 		for folder, view in table.clone(fighters) do
 			if folder.Parent ~= botFolder then

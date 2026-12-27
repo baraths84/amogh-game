@@ -1,6 +1,7 @@
 --!strict
--- The tutorial: the opening animation, then a tour of the whole game. The guide
--- New players get it once. Talking to Kairo later starts the tour again.
+-- The tutorial: the opening animation, then a tour of the whole game.
+-- New players get it once. After that, Kairo hands out daily missions, and can
+-- give the tour again.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -13,8 +14,14 @@ local Intro = require(script.Parent.Intro)
 local Kairo = require(script.Parent.Kairo)
 local Speech = require(script.Parent.Speech)
 local Ui = require(script.Parent.Ui)
+local Voice = require(script.Parent.Voice)
 
 local ARROW_HEIGHT = 0.9
+local HELLOS = {
+	"Back for more? Here's what I've got for you today.",
+	"There you are! Three missions, fresh every day.",
+	"Your aura's looking strong. Ready to work?",
+}
 
 local player = Players.LocalPlayer
 local tutorialRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Tutorial") :: RemoteEvent
@@ -68,7 +75,7 @@ local function endTour()
 	Intro.stop()
 	Speech.stop()
 	Kairo.goHome()
-	Kairo.setTalk("Take the tour")
+	Kairo.setTalk("Missions")
 end
 
 -- Waits until something is true. Returns false if the tour ended first.
@@ -97,6 +104,10 @@ end
 local function say(id: number, line: Tour.Line): boolean
 	pointAt(line.point)
 	local finished = pause(id, Kairo.say(wording(line)))
+	local cap = os.clock() + 4
+	finished = finished and waitUntil(id, function()
+		return not Voice.speaking() or os.clock() > cap
+	end)
 	pointer.Visible = false
 	return finished
 end
@@ -190,7 +201,7 @@ local function giveTour(id: number)
 	endTour()
 end
 
-local function beginTour()
+function Guide.tour()
 	run += 1
 	active = true
 	task.spawn(giveTour, run)
@@ -253,7 +264,7 @@ function Guide.update(scale: number): string?
 		if stat("Tutorial") == 0 and stat("Rebirths") == 0 then
 			welcome()
 		else
-			Kairo.setTalk("Take the tour")
+			Kairo.setTalk("Missions")
 		end
 	end
 	skipScale.Scale = scale
@@ -263,7 +274,8 @@ function Guide.update(scale: number): string?
 end
 
 -- menu is the column of buttons that Kairo points at near the end
-function Guide.start(menu: Frame)
+-- openMissions shows the day's missions
+function Guide.start(menu: Frame, openMissions: () -> ())
 	-- Its own layer, so the skip button also shows over the opening animation
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "TutorialGui"
@@ -284,7 +296,14 @@ function Guide.start(menu: Frame)
 	pointer.TextStrokeTransparency = 0.2
 	pointer.Visible = false
 
-	Kairo.start(beginTour)
+	Kairo.start(function()
+		if active then
+			Guide.tour()
+		else
+			Kairo.say(HELLOS[math.random(#HELLOS)])
+			openMissions()
+		end
+	end)
 	RunService.PreSimulation:Connect(function(elapsed)
 		Kairo.update(elapsed, playerAt())
 		drawArrows()

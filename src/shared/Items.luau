@@ -26,6 +26,7 @@ local Items = {
 		{ key = "DoubleStamina", name = "2x Stamina", about = "Double stamina forever", robux = 99, id = 0 },
 		{ key = "DoubleAura", name = "2x Aura", about = "Double aura forever", robux = 179, id = 0 },
 		{ key = "AutoTrain", name = "Auto Train", about = "Pops the gym bubbles for you", robux = 79, id = 0 },
+		{ key = "PetNova", name = "Nova Spirit", about = "Star spirit pet, +30% training", robux = 79, id = 0 },
 	} :: { Pass },
 
 	Products = {

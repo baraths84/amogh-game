@@ -6,6 +6,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Stats = require(Shared:WaitForChild("Stats"))
+local Pets = require(Shared:WaitForChild("Pets"))
 local Overhead = require(script.Parent.Overhead)
 
 export type Session = {
@@ -37,6 +38,8 @@ export type Session = {
 	flyReady: number,
 	tookOff: CFrame?, -- where to put you back if a flight ends in mid-air
 	toldAsleep: boolean,
+	formUntil: number,
+	formReady: number,
 	afk: { seconds: number, strength: number, stamina: number, aura: number }?, -- earned this time on the AFK island
 }
 
@@ -90,6 +93,8 @@ function Sessions.create(data: Stats.Data, canSave: boolean): Session
 		flyReady = 0,
 		tookOff = nil,
 		toldAsleep = false,
+		formUntil = 0,
+		formReady = 0,
 		afk = nil,
 	}
 end
@@ -128,6 +133,8 @@ function Sessions.publish(player: Player)
 	player:SetAttribute("BoostUntil", data.boostUntil)
 	player:SetAttribute("Style", data.style)
 	player:SetAttribute("Title", data.title)
+	player:SetAttribute("Pet", data.pet)
+	player:SetAttribute("Element", data.element)
 	player:SetAttribute("StrengthCombo", session.strengthCombo)
 	player:SetAttribute("StaminaCombo", session.staminaCombo)
 	player:SetAttribute("Gifts", session.gifts)
@@ -160,6 +167,10 @@ local function rate(session: Session, pass: string): number
 	if os.time() < session.data.boostUntil then
 		total *= 2
 	end
+	if session.formUntil > 0 then
+		total *= Config.FormTraining
+	end
+	total *= 1 + Pets.boost(session.data.pet)
 	return total
 end
 

@@ -10,6 +10,7 @@ local Stats = require(Shared:WaitForChild("Stats"))
 local Track = require(Shared:WaitForChild("Track"))
 local Zones = require(Shared:WaitForChild("Zones"))
 local Combat = require(script.Parent.Combat)
+local Missions = require(script.Parent.Missions)
 local Sessions = require(script.Parent.Sessions)
 
 type Session = Sessions.Session
@@ -44,6 +45,7 @@ end
 
 local function train(player: Player, session: Session, elapsed: number)
 	session.data.timePlayed += elapsed
+	Missions.update(player, session)
 	local root = Sessions.rootOf(player)
 	if not root then
 		session.lastPosition = nil
@@ -130,6 +132,7 @@ local function checkRunners(player: Player, session: Session)
 			session.runnersNear[i] = nil
 			if session.speed > Config.WalkSpeed * 0.5 then
 				session.staminaCombo += 1
+				session.data.dodges += 1
 				session.staminaComboAt = now
 				comboRemote:FireClient(player, "Dodge")
 				player:SetAttribute("StaminaCombo", session.staminaCombo)

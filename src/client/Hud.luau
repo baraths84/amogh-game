@@ -74,6 +74,9 @@ function Hud.build(parent: Instance)
 	local music = Ui.button("Music", UDim2.fromOffset(152, 0), UDim2.fromOffset(38, 38), Vector2.zero, Ui.Panel, left)
 	music.Text = "♪"
 	Ui.outline(music, Ui.Rim)
+	local voice = Ui.button("Voice", UDim2.fromOffset(196, 0), UDim2.fromOffset(38, 38), Vector2.zero, Ui.Panel, left)
+	voice.Text = "🗣️"
+	Ui.outline(voice, Ui.Rim)
 	-- Each menu has its own plate, color and icon, so the two never read as one sign
 	local function menu(name: string, y: number, color: Color3, icon: string): TextButton
 		local new = Ui.button(name, UDim2.fromOffset(0, y), UDim2.fromOffset(212, 72), Vector2.zero, Ui.Panel, left)
@@ -124,6 +127,16 @@ function Hud.build(parent: Instance)
 	local fly = Ui.button("Fly", if touch then UDim2.new(1, -200, 1, -192) else UDim2.new(1, -24, 1, -24), UDim2.fromOffset(120, 74), Vector2.new(1, 1), Ui.Blue, gui)
 	fly.Text = "FLY"
 	fly.Visible = false
+	local form = Ui.button("Form", if touch then UDim2.new(1, -200, 1, -276) else UDim2.new(1, -154, 1, -24), UDim2.fromOffset(120, 74), Vector2.new(1, 1), Ui.Orange, gui)
+	form.Text = "FORM"
+	form.Visible = false
+
+	-- The guardian's health, while you fight it
+	local bossFill, bossText =
+		Chrome.bar("Boss", UDim2.new(0.5, -300, 0, 156), UDim2.fromOffset(600, 34), Ui.Orange, Color3.fromRGB(170, 40, 30), gui)
+	bossText.Text = "STONEHEART"
+	local boss = gui:FindFirstChild("Boss") :: Frame
+	boss.Visible = false
 
 	local notice = Ui.label("Notice", UDim2.new(0.5, -350, 0, 84), UDim2.fromOffset(700, 36), 26, gui)
 	notice.TextStrokeTransparency = 0.3
@@ -167,6 +180,12 @@ function Hud.build(parent: Instance)
 		sprint = sprint,
 		dash = dash,
 		fly = fly,
+		form = form,
+		voice = voice,
+		top = top,
+		boss = boss,
+		bossFill = bossFill,
+		bossText = bossText,
 		notice = notice,
 		status = status,
 	}

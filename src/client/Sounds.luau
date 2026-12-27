@@ -60,4 +60,42 @@ function Sounds.phonkHit(parent: Instance): () -> ()
 	end
 end
 
+-- Every other sound is made from the same two pieces, so it all sounds like the
+-- music: how loud and how fast each plays. Lower is deeper.
+type Mix = { cowbell: number, pitch: number, bass: number, depth: number }
+local MIXES: { [string]: Mix } = {
+	Blast = { cowbell = 0.13, pitch = 1.05, bass = 0, depth = 1 },
+	Hit = { cowbell = 0.2, pitch = 0.7, bass = 0.25, depth = 0.9 },
+	Hurt = { cowbell = 0, pitch = 1, bass = 0.6, depth = 0.75 },
+	Burst = { cowbell = 0.25, pitch = 0.5, bass = 0.9, depth = 0.45 },
+	Shield = { cowbell = 0.25, pitch = 0.42, bass = 0, depth = 1 },
+	Thud = { cowbell = 0, pitch = 1, bass = 1, depth = 0.38 },
+	Deep = { cowbell = 0.3, pitch = 0.56, bass = 0.9, depth = 0.5 },
+}
+
+-- Returns what plays the named sound, a little different each time.
+function Sounds.phonk(name: string, parent: Instance): () -> ()
+	local mix = MIXES[name]
+	local parts: { { sound: Sound, speed: number } } = {}
+	if mix.cowbell > 0 then
+		local cowbell = Sounds.new("electronicpingshort", mix.cowbell, parent)
+		cowbell.Name = name .. "Cowbell"
+		drive(cowbell, 0.6, -20, 6, -10)
+		table.insert(parts, { sound = cowbell, speed = mix.pitch })
+	end
+	if mix.bass > 0 then
+		local bass = Sounds.new("bass", mix.bass, parent)
+		bass.Name = name .. "Bass"
+		drive(bass, 0.75, 10, 0, -30)
+		table.insert(parts, { sound = bass, speed = mix.depth })
+	end
+	return function()
+		local change = 0.96 + math.random() * 0.08
+		for _, part in parts do
+			part.sound.PlaybackSpeed = part.speed * change
+			part.sound:Play()
+		end
+	end
+end
+
 return Sounds

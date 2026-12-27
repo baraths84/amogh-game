@@ -3,11 +3,15 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 local SocialService = game:GetService("SocialService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Elements = require(Shared:WaitForChild("Elements"))
 local Items = require(Shared:WaitForChild("Items"))
+local Missions = require(Shared:WaitForChild("Missions"))
+local Pets = require(Shared:WaitForChild("Pets"))
 local Stats = require(Shared:WaitForChild("Stats"))
 local Chrome = require(script.Parent.Chrome)
 local Ui = require(script.Parent.Ui)
@@ -19,6 +23,9 @@ local itemRemote = remotes:WaitForChild("Item") :: RemoteEvent
 local buyRemote = remotes:WaitForChild("Buy") :: RemoteEvent
 local giftRemote = remotes:WaitForChild("Gift") :: RemoteEvent
 local codeRemote = remotes:WaitForChild("Code") :: RemoteEvent
+local petRemote = remotes:WaitForChild("Pet") :: RemoteEvent
+local elementRemote = remotes:WaitForChild("Element") :: RemoteEvent
+local visitRemote = remotes:WaitForChild("VisitGuardian") :: RemoteEvent
 local rebirthRemote = remotes:WaitForChild("Rebirth") :: RemoteEvent
 
 local Menus = {}
@@ -73,6 +80,11 @@ function Menus.toggle(name: string)
 	Menus.refresh()
 end
 
+function Menus.open(name: string)
+	Menus.close()
+	Menus.toggle(name)
+end
+
 function Menus.close()
 	for _, frame in panels do
 		frame.Visible = false
@@ -86,7 +98,7 @@ function Menus.refresh()
 end
 
 local function buildBattle(gui: Instance)
-	local frame = panel("Battle", "AURA BATTLES", 270, gui)
+	local frame = panel("Battle", "AURA BATTLES", 444, gui)
 	local about = Ui.label("About", UDim2.fromOffset(20, 50), UDim2.new(1, -40, 0, 44), 16, frame)
 	about.TextWrapped = true
 	about.Text = "Beat the other team with your aura powers and win Ryo. There is always a match ready for you."
@@ -108,6 +120,42 @@ local function buildBattle(gui: Instance)
 		for mode, button in buttons do
 			button.Text = if player:GetAttribute("Queue") == mode then "LEAVE" else mode
 		end
+	end)
+
+	local about2 = Ui.label("Element", UDim2.fromOffset(20, 258), UDim2.new(1, -40, 0, 24), 16, frame)
+	for i, element in Elements.List do
+		local button = Ui.button(element.id, UDim2.fromOffset(20 + (i - 1) * 147, 286), UDim2.fromOffset(139, 66), Vector2.zero, Ui.Panel, frame)
+		button.TextSize = 16
+		button.Text = `{element.icon}\n{element.name}`
+		button.Activated:Connect(function()
+			elementRemote:FireServer(element.id)
+		end)
+		table.insert(refreshers, function()
+			local chosen = player:GetAttribute("Element") == element.id
+			button.BackgroundColor3 = if chosen then element.color:Lerp(Ui.Panel, 0.3) else Ui.Panel
+			Ui.outline(button, element.color).Thickness = if chosen then 4 else 2
+		end)
+	end
+	table.insert(refreshers, function()
+		local element = Elements.find(player:GetAttribute("Element") :: string? or "")
+		about2.Text = if element then `{element.name}: {element.about}` else "Pick an element for your aura blasts"
+	end)
+
+	local guardian = Ui.button("Guardian", UDim2.fromOffset(20, 368), UDim2.fromOffset(580, 56), Vector2.zero, Ui.Orange, frame)
+	guardian.TextSize = 19
+	guardian.Activated:Connect(function()
+		if Workspace:GetAttribute("GuardianUntil") then
+			visitRemote:FireServer()
+			frame.Visible = false
+		end
+	end)
+	table.insert(refreshers, function()
+		local awake = Workspace:GetAttribute("GuardianUntil") ~= nil
+		local wait = math.max(0, math.ceil((Workspace:GetAttribute("GuardianAt") :: number? or 0) - Workspace:GetServerTimeNow()))
+		guardian.Text = if awake
+			then "FIGHT STONEHEART WITH EVERYONE!"
+			else `The guardian Stoneheart wakes in {wait // 60}:{string.format("%02d", wait % 60)}`
+		guardian.BackgroundTransparency = if awake then 0 else 0.6
 	end)
 end
 
@@ -141,6 +189,49 @@ local function buildItems(page: Frame)
 			local owned = table.find(string.split(player:GetAttribute("Owned") :: string? or "", ","), item.id) ~= nil
 			local wearing = player:GetAttribute(item.kind) == item.id
 			button.Text = `{item.name}\n{if wearing then "WEARING" elseif owned then "WEAR" else Stats.format(item.price) .. " Ryo"}`
+		end)
+	end
+end
+
+local function buildSpirits(page: Frame)
+	Ui.label("About", UDim2.fromOffset(20, 0), UDim2.new(1, -40, 0, 24), 16, page).Text =
+		"Spirits follow you and boost all training. Tap one of yours to call it."
+	local index = 0
+	for _, pet in Pets.List do
+		local pass: Items.Pass? = nil
+		for _, one in Items.Passes do
+			if one.key == pet.pass then
+				pass = one
+			end
+		end
+		if pass and pass.id == 0 and not RunService:IsStudio() then
+			continue
+		end
+		index += 1
+		local button = card(page, index, 34, 92, pet.accent:Lerp(Ui.Panel, 0.65))
+		button.TextColor3 = pet.color:Lerp(Ui.White, 0.5)
+		Ui.outline(button, pet.color)
+		local function mine(): boolean
+			if pet.pass then
+				return player:GetAttribute(pet.pass) == true
+			end
+			return table.find(string.split(player:GetAttribute("Owned") :: string? or "", ","), Pets.key(pet)) ~= nil
+		end
+		button.Activated:Connect(function()
+			if pet.pass and not mine() then
+				buyRemote:FireServer(pet.pass)
+			else
+				petRemote:FireServer(pet.id)
+			end
+		end)
+		table.insert(refreshers, function()
+			local state = if player:GetAttribute("Pet") == pet.id
+				then "WITH YOU"
+				elseif mine() then "CALL"
+				elseif pet.price then Stats.format(pet.price) .. " Ryo"
+				elseif pass then `R$ {pass.robux}`
+				else pet.where or ""
+			button.Text = `{string.upper(pet.name)}  +{math.floor(pet.boost * 100 + 0.5)}%\n{state}`
 		end)
 	end
 end
@@ -245,7 +336,7 @@ local function buildShop(gui: Instance)
 	local robux = robuxItems()
 	local pages: { [string]: Frame } = {}
 	local tabs: { [string]: TextButton } = {}
-	local names = if #robux > 0 then { "Items", "Free", "Robux" } else { "Items", "Free" }
+	local names = if #robux > 0 then { "Items", "Spirits", "Free", "Robux" } else { "Items", "Spirits", "Free" }
 	local width = (588 - 8 * #names) / #names
 	for i, name in names do
 		local page = Ui.frame(name, UDim2.fromOffset(0, 114), UDim2.new(1, 0, 1, -114), Vector2.zero, frame)
@@ -260,6 +351,8 @@ local function buildShop(gui: Instance)
 		tabs[name] = tab
 	end
 	tabs.Items.Text = "ITEMS"
+	tabs.Spirits.Text = "SPIRITS"
+	buildSpirits(pages.Spirits)
 	tabs.Free.Text = "FREE PRIZES"
 	if tabs.Robux then
 		tabs.Robux.Text = "ROBUX"
@@ -326,7 +419,47 @@ local function buildRebirth(gui: Instance)
 	end)
 end
 
-function Menus.build(gui: Instance)
+-- Kairo's three missions for today
+local function buildMissions(gui: Instance, tour: () -> ())
+	local frame = panel("Missions", "DAILY MISSIONS", 400, gui)
+	for i = 1, Missions.Count do
+		local y = 62 + (i - 1) * 76
+		local row = Ui.frame("Mission" .. i, UDim2.fromOffset(20, y), UDim2.fromOffset(580, 66), Vector2.zero, frame)
+		row.BackgroundColor3 = Color3.fromRGB(34, 46, 92)
+		local text = Ui.label("Text", UDim2.fromOffset(16, 8), UDim2.fromOffset(420, 26), 18, row)
+		text.TextXAlignment = Enum.TextXAlignment.Left
+		local back = Ui.frame("Back", UDim2.fromOffset(16, 42), UDim2.fromOffset(420, 12), Vector2.zero, row)
+		local fill = Ui.frame("Fill", UDim2.fromScale(0, 0), UDim2.fromScale(0, 1), Vector2.zero, back)
+		fill.BackgroundColor3 = Ui.Green
+		fill.BackgroundTransparency = 0
+		local prize = Ui.label("Prize", UDim2.fromOffset(446, 0), UDim2.new(1, -456, 1, 0), 17, row)
+		table.insert(refreshers, function()
+			local mission = Missions.today(stat("MissionDay"))[i]
+			local count = stat("Mission" .. i)
+			local done = count >= mission.need
+			text.Text = mission.text
+			fill.Size = UDim2.fromScale(math.clamp(count / mission.need, 0, 1), 1)
+			prize.Text = if done
+				then "DONE ✓"
+				elseif mission.stat == "timePlayed" then `{count // 60}/{mission.need // 60} min\n+{Missions.Reward} Ryo`
+				else `{Stats.format(count)}/{mission.need}\n+{Missions.Reward} Ryo`
+			prize.TextColor3 = if done then Ui.Green else Ui.Gold
+		end)
+	end
+	local all = Ui.label("All", UDim2.fromOffset(20, 292), UDim2.new(1, -40, 0, 26), 16, frame)
+	all.TextColor3 = Ui.Gold
+	all.Text = `Finish all {Missions.Count} for +{Missions.AllReward} Ryo and {Missions.AllBoostMinutes} minutes of 2x. New ones every day!`
+	local again = Ui.button("Tour", UDim2.new(0.5, 0, 1, -18), UDim2.fromOffset(300, 50), Vector2.new(0.5, 1), Ui.Blue, frame)
+	again.Text = "TAKE THE TOUR"
+	again.TextSize = 18
+	again.Activated:Connect(function()
+		frame.Visible = false
+		tour()
+	end)
+end
+
+function Menus.build(gui: Instance, tour: () -> ())
+	buildMissions(gui, tour)
 	buildBattle(gui)
 	buildShop(gui)
 	buildRebirth(gui)

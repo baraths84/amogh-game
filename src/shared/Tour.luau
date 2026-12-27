@@ -75,6 +75,10 @@ Tour.Stops = {
 		lines = {
 			{ text = "This is the Spirit Tree. Just coming here wakes up your aura! Now stand still anywhere to meditate and earn more. It's twice as fast here!" },
 			{
+				text = "At 100 aura you unlock your aura form. Press T to power up for a few seconds!",
+				touch = "At 100 aura you unlock your aura form. Tap FORM to power up for a few seconds!",
+			},
+			{
 				text = "Hit 500 aura and you can FLY! Press R to take off. Flights last 5 seconds, and longer as your aura grows.",
 				touch = "Hit 500 aura and you can FLY! Tap the FLY button. Flights last 5 seconds, and longer as your aura grows.",
 			},
@@ -88,9 +92,11 @@ Tour.Stops = {
 		path = { { 18, 106 }, { 34, 124 } },
 		lines = {
 			{ text = "Those islands give even more aura. Each rebirth unlocks the next one." },
+			{ text = "Little spirits are hiding around here too. Find one and it'll follow you and boost your training." },
 			{ text = "Press REBIRTH by your level to see what you need and what you get." },
 			{ text = "Going away? Leave yourself on the AFK Island and you'll keep earning." },
-			{ text = "Press BATTLE to fight other players for Ryo, the gold coins of the islands. There's always someone ready to fight!", point = "Battle" },
+			{ text = "Press BATTLE to fight other players for Ryo, the gold coins of the islands. Pick your element in there too!", point = "Battle" },
+			{ text = "Every 15 minutes the stone guardian wakes up on its island, and we all fight it together!" },
 			{ text = "The SHOP has new auras and titles. Time prizes and codes are in there too.", point = "Shop" },
 			{ text = "Here's a free code, just for you: TRAINEE", point = "Shop" },
 		},
@@ -101,7 +107,7 @@ Tour.Stops = {
 			point = "Shop",
 			seconds = 60,
 		},
-		praise = { text = "That's everything I know. Now go light up the sky, trainee!" },
+		praise = { text = "Come see me every day for new missions. Now go light up the sky, trainee!" },
 	},
 } :: { Stop }
 

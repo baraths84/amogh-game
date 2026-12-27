@@ -13,8 +13,11 @@ Ready to publish? See [LAUNCH.md](LAUNCH.md).
 | Aura Plaza and arenas | Stand still to meditate. Works anywhere, but arenas pay 2x to 7x. Rebirths unlock them |
 | Brawl Yard | Beat fighters to train all three stats at once |
 | Aura Arena | 1v1, 2v2 and 3v3 matches for Ryo. Bots fill empty places |
+| Guardian Island | Stoneheart wakes every 15 minutes, and the whole server fights it |
 
-Powers: blast (click), burst (E), shield (F), dash (Q, 1 rebirth), double jump (2 rebirths).
+Kairo gives the tour, then three daily missions. Spirit pets boost training: find three, buy three with Ryo, or get Nova with Robux. Elements change your blasts.
+
+Powers: blast (click), burst (E), shield (F), dash (Q, 1 rebirth), double jump (2 rebirths), aura form (T, 100 aura), fly (R, 500 aura).
 
 ## Change it
 - `src/shared/Config.luau` holds every balance number.
@@ -26,4 +29,5 @@ Powers: blast (click), burst (E), shield (F), dash (Q, 1 rebirth), double jump (
 python3 scripts/build_map.py            # only after changing the map
 rojo build -o build/game.rbxl           # needs Rojo 7.5
 LUAU=/path/to/luau python3 tests/run.py # simulated playthrough, needs the Luau CLI
+ONLY="Pet_sprout" LUAU=... python3 tests/run.py # just the sections that mention something
 ```

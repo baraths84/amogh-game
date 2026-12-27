@@ -7,21 +7,27 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Missions = require(Shared:WaitForChild("Missions"))
 local Stats = require(Shared:WaitForChild("Stats"))
 local Zones = require(Shared:WaitForChild("Zones"))
 local Fight = require(script.Fight)
 local Flight = require(script.Flight)
+local Forms = require(script.Forms)
+local Guardian = require(script.Guardian)
 local Guide = require(script.Guide)
 local Hud = require(script.Hud)
 local Meditation = require(script.Meditation)
 local Menus = require(script.Menus)
 local Music = require(script.Music)
+local Pets = require(script.Pets)
 local Popup = require(script.Popup)
 local Powers = require(script.Powers)
 local Bots = require(script.Bots)
+local Rise = require(script.Rise)
 local Speech = require(script.Speech)
 local Spirits = require(script.Spirits)
 local Ui = require(script.Ui)
+local Voice = require(script.Voice)
 local Workout = require(script.Workout)
 
 local player = Players.LocalPlayer
@@ -80,17 +86,23 @@ end
 
 player.AttributeChanged:Connect(refresh)
 refresh()
-Menus.build(hud.gui)
+Menus.build(hud.gui, Guide.tour)
 Fight.start()
 Bots.start()
 Meditation.start()
+Forms.start()
+Rise.start(hud.top)
+Pets.start()
+Guardian.start()
 Spirits.start()
 Powers.start()
 Flight.start()
 Speech.start(hud.gui)
 Music.start()
 Workout.start(hud.gui, hud.menus)
-Guide.start(hud.left)
+Guide.start(hud.left, function()
+	Menus.open("Missions")
+end)
 
 hud.battle.Activated:Connect(function()
 	Menus.toggle("Battle")
@@ -103,6 +115,10 @@ hud.rebirth.Activated:Connect(function()
 end)
 hud.music.Activated:Connect(function()
 	hud.music.TextTransparency = if Music.toggle() then 0 else 0.7
+end)
+
+hud.voice.Activated:Connect(function()
+	hud.voice.TextTransparency = if Voice.toggle() then 0 else 0.7
 end)
 
 local noticeId = 0
@@ -138,6 +154,9 @@ player:GetAttributeChangedSignal("Aura"):Connect(function()
 	local tier = Stats.auraTier(aura)
 	if tier ~= Stats.auraTier(before) then
 		notify("AURA UP! Your aura just got stronger", tier.color)
+	end
+	if before < Config.FormAura and aura >= Config.FormAura then
+		notify(`NEW POWER: {Forms.name()} FORM! {if UserInputService.TouchEnabled then "Tap FORM" else "Press T"} to power up`, Ui.Gold)
 	end
 	if before < Config.FlyAura and aura >= Config.FlyAura then
 		notify(if UserInputService.TouchEnabled then "YOU CAN FLY! Tap the FLY button" else "YOU CAN FLY! Press R to take off", Ui.Gold)
@@ -197,6 +216,7 @@ hud.burst.Activated:Connect(Fight.burst)
 hud.shield.Activated:Connect(Fight.shield)
 hud.dash.Activated:Connect(Powers.dash)
 hud.fly.Activated:Connect(Flight.toggle)
+hud.form.Activated:Connect(Forms.use)
 hud.stop.Activated:Connect(Workout.leave)
 
 local touchSprint = false
@@ -222,6 +242,8 @@ UserInputService.InputBegan:Connect(function(input, handledByUi)
 		Powers.dash()
 	elseif key == Enum.KeyCode.R or key == Enum.KeyCode.DPadUp then
 		Flight.toggle()
+	elseif key == Enum.KeyCode.T or key == Enum.KeyCode.DPadDown then
+		Forms.use()
 	elseif key == Enum.KeyCode.E or key == Enum.KeyCode.ButtonY then
 		Fight.burst()
 	elseif key == Enum.KeyCode.F or key == Enum.KeyCode.ButtonX then
@@ -249,6 +271,8 @@ local function hintFor(place: string?): string
 		return "Dodge the runners. A full combo pays 3x"
 	elseif place == "Brawl" then
 		return "Beat fighters to train all 3 stats at once"
+	elseif place == "Guardian" then
+		return "Stoneheart is asleep. Press BATTLE to see when it wakes"
 	elseif place == "Afk" then
 		if not player:GetAttribute("AfkSeconds") then
 			return "Stand still to earn while you're away"
@@ -270,12 +294,19 @@ local function statusText(): string
 	if storm > 0 then
 		table.insert(parts, `AURA STORM 2x aura {math.ceil(storm)}s`)
 	end
+	local guardian = (Workspace:GetAttribute("GuardianUntil") :: number? or 0) - Workspace:GetServerTimeNow()
+	if guardian > 0 then
+		table.insert(parts, `STONEHEART AWAKE {math.floor(guardian / 60)}:{string.format("%02d", math.floor(guardian % 60))}`)
+	end
 	local boost = stat("BoostUntil") - os.time()
 	if boost > 0 then
 		table.insert(parts, `2x BOOST {boost // 60}:{string.format("%02d", boost % 60)}`)
 	end
 	if stat("Friends") > 0 then
 		table.insert(parts, `FRIENDS +{math.floor(math.min(Config.MaxFriendBonus, stat("Friends") * Config.FriendBonus) * 100 + 0.5)}%`)
+	end
+	if player:GetAttribute("MissionsDone") and stat("MissionsDone") < Missions.Count then
+		table.insert(parts, `MISSIONS {stat("MissionsDone")}/{Missions.Count}`)
 	end
 	return table.concat(parts, "   •   ")
 end
@@ -329,7 +360,13 @@ while true do
 	if os.clock() >= nextSlow then
 		nextSlow = os.clock() + 0.25
 		local guide = Guide.update(hud.scale.Scale)
-		hud.hint.Text = if fighting or gym then "" else hintFor(zone)
+		local bossHealth = if player:GetAttribute("Arena") == "Guardian" then Guardian.health() else nil
+		hud.boss.Visible = bossHealth ~= nil
+		hud.bossFill.Size = UDim2.fromScale(bossHealth or 1, 1)
+		hud.hint.Text = if bossHealth
+			then "Get out of the red circles, and jump over the shockwave"
+			elseif fighting or gym then ""
+			else hintFor(zone)
 		hud.status.Text = if gym then "" else guide or statusText()
 		hud.status.TextColor3 = if guide then GOLD else Color3.new(1, 1, 1)
 		hud.sprint.Visible = UserInputService.TouchEnabled
@@ -338,6 +375,10 @@ while true do
 		local flyText, canPress = Flight.label()
 		hud.fly.Text = flyText
 		hud.fly.BackgroundTransparency = if canPress then 0 else 0.5
+		hud.form.Visible = Forms.unlocked() and not gym
+		local formText, canForm = Forms.label()
+		hud.form.Text = formText
+		hud.form.BackgroundTransparency = if canForm then 0 else 0.5
 		hud.badge.Visible = Menus.giftReady()
 		local ready = Stats.canRebirth(stat("Strength"), stat("Stamina"), stat("Rebirths"))
 		if ready and not toldReady and not fighting and not gym then

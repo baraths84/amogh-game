@@ -80,6 +80,24 @@ local Config = {
 	FlyTop = 125, -- the highest you can go
 	FlyReach = 330, -- the farthest from the start
 
+	-- Aura forms: a few seconds of extra power
+	FormAura = 100,
+	FormSeconds = 12,
+	FormCooldown = 30,
+	FormTraining = 1.5,
+	FormDamage = 1.25,
+
+	-- Stoneheart, the island guardian
+	GuardianFirst = 240, -- seconds after a server starts
+	GuardianEvery = 900,
+	GuardianSeconds = 180, -- how long you have to beat it
+	GuardianHealth = 200,
+	GuardianHits = 160, -- extra health for each fighter, counted in their own blasts
+	GuardianDamage = 0.22, -- share of your health that each hit takes
+	GuardianWaveSpeed = 26,
+	GuardianReward = 60, -- of each stat
+	GuardianCash = 150,
+
 	FallHeight = -55, -- fall this far off an island and you go back to the start
 
 	-- Phonk from APM, one of Roblox's music partners, in the Creator Store.

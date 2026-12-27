@@ -90,9 +90,9 @@ local function newServer(records, options)
 	end
 	local shared = Instance.new("Folder", "Shared")
 	shared.Parent = storage
-	for _, name in { "Config", "Items", "Stats", "Zones", "Poses", "Track", "Tour", "Lettering" } do script(name, "shared/" .. name, shared) end
+	for _, name in { "Config", "Items", "Stats", "Zones", "Poses", "Track", "Tour", "Lettering", "Missions", "Pets", "Elements" } do script(name, "shared/" .. name, shared) end
 	local server = script("Server", "server/init", game)
-	for _, name in { "Flight", "Saves", "SaveCodec", "Overhead", "Sessions", "Training", "Gym", "BotBrain", "Combat", "Brawl", "Matches", "Store", "Boards" } do script(name, "server/" .. name, server) end
+	for _, name in { "Flight", "Saves", "SaveCodec", "Overhead", "Sessions", "Training", "Gym", "BotBrain", "Combat", "Brawl", "Matches", "Store", "Boards", "Missions", "Spirits", "Forms", "Guardian" } do script(name, "server/" .. name, server) end
 	task.spawn(function() require(server) end)
 
 	local self = { players = players, shared = function(name) return require(shared:FindFirstChild(name)) end }
@@ -141,7 +141,7 @@ local function newServer(records, options)
 		players.LocalPlayer = player
 		CLIENT = player
 		local client = script("Client", "client/init", game)
-		for _, name in { "Hud", "Ui", "Meditation", "Glow", "Popup", "People", "Bots", "Fight", "Powers", "Menus", "Guide", "Workout", "Speech", "Sounds", "Arrows", "Kairo", "Spirits", "Intro", "Flight", "Chrome", "Friends", "Music" } do script(name, "client/" .. name, client) end
+		for _, name in { "Hud", "Ui", "Meditation", "Glow", "Popup", "People", "Bots", "Fight", "Powers", "Menus", "Guide", "Workout", "Speech", "Sounds", "Arrows", "Kairo", "Spirits", "Intro", "Flight", "Chrome", "Friends", "Music", "Voice", "Rise", "Pets", "Forms", "Guardian" } do script(name, "client/" .. name, client) end
 		game:GetService("UserInputService").MouseEnabled = not options.touch
 		game:GetService("UserInputService").TouchEnabled = options.touch or false
 		task.spawn(function() require(client) end)
@@ -153,6 +153,15 @@ local click = { UserInputType = "UserInputType.MouseButton1" }
 local records = {}
 local function zoneCenter(kind)
 	for _, z in MAP.Zones do if z[1] == kind then return z[2], z[4], z[3] - z[6] / 2 + 3 end end
+end
+
+-- How much stamina one unit of training gives right now
+local function rateOf(sessions, session)
+	local before = session.data.stamina
+	sessions.addStamina(session, 1)
+	local gained = session.data.stamina - before
+	session.data.stamina = before
+	return gained
 end
 
 -- Maths
@@ -526,6 +535,9 @@ do
 		and server.workspace:FindFirstChild("GuideArrows") == nil and near(kairo().Z, Tour.Home[2], 1))
 	server.workspace.Kairo.Torso.ProximityPrompt.Triggered:Fire(player)
 	server.frames(20)
+	check("later, Kairo shows the day's missions", hud.Missions.Visible and hud.Missions.Mission1.Text.Text ~= "" and not gui.TutorialGui.Skip.Visible)
+	hud.Missions.Tour.Activated:Fire()
+	server.frames(20)
 	check("Kairo gives the tour again if you ask", gui.TutorialGui.Skip.Visible and talking())
 	gui.TutorialGui.Skip.Activated:Fire()
 	server.frames(20)
@@ -571,15 +583,17 @@ do
 	local session = server.server("Sessions").all[player]
 	local trails, last = {}, -100
 	for rank, tier in server.shared("Config").AuraTiers do
-		if tier.min > 500 then -- reaching 500 has its own message, about flying
-			session.data.aura = math.max(session.data.aura, 500)
-			server.server("Sessions").publish(player)
-			server.frames(2)
+		for _, power in { 100, 500 } do -- these have their own messages, about forms and flying
+			if tier.min > power and session.data.aura < power then
+				session.data.aura = power
+				server.server("Sessions").publish(player)
+				server.frames(2)
+			end
 		end
 		session.data.aura = tier.min
 		server.server("Sessions").publish(player)
 		if rank > 1 then
-			check(tier.name .. " is announced", string.find(hud.Notice.Text, "AURA UP") ~= nil)
+			check(tier.name .. " is announced", string.find(hud.Notice.Text, if tier.min == 100 then "NEW POWER" else "AURA UP") ~= nil)
 		end
 		humanoid.MoveDirection = Vector3.new(1, 0, 0)
 		root.Position += Vector3.new(9, 0, 0)
@@ -853,6 +867,249 @@ do
 	check("falling off puts you back at the start", near(root.Position.X, 0, 1) and root.Position.Y > 0 and player.Character.Humanoid.Health == 100)
 end
 
+-- Spirit pets, elements and missions
+do
+	local server = newServer({})
+	local player, root = server.join(61, 0, 0)
+	local hud = server.client(player)
+	local Pets, Missions = server.shared("Pets"), server.shared("Missions")
+	local session = server.server("Sessions").all[player]
+	server.frames(20)
+	check("no spirit at first", player:GetAttribute("Pet") == "" and server.workspace:FindFirstChild("Pet_sprout") == nil)
+	local sprout, sessions = Pets.find("sprout"), server.server("Sessions")
+	local plain = rateOf(sessions, session)
+	root.Position = sprout.at + Vector3.new(4, 0, 0)
+	server.workspace.CurrentCamera.CFrame = CFrame.new(root.Position.X, 8, root.Position.Z + 12)
+	root.CFrame = CFrame.new(root.Position.X, 3, root.Position.Z)
+	server.frames(60)
+	check("walking up to a spirit finds it", player:GetAttribute("Pet") == "sprout" and string.find(player:GetAttribute("Owned"), "pet_sprout") ~= nil)
+	check("it follows you", server.workspace.Pet_sprout.Spirit ~= nil and (server.workspace.Pet_sprout.Spirit.Position - root.Position).Magnitude < 8)
+	check("it boosts training", near(rateOf(sessions, session) / plain, 1.05, 1e-6))
+	server.fire(player, "Pet", "luna")
+	check("spirits cost Ryo", player:GetAttribute("Pet") == "sprout")
+	session.data.cash = 5000
+	server.fire(player, "Pet", "luna")
+	server.frames(5)
+	check("buying one calls it", player:GetAttribute("Pet") == "luna" and session.data.cash == 0 and server.workspace:FindFirstChild("Pet_luna") ~= nil)
+	server.fire(player, "Pet", "luna")
+	check("tapping again sends it home, and it stays yours", player:GetAttribute("Pet") == "" and session.data.owned.pet_luna)
+	server.fire(player, "Pet", "cinder")
+	server.fire(player, "Pet", "nova")
+	server.fire(player, "Pet", "nothing")
+	server.fire(player, "Pet", 5)
+	check("found and Robux spirits can't be taken", player:GetAttribute("Pet") == "" and not session.data.owned.pet_cinder and not session.data.owned.pet_nova)
+	session.passes.PetNova = true
+	server.fire(player, "Pet", "nova")
+	check("the pass gives Nova", player:GetAttribute("Pet") == "nova")
+	for _, pet in Pets.List do
+		session.data.pet = pet.id
+		sessions.publish(player)
+		server.frames(3)
+		check(pet.name .. " can be drawn", server.workspace:FindFirstChild("Pet_" .. pet.id) ~= nil)
+	end
+
+	server.fire(player, "Element", "ice")
+	check("only real elements", player:GetAttribute("Element") == "")
+	server.fire(player, "Element", "fire")
+	check("picking an element", player:GetAttribute("Element") == "fire")
+	server.fire(player, "Element", "fire")
+	check("picking it again clears it", player:GetAttribute("Element") == "")
+
+	-- Missions
+	for day = 0, 11 do
+		check(`day {day} has three missions`, #Missions.today(day) == 3)
+		for _, mission in Missions.today(day) do
+			check(`{mission.stat} is counted`, type(session.data[mission.stat]) == "number")
+		end
+	end
+	local today = Missions.today(session.data.missionDay)
+	local cash = session.data.cash
+	session.data[today[1].stat] += today[1].need - 1
+	advance(1)
+	check("not done yet", player:GetAttribute("Mission1") == today[1].need - 1 and session.data.cash == cash)
+	for _, mission in today do session.data[mission.stat] += mission.need end
+	advance(1)
+	check("missions pay once, with extra for all three", player:GetAttribute("MissionsDone") == 3 and session.data.cash == cash + 500 and session.data.boostUntil > os.time())
+	advance(2)
+	check("and only once", session.data.cash == cash + 500)
+	session.data.missionDay -= 1
+	advance(1)
+	check("a new day starts them over", player:GetAttribute("MissionsDone") == 0 and player:GetAttribute("Mission1") == 0)
+	hud.Left.Shop.Activated:Fire()
+	hud.Shop.SpiritsTab.Activated:Fire()
+	check("the shop has a page for spirits", hud.Shop.Spirits.Visible and string.find(hud.Shop.Spirits.Card6.Text, "LUNA") ~= nil)
+end
+do -- what each element does
+	local server = newServer({})
+	local player, root = server.join(62, 0, 0)
+	server.client(player)
+	local combat, session = server.server("Combat"), server.server("Sessions").all[player]
+	session.data.strength = 100
+	local fighter = combat.join(player, "Test", 1, false, function() end)
+	local target = combat.addBot({ arena = "Test", team = 2, name = "T", home = Vector3.new(0, 3, 20), minimum = Vector3.new(0, 3, 20),
+		maximum = Vector3.new(0, 3, 20), health = 1e6, damage = 1, skill = 0, kind = "Dummy" }, function() end)
+	local function hits(element, count)
+		session.data.element = element
+		server.server("Sessions").publish(player)
+		fighter.hits, fighter.charge = 0, 0
+		local before = target.health
+		for _ = 1, count do
+			advance(0.3)
+			server.fire(player, "Fire", target.key, target.position)
+			server.frames(12)
+		end
+		advance(1.2)
+		return (before - target.health) / fighter.damage
+	end
+	check("plain blasts", near(hits("", 5), 5, 1e-3))
+	local burned = hits("fire", 5)
+	check(`fire burns: {burned}`, near(burned, 5.75, 1e-3))
+	check("lightning doubles every fifth", near(hits("lightning", 5), 6, 1e-3))
+	hits("wind", 5)
+	local quick = fighter.charge
+	fighter.health = 1
+	check("water does normal damage", near(hits("water", 5), 5, 1e-3))
+	check("water heals and wind charges faster", fighter.health > 1 and quick > fighter.charge * 1.25)
+	session.data.element = ""
+	session.data.aura = 150
+	server.fire(player, "Form")
+	check("a form hits harder", player:GetAttribute("FormUntil") ~= nil and near(hits("", 2), 2.5, 1e-3))
+	server.frames(30)
+	check("shots clean up after themselves", server.workspace:FindFirstChild("Blast") == nil and server.workspace:FindFirstChild("Struck") == nil)
+end
+
+-- Aura forms, aura going up, and voices
+do
+	local server = newServer({})
+	local player, root = server.join(63, 0, 0)
+	local hud, input = server.client(player)
+	local sessions = server.server("Sessions")
+	local session = sessions.all[player]
+	local press = { KeyCode = "KeyCode.T" }
+	input.InputBegan:Fire(press, false)
+	server.frames(20)
+	check("no form before 100 aura", player:GetAttribute("FormUntil") == nil and not hud.Form.Visible)
+	session.data.aura = 30
+	sessions.publish(player)
+	server.frames(4)
+	check("a new rank sends up a pillar", server.workspace:FindFirstChild("RisePillar") ~= nil)
+	server.frames(120)
+	check("which then goes away", server.workspace:FindFirstChild("RisePillar") == nil)
+	session.data.aura = 32
+	sessions.publish(player)
+	server.frames(4)
+	check("small gains pull lights in", server.workspace:FindFirstChild("AuraIn") ~= nil and server.workspace:FindFirstChild("RisePillar") == nil)
+	root.Position = Vector3.new(0, 3, 0)
+	for look = 0, 5 do
+		session.data.aura, session.data.rebirths = 100, look
+		sessions.publish(player)
+		server.frames(30)
+		local before = rateOf(sessions, session)
+		input.InputBegan:Fire(press, false)
+		server.frames(10)
+		check(`form {look} powers you up`, server.workspace:FindFirstChild("AuraForm") ~= nil and near(rateOf(sessions, session) / before, 1.5, 1e-6)
+			and string.find(hud.Form.Text, "POWER") ~= nil)
+		advance(12.5)
+		server.frames(3)
+		check("and wears off", player:GetAttribute("FormUntil") == nil and server.workspace:FindFirstChild("AuraForm") == nil)
+		input.InputBegan:Fire(press, false)
+		server.frames(3)
+		check("then it has to recharge", player:GetAttribute("FormUntil") == nil and hud.Form.BackgroundTransparency == 0.5)
+		advance(31)
+	end
+
+	local service, speech = server.game:GetService("SoundService"), server.shared
+	local kairo = server.workspace.Kairo.Torso.ProximityPrompt
+	local music = service.Music.Volume
+	kairo.Triggered:Fire(player)
+	server.frames(4)
+	local line = service:FindFirstChild("AudioTextToSpeech")
+	check("Kairo speaks out loud", line ~= nil and line.VoiceId == "3" and line.plays == 1 and #line.Text > 10 and line.Wire.SourceInstance == line)
+	check("the music dips while he talks", service.Music.Volume < music)
+	server.frames(120)
+	check("then comes back", near(service.Music.Volume, music, 1e-6) and service:FindFirstChild("AudioTextToSpeech") == nil)
+	hud.Left.Voice.Activated:Fire()
+	kairo.Triggered:Fire(player)
+	server.frames(4)
+	check("voices can be turned off", service:FindFirstChild("AudioTextToSpeech") == nil and hud.Left.Voice.TextTransparency > 0)
+	hud.Left.Voice.Activated:Fire()
+	NO_VOICE = true
+	kairo.Triggered:Fire(player)
+	server.frames(4)
+	check("if speech is down, the words still show", service:FindFirstChild("AudioTextToSpeech") == nil and player.PlayerGui.SpeechBubble ~= nil
+		and near(service.Music.Volume, music, 1e-6))
+	NO_VOICE = false
+	for _, sound in player.PlayerGui:GetDescendants() do
+		if sound.ClassName == "Sound" then
+			check(`{sound.Name} is phonk`, string.find(sound.SoundId, "electronicpingshort") ~= nil or string.find(sound.SoundId, "bass") ~= nil)
+		end
+	end
+end
+
+-- Stoneheart, the island guardian
+do
+	local server = newServer({})
+	local Config = server.shared("Config")
+	local player, root, humanoid = server.join(64, 0, 0)
+	local friend, friendRoot = server.join(65, 0, 0)
+	local hud = server.client(player)
+	server.frames(20)
+	local gx, gz = zoneCenter("Guardian")
+	local bots, workspace = server.workspace.Bots, server.workspace
+	local function guardian()
+		for _, bot in bots:GetChildren() do
+			if bot:GetAttribute("Kind") == "Guardian" then return bot end
+		end
+		return nil
+	end
+	hud.Left.Battle.Activated:Fire()
+	server.frames(20)
+	check("the menu counts down to it", string.find(hud.Battle.Guardian.Text, "wakes in %d:%d%d") ~= nil and guardian() == nil)
+	server.fire(player, "VisitGuardian")
+	check("no visits while it sleeps", root.Position.X == 0)
+	advance(Config.GuardianFirst)
+	check("it wakes, and everyone hears", guardian() ~= nil and string.find(hud.Notice.Text, "STONEHEART IS AWAKE") ~= nil and workspace:GetAttribute("GuardianUntil") ~= nil)
+	server.fire(player, "VisitGuardian")
+	friendRoot.Position = Vector3.new(gx + 24, 3, gz + 6)
+	local small = guardian():GetAttribute("MaxHealth")
+	root.Position = Vector3.new(gx + 26, 3, gz)
+	root.CFrame = CFrame.new(gx + 26, 3, gz)
+	workspace.CurrentCamera.CFrame = CFrame.new(gx + 30, 12, gz)
+	server.frames(40)
+	check("walking in joins the fight", player:GetAttribute("Arena") == "Guardian" and friend:GetAttribute("Arena") == "Guardian")
+	check("everyone is on the same side", player:GetAttribute("Team") == friend:GetAttribute("Team"))
+	check("more fighters make it tougher", guardian():GetAttribute("MaxHealth") > small)
+	check("you see it and its health", workspace:FindFirstChild("Stoneheart") ~= nil and hud.Boss.Visible)
+	local health = player:GetAttribute("Health")
+	local warned = false
+	for _ = 1, 60 do
+		server.frames(20)
+		warned = warned or workspace:FindFirstChild("Danger") ~= nil
+	end
+	check("it shows where it will strike", warned)
+	check("standing still gets you hurt", player:GetAttribute("Arena") == nil or player:GetAttribute("Health") < health or root.Position.X ~= gx + 26)
+	-- Hop above the shockwave and run from the circles, and nothing lands.
+	local combat, session = server.server("Combat"), server.server("Sessions").all[player]
+	session.data.strength = 4000
+	local cash = session.data.cash
+	for i = 1, 900 do
+		if not guardian() then break end
+		local angle = i * 0.1
+		root.Position = Vector3.new(gx + math.cos(angle) * 24, 3, gz + math.sin(angle) * 24)
+		server.fire(player, "Fire", guardian().Name, guardian():GetAttribute("Position"))
+		advance(0.27)
+	end
+	check("it can be beaten", guardian() == nil and session.data.guardians == 1)
+	check("everyone who helped gets paid", session.data.cash >= cash + Config.GuardianCash and session.data.stamina >= Config.GuardianReward)
+	advance(1)
+	check("and the fight is over", player:GetAttribute("Arena") == nil and workspace:GetAttribute("GuardianUntil") == nil)
+	advance(Config.GuardianEvery + 1)
+	check("it wakes again later", guardian() ~= nil)
+	root.Position = Vector3.new(0, 3, 0)
+	advance(Config.GuardianSeconds + 2)
+	check("and goes back to sleep if nobody beats it", guardian() == nil and workspace:GetAttribute("GuardianAt") > workspace:GetServerTimeNow())
+end
+
 -- The AFK island
 do
 	local store = {}
@@ -903,7 +1160,9 @@ do
 		server.fire(one, "Fire", "p42", rootTwo.Position)
 	end
 	advance(1)
-	check("the winner gets the full prize", one:GetAttribute("Cash") - 50 == 115 and two:GetAttribute("Cash") - 50 == 30)
+	-- "Win an aura battle" is a daily mission on some days
+	local bonus = one:GetAttribute("MissionsDone") * 100
+	check("the winner gets the full prize", one:GetAttribute("Cash") - 50 - bonus == 115 and two:GetAttribute("Cash") - 50 == 30)
 	server.fire(one, "Queue", "3v3")
 	server.fire(two, "Queue", "3v3")
 	advance(14)

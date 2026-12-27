@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Elements = require(Shared:WaitForChild("Elements"))
 local Stats = require(Shared:WaitForChild("Stats"))
 local BotBrain = require(script.Parent.BotBrain)
 local Sessions = require(script.Parent.Sessions)
@@ -19,6 +20,7 @@ export type Bot = {
 	sight: number, -- how far they notice opponents
 	brain: BotBrain.Brain,
 	hopStarted: number,
+	still: boolean, -- something else decides what it does
 }
 export type BotSetup = {
 	arena: string,
@@ -33,6 +35,7 @@ export type BotSetup = {
 	sight: number?,
 	big: boolean?,
 	frozen: boolean?,
+	kind: string?, -- "Guardian", or nil for a person
 }
 export type Fighter = {
 	key: string,
@@ -52,6 +55,7 @@ export type Fighter = {
 	shieldUntil: number,
 	shieldReady: number,
 	frozen: boolean,
+	hits: number,
 	helpers: { [Player]: boolean }, -- players who hurt this fighter
 	onDown: (fighter: Fighter, by: Fighter?) -> (),
 }
@@ -73,7 +77,7 @@ botFolder.Parent = Workspace
 local fireRemote = Sessions.remote("Fire")
 local burstRemote = Sessions.remote("Burst")
 local shieldRemote = Sessions.remote("Shield")
-local boltRemote = Sessions.remote("Bolt") -- from, to, seconds in the air, color, aura rank
+local boltRemote = Sessions.remote("Bolt") -- from, to, seconds in the air, color, aura rank, element
 local burstFxRemote = Sessions.remote("BurstFx") -- where, radius, color
 
 local mapOnly = RaycastParams.new()
@@ -123,6 +127,7 @@ function Combat.join(player: Player, arena: string, team: number, frozen: boolea
 		shieldUntil = 0,
 		shieldReady = 0,
 		frozen = frozen,
+		hits = 0,
 		helpers = {},
 		onDown = onDown,
 	}
@@ -146,6 +151,7 @@ function Combat.addBot(setup: BotSetup, onDown: (Fighter, Fighter?) -> ()): Figh
 	folder:SetAttribute("Facing", (setup.minimum + setup.maximum) * 0.5)
 	folder:SetAttribute("Big", setup.big or false)
 	folder:SetAttribute("Shots", 0)
+	folder:SetAttribute("Kind", setup.kind)
 	local fighter: Fighter = {
 		key = folder.Name,
 		arena = setup.arena,
@@ -159,6 +165,7 @@ function Combat.addBot(setup: BotSetup, onDown: (Fighter, Fighter?) -> ()): Figh
 			sight = setup.sight or 200,
 			brain = BotBrain.new(setup.skill),
 			hopStarted = -10,
+			still = setup.kind ~= nil,
 		},
 		position = setup.home,
 		velocity = Vector3.zero,
@@ -172,6 +179,7 @@ function Combat.addBot(setup: BotSetup, onDown: (Fighter, Fighter?) -> ()): Figh
 		shieldUntil = 0,
 		shieldReady = 0,
 		frozen = setup.frozen or false,
+		hits = 0,
 		helpers = {},
 		onDown = onDown,
 	}
@@ -179,6 +187,13 @@ function Combat.addBot(setup: BotSetup, onDown: (Fighter, Fighter?) -> ()): Figh
 	show(fighter)
 	folder.Parent = botFolder
 	return fighter
+end
+
+-- Adds health, for when more people join a fight against it
+function Combat.toughen(fighter: Fighter, more: number)
+	fighter.maxHealth += more
+	fighter.health += more
+	show(fighter)
 end
 
 function Combat.remove(fighter: Fighter)
@@ -197,6 +212,11 @@ function Combat.remove(fighter: Fighter)
 	end
 end
 
+local function elementOf(fighter: Fighter): string
+	local player = fighter.player
+	return if player then player:GetAttribute("Element") :: string? or "" else ""
+end
+
 -- Everyone still standing in an arena
 function Combat.inArena(arena: string): { Fighter }
 	local found = {}
@@ -208,7 +228,7 @@ function Combat.inArena(arena: string): { Fighter }
 	return found
 end
 
-local function hurt(victim: Fighter, by: Fighter, amount: number)
+function Combat.hurt(victim: Fighter, by: Fighter, amount: number)
 	local now = os.clock()
 	if fighters[victim.key] ~= victim or victim.frozen or now < victim.shieldUntil then
 		return
@@ -220,7 +240,8 @@ local function hurt(victim: Fighter, by: Fighter, amount: number)
 	end
 	-- Bots land fewer hits, so theirs charges faster.
 	local hitsNeeded = if by.player then 12 else 5
-	by.charge = math.min(100, by.charge + 100 * amount / (by.damage * hitsNeeded))
+	local faster = if elementOf(by) == "wind" then Elements.Charge else 1
+	by.charge = math.min(100, by.charge + 100 * faster * amount / (by.damage * hitsNeeded))
 	show(by)
 	show(victim)
 	if victim.health <= 0 then
@@ -228,7 +249,35 @@ local function hurt(victim: Fighter, by: Fighter, amount: number)
 	end
 end
 
+-- A blast from a player: their form makes it stronger, and their element adds something.
+local function land(victim: Fighter, by: Fighter)
+	local player = by.player :: Player
+	local amount = by.damage * (if player:GetAttribute("FormUntil") then Config.FormDamage else 1)
+	local element = elementOf(by)
+	by.hits += 1
+	if element == "lightning" and by.hits % Elements.BigHit == 0 then
+		amount *= 2
+	end
+	local before = victim.health
+	Combat.hurt(victim, by, amount)
+	if victim.health >= before then
+		return -- blocked
+	end
+	if element == "water" then
+		by.health = math.min(by.maxHealth, by.health + amount * Elements.Heal)
+		show(by)
+	elseif element == "fire" then
+		task.delay(1, function()
+			Combat.hurt(victim, by, amount * Elements.Burn)
+		end)
+	end
+end
+
 local function colorOf(player: Player): Color3
+	local element = Elements.find(player:GetAttribute("Element") :: string? or "")
+	if element then
+		return element.color
+	end
 	return Stats.auraColor(player:GetAttribute("Aura") :: number? or 0, player:GetAttribute("Style") :: string? or "")
 end
 
@@ -238,7 +287,7 @@ local function showBolt(from: Vector3, to: Vector3, shooter: Player)
 	local _, rank = Stats.auraTier(shooter:GetAttribute("Aura") :: number? or 0)
 	for _, player in Players:GetPlayers() do
 		if player ~= shooter then
-			boltRemote:FireClient(player, from, to, 0.16, color, rank)
+			boltRemote:FireClient(player, from, to, 0.16, color, rank, shooter:GetAttribute("Element"))
 		end
 	end
 end
@@ -271,7 +320,7 @@ fireRemote.OnServerEvent:Connect(function(player: Player, targetKey: unknown, ai
 		local offset = target.position - fighter.position
 		if offset.Magnitude <= Config.BlastRange and not Workspace:Raycast(fighter.position, offset, mapOnly) then
 			showBolt(fighter.position, target.position, player)
-			hurt(target, fighter, fighter.damage)
+			land(target, fighter)
 			return
 		end
 	end
@@ -284,7 +333,7 @@ local function burst(fighter: Fighter, power: number, color: Color3)
 	burstFxRemote:FireAllClients(fighter.position, Config.BurstRadius, color)
 	for _, other in Combat.inArena(fighter.arena) do
 		if other.team ~= fighter.team and (other.position - fighter.position).Magnitude <= Config.BurstRadius then
-			hurt(other, fighter, power)
+			Combat.hurt(other, fighter, power)
 		end
 	end
 	fighter.charge = 0 -- a burst doesn't charge the next one
@@ -428,7 +477,7 @@ local function step(elapsed: number)
 				fighter.health = math.min(fighter.maxHealth, fighter.health + fighter.maxHealth * 0.1 * elapsed)
 				show(fighter)
 			end
-		elseif fighter.bot and not fighter.frozen then
+		elseif fighter.bot and not fighter.frozen and not fighter.bot.still then
 			moveBot(fighter, fighter.bot, elapsed)
 		end
 		local velocity = (fighter.position - before) * (1 / elapsed)
@@ -445,7 +494,7 @@ local function step(elapsed: number)
 					and fighter.team ~= shot.from.team
 					and (fighter.position - shot.target).Magnitude < 3.5
 				then
-					hurt(fighter, shot.from, shot.from.damage)
+					Combat.hurt(fighter, shot.from, shot.from.damage)
 				end
 			end
 		end

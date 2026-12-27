@@ -1,0 +1,49 @@
+--!strict
+-- Keeps count of the daily missions and pays them out.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local List = require(Shared:WaitForChild("Missions"))
+local Sessions = require(script.Parent.Sessions)
+
+local GOLD = Color3.fromRGB(255, 215, 70)
+
+local Missions = {}
+
+-- Runs twice a second for everyone.
+function Missions.update(player: Player, session: Sessions.Session)
+	local data = session.data :: any
+	local today = os.time() // 86400
+	local list = List.today(today)
+	if data.missionDay ~= today then
+		data.missionDay = today
+		for i, mission in list do
+			data["missionBase" .. i] = data[mission.stat]
+			data["missionDone" .. i] = 0
+		end
+	end
+	local done, justDone = 0, false
+	for i, mission in list do
+		local count = math.clamp(data[mission.stat] - data["missionBase" .. i], 0, mission.need)
+		if count >= mission.need and data["missionDone" .. i] == 0 then
+			data["missionDone" .. i] = 1
+			data.cash += List.Reward
+			justDone = true
+			Sessions.notify(player, `MISSION DONE! {mission.text}: +{List.Reward} Ryo`, GOLD)
+		end
+		if data["missionDone" .. i] == 1 then
+			done += 1
+			count = mission.need
+		end
+		player:SetAttribute("Mission" .. i, math.floor(count))
+	end
+	player:SetAttribute("MissionDay", today)
+	player:SetAttribute("MissionsDone", done)
+	if justDone and done == #list then
+		data.cash += List.AllReward
+		data.boostUntil = math.max(os.time(), data.boostUntil) + List.AllBoostMinutes * 60
+		Sessions.notify(player, `ALL MISSIONS DONE! +{List.AllReward} Ryo and {List.AllBoostMinutes} minutes of 2x`, GOLD)
+	end
+end
+
+return Missions

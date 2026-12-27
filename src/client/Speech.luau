@@ -4,6 +4,7 @@
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local Ui = require(script.Parent.Ui)
+local Voice = require(script.Parent.Voice)
 
 local FAR = 50 -- further than this, a bubble is easy to miss
 
@@ -45,7 +46,12 @@ function Speech.say(who: string, message: string, seconds: number, head: BasePar
 	over.Adornee = head
 	speaker = head
 	Speech.update()
+	Voice.say(who, message)
 	task.delay(seconds, function()
+		local cap = os.clock() + 4
+		while id == current and Voice.speaking() and os.clock() < cap do
+			task.wait(0.1)
+		end
 		if id == current then
 			Speech.stop()
 		end
@@ -55,6 +61,7 @@ end
 function Speech.stop()
 	current += 1
 	speaker = nil
+	Voice.stop()
 	Speech.update()
 end
 

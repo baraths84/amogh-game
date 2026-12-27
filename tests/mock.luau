@@ -164,6 +164,7 @@ local Instance = {}
 function Instance.new(class, name)
 	local self = setmetatable({ props = { ClassName = class, Name = name or class }, kids = {}, attrs = {}, events = {} }, meta)
 	if class == "Sound" then self.props.PlaybackLoudness, self.props.IsLoaded, self.props.IsPlaying, self.props.TimeLength = 200, true, true, 120 end
+	if class == "AudioTextToSpeech" then self.props.TimeLength, self.props.Speed = 0.5, 1 end
 	return self
 end
 meta.__index = function(self, key)
@@ -238,6 +239,7 @@ function methods:Play()
 	self.plays = (rawget(self, "props").plays or 0) + 1
 end
 function methods:Emit() end
+function methods:LoadAsync() if NO_VOICE then error("speech is down") end return "AssetFetchStatus.Success" end
 function methods:IsKeyDown() return false end
 function methods:PreloadAsync(list, done) done(list[1].SoundId, "AssetFetchStatus.Success") end
 function methods:GetServerTimeNow() return clock + 1000000 end

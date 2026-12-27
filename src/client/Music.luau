@@ -7,18 +7,25 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 
 local Music = {}
-local sound: Sound
+local sound: Sound = Instance.new("Sound")
 local on = true
 local boost = 1
+local under = 1 -- lower while someone talks
 
 local function setVolume()
-	sound.Volume = if on then Config.MusicVolume * boost else 0
+	sound.Volume = if on then Config.MusicVolume * boost * under else 0
 end
 
 function Music.toggle(): boolean
 	on = not on
 	setVolume()
 	return on
+end
+
+-- Makes room for a voice
+function Music.duck(talking: boolean)
+	under = if talking then 0.4 else 1
+	setVolume()
 end
 
 -- Low, under the story
@@ -48,7 +55,6 @@ function Music.loudness(): number
 end
 
 function Music.start()
-	sound = Instance.new("Sound")
 	sound.Name = "Music"
 	sound.Parent = SoundService
 	setVolume()

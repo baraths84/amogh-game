@@ -27,6 +27,18 @@ export type Data = {
 	owned: { [string]: boolean },
 	codes: { [string]: boolean },
 	tutorial: number, -- 1 once Kairo's tour is finished or skipped
+	dodges: number, -- runners dodged, ever
+	guardians: number,
+	forms: number,
+	pet: string,
+	element: string,
+	missionDay: number, -- the day these missions are for
+	missionBase1: number, -- what each mission's number was when the day began
+	missionBase2: number,
+	missionBase3: number,
+	missionDone1: number,
+	missionDone2: number,
+	missionDone3: number,
 	receipts: { string }, -- Robux purchases already handed out
 }
 
@@ -57,6 +69,18 @@ function Stats.new(): Data
 		owned = {},
 		codes = {},
 		tutorial = 0,
+		dodges = 0,
+		guardians = 0,
+		forms = 0,
+		pet = "",
+		element = "",
+		missionDay = 0,
+		missionBase1 = 0,
+		missionBase2 = 0,
+		missionBase3 = 0,
+		missionDone1 = 0,
+		missionDone2 = 0,
+		missionDone3 = 0,
 		receipts = {},
 	}
 end

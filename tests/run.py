@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -28,6 +29,8 @@ setup, *sections = re.split(r"\n(?=-- [^\n]+\n(?:local [^\n]+\n)*do\n)", (ROOT /
 training = next(n for n, text in enumerate(sections) if text.startswith("-- Training,"))
 saving = next(n for n, text in enumerate(sections) if text.startswith("-- Saving"))
 sections[training] += "\n" + sections.pop(saving)
+kept = sections.pop(training)
+sections = [kept] + [part for text in sections for part in re.split(r"\n(?=do\b)", text) if re.search(r"^do\b", part, re.M)]
 out.append(setup)
 # Kairo's paths must not go through anything solid.
 tour = (ROOT / "src/shared/Tour.luau").read_text()
@@ -38,12 +41,18 @@ for start, end in zip(spots, spots[1:]):
 if len(sys.argv) > 1:
     sections = [Path(sys.argv[1]).read_text()]
 
+if os.environ.get("ONLY"):  # just the sections that contain one of these, split by |
+    sections = [text for text in sections if re.search(os.environ["ONLY"], text)]
+
 
 def play(section):
+    started = time.time()
     with tempfile.NamedTemporaryFile("w", suffix=".luau") as bundle:
         bundle.write("\n".join([*out, section]))
         bundle.flush()
-        done = subprocess.run([os.environ.get("LUAU", "luau"), bundle.name], capture_output=True, text=True, errors="replace")
+        done = subprocess.run([os.environ.get("LUAU", "luau"), "-O2", "--codegen", bundle.name], capture_output=True, text=True, errors="replace")
+    if os.environ.get("TIMES"):
+        print(f"{time.time() - started:.0f}s", section[:60].replace("\n", " "), file=sys.stderr)
     return done.returncode, done.stdout + done.stderr
 
 
