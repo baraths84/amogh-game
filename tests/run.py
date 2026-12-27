@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import routes
@@ -18,19 +19,37 @@ for path in sorted((ROOT / "src").rglob("*.luau")):
     source = re.sub(r"^export type", "type", path.read_text(), flags=re.M)
     out.append(f'SOURCES["{name}"] = function(script, game, require)\n{source}\nend')
 for folder in json.loads((ROOT / "map/Map.model.json").read_text())["children"]:
-    if folder["name"] in ("Zones", "Equipment", "Weights", "Coach", "Cover", "Boards"):
+    if folder["name"] in ("Zones", "SpiritTree", "Equipment", "Weights", "Coach", "Cover", "Boards"):
         rows = [(p["name"], *p["properties"]["CFrame"]["CFrame"]["position"], *p["properties"]["Size"]) for p in folder["children"]]
         out.append(f"MAP.{folder['name']} = {{" + ",".join("{" + ",".join(json.dumps(v) for v in r) + "}" for r in rows) + "}")
-out.append((ROOT / "tests/spec.luau").read_text())
-# Josh's paths must not go through anything solid.
+# The spec is split at its "-- Title / do" sections, which run at the same time.
+# Saving carries on from Training, so those two stay together.
+setup, *sections = re.split(r"\n(?=-- [^\n]+\n(?:local [^\n]+\n)*do\n)", (ROOT / "tests/spec.luau").read_text())
+training = next(n for n, text in enumerate(sections) if text.startswith("-- Training,"))
+saving = next(n for n, text in enumerate(sections) if text.startswith("-- Saving"))
+sections[training] += "\n" + sections.pop(saving)
+out.append(setup)
+# Kairo's paths must not go through anything solid.
 tour = (ROOT / "src/shared/Tour.luau").read_text()
 spots = [(float(x), float(z)) for x, z in re.findall(r"\{ (-?[\d.]+), (-?[\d.]+) \}", tour)]
 for start, end in zip(spots, spots[1:]):
     if not routes.clear(start, end, 1.5):
-        sys.exit(f"FAILED: Josh would walk into something between {start} and {end}")
+        sys.exit(f"FAILED: Kairo would walk into something between {start} and {end}")
 if len(sys.argv) > 1:
-    out.append(Path(sys.argv[1]).read_text())
-with tempfile.TemporaryDirectory() as tmp:
-    bundle = Path(tmp) / "bundle.luau"
-    bundle.write_text("\n".join(out))
-    sys.exit(subprocess.run([os.environ.get("LUAU", "luau"), str(bundle)]).returncode)
+    sections = [Path(sys.argv[1]).read_text()]
+
+
+def play(section):
+    with tempfile.NamedTemporaryFile("w", suffix=".luau") as bundle:
+        bundle.write("\n".join([*out, section]))
+        bundle.flush()
+        done = subprocess.run([os.environ.get("LUAU", "luau"), bundle.name], capture_output=True, text=True, errors="replace")
+    return done.returncode, done.stdout + done.stderr
+
+
+with ThreadPoolExecutor(os.cpu_count()) as pool:
+    results = list(pool.map(play, sections))
+for _, text in results:
+    print(text, end="")
+print(sum(len(re.findall(r"^ok ", text, re.M)) for _, text in results), "checks passed,", sum(code != 0 for code, _ in results), "sections failed")
+sys.exit(any(code for code, _ in results))

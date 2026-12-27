@@ -1,5 +1,6 @@
 --!strict
--- Everything players can get. Cash items cost cash won in battles.
+-- Everything players can get. Cash items cost Ryo won in battles. Players see
+-- "Ryo"; the code calls it cash.
 -- Robux items need an id from create.roblox.com. An id of 0 keeps the item
 -- hidden from players until it is set up (see LAUNCH.md).
 export type Item = { id: string, kind: "Style" | "Title", name: string, price: number, color: Color3 }
@@ -20,7 +21,7 @@ local Items = {
 	} :: { Item },
 
 	Passes = {
-		{ key = "Vip", name = "VIP", about = "Gold VIP tag and +25% battle cash", robux = 149, id = 0 },
+		{ key = "Vip", name = "VIP", about = "Gold VIP tag and +25% battle Ryo", robux = 149, id = 0 },
 		{ key = "DoubleStrength", name = "2x Strength", about = "Double strength forever", robux = 99, id = 0 },
 		{ key = "DoubleStamina", name = "2x Stamina", about = "Double stamina forever", robux = 99, id = 0 },
 		{ key = "DoubleAura", name = "2x Aura", about = "Double aura forever", robux = 179, id = 0 },
@@ -29,8 +30,8 @@ local Items = {
 
 	Products = {
 		{ key = "Boost", name = "2x Everything", about = "Double all training for 15 min", robux = 19, id = 0, cash = 0, boostMinutes = 15 },
-		{ key = "CashSmall", name = "500 Cash", about = "For the item shop", robux = 9, id = 0, cash = 500, boostMinutes = 0 },
-		{ key = "CashBig", name = "2,500 Cash", about = "For the item shop", robux = 39, id = 0, cash = 2500, boostMinutes = 0 },
+		{ key = "CashSmall", name = "500 Ryo", about = "For the item shop", robux = 9, id = 0, cash = 500, boostMinutes = 0 },
+		{ key = "CashBig", name = "2,500 Ryo", about = "For the item shop", robux = 39, id = 0, cash = 2500, boostMinutes = 0 },
 	} :: { Product },
 }
 

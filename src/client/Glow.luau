@@ -62,19 +62,22 @@ function Glow.ring(radius: number, color: Color3, parent: Instance): Ring
 	return { anchor = anchor, radius = radius }
 end
 
-function Glow.orb(color: Color3, parent: Instance): BasePart
+-- An orb with a trail behind it. size is 0.5 and life is 0.35 unless given.
+function Glow.orb(color: Color3, parent: Instance, size: number?, life: number?): BasePart
+	local wide = size or 0.5
 	local new = Glow.hidden("Orb", parent)
 	new.Shape = Enum.PartType.Ball
-	new.Size = Vector3.new(0.5, 0.5, 0.5)
+	new.Size = Vector3.new(wide, wide, wide)
 	new.Material = Enum.Material.Neon
 	new.Color = color
 	new.Transparency = 0
 	local trail = Instance.new("Trail")
-	trail.Attachment0 = Glow.attach(new, CFrame.new(0, 0.18, 0))
-	trail.Attachment1 = Glow.attach(new, CFrame.new(0, -0.18, 0))
+	trail.Attachment0 = Glow.attach(new, CFrame.new(0, wide * 0.36, 0))
+	trail.Attachment1 = Glow.attach(new, CFrame.new(0, -wide * 0.36, 0))
 	trail.Color = ColorSequence.new(color)
 	trail.LightEmission = 1
-	trail.Lifetime = 0.35
+	trail.Lifetime = life or 0.35
+	trail.WidthScale = NumberSequence.new(1, 0)
 	trail.Transparency = NumberSequence.new(0.2, 1)
 	trail.Parent = new
 	return new
@@ -121,15 +124,18 @@ function Glow.strike(points: { Attachment }, from: Vector3, to: Vector3)
 	end
 end
 
--- A flat glowing disc that spreads out and fades
-function Glow.ripple(at: Vector3, color: Color3, radius: number, seconds: number)
+-- A flat glowing disc that spreads out and fades. axis is the way it faces, up
+-- unless given. faint is how see-through it starts.
+function Glow.ripple(at: Vector3, color: Color3, radius: number, seconds: number, axis: Vector3?, faint: number?)
 	local disc = Glow.hidden("Ripple", Workspace)
 	disc.Shape = Enum.PartType.Cylinder
 	disc.Material = Enum.Material.Neon
 	disc.Color = color
-	disc.Transparency = 0.35
+	disc.Transparency = faint or 0.35
 	disc.Size = Vector3.new(0.12, 1, 1)
-	disc.CFrame = CFrame.new(at) * CFrame.Angles(0, 0, math.pi / 2)
+	disc.CFrame = if axis and axis.Magnitude > 0.01
+		then CFrame.lookAt(at, at + axis) * CFrame.Angles(0, math.pi / 2, 0)
+		else CFrame.new(at) * CFrame.Angles(0, 0, math.pi / 2)
 	TweenService:Create(disc, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 		Size = Vector3.new(0.12, radius * 2, radius * 2),
 		Transparency = 1,
@@ -139,12 +145,122 @@ function Glow.ripple(at: Vector3, color: Color3, radius: number, seconds: number
 	end)
 end
 
+-- A soft see-through ball
+function Glow.shell(color: Color3, size: number, faint: number, parent: Instance): BasePart
+	local new = Glow.hidden("Shell", parent)
+	new.Shape = Enum.PartType.Ball
+	new.Material = Enum.Material.Neon
+	new.Color = color
+	new.Transparency = faint
+	new.Size = Vector3.new(size, size, size)
+	return new
+end
+
+-- A ball of light that swells and fades
+function Glow.swell(at: Vector3, color: Color3, size: number, seconds: number, faint: number)
+	local ball = Glow.shell(color, size * 0.25, faint, Workspace)
+	ball.CFrame = CFrame.new(at)
+	TweenService:Create(ball, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = Vector3.new(size, size, size),
+		Transparency = 1,
+	}):Play()
+	task.delay(seconds + 0.1, function()
+		ball:Destroy()
+	end)
+end
+
+local function sparkles(color: Color3, parent: Instance): ParticleEmitter
+	local new = Instance.new("ParticleEmitter")
+	new.Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.4), color)
+	new.LightEmission = 0.7
+	new.LightInfluence = 0
+	new.Transparency = NumberSequence.new(0.1, 1)
+	new.Parent = parent
+	return new
+end
+
+-- Sparkles that drift up from a part for as long as it exists
+function Glow.motes(part: Instance, color: Color3, rate: number): ParticleEmitter
+	local new = sparkles(color, part)
+	new.Size = NumberSequence.new(0.45, 0)
+	new.Lifetime = NumberRange.new(1.2, 2.4)
+	new.Speed = NumberRange.new(1.5, 4)
+	new.SpreadAngle = Vector2.new(12, 12)
+	new.Rate = rate
+	return new
+end
+
+-- One puff of sparkles in every direction
+function Glow.sparks(at: Vector3, color: Color3, count: number, speed: number)
+	local anchor = Glow.hidden("Sparks", Workspace)
+	anchor.CFrame = CFrame.new(at)
+	local new = sparkles(color, anchor)
+	new.Size = NumberSequence.new(0.7, 0)
+	new.Lifetime = NumberRange.new(0.3, 0.65)
+	new.Speed = NumberRange.new(speed * 0.4, speed)
+	new.Drag = 3
+	new.SpreadAngle = Vector2.new(180, 180)
+	new.Rate = 0
+	new:Emit(count)
+	task.delay(0.8, function()
+		anchor:Destroy()
+	end)
+end
+
+-- Where attachments go in a flat pattern: out along an angle, with the beam leaving at another
+local function spoke(angle: number, radius: number, height: number, leaving: number): CFrame
+	return CFrame.new(math.cos(angle) * radius, height, math.sin(angle) * radius) * CFrame.Angles(0, -leaving, 0)
+end
+
+-- A flower of light with open petals
+function Glow.lotus(petals: number, radius: number, color: Color3, parent: Instance): BasePart
+	local anchor = Glow.hidden("Lotus", parent)
+	for i = 1, petals do
+		local angle = i * math.pi * 2 / petals
+		for side = -1, 1, 2 do
+			local from = Glow.attach(anchor, spoke(angle, radius * 0.28, 0, angle + side * 0.95))
+			local to = Glow.attach(anchor, spoke(angle, radius, radius * 0.16, angle - side * 0.75))
+			Glow.beam(from, to, color, 0.2, radius * 0.38, anchor)
+		end
+	end
+	return anchor
+end
+
+-- A six-pointed star inside a ring, for the floor
+function Glow.sigil(radius: number, color: Color3, parent: Instance): BasePart
+	local anchor = Glow.ring(radius, color, parent).anchor
+	anchor.Name = "Sigil"
+	local points = {}
+	for i = 1, 6 do
+		points[i] = Glow.attach(anchor, spoke(i * math.pi / 3, radius, 0, 0))
+	end
+	for i = 1, 6 do
+		Glow.beam(points[i], points[(i + 1) % 6 + 1], color, 0.13, 0, anchor)
+	end
+	return anchor
+end
+
+-- A sun of light that hangs behind your head
+function Glow.halo(radius: number, color: Color3, parent: Instance): BasePart
+	local anchor = Glow.ring(radius, color, parent).anchor
+	anchor.Name = "Halo"
+	for i = 1, 12 do
+		local angle = i * math.pi / 6
+		local from = Glow.attach(anchor, spoke(angle, radius * 1.15, 0, angle))
+		local to = Glow.attach(anchor, spoke(angle, radius * (if i % 2 == 0 then 1.9 else 1.5), 0, angle))
+		Glow.beam(from, to, color, 0.26, 0, anchor).Width1 = 0.03
+	end
+	return anchor
+end
+
 -- Changes the color of effects that already exist
 function Glow.recolor(anchor: Instance, color: Color3)
 	for _, item in anchor:GetDescendants() do
-		if item:IsA("Beam") or item:IsA("Trail") then
+		if item:IsA("Beam") or item:IsA("Trail") or item:IsA("ParticleEmitter") then
 			item.Color = ColorSequence.new(color)
-		elseif item:IsA("BasePart") and item.Transparency < 1 then
+		elseif item:IsA("PointLight") then
+			item.Color = color
+		elseif item:IsA("BasePart") and item.Transparency < 1 and item.Name ~= "Rock" then
 			item.Color = color
 		end
 	end

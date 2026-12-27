@@ -9,11 +9,10 @@ local Config = require(Shared:WaitForChild("Config"))
 local Music = {}
 local sound: Sound
 local on = true
-local held = false -- silent until the opening's drop
 local boost = 1
 
 local function setVolume()
-	sound.Volume = if on and not held then Config.MusicVolume * boost else 0
+	sound.Volume = if on then Config.MusicVolume * boost else 0
 end
 
 function Music.toggle(): boolean
@@ -22,21 +21,20 @@ function Music.toggle(): boolean
 	return on
 end
 
-function Music.hold()
-	held = true
+-- Low, under the story
+function Music.hush()
+	boost = 0.5
 	setVolume()
 end
 
 -- Back to normal, whether or not the drop was reached
 function Music.release()
-	held = false
 	boost = 1
 	setVolume()
 end
 
 -- Comes in loud, past any quiet start to the track
 function Music.drop()
-	held = false
 	boost = 2
 	setVolume()
 	if sound.IsLoaded and sound.TimeLength > 60 then

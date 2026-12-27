@@ -1,10 +1,8 @@
 --!strict
--- {guide} becomes the name of whoever gives the tour: one of your Roblox
--- friends, or Josh if you have none.
--- What the guide says and where he takes new players. Each path starts where the one
+-- {guide} becomes the name of the guide, Kairo.
+-- What he says and where he takes new players. Each path starts where the one
 -- before it ends. After moving anything on the map, check the paths by running
 -- python3 tests/run.py, and get new ones from tests/routes.py.
-local Config = require(script.Parent.Config)
 
 -- touch is the version for phones and tablets
 export type Line = { text: string, touch: string?, point: string? } -- point is a menu button to point at
@@ -25,14 +23,14 @@ Tour.Home = { 0, -20 }
 Tour.Cash = 100 -- for finishing. Skipping gives nothing.
 
 Tour.Hello = {
-	{ text = "Hey! I'm {guide}. So you're the new trainee." },
-	{ text = "Stick with me and I'll show you how to become a legend." },
+	{ text = "Yo, trainee! I'm {guide}, master of aura. I felt your energy from across the sky!" },
+	{ text = "Run with me and I'll turn that spark into a storm. Ready?" },
 } :: { Line }
 
 Tour.Stops = {
 	{
 		name = "Iron Gym",
-		walk = { text = "First stop, the Iron Gym. Follow me!" },
+		walk = { text = "First stop, the Iron Gym. Keep up if you can!" },
 		path = { { -50, -2 }, { -90, 0 } },
 		lines = {
 			{ text = "This is where you build strength. It makes your aura blasts hit harder." },
@@ -41,11 +39,11 @@ Tour.Stops = {
 		praise = { text = "Nice! Pop faster to build a combo, up to 3x. Press STOP and follow me." },
 	},
 	{
-		name = "Bot Battle",
+		name = "Brawl Yard",
 		walk = { text = "Let's test that strength. Hold Shift to sprint!", touch = "Let's test that strength. Press SPRINT to go faster!" },
-		path = { { -46, -2 }, { -40, -24 }, { -34, -30 }, { -34, -32 }, { -90, -90 }, { -110, -96 } },
+		path = { { -46, -2 }, { -32, -10 }, { -30, -12 }, { -34, -32 }, { -90, -90 }, { -110, -96 } },
 		lines = {
-			{ text = "This is Bot Battle. Beating these fighters trains strength, stamina and aura all at once." },
+			{ text = "This is the Brawl Yard. Beating these fighters trains strength, stamina and aura all at once!" },
 		},
 		goal = {
 			text = "Go in and beat a fighter. Aim and click to fire!",
@@ -72,10 +70,14 @@ Tour.Stops = {
 	},
 	{
 		name = "Aura Plaza",
-		walk = { text = "Now for the best part. Aura." },
+		walk = { text = "Now for my favorite part. AURA!" },
 		path = { { 86, 4 }, { 82, 2 }, { 46, 2 }, { 6, 42 }, { 2, 48 }, { 2, 90 }, { 8, 102 } },
 		lines = {
-			{ text = "Aura is your power. Stand still anywhere and you'll meditate to earn it." },
+			{ text = "This is the Spirit Tree. Just coming here wakes up your aura! Now stand still anywhere to meditate and earn more. It's twice as fast here!" },
+			{
+				text = "Hit 500 aura and you can FLY! Press R to take off. Flights last 5 seconds, and longer as your aura grows.",
+				touch = "Hit 500 aura and you can FLY! Tap the FLY button. Flights last 5 seconds, and longer as your aura grows.",
+			},
 		},
 		goal = { text = "Stand still in the plaza and earn 10 aura", stat = "Aura", need = 10, zone = "Aura" },
 		praise = { text = "Feel that? The more aura you have, the cooler you look." },
@@ -88,7 +90,7 @@ Tour.Stops = {
 			{ text = "Those islands give even more aura. Each rebirth unlocks the next one." },
 			{ text = "Press REBIRTH by your level to see what you need and what you get." },
 			{ text = "Going away? Leave yourself on the AFK Island and you'll keep earning." },
-			{ text = "Press BATTLE to fight other players for cash. No players? You fight bots.", point = "Battle" },
+			{ text = "Press BATTLE to fight other players for Ryo, the gold coins of the islands. There's always someone ready to fight!", point = "Battle" },
 			{ text = "The SHOP has new auras and titles. Time prizes and codes are in there too.", point = "Shop" },
 			{ text = "Here's a free code, just for you: TRAINEE", point = "Shop" },
 		},
@@ -99,7 +101,7 @@ Tour.Stops = {
 			point = "Shop",
 			seconds = 60,
 		},
-		praise = { text = "That's everything. Go build your aura, trainee!" },
+		praise = { text = "That's everything I know. Now go light up the sky, trainee!" },
 	},
 } :: { Stop }
 

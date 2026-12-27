@@ -14,6 +14,7 @@ local Stats = require(Shared:WaitForChild("Stats"))
 local Glow = require(script.Parent.Glow)
 
 local VIEW_DISTANCE = 150
+local DETAIL_DISTANCE = 80 -- past this, only the simpler effects show
 local DRAGON_REBIRTHS = 3
 local RAINBOW_REBIRTHS = 4
 
@@ -26,6 +27,14 @@ type Effects = { -- while meditating
 	back: BasePart?,
 	pillar: BasePart?,
 	nextBolt: number,
+	floor: BasePart, -- sparkles rise from here
+	shell: BasePart?,
+	lotus: { BasePart },
+	sigil: BasePart?,
+	climbers: { BasePart }, -- lights that spiral upward
+	rocks: { BasePart },
+	halo: BasePart?,
+	nextWave: number,
 }
 type Motion = { -- while moving
 	folder: Folder,
@@ -34,6 +43,8 @@ type Motion = { -- while moving
 	bolts: { { Attachment } },
 	back: BasePart?,
 	dragon: { BasePart },
+	jet: BasePart, -- sparkles stream from here in flight
+	stream: ParticleEmitter,
 	lastRipple: Vector3,
 	nextBolt: number,
 }
@@ -41,6 +52,7 @@ type View = {
 	character: Model,
 	joints: { [string]: Joint },
 	blend: number, -- 0 is standing, 1 is fully meditating
+	near: boolean,
 	look: string, -- changes when the effects need rebuilding
 	effects: Effects?,
 	motion: Motion?,
@@ -49,11 +61,65 @@ type View = {
 
 local views: { [Player]: View } = {}
 
-local function buildEffects(tier: Config.AuraTier, color: Color3): Effects
+-- Each rank adds something: a lotus, then a star on the floor, spiralling lights
+-- and a second lotus, floating rocks, and finally a halo.
+local function buildEffects(tier: Config.AuraTier, rank: number, color: Color3, near: boolean): Effects
 	local look = tier.meditation
 	local folder = Instance.new("Folder")
 	folder.Name = "Meditation"
-	local effects: Effects = { folder = folder, rings = {}, orbs = {}, bolts = {}, back = nil, pillar = nil, nextBolt = 0 }
+	local floor = Glow.hidden("Floor", folder)
+	floor.Size = Vector3.new(7, 0.4, 7)
+	local effects: Effects = {
+		folder = folder,
+		rings = {},
+		orbs = {},
+		bolts = {},
+		back = nil,
+		pillar = nil,
+		nextBolt = 0,
+		floor = floor,
+		shell = nil,
+		lotus = {},
+		sigil = nil,
+		climbers = {},
+		rocks = {},
+		halo = nil,
+		nextWave = 0,
+	}
+	if near then
+		Glow.motes(floor, color, 4 + rank * 4)
+		if rank >= 2 then
+			effects.shell = Glow.shell(color, 7, 0.9, folder)
+			table.insert(effects.lotus, Glow.lotus(math.min(5 + rank, 10), 3.4 + rank * 0.15, color, folder))
+			local light = Instance.new("PointLight")
+			light.Color = color
+			light.Range = 10 + rank
+			light.Brightness = 0.8
+			light.Parent = floor
+		end
+		if rank >= 3 then
+			effects.sigil = Glow.sigil(4.6 + rank * 0.2, color, folder)
+		end
+		if rank >= 4 then
+			table.insert(effects.lotus, Glow.lotus(8, 2.2, color:Lerp(Color3.new(1, 1, 1), 0.45), folder))
+			for _ = 1, math.min(rank - 2, 4) do
+				table.insert(effects.climbers, Glow.orb(color, folder, 0.4, 0.9))
+			end
+		end
+		if rank >= 5 then
+			for i = 1, 7 do
+				local rock = Glow.hidden("Rock", folder)
+				rock.Transparency = 0
+				rock.Material = Enum.Material.Slate
+				rock.Color = Color3.fromRGB(150, 124, 118)
+				rock.Size = Vector3.new(0.6 + i % 3 * 0.3, 0.5 + i % 2 * 0.3, 0.7)
+				table.insert(effects.rocks, rock)
+			end
+		end
+		if rank >= 6 then
+			effects.halo = Glow.halo(1.7, color:Lerp(Color3.new(1, 1, 1), 0.3), folder)
+		end
+	end
 	for i = 1, look.rings do
 		table.insert(effects.rings, Glow.ring(2.6 + i * 0.7, color, folder))
 	end
@@ -81,6 +147,12 @@ end
 local function buildMotion(rank: number, color: Color3, rebirths: number, start: Vector3): Motion
 	local folder = Instance.new("Folder")
 	folder.Name = "AuraMotion"
+	local jet = Glow.hidden("Jet", folder)
+	jet.Size = Vector3.new(1.6, 0.4, 1.6)
+	local stream = Glow.motes(jet, color, 34)
+	stream.EmissionDirection = Enum.NormalId.Bottom
+	stream.Speed = NumberRange.new(5, 11)
+	stream.Enabled = false
 	local motion: Motion = {
 		folder = folder,
 		trails = {},
@@ -88,6 +160,8 @@ local function buildMotion(rank: number, color: Color3, rebirths: number, start:
 		bolts = {},
 		back = nil,
 		dragon = {},
+		jet = jet,
+		stream = stream,
 		lastRipple = start,
 		nextBolt = 0,
 	}
@@ -133,6 +207,45 @@ local function buildMotion(rank: number, color: Color3, rebirths: number, start:
 	return motion
 end
 
+local function animateExtras(effects: Effects, color: Color3, center: Vector3, ground: number, facing: CFrame, blend: number)
+	local now = os.clock()
+	local under = CFrame.new(center.X, ground, center.Z)
+	effects.floor.CFrame = under * CFrame.new(0, 0.3, 0)
+	if effects.shell then
+		local size = (7 + math.sin(now * 1.6) * 0.5) * blend -- it breathes with you
+		effects.shell.Size = Vector3.new(size, size, size)
+		effects.shell.CFrame = CFrame.new(center)
+	end
+	for i, flower in effects.lotus do
+		-- The big one spreads over the floor, and the small one holds you up.
+		local height = if i == 1 then 0.35 else math.max(0.6, center.Y - ground - 1.6)
+		flower.CFrame = under * CFrame.new(0, height, 0) * CFrame.Angles(0, now * (if i == 1 then 0.3 else -0.5), 0)
+	end
+	if effects.sigil then
+		effects.sigil.CFrame = under * CFrame.new(0, 0.25, 0) * CFrame.Angles(0, -now * 0.35, 0)
+	end
+	local tall = center.Y - ground + 5
+	for i, climber in effects.climbers do
+		local along = (now * 0.32 + i / #effects.climbers) % 1
+		local angle = along * math.pi * 5 + i * math.pi * 2 / #effects.climbers
+		local radius = 3 * (1 - along * 0.55) * blend
+		climber.CFrame = under * CFrame.new(math.cos(angle) * radius, along * tall, math.sin(angle) * radius)
+		climber.Transparency = math.max(0, along * 5 - 4)
+	end
+	for i, rock in effects.rocks do
+		local angle = now * 0.35 + i * math.pi * 2 / #effects.rocks
+		local height = (0.6 + i % 3 * 1.3 + math.sin(now * 1.3 + i * 2) * 0.4) * blend
+		rock.CFrame = under * CFrame.new(math.cos(angle) * 5.2, height, math.sin(angle) * 5.2) * CFrame.Angles(now * 0.5 + i, now * 0.3, i)
+	end
+	if effects.halo then
+		effects.halo.CFrame = CFrame.new(center) * facing * CFrame.new(0, 2.1, 1) * CFrame.Angles(math.pi / 2, 0, 0) * CFrame.Angles(0, now * 0.4, 0)
+	end
+	if now >= effects.nextWave and blend >= 1 then
+		effects.nextWave = now + 2.8
+		Glow.ripple(Vector3.new(center.X, ground + 0.18, center.Z), color, 8, 1.8, nil, 0.72)
+	end
+end
+
 local function animateEffects(effects: Effects, center: Vector3, ground: number, facing: CFrame, blend: number)
 	local now = os.clock()
 	for i, item in effects.rings do
@@ -154,7 +267,7 @@ local function animateEffects(effects: Effects, center: Vector3, ground: number,
 		)
 	end
 	if now >= effects.nextBolt then
-		effects.nextBolt = now + 0.07
+		effects.nextBolt = now + 0.16 -- slow enough not to flicker
 		for _, points in effects.bolts do
 			local angle = math.random() * math.pi * 2
 			Glow.strike(
@@ -192,7 +305,7 @@ local function animateMotion(motion: Motion, rank: number, color: Color3, root: 
 		Glow.ripple(Vector3.new(center.X, ground + 0.15, center.Z), color, 2 + rank * 0.5, 0.6)
 	end
 	if now >= motion.nextBolt then
-		motion.nextBolt = now + 0.06
+		motion.nextBolt = now + 0.14
 		for _, points in motion.bolts do
 			local angle = math.random() * math.pi * 2
 			local from = if moving then center else Vector3.new(0, -500, 0)
@@ -300,6 +413,7 @@ local function update(player: Player, elapsed: number)
 			character = character,
 			joints = findJoints(character),
 			blend = 0,
+			near = true,
 			look = "",
 			effects = nil,
 			motion = nil,
@@ -308,7 +422,9 @@ local function update(player: Player, elapsed: number)
 		views[player] = current
 	end
 	local view = current :: View
-	local look = `{rank}/{style}/{math.min(rebirths, RAINBOW_REBIRTHS)}`
+	-- A little slack, so it doesn't switch back and forth at the edge
+	view.near = (camera.CFrame.Position - root.Position).Magnitude < DETAIL_DISTANCE + (if view.near then 10 else 0)
+	local look = `{rank}/{style}/{math.min(rebirths, RAINBOW_REBIRTHS)}/{view.near}`
 	if view.look ~= look then
 		clear(view)
 		view.look = look
@@ -331,6 +447,9 @@ local function update(player: Player, elapsed: number)
 		view.motion = motion
 	end
 	animateMotion(motion :: Motion, rank, color, root, ground, moving and alive)
+	local flying = alive and player:GetAttribute("Flying") ~= nil;
+	(motion :: Motion).stream.Enabled = flying;
+	(motion :: Motion).jet.CFrame = root.CFrame * CFrame.new(0, -2.4, 1)
 
 	if view.blend > 0 then
 		local shape = tier.meditation
@@ -341,16 +460,20 @@ local function update(player: Player, elapsed: number)
 		apply(view, { Root = CFrame.new(0, lift, 0) }, ease)
 		local effects = view.effects
 		if not effects then
-			effects = buildEffects(tier, color)
+			effects = buildEffects(tier, rank, color, view.near)
 			view.effects = effects
 		end
-		animateEffects(effects :: Effects, root.Position + Vector3.new(0, lift * ease, 0), ground, root.CFrame.Rotation, ease)
+		local center = root.Position + Vector3.new(0, lift * ease, 0)
+		animateEffects(effects :: Effects, center, ground, root.CFrame.Rotation, ease)
+		animateExtras(effects :: Effects, color, center, ground, root.CFrame.Rotation, ease)
 	else
 		if view.effects then
 			view.effects.folder:Destroy()
 			view.effects = nil
 		end
-		if player:GetAttribute("Arena") then
+		if flying then
+			apply(view, if moving and humanoid.MoveDirection.Magnitude > 0.1 then Poses.Flying else Poses.Hovering, 0.9)
+		elseif player:GetAttribute("Arena") then
 			apply(view, Poses.Casting, 0.85)
 		end
 	end

@@ -34,12 +34,12 @@
         "Clouds": {
           "$className": "Clouds",
           "$properties": {
-            "Cover": 0.55,
+            "Cover": 0.6,
             "Density": 0.35,
             "Color": [
               1,
-              0.88,
-              0.84
+              0.72,
+              0.58
             ]
           }
         }
@@ -47,38 +47,48 @@
     },
     "Lighting": {
       "$properties": {
-        "ClockTime": 17.4,
-        "Brightness": 2.2,
+        "ClockTime": 17.65,
+        "Brightness": 2.6,
         "GlobalShadows": true,
-        "ExposureCompensation": 0.1,
+        "ExposureCompensation": 0.08,
         "Ambient": [
-          0.5,
-          0.44,
-          0.48
+          0.46,
+          0.36,
+          0.44
         ],
         "OutdoorAmbient": [
-          0.68,
-          0.6,
-          0.64
+          0.66,
+          0.5,
+          0.6
+        ],
+        "ColorShift_Top": [
+          1,
+          0.62,
+          0.3
+        ],
+        "ColorShift_Bottom": [
+          0.55,
+          0.3,
+          0.5
         ]
       },
       "Atmosphere": {
         "$className": "Atmosphere",
         "$properties": {
-          "Density": 0.3,
-          "Haze": 1.7,
-          "Glare": 0.1,
+          "Density": 0.34,
+          "Haze": 2.3,
+          "Glare": 0.45,
           "Color": [
             1,
-            0.8,
-            0.74
+            0.68,
+            0.46
           ],
           "Decay": [
-            0.93,
-            0.62,
-            0.64
+            0.86,
+            0.38,
+            0.44
           ],
-          "Offset": 0.2
+          "Offset": 0.25
         }
       },
       "Bloom": {
@@ -93,19 +103,26 @@
         "$className": "Sky",
         "$properties": {
           "StarCount": 0,
-          "SunAngularSize": 16
+          "SunAngularSize": 30
         }
       },
       "SunsetColor": {
         "$className": "ColorCorrectionEffect",
         "$properties": {
-          "Saturation": 0.08,
-          "Contrast": 0.03,
+          "Saturation": 0.14,
+          "Contrast": 0.05,
           "TintColor": [
             1,
-            0.97,
-            0.95
+            0.93,
+            0.86
           ]
+        }
+      },
+      "SunRays": {
+        "$className": "SunRaysEffect",
+        "$properties": {
+          "Intensity": 0.09,
+          "Spread": 0.7
         }
       }
     }

@@ -1,7 +1,6 @@
 --!strict
 -- The tutorial: the opening animation, then a tour of the whole game. The guide
--- is one of your Roblox friends, or Josh if there isn't one.
--- New players get it once. Talking to Josh later starts the tour again.
+-- New players get it once. Talking to Kairo later starts the tour again.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -11,7 +10,7 @@ local Workspace = game:GetService("Workspace")
 local Tour = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Tour"))
 local Arrows = require(script.Parent.Arrows)
 local Intro = require(script.Parent.Intro)
-local Josh = require(script.Parent.Josh)
+local Kairo = require(script.Parent.Kairo)
 local Speech = require(script.Parent.Speech)
 local Ui = require(script.Parent.Ui)
 
@@ -54,7 +53,7 @@ end
 local function wording(line: { text: string, touch: string? }): string
 	local text = if UserInputService.TouchEnabled and line.touch then line.touch else line.text
 	return (string.gsub(text, "{guide}", function()
-		return Josh.name()
+		return Kairo.name()
 	end))
 end
 
@@ -68,8 +67,8 @@ local function endTour()
 	Arrows.hide()
 	Intro.stop()
 	Speech.stop()
-	Josh.goHome()
-	Josh.setTalk("Take the tour")
+	Kairo.goHome()
+	Kairo.setTalk("Take the tour")
 end
 
 -- Waits until something is true. Returns false if the tour ended first.
@@ -97,7 +96,7 @@ end
 
 local function say(id: number, line: Tour.Line): boolean
 	pointAt(line.point)
-	local finished = pause(id, Josh.say(wording(line)))
+	local finished = pause(id, Kairo.say(wording(line)))
 	pointer.Visible = false
 	return finished
 end
@@ -115,9 +114,9 @@ local function nearestPart(folder: Instance, name: string?): Vector3?
 end
 
 local function visit(id: number, number: number, stop: Tour.Stop): boolean
-	status = `{number}/{#Tour.Stops}  Follow {Josh.name()} to the {stop.name}`
-	Josh.walk(stop.path)
-	Josh.say(wording(stop.walk))
+	status = `{number}/{#Tour.Stops}  Follow {Kairo.name()} to the {stop.name}`
+	Kairo.walk(stop.path)
+	Kairo.say(wording(stop.walk))
 	route = {}
 	for _, corner in stop.path do
 		table.insert(route, ground(corner[1], corner[2]))
@@ -125,7 +124,7 @@ local function visit(id: number, number: number, stop: Tour.Stop): boolean
 	local last = route[#route]
 	over = last + Vector3.new(0, 9, 0)
 	if not waitUntil(id, function()
-		return Josh.arrived() and distanceTo(last) < 20
+		return Kairo.arrived() and distanceTo(last) < 20
 	end) then
 		return false
 	end
@@ -141,7 +140,7 @@ local function visit(id: number, number: number, stop: Tour.Stop): boolean
 	local goal = stop.goal
 	if goal and not (goal.seconds and stat(goal.stat) >= goal.need) then
 		status = `{number}/{#Tour.Stops}  {wording(goal)}`
-		Josh.say(wording(goal))
+		Kairo.say(wording(goal))
 		pointAt(goal.point)
 		local target: Vector3? = nil
 		if goal.mat then
@@ -173,10 +172,10 @@ local function visit(id: number, number: number, stop: Tour.Stop): boolean
 end
 
 local function giveTour(id: number)
-	Josh.setTalk(nil)
+	Kairo.setTalk(nil)
 	route = {}
 	over = nil
-	status = `{Josh.name()} is talking`
+	status = `{Kairo.name()} is talking`
 	for _, line in Tour.Hello do
 		if not say(id, line) then
 			return
@@ -197,7 +196,7 @@ local function beginTour()
 	task.spawn(giveTour, run)
 end
 
--- The very first time: the animation, then an arrow to Josh
+-- The very first time: the animation, then an arrow to Kairo
 local function welcome()
 	run += 1
 	active = true
@@ -205,15 +204,15 @@ local function welcome()
 	task.spawn(function()
 		Intro.play(function()
 			return id == run
-		end, Josh.name)
+		end, Kairo.name)
 		if id ~= run then
 			return
 		end
-		status = `Talk to {Josh.name()}`
-		local at = Josh.position()
+		status = `Talk to {Kairo.name()}`
+		local at = Kairo.position()
 		route = { ground(at.X, at.Z) }
 		over = at + Vector3.new(0, 8.5, 0)
-		Josh.setTalk("Talk")
+		Kairo.setTalk("Talk")
 	end)
 end
 
@@ -254,7 +253,7 @@ function Guide.update(scale: number): string?
 		if stat("Tutorial") == 0 and stat("Rebirths") == 0 then
 			welcome()
 		else
-			Josh.setTalk("Take the tour")
+			Kairo.setTalk("Take the tour")
 		end
 	end
 	skipScale.Scale = scale
@@ -263,7 +262,7 @@ function Guide.update(scale: number): string?
 	return status
 end
 
--- menu is the column of buttons that Josh points at near the end
+-- menu is the column of buttons that Kairo points at near the end
 function Guide.start(menu: Frame)
 	-- Its own layer, so the skip button also shows over the opening animation
 	local gui = Instance.new("ScreenGui")
@@ -285,9 +284,9 @@ function Guide.start(menu: Frame)
 	pointer.TextStrokeTransparency = 0.2
 	pointer.Visible = false
 
-	Josh.start(beginTour)
+	Kairo.start(beginTour)
 	RunService.PreSimulation:Connect(function(elapsed)
-		Josh.update(elapsed, playerAt())
+		Kairo.update(elapsed, playerAt())
 		drawArrows()
 	end)
 end

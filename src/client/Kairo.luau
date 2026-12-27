@@ -1,12 +1,11 @@
 --!strict
--- The guide who shows new players around. It wears the avatar and name of one of
--- your Roblox friends, and is Josh until that loads or if you have none. Everyone
--- has their own guide, who walks at their pace.
+-- Kairo, the aura ninja who shows new players around. He is our own character.
+-- Everyone has their own Kairo, who walks at their pace.
 local Workspace = game:GetService("Workspace")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Tour = require(Shared:WaitForChild("Tour"))
-local Friends = require(script.Parent.Friends)
+local Glow = require(script.Parent.Glow)
 local People = require(script.Parent.People)
 local Speech = require(script.Parent.Speech)
 local Ui = require(script.Parent.Ui)
@@ -14,25 +13,27 @@ local Ui = require(script.Parent.Ui)
 local WAIT_DISTANCE = 26 -- he stops if you fall this far behind
 local GROUND = 0.5
 
+local TEAL, INDIGO = Color3.fromRGB(80, 226, 214), Color3.fromRGB(44, 42, 98)
 local LOOK: People.Look = {
 	skin = Color3.fromRGB(222, 178, 142),
-	hair = Color3.fromRGB(74, 50, 36),
-	top = Color3.fromRGB(62, 92, 150),
-	trim = Color3.fromRGB(228, 226, 216),
-	legs = Color3.fromRGB(44, 48, 62),
-	shoes = Color3.fromRGB(200, 198, 190),
-	style = "Short",
-	outfit = "Hoodie",
+	hair = Color3.fromRGB(30, 26, 40),
+	top = INDIGO,
+	trim = TEAL,
+	legs = Color3.fromRGB(32, 32, 62),
+	shoes = Color3.fromRGB(26, 26, 40),
+	style = "Topknot",
+	outfit = "Ninja",
 	shorts = false,
 	scale = 1,
 }
+local SCARF_PIECES, SCARF_GAP = 9, 0.62
 
-local Josh = {}
+local Kairo = {}
 local person: People.Person
-local called = "Josh"
-local settled = false -- stays the same person once the first tour begins
-local tag: BillboardGui
-local nameText: TextLabel
+local NAME = "Kairo"
+local scarf: { { part: BasePart, at: Vector3 } } = {}
+local ring: Glow.Ring
+local orbs: { BasePart } = {}
 local pose = People.idle(0)
 local prompt: ProximityPrompt
 local position = Vector3.new(Tour.Home[1], GROUND, Tour.Home[2])
@@ -42,42 +43,41 @@ local stride = 0
 local talkingUntil = 0
 local ground: RaycastParams
 
-function Josh.name(): string
-	return called
+function Kairo.name(): string
+	return NAME
 end
 
-function Josh.position(): Vector3
+function Kairo.position(): Vector3
 	return position
 end
 
-function Josh.arrived(): boolean
+function Kairo.arrived(): boolean
 	return #path == 0
 end
 
-function Josh.walk(corners: { { number } })
+function Kairo.walk(corners: { { number } })
 	path = {}
 	for _, corner in corners do
 		table.insert(path, Vector3.new(corner[1], GROUND, corner[2]))
 	end
 end
 
-function Josh.goHome()
+function Kairo.goHome()
 	path = {}
 	position = Vector3.new(Tour.Home[1], GROUND, Tour.Home[2])
 	facing = Vector3.new(0, 0, 1)
 end
 
 -- Says a line, and returns how long it takes to read
-function Josh.say(message: string): number
+function Kairo.say(message: string): number
 	local seconds = Speech.readingTime(message)
 	talkingUntil = os.clock() + seconds
-	Speech.say(called, message, seconds + 0.4, person.head)
+	Speech.say(NAME, message, seconds + 0.4, person.head)
 	return seconds
 end
 
-function Josh.setTalk(action: string?)
+function Kairo.setTalk(action: string?)
 	prompt.Enabled = action ~= nil
-	settled = settled or action == nil
 	prompt.ActionText = action or ""
 end
 
@@ -85,28 +85,31 @@ local function flat(v: Vector3): Vector3
 	return Vector3.new(v.X, 0, v.Z)
 end
 
--- Becomes one of your friends, if one has loaded in time
-local function befriend()
-	local friend = Friends.borrow("Guide")
-	local body = friend and People.wear("Josh", friend.model, 1)
-	if not friend or not body then
-		return
+-- His scarf trails behind him, and his aura swirls around his feet.
+local function flourish(base: CFrame, elapsed: number, parts: { BasePart }, places: { CFrame })
+	local now = os.clock()
+	local previous = (base * CFrame.new(0.35, 4.15, 0.6)).Position
+	for i, piece in scarf do
+		-- Each piece drifts back and down, then is pulled along by the one before it.
+		local wave = Vector3.new(math.sin(now * 2.6 - i * 0.6) * 0.5, math.sin(now * 3.4 - i * 0.7) * 0.6 - 0.9, 0)
+		local at = piece.at + (base:VectorToWorldSpace(wave + Vector3.new(0, 0, 1.6))) * elapsed
+		local gap = at - previous
+		at = previous + (if gap.Magnitude > 0.01 then gap.Unit else -base.LookVector) * SCARF_GAP
+		piece.at = at
+		table.insert(parts, piece.part)
+		table.insert(places, CFrame.lookAt((previous + at) / 2, at))
+		previous = at
 	end
-	settled = true
-	tag.Parent = body.head
-	prompt.Parent = body.torso
-	person.folder:Destroy()
-	person = body
-	called = friend.name
-	nameText.Text = called
-	prompt.ObjectText = called
+	ring.anchor.CFrame = base * CFrame.new(0, 0.25, 0) * CFrame.Angles(0, now * 1.2, 0)
+	for i, orb in orbs do
+		local angle = now * 2 + i * math.pi * 2 / #orbs
+		table.insert(parts, orb)
+		table.insert(places, base * CFrame.new(math.cos(angle) * 2.3, 1.6 + math.sin(now * 1.7 + i * 2) * 1.1, math.sin(angle) * 2.3))
+	end
 end
 
 -- Runs every frame
-function Josh.update(elapsed: number, playerAt: Vector3?)
-	if not settled and Friends.free("Guide") then
-		befriend()
-	end
+function Kairo.update(elapsed: number, playerAt: Vector3?)
 	local toPlayer = if playerAt then flat(playerAt - position) else Vector3.zero
 	local target = path[1]
 	local pace = 0
@@ -143,30 +146,59 @@ function Josh.update(elapsed: number, playerAt: Vector3?)
 		goal.leftArm = 0.3 + math.sin(now * 2.3) * 0.15
 		goal.leftElbow = 0.9
 		goal.nod = math.sin(now * 4) * 0.06
+	elseif pace == 0 then
+		-- Otherwise he waits with his arms folded.
+		goal.leftArm, goal.rightArm = 0.55, 0.62
+		goal.leftElbow, goal.rightElbow = 1.75, 1.6
+		goal.spread = -0.12
 	end
 	pose = People.blend(pose, goal, math.min(1, elapsed * 12))
 	local parts, places = {}, {}
 	People.place(person, base, pose, parts, places)
+	flourish(base, elapsed, parts, places)
 	People.move(parts, places)
 end
 
-function Josh.start(onTalk: () -> ())
-	person = People.build("Josh", LOOK)
+function Kairo.start(onTalk: () -> ())
+	person = People.build("Kairo", LOOK)
+	for i = 1, SCARF_PIECES do
+		local piece = Glow.hidden("Scarf", person.folder)
+		piece.Material = Enum.Material.Neon
+		piece.Color = TEAL:Lerp(INDIGO, i / SCARF_PIECES * 0.55)
+		piece.Transparency = 0.05 + i / SCARF_PIECES * 0.35
+		piece.Size = Vector3.new(0.72 - i * 0.025, 0.1, SCARF_GAP + 0.12)
+		table.insert(scarf, { part = piece, at = position + Vector3.new(0, 4, i * SCARF_GAP) })
+	end
+	ring = Glow.ring(2.4, TEAL, person.folder)
+	for _ = 1, 3 do
+		local orb = Glow.orb(TEAL, person.folder)
+		orb.Size = Vector3.new(0.34, 0.34, 0.34)
+		table.insert(orbs, orb)
+	end
+	Glow.motes(ring.anchor, TEAL, 7)
+	-- A thin dark outline, like a drawing
+	local ink = Instance.new("Highlight")
+	ink.FillTransparency = 1
+	ink.OutlineColor = Color3.fromRGB(16, 14, 34)
+	ink.OutlineTransparency = 0.1
+	ink.DepthMode = Enum.HighlightDepthMode.Occluded
+	ink.Adornee = person.folder
+	ink.Parent = person.folder
 
-	tag = Instance.new("BillboardGui")
-	tag.Name = "JoshTag"
+	local tag = Instance.new("BillboardGui")
+	tag.Name = "KairoTag"
 	tag.Size = UDim2.fromScale(4, 1)
 	tag.StudsOffset = Vector3.new(0, 1.5, 0)
 	tag.LightInfluence = 0
 	tag.MaxDistance = 90
-	nameText = Ui.label("Text", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 20, tag)
-	nameText.Text = called
+	local nameText = Ui.label("Text", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 20, tag)
+	nameText.Text = NAME
 	nameText.TextScaled = true
 	nameText.TextStrokeTransparency = 0.4
 	tag.Parent = person.head
 
 	prompt = Instance.new("ProximityPrompt")
-	prompt.ObjectText = called
+	prompt.ObjectText = NAME
 	prompt.RequiresLineOfSight = false
 	prompt.MaxActivationDistance = 12
 	prompt.Enabled = false
@@ -180,4 +212,4 @@ function Josh.start(onTalk: () -> ())
 	ground.FilterDescendantsInstances = { Workspace:WaitForChild("Map") }
 end
 
-return Josh
+return Kairo

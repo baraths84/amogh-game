@@ -73,7 +73,7 @@ botFolder.Parent = Workspace
 local fireRemote = Sessions.remote("Fire")
 local burstRemote = Sessions.remote("Burst")
 local shieldRemote = Sessions.remote("Shield")
-local boltRemote = Sessions.remote("Bolt") -- from, to, seconds in the air, color
+local boltRemote = Sessions.remote("Bolt") -- from, to, seconds in the air, color, aura rank
 local burstFxRemote = Sessions.remote("BurstFx") -- where, radius, color
 
 local mapOnly = RaycastParams.new()
@@ -232,10 +232,13 @@ local function colorOf(player: Player): Color3
 	return Stats.auraColor(player:GetAttribute("Aura") :: number? or 0, player:GetAttribute("Style") :: string? or "")
 end
 
-local function showBolt(from: Vector3, to: Vector3, seconds: number, color: Color3, except: Player?)
+-- Shows a player's blast to everyone else. They have already drawn it themselves.
+local function showBolt(from: Vector3, to: Vector3, shooter: Player)
+	local color = colorOf(shooter)
+	local _, rank = Stats.auraTier(shooter:GetAttribute("Aura") :: number? or 0)
 	for _, player in Players:GetPlayers() do
-		if player ~= except then
-			boltRemote:FireClient(player, from, to, seconds, color)
+		if player ~= shooter then
+			boltRemote:FireClient(player, from, to, 0.16, color, rank)
 		end
 	end
 end
@@ -267,13 +270,13 @@ fireRemote.OnServerEvent:Connect(function(player: Player, targetKey: unknown, ai
 	if target and target.arena == fighter.arena and target.team ~= fighter.team then
 		local offset = target.position - fighter.position
 		if offset.Magnitude <= Config.BlastRange and not Workspace:Raycast(fighter.position, offset, mapOnly) then
-			showBolt(fighter.position, target.position, 0.1, colorOf(player), player)
+			showBolt(fighter.position, target.position, player)
 			hurt(target, fighter, fighter.damage)
 			return
 		end
 	end
 	if typeof(aim) == "Vector3" and ((aim :: Vector3) - fighter.position).Magnitude <= Config.BlastRange * 2 then
-		showBolt(fighter.position, aim :: Vector3, 0.1, colorOf(player), player)
+		showBolt(fighter.position, aim :: Vector3, player)
 	end
 end)
 
@@ -334,7 +337,7 @@ local function botFire(fighter: Fighter, bot: Bot, target: Vector3)
 	bot.folder:SetAttribute("Shots", (bot.folder:GetAttribute("Shots") :: number) + 1)
 	for _, player in Players:GetPlayers() do
 		local friend = player:GetAttribute("Arena") == fighter.arena and player:GetAttribute("Team") == fighter.team
-		boltRemote:FireClient(player, from, target, seconds, if friend then ALLY else ENEMY)
+		boltRemote:FireClient(player, from, target, seconds, if friend then ALLY else ENEMY, 3)
 	end
 end
 

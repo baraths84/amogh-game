@@ -11,6 +11,7 @@ local Tour = require(Shared:WaitForChild("Tour"))
 local Boards = require(script.Boards)
 local Brawl = require(script.Brawl)
 local Combat = require(script.Combat)
+local Flight = require(script.Flight)
 local Gym = require(script.Gym)
 local Matches = require(script.Matches)
 local Overhead = require(script.Overhead)
@@ -22,7 +23,6 @@ local Training = require(script.Training)
 local rebirthRemote = Sessions.remote("Rebirth")
 local tutorialRemote = Sessions.remote("Tutorial") -- true if finished, false if skipped
 local savesInProgress = 0
-local START = Vector3.new(0, 5, 0)
 
 local function onCharacter(player: Player, character: Model)
 	local fighter = Combat.fighterOf(player)
@@ -110,6 +110,7 @@ end
 
 Training.start()
 Gym.start()
+Flight.start()
 Combat.start()
 Brawl.start()
 Matches.start()
@@ -131,20 +132,21 @@ game:BindToClose(function()
 	end
 end)
 
--- Falling off an island puts you back at the start.
+-- Falling off an island puts you back on solid ground.
 task.spawn(function()
 	while true do
 		task.wait(0.2)
-		for player in Sessions.all do
+		for player, session in Sessions.all do
 			local root = Sessions.rootOf(player)
 			if root and root.Position.Y < Config.FallHeight then
 				local fighter = Combat.fighterOf(player)
 				if fighter then
 					Combat.remove(fighter)
 				end
+				local spot, message = Flight.rescue(session)
 				root.AssemblyLinearVelocity = Vector3.zero;
-				(player.Character :: Model):PivotTo(CFrame.new(START))
-				Sessions.notify(player, "Whoops! Back to the start island")
+				(player.Character :: Model):PivotTo(spot)
+				Sessions.notify(player, message)
 			end
 		end
 	end
@@ -174,7 +176,7 @@ tutorialRemote.OnServerEvent:Connect(function(player: Player, finished: unknown)
 	session.data.tutorial = 1
 	if finished == true then
 		session.data.cash += Tour.Cash
-		Sessions.notify(player, `Tutorial complete! +${Tour.Cash}`, Color3.fromRGB(255, 200, 70))
+		Sessions.notify(player, `Tutorial complete! +{Tour.Cash} Ryo`, Color3.fromRGB(255, 200, 70))
 	end
 	Sessions.publish(player)
 end)

@@ -1,5 +1,5 @@
 --!strict
--- Bot Battle: walk in and fight. Every bot you help beat trains strength,
+-- The Brawl Yard: walk in and fight. Every bot you help beat trains strength,
 -- stamina and aura together, at the normal rate instead of 2x.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")

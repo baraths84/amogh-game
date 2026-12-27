@@ -1,6 +1,6 @@
 # Aura Battles
 
-A Roblox game called Aura Battles: train strength, stamina and aura on floating sky islands, rebirth for new powers, and fight aura battles for cash.
+A Roblox game called Aura Battles: train strength, stamina and aura on floating sky islands, rebirth for new powers, and fight aura battles for Ryo.
 
 Ready to publish? See [LAUNCH.md](LAUNCH.md).
 
@@ -11,8 +11,8 @@ Ready to publish? See [LAUNCH.md](LAUNCH.md).
 | Iron Gym | Stop on a mat, then pop the bubbles fast. A combo builds from 2x to 3x |
 | Stamina Track | Run laps and dodge other runners for a combo from 2x to 3x |
 | Aura Plaza and arenas | Stand still to meditate. Works anywhere, but arenas pay 2x to 7x. Rebirths unlock them |
-| Bot Battle | Beat fighters to train all three stats at once |
-| Aura Arena | 1v1, 2v2 and 3v3 matches for cash. Bots fill empty places |
+| Brawl Yard | Beat fighters to train all three stats at once |
+| Aura Arena | 1v1, 2v2 and 3v3 matches for Ryo. Bots fill empty places |
 
 Powers: blast (click), burst (E), shield (F), dash (Q, 1 rebirth), double jump (2 rebirths).
 

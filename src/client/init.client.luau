@@ -2,7 +2,6 @@
 -- Reads the player's input and keeps the on-screen display up to date.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -11,6 +10,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Stats = require(Shared:WaitForChild("Stats"))
 local Zones = require(Shared:WaitForChild("Zones"))
 local Fight = require(script.Fight)
+local Flight = require(script.Flight)
 local Guide = require(script.Guide)
 local Hud = require(script.Hud)
 local Meditation = require(script.Meditation)
@@ -20,6 +20,7 @@ local Popup = require(script.Popup)
 local Powers = require(script.Powers)
 local Bots = require(script.Bots)
 local Speech = require(script.Speech)
+local Spirits = require(script.Spirits)
 local Ui = require(script.Ui)
 local Workout = require(script.Workout)
 
@@ -27,7 +28,6 @@ local player = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local sprintRemote = remotes:WaitForChild("Sprint") :: RemoteEvent
 local comboRemote = remotes:WaitForChild("Combo") :: RemoteEvent
-local rebirthRemote = remotes:WaitForChild("Rebirth") :: RemoteEvent
 local noticeRemote = remotes:WaitForChild("Notice") :: RemoteEvent
 
 local map = Workspace:WaitForChild("Map")
@@ -60,7 +60,7 @@ local function refresh()
 	hud.auraRim.Color = Stats.auraColor(aura, player:GetAttribute("Style") :: string? or "")
 	hud.setLevel(`LEVEL {stat("Level")}`)
 	hud.levelFill.Size = UDim2.fromScale(Stats.levelProgress(strength, stamina), 1)
-	hud.cash.Text = `${Stats.format(stat("Cash"))}`
+	hud.cash.Text = `{Stats.format(stat("Cash"))} Ryo`
 
 	hud.strengthText.Text = `STRENGTH  {Stats.format(strength)} / {Stats.format(need)}`
 	hud.strengthFill.Size = UDim2.fromScale(math.clamp(strength / need, 0, 1), 1)
@@ -84,7 +84,9 @@ Menus.build(hud.gui)
 Fight.start()
 Bots.start()
 Meditation.start()
+Spirits.start()
 Powers.start()
+Flight.start()
 Speech.start(hud.gui)
 Music.start()
 Workout.start(hud.gui, hud.menus)
@@ -136,6 +138,9 @@ player:GetAttributeChangedSignal("Aura"):Connect(function()
 	local tier = Stats.auraTier(aura)
 	if tier ~= Stats.auraTier(before) then
 		notify("AURA UP! Your aura just got stronger", tier.color)
+	end
+	if before < Config.FlyAura and aura >= Config.FlyAura then
+		notify(if UserInputService.TouchEnabled then "YOU CAN FLY! Tap the FLY button" else "YOU CAN FLY! Press R to take off", Ui.Gold)
 	end
 	local head = player.Character and player.Character:FindFirstChild("Head")
 	if math.floor(aura) > math.floor(before) and head and head:IsA("BasePart") then
@@ -191,6 +196,7 @@ end)
 hud.burst.Activated:Connect(Fight.burst)
 hud.shield.Activated:Connect(Fight.shield)
 hud.dash.Activated:Connect(Powers.dash)
+hud.fly.Activated:Connect(Flight.toggle)
 hud.stop.Activated:Connect(Workout.leave)
 
 local touchSprint = false
@@ -214,6 +220,8 @@ UserInputService.InputBegan:Connect(function(input, handledByUi)
 		sprintRemote:FireServer(true)
 	elseif key == Enum.KeyCode.Q or key == Enum.KeyCode.ButtonB then
 		Powers.dash()
+	elseif key == Enum.KeyCode.R or key == Enum.KeyCode.DPadUp then
+		Flight.toggle()
 	elseif key == Enum.KeyCode.E or key == Enum.KeyCode.ButtonY then
 		Fight.burst()
 	elseif key == Enum.KeyCode.F or key == Enum.KeyCode.ButtonX then
@@ -326,6 +334,10 @@ while true do
 		hud.status.TextColor3 = if guide then GOLD else Color3.new(1, 1, 1)
 		hud.sprint.Visible = UserInputService.TouchEnabled
 		hud.dash.Visible = UserInputService.TouchEnabled and Powers.canDash()
+		hud.fly.Visible = Flight.unlocked() and not fighting and not gym
+		local flyText, canPress = Flight.label()
+		hud.fly.Text = flyText
+		hud.fly.BackgroundTransparency = if canPress then 0 else 0.5
 		hud.badge.Visible = Menus.giftReady()
 		local ready = Stats.canRebirth(stat("Strength"), stat("Stamina"), stat("Rebirths"))
 		if ready and not toldReady and not fighting and not gym then

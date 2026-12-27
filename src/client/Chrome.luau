@@ -51,8 +51,8 @@ function Chrome.line(name: string, position: UDim2, size: UDim2, textSize: numbe
 	end, new
 end
 
--- A dark glossy plate with a silver rim and an orange edge underneath
-local function plate(name: string, position: UDim2, size: UDim2, parent: Instance): Frame
+-- A glossy plate with a silver rim and an orange edge underneath. Dark, unless given a color.
+function Chrome.plate(name: string, position: UDim2, size: UDim2, parent: Instance, color: Color3?): Frame
 	local new = holder(name, parent)
 	new.Position = position
 	new.Size = size
@@ -63,18 +63,16 @@ local function plate(name: string, position: UDim2, size: UDim2, parent: Instanc
 	local front = Ui.frame("Front", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), Vector2.zero, new)
 	front.BackgroundColor3 = WHITE
 	front.BackgroundTransparency = 0
-	Lettering.shade(front, {
-		{ at = 0, color = rgb(38, 54, 100) },
-		{ at = 0.45, color = rgb(14, 20, 46) },
-		{ at = 1, color = rgb(24, 38, 84) },
-	})
+	local tint: Color3 = color or rgb(18, 26, 58)
+	local top, middle, bottom = tint:Lerp(WHITE, if color then 0.35 else 0.12), tint, tint:Lerp(rgb(8, 12, 34), if color then 0.35 else 0)
+	Lettering.shade(front, { { at = 0, color = top }, { at = 0.45, color = middle }, { at = 1, color = bottom } })
 	Lettering.rim(front).Thickness = 2.5
 	return new
 end
 
 -- A bar that fills up. bright and deep are the two halves of its shine.
 function Chrome.bar(name: string, position: UDim2, size: UDim2, bright: Color3, deep: Color3, parent: Instance): (Frame, TextLabel)
-	local back = plate(name, position, size, parent)
+	local back = Chrome.plate(name, position, size, parent)
 	local well = holder("Well", back)
 	well.Position = UDim2.fromOffset(4, 4)
 	well.Size = UDim2.new(1, -8, 1, -8)

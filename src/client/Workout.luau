@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Lettering = require(Shared:WaitForChild("Lettering"))
 local Poses = require(Shared:WaitForChild("Poses"))
 local Stats = require(Shared:WaitForChild("Stats"))
 local Glow = require(script.Parent.Glow)
@@ -64,9 +65,8 @@ local bonus: TextLabel
 local speed: TextLabel
 local hiddenWhileTraining: { GuiObject } = {}
 local popTimes: { number } = {}
-local kit: Sounds.Kit
-local RIFF = { 0, 0, 3, 0, 5, 3, 0, -2 } -- a dark cowbell riff, in semitones
-local riffAt = 0
+local hit: () -> () -- the phonk hit that every pop plays
+local streak = 0 -- bubbles popped without missing one
 local bubbles: { Bubble } = {}
 local nextBubble = 0
 local myStation: string? = nil
@@ -89,24 +89,23 @@ local function remove(bubble: Bubble)
 	end
 end
 
-local function bass(speed: number)
-	kit.bass.PlaybackSpeed = speed
-	kit.bass:Play()
-end
-
--- Each pop plays the next cowbell note of a phonk riff. The 808 joins in as the
--- combo grows, and a full combo moves the riff up an octave.
-local function playPop(fast: boolean)
-	local current = combo()
-	local full = current >= Config.MaxCombo
-	local note = RIFF[riffAt % #RIFF + 1] + (if full then 12 else 0)
-	kit.cowbell.PlaybackSpeed = 0.75 * 2 ^ (note / 12)
-	kit.cowbell.Volume = if fast then 0.5 else 0.35
-	kit.cowbell:Play()
-	if current >= 3 and riffAt % (if full then 1 else 2) == 0 then
-		bass(if riffAt % 4 == 0 then 0.6 else 0.7)
-	end
-	riffAt += 1
+-- Counts every bubble in a row: 1 COMBO, 2 COMBO, 3 COMBO...
+local function showStreak(at: UDim2)
+	local pop = Ui.frame("ComboPop", at, UDim2.fromOffset(300, 64), Vector2.new(0.5, 0.5), area)
+	pop.BackgroundTransparency = 1
+	pop.ZIndex = 20
+	pop.Rotation = math.random(-6, 6)
+	Lettering.write(`{streak} COMBO`, nil, pop, Vector2.new(-0.012, 0.09))
+	local size = Instance.new("UIScale")
+	size.Scale = 0.4
+	size.Parent = pop
+	local out = TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	TweenService:Create(size, out, { Scale = math.min(1.35, 0.9 + streak * 0.02) }):Play()
+	local rise = TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(pop, rise, { Position = at - UDim2.fromOffset(0, 60) }):Play()
+	task.delay(0.55, function()
+		pop:Destroy()
+	end)
 end
 
 local function pop(bubble: Bubble)
@@ -117,17 +116,15 @@ local function pop(bubble: Bubble)
 	popRemote:FireServer(true)
 	ownRep = true
 	local now = os.clock()
-	local last = popTimes[#popTimes]
-	local fast = last ~= nil and now - last <= Config.FastPopSeconds
 	table.insert(popTimes, now)
-	playPop(fast)
+	hit()
+	streak += 1
+	showStreak(bubble.button.Position)
 	bubble.ring.Visible = false
-	bubble.button.Text = if fast then "FAST!" else "+1"
 	local burst = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	TweenService:Create(bubble.button, burst, {
 		Size = UDim2.fromOffset(BUBBLE_SIZE * 1.5, BUBBLE_SIZE * 1.5),
 		BackgroundTransparency = 1,
-		TextTransparency = 1,
 	}):Play()
 	task.delay(0.2, function()
 		bubble.button:Destroy()
@@ -221,7 +218,7 @@ local function updateScreen(now: number)
 		table.remove(popTimes, 1)
 	end
 	local current = combo()
-	count.Text = if current > 0 then `COMBO {current}` else "POP THE BUBBLES"
+	count.Text = if streak > 0 then `{streak} COMBO` else "POP THE BUBBLES"
 	count.TextSize = 34 + math.min(current, Config.MaxCombo) * 2
 	count.TextColor3 = if current >= Config.MaxCombo then Ui.Gold else Ui.White
 	bonus.Text = `{string.format("%.1f", Stats.training(current))}x strength`
@@ -230,6 +227,7 @@ end
 
 local function beginSet()
 	bestSaid = 0
+	streak = 0
 	if (player:GetAttribute("Pops") :: number? or 0) == 0 then
 		say("Hmm. Interesting, a first timer.", FIRST_TALK_SECONDS)
 		nextBubble = os.clock() + FIRST_TALK_SECONDS
@@ -285,8 +283,7 @@ function Workout.update()
 			remove(bubble)
 			bubble.button:Destroy()
 			popRemote:FireServer(false)
-			riffAt = 0
-			kit.miss:Play()
+			streak = 0
 		else
 			local size = 1.8 - 0.8 * age / bubble.life
 			bubble.ring.Size = UDim2.fromScale(size, size)
@@ -302,7 +299,6 @@ function Workout.update()
 	updateScreen(now)
 	if combo() >= Config.MaxCombo and bestSaid < Config.MaxCombo then
 		bestSaid = Config.MaxCombo
-		bass(0.4) -- the drop
 		say("Full combo! That's 3x. Don't stop!", 3)
 	end
 end
@@ -488,7 +484,7 @@ function Workout.start(gui: Instance, hide: { GuiObject })
 	bonus = Ui.label("Bonus", UDim2.new(0.5, -300, 1, -216), UDim2.fromOffset(290, 24), 19, area)
 	bonus.TextColor3 = Ui.Gold
 	speed = Ui.label("Speed", UDim2.new(0.5, 10, 1, -216), UDim2.fromOffset(290, 24), 19, area)
-	kit = Sounds.phonk(gui)
+	hit = Sounds.phonkHit(gui)
 	-- PreSimulation runs after Roblox's own animations, so our pose wins.
 	RunService.PreSimulation:Connect(function(elapsed)
 		for _, who in Players:GetPlayers() do

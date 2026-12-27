@@ -44,7 +44,7 @@ itemRemote.OnServerEvent:Connect(function(player: Player, id: unknown)
 	local data = session.data
 	if not data.owned[item.id] then
 		if data.cash < item.price then
-			Sessions.notify(player, "Win aura battles to get more cash")
+			Sessions.notify(player, "Win aura battles to get more Ryo")
 			return
 		end
 		data.cash -= item.price
@@ -131,7 +131,7 @@ giftRemote.OnServerEvent:Connect(function(player: Player)
 	end
 	session.gifts += 1
 	session.data.cash += gift.cash
-	Sessions.notify(player, `Gift opened! +${gift.cash}`, GOLD)
+	Sessions.notify(player, `Gift opened! +{gift.cash} Ryo`, GOLD)
 	Sessions.publish(player)
 end)
 
@@ -150,7 +150,7 @@ codeRemote.OnServerEvent:Connect(function(player: Player, text: unknown)
 		session.data.codes[code] = true
 		session.data.cash += reward.cash
 		addBoost(session, reward.boostMinutes)
-		Sessions.notify(player, `Code used! +${reward.cash}`, GOLD)
+		Sessions.notify(player, `Code used! +{reward.cash} Ryo`, GOLD)
 		Sessions.publish(player)
 	end
 end)
@@ -162,7 +162,7 @@ function Store.welcome(player: Player, session: Sessions.Session)
 
 	if data.lastSeen > 0 then
 		local away = math.min(now - data.lastSeen, Config.OfflineHours * 3600)
-		local gained = away * Config.OfflineAuraRate
+		local gained = if data.awake == 1 then away * Config.OfflineAuraRate else 0
 		if gained >= 10 then
 			local before = data.aura
 			Sessions.addAura(session, gained)
@@ -185,7 +185,7 @@ function Store.welcome(player: Player, session: Sessions.Session)
 		local cash = Config.DailyCash[(data.streak - 1) % #Config.DailyCash + 1]
 		data.cash += cash
 		task.delay(6, function()
-			Sessions.notify(player, `Day {data.streak} reward: +${cash}. Come back tomorrow for more!`, GOLD)
+			Sessions.notify(player, `Day {data.streak} reward: +{cash} Ryo. Come back tomorrow for more!`, GOLD)
 		end)
 	end
 

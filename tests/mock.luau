@@ -1,6 +1,6 @@
 -- A tiny stand-in for Roblox: enough to run the real scripts outside Studio.
 -- It has a fake clock, so minutes of play take no time at all.
-local clock = 0
+local clock = 100
 local CLIENT = nil
 local queue = {}
 local function resume(co, ...)
@@ -60,6 +60,7 @@ v3.__mul = function(a, n) return Vector3.new(a.X * n, a.Y * n, a.Z * n) end
 Vector3.zero = Vector3.new()
 
 v3.__unm = function(a) return Vector3.new(-a.X, -a.Y, -a.Z) end
+v3.__div = function(a, n) return a * (1 / n) end
 v3.__index = (function(old) return function(self, key)
 	if key == "Dot" then return function(a, b) return a.X * b.X + a.Y * b.Y + a.Z * b.Z end end
 	if key == "Lerp" then return function(a, b, t) return a + (b - a) * t end end
@@ -96,9 +97,11 @@ function CFrame.lookAt(from, to)
 end
 CFrame.identity = CFrame.new()
 cf.__mul = function(a, b) return cframe(a.Position + rotate(a.r, b.Position), times(a.r, b.r)) end
+cf.__add = function(a, v) return cframe(a.Position + v, a.r) end
 cf.__index = function(self, key)
 	if key == "LookVector" then return Vector3.new(-self.r[3], -self.r[6], -self.r[9]) end
 	if key == "Rotation" then return cframe(Vector3.zero, self.r) end
+	if key == "VectorToWorldSpace" then return function(a, v) return rotate(a.r, v) end end
 	-- Good enough here: poses are only checked once fully blended.
 	if key == "Lerp" then return function(a, b, t) return if t >= 0.999 then b else a end end
 	error("CFrame has no " .. key)
@@ -108,7 +111,9 @@ local Vector2 = { new = function(x, y) return { X = x, Y = y } end }
 Vector2.zero = Vector2.new(0, 0)
 local UDim = { new = function(s, o) return { Scale = s, Offset = o } end }
 local UDim2 = {}
-function UDim2.new(xs, xo, ys, yo) return { X = UDim.new(xs, xo), Y = UDim.new(ys, yo) } end
+local ud = {}
+function UDim2.new(xs, xo, ys, yo) return setmetatable({ X = UDim.new(xs, xo), Y = UDim.new(ys, yo) }, ud) end
+ud.__sub = function(a, b) return UDim2.new(a.X.Scale - b.X.Scale, a.X.Offset - b.X.Offset, a.Y.Scale - b.Y.Scale, a.Y.Offset - b.Y.Offset) end
 function UDim2.fromScale(x, y) return UDim2.new(x, 0, y, 0) end
 function UDim2.fromOffset(x, y) return UDim2.new(0, x, 0, y) end
 local Color3 = {}
@@ -232,6 +237,8 @@ function methods:Play()
 	if self.ClassName == "Tween" then self.Completed:Fire() return end
 	self.plays = (rawget(self, "props").plays or 0) + 1
 end
+function methods:Emit() end
+function methods:IsKeyDown() return false end
 function methods:PreloadAsync(list, done) done(list[1].SoundId, "AssetFetchStatus.Success") end
 function methods:GetServerTimeNow() return clock + 1000000 end
 -- Where a point is on screen, for a camera with a 70 degree view

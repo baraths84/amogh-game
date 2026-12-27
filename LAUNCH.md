@@ -19,10 +19,10 @@ In the [Creator Dashboard](https://create.roblox.com/dashboard/creations), open 
 | Pass | 2x Aura | 179 |
 | Pass | Auto Train | 79 |
 | Developer product | 2x Everything (15 min) | 19 |
-| Developer product | 500 Cash | 9 |
-| Developer product | 2,500 Cash | 39 |
+| Developer product | 500 Ryo | 9 |
+| Developer product | 2,500 Ryo | 39 |
 
-Nothing for sale is random, so Roblox's rules for paid random items don't apply. Cash bought with Robux doesn't count on the cash leaderboard.
+Nothing for sale is random, so Roblox's rules for paid random items don't apply. Ryo bought with Robux doesn't count on the Ryo leaderboard.
 
 ## 4. Who can play
 Roblox's rules as of December 2026, from [Roblox Kids and Select](https://create.roblox.com/docs/production/publishing/kids-and-select). Check the page, because they change.
@@ -36,4 +36,4 @@ Roblox's rules as of December 2026, from [Roblox Kids and Select](https://create
 
 ## Sounds
 
-The music is six phonk tracks from the Creator Store. If a track is silent, or you want others: in Studio open **Toolbox > Creator Store > Audio**, search `phonk`, right-click a track and choose **Copy Asset ID**. Put the numbers in `Music` in `src/shared/Config.luau`. `PhonkKit`, just below it, takes your own cowbell and 808 for the workout.
+The music is six phonk tracks from the Creator Store. If a track is silent, or you want others: in Studio open **Toolbox > Creator Store > Audio**, search `phonk`, right-click a track and choose **Copy Asset ID**. Put the numbers in `Music` in `src/shared/Config.luau`. `PhonkHit`, just below it, takes your own sound for popping a bubble in the gym.

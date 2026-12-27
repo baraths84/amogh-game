@@ -63,22 +63,29 @@ function Hud.build(parent: Instance)
 	shield.TextSize = 18
 	shield.Visible = false
 
-	-- Left: cash, and the two menus
-	local left = Ui.frame("Left", UDim2.new(0, 16, 0.5, -40), UDim2.fromOffset(220, 236), Vector2.new(0, 0.5), gui)
+	-- Left: ryo, and the two menus
+	local left = Ui.frame("Left", UDim2.new(0, 16, 0.5, -40), UDim2.fromOffset(220, 260), Vector2.new(0, 0.5), gui)
 	left.BackgroundTransparency = 1
 	local pill = Ui.frame("Wallet", UDim2.fromOffset(0, 0), UDim2.fromOffset(142, 38), Vector2.zero, left)
 	Ui.outline(pill, Ui.Rim)
-	local cash = Ui.label("Cash", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 22, pill)
-	cash.TextColor3 = Ui.Green
+	Ui.coin(UDim2.fromOffset(20, 19), 28, pill)
+	local cash = Ui.label("Cash", UDim2.fromOffset(36, 0), UDim2.new(1, -44, 1, 0), 20, pill)
+	cash.TextColor3 = Ui.Gold
 	local music = Ui.button("Music", UDim2.fromOffset(152, 0), UDim2.fromOffset(38, 38), Vector2.zero, Ui.Panel, left)
 	music.Text = "♪"
 	Ui.outline(music, Ui.Rim)
-	local function menu(name: string, y: number, size: number): TextButton
-		local new = Ui.button(name, UDim2.fromOffset(0, y), UDim2.fromOffset(212, 74), Vector2.zero, Ui.Panel, left)
+	-- Each menu has its own plate, color and icon, so the two never read as one sign
+	local function menu(name: string, y: number, color: Color3, icon: string): TextButton
+		local new = Ui.button(name, UDim2.fromOffset(0, y), UDim2.fromOffset(212, 72), Vector2.zero, Ui.Panel, left)
 		new.Text = ""
 		new.BackgroundTransparency = 1;
 		(new:FindFirstChildOfClass("UIStroke") :: UIStroke):Destroy()
-		Chrome.word(string.upper(name), size, new)
+		Chrome.plate("Plate", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), new, color)
+		local picture = Ui.label("Icon", UDim2.fromOffset(6, 0), UDim2.new(0, 44, 1, 0), 30, new)
+		picture.Text = icon
+		local letters = Ui.frame("Word", UDim2.fromOffset(48, 0), UDim2.new(1, -54, 1, -4), Vector2.zero, new)
+		letters.BackgroundTransparency = 1
+		Chrome.word(string.upper(name), 34, letters)
 		local grow = Instance.new("UIScale")
 		grow.Parent = new
 		new.MouseEnter:Connect(function()
@@ -89,12 +96,12 @@ function Hud.build(parent: Instance)
 		end)
 		return new
 	end
-	local battle = menu("Battle", 50, 50)
-	local queue = Ui.label("Queue", UDim2.fromOffset(0, 124), UDim2.fromOffset(212, 20), 15, left)
+	local battle = menu("Battle", 50, Ui.Red, "⚔️")
+	local queue = Ui.label("Queue", UDim2.fromOffset(0, 134), UDim2.fromOffset(212, 20), 15, left)
 	queue.TextColor3 = Ui.Gold
 	queue.TextStrokeTransparency = 0.2
 	queue.Text = ""
-	local shop = menu("Shop", 146, 50)
+	local shop = menu("Shop", 166, Ui.Green, "🛒")
 	local badge = Ui.label("Badge", UDim2.new(1, -52, 0, -8), UDim2.fromOffset(62, 24), 14, shop)
 	badge.BackgroundColor3 = Ui.Gold
 	badge.BackgroundTransparency = 0
@@ -111,6 +118,12 @@ function Hud.build(parent: Instance)
 	local dash = Ui.button("Dash", UDim2.new(1, -200, 1, -108), UDim2.fromOffset(120, 74), Vector2.new(1, 1), Ui.Purple, gui)
 	dash.Text = "DASH"
 	dash.Visible = false
+
+	-- Shows once you have enough aura to fly
+	local touch = game:GetService("UserInputService").TouchEnabled
+	local fly = Ui.button("Fly", if touch then UDim2.new(1, -200, 1, -192) else UDim2.new(1, -24, 1, -24), UDim2.fromOffset(120, 74), Vector2.new(1, 1), Ui.Blue, gui)
+	fly.Text = "FLY"
+	fly.Visible = false
 
 	local notice = Ui.label("Notice", UDim2.new(0.5, -350, 0, 84), UDim2.fromOffset(700, 36), 26, gui)
 	notice.TextStrokeTransparency = 0.3
@@ -153,6 +166,7 @@ function Hud.build(parent: Instance)
 		rebirth = rebirth,
 		sprint = sprint,
 		dash = dash,
+		fly = fly,
 		notice = notice,
 		status = status,
 	}

@@ -70,13 +70,23 @@ local Config = {
 	EnergyRegen = 15, -- per second
 
 	AutosaveSeconds = 60,
+	-- Flying, once you have enough aura. Every time your aura doubles, flights get longer.
+	FlyAura = 500,
+	FlySeconds = 5,
+	FlyGrowth = 1.5,
+	FlyMaxSeconds = 20,
+	FlyCooldown = 10,
+	FlySpeed = 52,
+	FlyTop = 125, -- the highest you can go
+	FlyReach = 330, -- the farthest from the start
+
 	FallHeight = -55, -- fall this far off an island and you go back to the start
 
 	-- Phonk from APM, one of Roblox's music partners, in the Creator Store.
 	-- To change the music, put other audio ids here.
 	Music = { 14145627857, 14145625743, 14145620056, 14145620741, 14145622615, 14145623221 },
 	MusicVolume = 0.25,
-	PhonkKit = { cowbell = 0, bass = 0 }, -- your own sounds for the workout combo. 0 uses the built-in ones
+	PhonkHit = 0, -- your own sound for popping a bubble. 0 uses the built-in one
 
 	-- The lap runners. These match the loop in scripts/build_map.py.
 	Track = { x = 165, z = 0, halfWidth = 62, halfDepth = 37, runners = 12, speed = 14, weave = 5.2 },
@@ -91,7 +101,7 @@ local Config = {
 	ShieldSeconds = 1.3,
 	ShieldCooldown = 8,
 
-	-- Bot Battle: beating a bot trains all three stats, without the 2x
+	-- The Brawl Yard: beating a bot trains all three stats, without the 2x
 	BrawlReward = 6,
 	BrawlBots = 8,
 

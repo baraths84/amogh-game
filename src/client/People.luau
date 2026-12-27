@@ -1,5 +1,5 @@
 --!strict
--- Block people for Josh, the runners and the bots: how they're built, how they
+-- Block people for Kairo, the runners and the bots: how they're built, how they
 -- dress, and how they move.
 local Workspace = game:GetService("Workspace")
 
@@ -16,8 +16,8 @@ export type Look = {
 	trim: Color3,
 	legs: Color3,
 	shoes: Color3,
-	style: string, -- hair: Short, Long, Bun, Afro, Spikes, Cap or Beanie
-	outfit: string, -- Hoodie, Tee, Vest or Jacket
+	style: string, -- hair: Short, Long, Bun, Afro, Spikes, Cap, Beanie or Topknot
+	outfit: string, -- Hoodie, Tee, Vest, Jacket or Ninja
 	shorts: boolean,
 	scale: number,
 	band: Color3?, -- an armband and belt in the team's color
@@ -119,7 +119,7 @@ function People.build(name: string, look: Look): Person
 		return new
 	end
 
-	local long = look.outfit == "Hoodie" or look.outfit == "Jacket"
+	local long = look.outfit == "Hoodie" or look.outfit == "Jacket" or look.outfit == "Ninja"
 	for side, x in { Left = -1, Right = 1 } :: { [string]: number } do
 		add(side .. "Thigh", side .. "Hip", 0, -0.5, 0, 0.94, 1.1, 0.97, look.legs)
 		add(side .. "Shin", side .. "Knee", 0, -0.45, 0, 0.84, 1, 0.88, if look.shorts then look.skin else look.legs)
@@ -153,6 +153,23 @@ function People.build(name: string, look: Look): Person
 	elseif look.outfit == "Jacket" then
 		add("Shirt", "Waist", 0, 1.2, -0.5, 0.7, 1.7, 0.08, WHITE)
 		add("Collar", "Waist", 0, 2.05, 0.1, 1.3, 0.25, 0.95, look.trim)
+	elseif look.outfit == "Ninja" then
+		-- A wrapped top with a wide sash, shoulder plates and a scarf
+		add("Shirt", "Waist", 0, 1.7, -0.5, 0.5, 0.7, 0.07, look.legs)
+		for x = -1, 1, 2 do
+			add("Lapel", "Waist", x * 0.34, 1.35, -0.55, 0.2, 1.35, 0.08, look.trim)
+			add("ShoulderPlate", x < 0 and "LeftShoulder" or "RightShoulder", 0, 0.08, 0, 1, 0.34, 1.08, look.top:Lerp(WHITE, 0.16))
+			add("PlateEdge", x < 0 and "LeftShoulder" or "RightShoulder", 0, -0.1, 0, 1.04, 0.1, 1.12, look.trim)
+			for wrap = 1, 3 do
+				add("Wrap", x < 0 and "LeftKnee" or "RightKnee", 0, -0.3 - wrap * 0.16, 0, 0.9, 0.08, 0.94, look.trim:Lerp(look.legs, 0.5))
+			end
+		end
+		add("Sash", "Waist", 0, 0.42, 0, 2.08, 0.5, 1.12, look.trim:Lerp(look.top, 0.35))
+		add("SashKnot", "Waist", 0.55, 0.42, -0.6, 0.42, 0.42, 0.2, look.trim)
+		add("SashEnd", "Root", 0.62, -0.35, -0.58, 0.26, 1, 0.08, look.trim)
+		add("SashEnd", "Root", 0.3, -0.25, -0.58, 0.24, 0.75, 0.08, look.trim)
+		add("ScarfWrap", "Waist", 0, 2.1, 0, 1.55, 0.42, 1.35, look.trim).Material = Enum.Material.Neon
+		add("ScarfFold", "Waist", 0, 1.92, -0.42, 1.2, 0.3, 0.5, look.trim:Lerp(look.top, 0.25))
 	else
 		add("Stripe", "Waist", 0, 1.35, 0, 2.03, 0.3, 1.05, look.trim)
 	end
@@ -183,6 +200,14 @@ function People.build(name: string, look: Look): Person
 			add("LongHair", "Neck", 0, 0.05, 0.62, 1.24, 1.5, 0.3, hair)
 		elseif look.style == "Bun" then
 			add("Bun", "Neck", 0, 1.3, 0.62, 0.7, 0.7, 0.7, hair, true)
+		elseif look.style == "Topknot" then
+			add("Tie", "Neck", 0, 1.34, 0.3, 0.42, 0.2, 0.42, look.trim)
+			add("Knot", "Neck", 0, 1.62, 0.34, 0.52, 0.5, 0.52, hair)
+			add("KnotTail", "Neck", 0, 1.6, 0.78, 0.34, 0.3, 0.7, hair)
+			add("KnotTail", "Neck", 0, 1.38, 1.16, 0.24, 0.5, 0.3, hair)
+			for x = -1, 1, 2 do
+				add("SideLock", "Neck", x * 0.62, 0.45, -0.42, 0.14, 0.85, 0.24, hair)
+			end
 		elseif look.style == "Spikes" then
 			for i = -1, 1 do
 				add("Spike", "Neck", i * 0.4, 1.4, i * i * 0.2 - 0.1, 0.32, 0.5, 0.4, hair)

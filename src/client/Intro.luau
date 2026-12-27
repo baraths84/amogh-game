@@ -1,25 +1,38 @@
 --!strict
--- The opening animation. AURA BATTLES slams in letter by letter over a phonk
--- beat, the music drops, and the title moves with it. Nothing flashes.
+-- The opening. A short legend told over slow shots of the islands, then AURA
+-- BATTLES slams in as the music drops. The music is the only sound.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Lettering = require(Shared:WaitForChild("Lettering"))
 local Music = require(script.Parent.Music)
-local Sounds = require(script.Parent.Sounds)
 local Ui = require(script.Parent.Ui)
 
 local LINES = { { text = "AURA", y = 0.3 }, { text = "BATTLES", y = 0.55 } }
 local TAGS = { "TRAIN", "REBIRTH", "FIGHT" }
-local RIFF = { 0, 0, 3, 0, 5, 3, 0, -2, 0, 3, 5 } -- the same riff as the workout
 local BEAT = 0.23 -- half a beat at 130 beats a minute
 local LETTER_WIDTH = 0.105
 local BLUE = Color3.fromRGB(110, 170, 255)
 
 local Intro = {}
 local gui: ScreenGui? = nil
+local filming: RBXScriptConnection? = nil
+
+-- Each line of the legend, and a slow camera move to go with it: from, to, and
+-- what it looks at. Positions match scripts/build_map.py.
+type Shot = { text: string, from: Vector3, to: Vector3, at: Vector3 }
+local TREE = Vector3.new(0, 26, 128)
+local STORY: { Shot } = {
+	{ text = "Far, far ago...", from = Vector3.new(150, 120, 250), to = Vector3.new(120, 100, 215), at = TREE },
+	{ text = "one great Spirit Tree held the whole world together with its aura.", from = Vector3.new(-10, 5, 84), to = Vector3.new(-22, 14, 74), at = TREE },
+	{ text = "Then warriors came from every land, and fought to take its power.", from = Vector3.new(-40, 34, -70), to = Vector3.new(-62, 26, -112), at = Vector3.new(-110, 6, -200) },
+	{ text = "The world shattered. Its pieces drifted up into the sky.", from = Vector3.new(-70, -26, 40), to = Vector3.new(-120, -8, 110), at = Vector3.new(20, 4, 10) },
+	{ text = "Now the tree is waking up, and it needs a new champion.", from = Vector3.new(46, 20, 78), to = Vector3.new(26, 12, 88), at = TREE },
+	{ text = "It chose you.", from = Vector3.new(0, 14, 34), to = Vector3.new(0, 9, 18), at = Vector3.new(0, 6, -20) },
+}
 
 local function tween(item: Instance, seconds: number, style: Enum.EasingStyle, goal: { [string]: any })
 	TweenService:Create(item, TweenInfo.new(seconds, style, Enum.EasingDirection.Out), goal):Play()
@@ -51,6 +64,79 @@ function Intro.stop()
 		gui = nil
 		Music.release()
 	end
+	if filming then
+		filming:Disconnect()
+		filming = nil
+		local camera = Workspace.CurrentCamera
+		if camera then
+			camera.CameraType = Enum.CameraType.Custom -- back behind the player
+		end
+		local hud = Players.LocalPlayer:WaitForChild("PlayerGui"):FindFirstChild("Hud")
+		if hud and hud:IsA("ScreenGui") then
+			hud.Enabled = true
+		end
+	end
+end
+
+-- Waits, and says whether to carry on
+local function hold(seconds: number, stillWanted: () -> boolean): boolean
+	task.wait(seconds)
+	return stillWanted()
+end
+
+-- Tells the legend. Returns false if it was skipped.
+local function tell(screen: ScreenGui, shade: Frame, stillWanted: () -> boolean): boolean
+	local hud = screen.Parent and screen.Parent:FindFirstChild("Hud")
+	if hud and hud:IsA("ScreenGui") then
+		hud.Enabled = false
+	end
+	local shot, started, seconds = STORY[1], os.clock(), 4
+	filming = RunService.PreSimulation:Connect(function()
+		local camera = Workspace.CurrentCamera
+		if camera then
+			camera.CameraType = Enum.CameraType.Scriptable
+			local along = math.min(1, (os.clock() - started) / seconds)
+			camera.CFrame = CFrame.lookAt(shot.from:Lerp(shot.to, along), shot.at)
+		end
+	end)
+	local film = layer("Story", 5, screen)
+	for _, top in { true, false } do -- black bars, like a film
+		local bar = Ui.frame("Bar", UDim2.fromScale(0, if top then 0 else 0.88), UDim2.fromScale(1, 0.12), Vector2.zero, film)
+		bar.BackgroundColor3 = Color3.fromRGB(6, 6, 14)
+		bar.BackgroundTransparency = 0
+	end
+	local line = Ui.label("Line", UDim2.fromScale(0.12, 0.68), UDim2.fromScale(0.76, 0.16), 40, film)
+	line.TextScaled = true
+	line.TextWrapped = true
+	local most = Instance.new("UITextSizeConstraint")
+	most.MaxTextSize = 46
+	most.Parent = line
+	local ink = Instance.new("UIStroke")
+	ink.Thickness = 2.5
+	ink.Color = Color3.fromRGB(12, 12, 34)
+	ink.Parent = line
+	for _, scene in STORY do
+		-- The picture dims, changes, and comes back.
+		shot, started = scene, os.clock()
+		seconds = 2.4 + #scene.text * 0.035
+		line.Text = scene.text
+		line.TextTransparency = 1
+		ink.Transparency = 1
+		tween(shade, 0.7, Enum.EasingStyle.Quad, { BackgroundTransparency = 0.72 })
+		tween(line, 0.7, Enum.EasingStyle.Quad, { TextTransparency = 0 })
+		tween(ink, 0.7, Enum.EasingStyle.Quad, { Transparency = 0 })
+		if not hold(seconds - 0.5, stillWanted) then
+			return false
+		end
+		tween(shade, 0.5, Enum.EasingStyle.Quad, { BackgroundTransparency = 0 })
+		tween(line, 0.4, Enum.EasingStyle.Quad, { TextTransparency = 1 })
+		tween(ink, 0.4, Enum.EasingStyle.Quad, { Transparency = 1 })
+		if not hold(0.5, stillWanted) then
+			return false
+		end
+	end
+	film:Destroy()
+	return true
 end
 
 -- Streaks of light that shoot past behind the title
@@ -90,7 +176,7 @@ local function burst(parent: Instance)
 	end
 end
 
--- Takes about nine seconds. Stops early if stillWanted says so. guide is who to talk to.
+-- Takes about half a minute. Stops early if stillWanted says so. guide is who to talk to.
 function Intro.play(stillWanted: () -> boolean, guide: () -> string)
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "Intro"
@@ -99,7 +185,7 @@ function Intro.play(stillWanted: () -> boolean, guide: () -> string)
 	screen.ResetOnSpawn = false
 	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui = screen
-	Music.hold()
+	Music.hush()
 	local shade = Ui.frame("Shade", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1.1, 1.1), Vector2.new(0.5, 0.5), screen)
 	shade.BackgroundColor3 = Color3.new(1, 1, 1)
 	shade.BackgroundTransparency = 0
@@ -112,18 +198,11 @@ function Intro.play(stillWanted: () -> boolean, guide: () -> string)
 	local punch = Instance.new("UIScale")
 	punch.Parent = front
 	screen.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-	local kit = Sounds.phonk(screen)
-	local function hit(note: number, bass: number?)
-		kit.cowbell.PlaybackSpeed = 0.75 * 2 ^ (note / 12)
-		kit.cowbell:Play()
-		if bass then
-			kit.bass.PlaybackSpeed = bass
-			kit.bass:Play()
-		end
+	if not tell(screen, shade, stillWanted) then
+		return
 	end
 
 	-- Each letter flies in from the side and lands on the beat.
-	task.wait(0.5)
 	local count = 0
 	for _, line in LINES do
 		for i = 1, #line.text do
@@ -142,7 +221,6 @@ function Intro.play(stillWanted: () -> boolean, guide: () -> string)
 			})
 			streak(back, count * 2)
 			streak(back, count * 2 + 1)
-			hit(RIFF[count], if count % 2 == 1 then 0.6 else nil)
 			task.wait(BEAT)
 		end
 	end
@@ -153,7 +231,6 @@ function Intro.play(stillWanted: () -> boolean, guide: () -> string)
 
 	-- The drop
 	Music.drop()
-	hit(12, 0.4)
 	burst(back)
 	for i = 1, 6 do -- a shake that settles
 		task.delay(i * 0.05, function()
@@ -177,7 +254,6 @@ function Intro.play(stillWanted: () -> boolean, guide: () -> string)
 		local tag = lettering("Tagline", word, 0.5 + (i - 2) * 0.24, 0.95, 0.2, 0.09, front)
 		tween(tag, BEAT, Enum.EasingStyle.Back, { Position = UDim2.fromScale(0.5 + (i - 2) * 0.24, 0.78) })
 		streak(back, i * 5)
-		hit(RIFF[i + 2], 0.6)
 	end
 	task.wait(2.2)
 	if not stillWanted() then

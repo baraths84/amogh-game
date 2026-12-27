@@ -41,6 +41,37 @@ Poses.Casting = {
 	LeftElbow = turn(80, 0, 0),
 } :: Pose
 
+-- Leaning into the wind with both arms swept back
+Poses.Flying = {
+	Root = turn(-62, 0, 0),
+	Waist = turn(-6, 0, 0),
+	Neck = turn(48, 0, 0),
+	LeftShoulder = turn(-32, 0, -16),
+	RightShoulder = turn(-32, 0, 16),
+	LeftElbow = turn(8, 0, 0),
+	RightElbow = turn(8, 0, 0),
+	LeftHip = turn(-6, 0, -4),
+	RightHip = turn(14, 0, 4),
+	LeftKnee = turn(-12, 0, 0),
+	RightKnee = turn(-48, 0, 0),
+	LeftAnkle = turn(-30, 0, 0),
+	RightAnkle = turn(-30, 0, 0),
+} :: Pose
+
+-- Floating upright, when a flier isn't moving
+Poses.Hovering = {
+	LeftShoulder = turn(10, 0, -34),
+	RightShoulder = turn(10, 0, 34),
+	LeftElbow = turn(30, 0, 0),
+	RightElbow = turn(30, 0, 0),
+	LeftHip = turn(4, 0, 0),
+	RightHip = turn(30, 0, 0),
+	LeftKnee = turn(-10, 0, 0),
+	RightKnee = turn(-55, 0, 0),
+	LeftAnkle = turn(-25, 0, 0),
+	RightAnkle = turn(-25, 0, 0),
+} :: Pose
+
 function Poses.get(arms: Arms): Pose
 	local pose: Pose = {
 		Waist = turn(if arms == "Open" then 6 else 0, 0, 0),

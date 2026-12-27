@@ -2,6 +2,7 @@
 -- Your aura powers: aiming, blasting, bursting, shielding, and how they look.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
@@ -68,17 +69,108 @@ local function enemies(): { Target }
 	return found
 end
 
--- An orb of aura that flies from one place to another
-local function drawBolt(from: Vector3, to: Vector3, seconds: number, color: Color3)
-	local orb = Glow.orb(color, Workspace)
-	orb.Name = "Blast"
-	orb.Size = Vector3.new(1.1, 1.1, 1.1)
-	orb.CFrame = CFrame.new(from)
-	TweenService:Create(orb, TweenInfo.new(seconds, Enum.EasingStyle.Linear), { Position = to }):Play()
-	task.delay(seconds, function()
-		Glow.ripple(to, color, 2.2, 0.25)
-		orb:Destroy()
+-- Blasts in the air: a bright core inside a soft shell, with two sparks that
+-- wind around it. Stronger aura makes bigger blasts.
+type Shot = {
+	from: Vector3,
+	to: Vector3,
+	started: number,
+	seconds: number,
+	color: Color3,
+	size: number,
+	core: BasePart,
+	shell: BasePart,
+	winding: { BasePart },
+	aim: CFrame,
+}
+local shots: { Shot } = {}
+
+local function land(shot: Shot)
+	local at, back = shot.to, shot.from - shot.to
+	Glow.ripple(at, shot.color, shot.size * 2.6, 0.4, back)
+	Glow.ripple(at, shot.color, shot.size * 1.5, 0.55, back, 0.5)
+	Glow.swell(at, shot.color, shot.size * 3.4, 0.35, 0.55)
+	Glow.sparks(at, shot.color, 12, 16 + shot.size * 4)
+	shot.shell:Destroy()
+	shot.core.Transparency = 1
+	for _, piece in shot.winding do
+		piece.Transparency = 1
+	end
+	task.delay(0.45, function() -- once the trails have faded
+		shot.core:Destroy()
+		for _, piece in shot.winding do
+			piece:Destroy()
+		end
 	end)
+end
+
+local function drawBolt(from: Vector3, to: Vector3, seconds: number, color: Color3, power: number?)
+	if (to - from).Magnitude < 0.5 then
+		return
+	end
+	local size = 1 + math.clamp(power or 1, 1, 8) * 0.13
+	local core = Glow.orb(color:Lerp(Color3.new(1, 1, 1), 0.6), Workspace, size, 0.35)
+	core.Name = "Blast"
+	local shot: Shot = {
+		from = from,
+		to = to,
+		started = os.clock(),
+		seconds = seconds,
+		color = color,
+		size = size,
+		core = core,
+		shell = Glow.shell(color, size * 2, 0.6, Workspace),
+		winding = {},
+		aim = CFrame.lookAt(from, to),
+	}
+	for _ = 1, 2 do
+		table.insert(shot.winding, Glow.orb(color, Workspace, size * 0.32, 0.4))
+	end
+	table.insert(shots, shot)
+	Glow.ripple((shot.aim * CFrame.new(0, 0, -1.6)).Position, color, size * 1.6, 0.25, to - from, 0.45)
+	Glow.sparks(from, color, 4, 10)
+end
+
+local function moveShots()
+	local now = os.clock()
+	for i = #shots, 1, -1 do
+		local shot = shots[i]
+		local along = math.min(1, (now - shot.started) / shot.seconds)
+		local at = shot.aim.Rotation + shot.from:Lerp(shot.to, along)
+		shot.core.CFrame = at
+		shot.shell.CFrame = at
+		for side, piece in shot.winding do
+			local angle = now * 26 + side * math.pi
+			piece.CFrame = at * CFrame.new(math.cos(angle) * shot.size * 1.1, math.sin(angle) * shot.size * 1.1, 0)
+		end
+		if along >= 1 then
+			table.remove(shots, i)
+			land(shot)
+		end
+	end
+end
+
+-- Everything a full burst throws out
+local function drawBurst(at: Vector3, radius: number, color: Color3)
+	for i = 0, 2 do
+		task.delay(i * 0.1, function()
+			Glow.ripple(at + Vector3.new(0, i * 1.6 - 2.6, 0), color, radius, 0.7, nil, 0.4 + i * 0.12)
+		end)
+	end
+	Glow.swell(at, color, radius * 1.7, 0.7, 0.72)
+	Glow.sparks(at, color, 45, radius * 3)
+	for i = 1, 8 do -- comets that shoot out along the ground
+		local angle = i * math.pi / 4
+		local comet = Glow.orb(color, Workspace, 0.9, 0.45)
+		comet.CFrame = CFrame.new(at)
+		TweenService:Create(comet, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Position = at + Vector3.new(math.cos(angle) * radius, 0.5, math.sin(angle) * radius),
+			Transparency = 1,
+		}):Play()
+		task.delay(1, function()
+			comet:Destroy()
+		end)
+	end
 end
 
 -- A slightly different pitch each time, so repeats don't grate
@@ -123,10 +215,11 @@ function Fight.blast()
 	end
 
 	local color = Stats.auraColor(stat("Aura"), player:GetAttribute("Style") :: string? or "")
+	local _, rank = Stats.auraTier(stat("Aura"))
 	local from = root.Position + Vector3.new(0, 1, 0)
 	play(blastSound, 0.7)
 	if best then
-		drawBolt(from, best.position, 0.1, color)
+		drawBolt(from, best.position, 0.16, color, rank)
 		if best.shielded then
 			Popup.world(best.position, "BLOCKED", BLUE)
 		else
@@ -136,7 +229,7 @@ function Fight.blast()
 		fireRemote:FireServer(best.key, best.position)
 	else
 		local far = ray.Origin + direction * 80
-		drawBolt(from, far, 0.15, color)
+		drawBolt(from, far, 0.3, color, rank)
 		fireRemote:FireServer("", far)
 	end
 end
@@ -213,16 +306,13 @@ function Fight.start()
 		health = stat("Health")
 	end)
 	boltRemote.OnClientEvent:Connect(drawBolt)
+	RunService.PreSimulation:Connect(moveShots)
 	burstFxRemote.OnClientEvent:Connect(function(at: Vector3, radius: number, color: Color3)
 		local camera = Workspace.CurrentCamera
 		if camera and (camera.CFrame.Position - at).Magnitude < 90 then
 			play(burstSound, 0.7)
 		end
-		for i = 0, 2 do
-			task.delay(i * 0.08, function()
-				Glow.ripple(at + Vector3.new(0, i - 2, 0), color, radius, 0.5)
-			end)
-		end
+		drawBurst(at, radius, color)
 	end)
 end
 

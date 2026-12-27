@@ -108,14 +108,67 @@ def street_sign(side, x, y, z, width, height, text):
             part("SignBoard", (x, y, z), size, rgb(96, 68, 58), "Wood", children=[gui])]
 
 
+VERMILION, ROOF = rgb(214, 78, 58), rgb(70, 84, 128)
+
+
+def curved_roof(items, x, z, y, w, d, color, degrees=0):
+    """A temple roof: two layers of tiles, with corners that sweep up."""
+    spot = Spot(items, x, z, degrees)
+    spot.add("RoofEave", 0, y, 0, w, 0.5, d, tone(color, -0.2), "Slate", CastShadow=True)
+    spot.add("RoofTiles", 0, y + 0.7, 0, w * 0.84, 1, d * 0.84, color, "Slate")
+    spot.add("RoofTiles", 0, y + 1.6, 0, w * 0.6, 1, d * 0.6, tone(color, 0.08), "Slate")
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            turn = math.degrees(math.atan2(-sz * d, sx * w))
+            spot.add("RoofCorner", sx * w * 0.47, y + 0.55, sz * d * 0.47, w * 0.2, 0.45, w * 0.09, tone(color, -0.1), "Slate", rot=tilt(26, degrees + turn))
+
+
 def spire(x, z, base, width):
-    """A round, pointed tower roof with a flag."""
-    items = [disc("RoofEave", x, z, base + 0.8, width * 0.82, 0.8, STONE, "Slate", CanQuery=False)]
-    for i in range(6):
-        items.append(disc("RoofTiles", x, z, base + 2.6 + i * 1.9, width * (0.76 - 0.12 * i), 2, SLATE if i % 2 else NAVY, "Slate", CanQuery=False, CastShadow=i < 2))
-    top = base + 12
-    items += [column("FlagPole", x, z, top, 7, 0.16, DARK, "Metal", CanQuery=False), part("Flag", (x + 2.1, top + 5.4, z), (4, 2.4, 0.15), RED, "Fabric", CanCollide=False, CanQuery=False),
+    """A watchtower roof in two sweeping layers, with a flag."""
+    items = []
+    curved_roof(items, x, z, base + 0.6, width * 2, width * 2, ROOF)
+    items.append(part("TowerRoom", (x, base + 4, z), (width, 3.4, width), PALE, CanQuery=False, CastShadow=False))
+    curved_roof(items, x, z, base + 6, width * 1.5, width * 1.5, ROOF)
+    top = base + 8
+    items += [column("FlagPole", x, z, top, 7, 0.16, DARK, "Metal", CanQuery=False), part("Flag", (x + 2.1, top + 5.4, z), (4, 2.4, 0.15), VERMILION, "Fabric", CanCollide=False, CanQuery=False),
               part("FlagStripe", (x + 2.1, top + 5.4, z), (4, 0.6, 0.2), PALE, "Fabric", CanCollide=False, CanQuery=False)]
+    return items
+
+
+def shrine_gate(x, z, degrees, width=17):
+    """A red wooden gate over a path that runs along dz."""
+    items = []
+    spot = Spot(items, x, z, degrees)
+    for side in (-1, 1):
+        spot.post("GateFoot", side * width / 2, 0, 0, 1.4, 1.15, DARK, "Slate")
+        spot.post("GatePost", side * width / 2, 0, 0, 13.4, 0.8, VERMILION, "Wood", solid=True)
+        spot.add("GateCapEnd", side * (width / 2 + 2.2), 14.9, 0, 5, 0.9, 2, DARK, "Wood", rot=tilt(side * 13, degrees))
+        spot.add("PaperLantern", side * width * 0.27, 8.9, 0, 1.7, 1.9, 1.7, rgb(255, 176, 104), "Neon", shape="Ball")
+        spot.add("LanternCap", side * width * 0.27, 9.9, 0, 0.9, 0.3, 0.9, DARK, "Wood")
+    spot.add("GateBeam", 0, 11, 0, width + 3, 0.9, 0.9, VERMILION, "Wood")
+    spot.add("GateBeamTop", 0, 13.6, 0, width + 3.4, 0.9, 1.4, VERMILION, "Wood")
+    spot.add("GateCap", 0, 14.4, 0, width + 1.2, 0.9, 2, DARK, "Wood")
+    spot.add("GatePlaque", 0, 12.3, 0, 1.8, 1.9, 1.2, AMBER, "Wood")
+    return items
+
+
+def pagoda(x, z, y, tiers=5):
+    items = []
+    spot = Spot(items, x, z)
+    spot.add("PagodaBase", 0, y + 1, 0, 25, 2, 25, STONE, "Slate", solid=True)
+    up, wide = y + 2, 17
+    for n in range(tiers):
+        spot.add("PagodaRoom", 0, up + 4, 0, wide, 8, wide, PALE, solid=True)
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                spot.add("PagodaPost", sx * wide / 2, up + 4, sz * wide / 2, 0.9, 8, 0.9, VERMILION, "Wood")
+        spot.add("PagodaWindow", 0, up + 4.4, 0, wide * 0.5, 3.4, wide + 0.3, rgb(255, 206, 132), "Neon")
+        spot.add("PagodaRail", 0, up + 1.2, 0, wide + 1, 0.5, wide + 1, VERMILION, "Wood")
+        curved_roof(items, x, z, up + 8.4, wide + 9, wide + 9, ROOF)
+        up, wide = up + 10.4, wide - 2.2
+    spot.post("PagodaSpire", 0, 0, up, 12, 0.4, AMBER, "Metal")
+    for n in range(4):
+        spot.post("PagodaRing", 0, 0, up + 2 + n * 2, 0.4, 1.7 - n * 0.3, AMBER, "Metal")
     return items
 
 
@@ -232,11 +285,12 @@ def crack(items, x, y, z, degrees, length, color):
 # The world -------------------------------------------------------------------
 # Islands float in a sunset. The five main ones are level with each other at
 # y = 0, and the four rebirth islands climb above them.
-GRASS, GRASS_DARK, DIRT = rgb(134, 172, 104), rgb(112, 150, 92), rgb(150, 112, 88)
+GRASS, GRASS_DARK, DIRT = rgb(138, 170, 92), rgb(112, 146, 80), rgb(156, 108, 80)
 ROCK, ROCK_DARK, PATH = rgb(158, 136, 130), rgb(130, 110, 112), rgb(206, 188, 164)
 WATER, FOAM = rgb(146, 200, 216), rgb(232, 244, 246)
-CLOUD, CLOUD_PINK = rgb(255, 238, 230), rgb(250, 212, 208)
-LEAF, LEAF_PINK, LEAF_GOLD = rgb(112, 158, 100), rgb(236, 170, 178), rgb(232, 184, 112)
+CLOUD, CLOUD_PINK = rgb(255, 214, 176), rgb(246, 160, 142)
+LEAF, LEAF_TEAL = rgb(74, 150, 96), rgb(52, 138, 118)
+LEAF_PINK, LEAF_GOLD = rgb(236, 158, 150), rgb(240, 178, 92)
 
 START_RADIUS = 50
 GYM_X = -130  # the gym, to the left of spawn
@@ -244,7 +298,7 @@ TRACK_X = 165  # the track, to the right
 PLAZA_Z = 128  # the Aura Plaza, behind
 AFK_X, AFK_Z = -96, 96  # the AFK island, behind on the left
 AFK_RADIUS = 30
-BRAWL_X, BRAWL_Z = -110, -200  # Bot Battle, ahead on the left
+BRAWL_X, BRAWL_Z = -110, -200  # the Brawl Yard, ahead on the left
 ARENA_X, ARENA_Z = 110, -156  # the battle courts, ahead on the right
 CLIMB = [(120 * math.cos(math.radians(a)), PLAZA_Z + 120 * math.sin(math.radians(a)), 16 + 16 * i)
          for i, a in enumerate((5, 55, 105, 155))]  # x, z and height of each rebirth island
@@ -273,27 +327,141 @@ def tone(color, amount):
     return [round(c + (1 - c) * amount if amount > 0 else c * (1 + amount), 4) for c in color]
 
 
+def limb(name, a, b, radius, color, solid=False):
+    """A round piece of wood from one point to another."""
+    way = [q - p for p, q in zip(a, b)]
+    long = math.sqrt(sum(v * v for v in way))
+    x = [v / long for v in way]
+    flat = math.hypot(x[0], x[2])
+    z = [-x[2] / flat, 0, x[0] / flat] if flat > 1e-4 else [0, 0, 1]
+    y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]]
+    rot = [round(v, 5) for row in zip(x, y, z) for v in row]
+    middle = [round((p + q) / 2, 3) for p, q in zip(a, b)]
+    return part(name, middle, (round(long + radius * 0.7, 3), round(radius * 2, 3), round(radius * 2, 3)), color, "Wood", "Cylinder", rot,
+                CanCollide=solid, CanQuery=solid, CastShadow=radius > 1)
+
+
+def around(x, z, degrees, out, y):
+    a = math.radians(degrees)
+    return (x + out * math.cos(a), y, z + out * math.sin(a))
+
+
+def canopy(x, y, z, size, color, bumps, turn=0):
+    """One rounded cloud of leaves: dark below, bright on top, with a bumpy edge."""
+    items = [puff("LeavesUnder", x, y - size * 0.06, z, size, size * 0.4, size, tone(color, -0.3))] if size > 8 else []
+    items = items + [
+             puff("Leaves", x, y + size * 0.05, z, size * 0.94, size * 0.46, size * 0.94, color),
+             puff("LeavesTop", x + size * 0.04, y + size * 0.17, z - size * 0.03, size * 0.64, size * 0.36, size * 0.64, tone(color, 0.16))]
+    for n in range(bumps):
+        px, py, pz = around(x, z, turn + 360 * n / bumps, size * 0.4, y - size * 0.02)
+        wide = size * (0.42 if n % 2 else 0.36)
+        items.append(puff("Leaves", px, py, pz, wide, wide * 0.72, wide, tone(color, -0.08 if n % 2 else 0.06)))
+    return items
+
+
 def tree(x, z, height=9, color=LEAF, y=0):
-    """A leafy tree: roots, branches and layered leaves that are darker underneath."""
-    size, girth, turn = height * 0.95, 0.55 + height * 0.02, rng.randrange(360)
+    """An old, leaning tree: a twisted trunk, spreading roots, and flat clouds of leaves with a few golden lights."""
+    turn, girth = rng.randrange(360), height * 0.085
+    bark = tone(WOOD, -0.06)
+    foot, bend = (x, y - 0.4, z), around(x, z, turn, height * 0.09, y + height * 0.36)
+    fork = around(x, z, turn + 200, height * 0.05, y + height * 0.72)
+    items = [column("TrunkCore", x, z, y, height * 0.8, girth * 0.9, WOOD, "Wood", Transparency=1, CastShadow=False),
+             limb("Trunk", foot, bend, girth, bark), limb("Trunk", bend, fork, girth * 0.8, WOOD)]
+    for n in range(4):
+        a = turn + 45 + 90 * n
+        items.append(limb("Root", around(x, z, a, girth * 0.4, y + girth * 1.3), around(x, z, a + 14, girth * 3.1, y - 0.1), girth * 0.42, bark))
+    crowns = [(0, 0.05, 1.12, 0.78, 0.06), (30, 0.42, 0.88, 0.6, -0.04), (150, 0.44, 0.96, 0.62, 0.02), (265, 0.4, 0.8, 0.56, -0.08)]
+    for n, (a, out, up, wide, shade) in enumerate(crowns):
+        top = around(x, z, turn + a, height * out, y + height * up)
+        if n:
+            items.append(limb("Branch", fork, (top[0], top[1] - height * 0.06, top[2]), girth * 0.42, WOOD))
+        items += canopy(*top, height * wide, tone(color, shade), 2 if n else 3, turn + a)
+    for n, a in enumerate((60, 190, 320)):
+        px, py, pz = around(x, z, turn + a, height * 0.4, y + height * (0.72 + 0.05 * n))
+        items.append(part("Firefly", (px, py, pz), (0.28, 0.28, 0.28), rgb(255, 214, 120), "Neon", "Ball", CanCollide=False, CanQuery=False, CanTouch=False, CastShadow=False))
+    return items
+
+
+TEAL = rgb(110, 232, 220)
+
+
+def stone_lantern(x, z, degrees):
     items = []
-    here = Spot(items, x, z, turn)
-    items.append(column("Trunk", x, z, y - 0.5, height, girth, WOOD, "Wood"))
-    here.post("TrunkBase", 0, 0, y - 0.3, 1.4, girth * 1.45, tone(WOOD, -0.12), "Wood")
-    for a in (0, 120, 240):
-        Spot(items, x, z, turn + a).add("Root", 0, y + 0.15, girth * 1.7, 0.55, 0.6, 2, tone(WOOD, -0.12), "Wood", turn=0)
-    for side in (-1, 1):
-        here.add("Branch", side * size * 0.17, y + height * 0.72, 0, 0.45, size * 0.42, 0.45, WOOD, "Wood", rot=tilt(-side * 48, turn))
-    for dx, up, dz, scale, shade in [(0, 0.6, 0, 0.92, -0.14), (0.32, 0, 0.2, 0.62, -0.08), (-0.3, 0.4, -0.24, 0.58, -0.08), (-0.08, 0.9, 0.34, 0.54, 0),
-                                     (0.2, 2.2, -0.18, 0.62, 0.06), (-0.12, 3, 0.06, 0.6, 0.16)]:
-        px, pz = here.where(dx * size, dz * size)
-        items.append(puff("Leaves", px, y + height + up * size / 9, pz, size * scale, size * scale * 0.72, size * scale, tone(color, shade)))
-    for a in (40, 150, 280):  # blossom, or fruit on the green trees
-        px, pz = Spot([], x, z, turn + a).where(0, size * 0.43)
-        items.append(puff("Fruit", px, y + height - 0.2 + a % 3, pz, 0.8, 0.8, 0.8, RED if color == LEAF else PALE))
-    if color != LEAF:
-        for a in (10, 95, 200, 300):
-            Spot(items, x, z, turn + a).add("Petal", 0, y + 0.06, size * 0.4 + a % 4 * 0.5, 0.7, 0.05, 0.5, tone(color, 0.15), turn=a)
+    here = Spot(items, x, z, degrees)
+    here.add("LanternFoot", 0, 0.9, 0, 2.2, 0.7, 2.2, STONE, "Slate", solid=True)
+    here.post("LanternStem", 0, 0, 1.1, 2.4, 0.5, STONE, "Slate")
+    here.add("LanternShelf", 0, 3.6, 0, 2, 0.4, 2, ASH, "Slate")
+    here.add("LanternGlow", 0, 4.4, 0, 1.1, 1.2, 1.1, rgb(255, 208, 130), "Neon")
+    for dx in (-0.65, 0.65):
+        for dz in (-0.65, 0.65):
+            here.add("LanternCorner", dx, 4.4, dz, 0.3, 1.2, 0.3, STONE, "Slate")
+    here.add("LanternRoof", 0, 5.2, 0, 2.8, 0.4, 2.8, STONE, "Slate")
+    here.add("LanternRoof", 0, 5.6, 0, 1.7, 0.5, 1.7, ASH, "Slate")
+    here.add("LanternTip", 0, 6.1, 0, 0.6, 0.6, 0.6, STONE, "Slate", shape="Ball")
+    return items
+
+
+def spirit_flower(x, z, size, bottom=0):
+    """A white flower with a softly glowing heart."""
+    items = [column("Stem", x, z, bottom, size, 0.1, GRASS_DARK, CanCollide=False, CanQuery=False, CastShadow=False)]
+    for n in range(5):
+        a = 72 * n
+        px, py, pz = around(x, z, a, size * 0.32, bottom + size * 1.05)
+        items.append(part("Petal", (px, py, pz), (size * 0.6, 0.1, size * 0.34), rgb(236, 250, 246), rot=tilt(28, -a), CanCollide=False, CanQuery=False, CanTouch=False, CastShadow=False))
+    items.append(part("FlowerHeart", (x, bottom + size * 1.05, z), (size * 0.3,) * 3, TEAL, "Neon", "Ball", CanCollide=False, CanQuery=False, CanTouch=False, CastShadow=False))
+    return items
+
+
+def spirit_tree(x, z, bottom):
+    """The giant tree in the Aura Plaza. src/client/Spirits.luau adds what flies around it."""
+    bark, deep = WOOD, tone(WOOD, -0.2)
+    items = [column("SpiritTrunk", x, z, bottom, 27, 4.6, deep, "Wood")]
+    # Strands that wind around each other, from the roots to the branches
+    heights = [(0, 7.4, 1.7), (4, 5.2, 1.9), (10, 4.3, 1.8), (17, 4.2, 1.7), (24, 5, 1.6), (30, 9.5, 1.3), (35, 17, 1.0)]
+    for k in range(9):
+        points = [around(x, z, 40 * k + 5.5 * up * (1 if k % 3 else 0.6), out, bottom + up) for up, out, _ in heights]
+        for i in range(len(points) - 1):
+            items.append(limb("Strand", points[i], points[i + 1], heights[i][2] * (1 if k % 2 else 0.8), bark if (k + i) % 3 else tone(bark, 0.1)))
+    # Roots that wander out over the plaza
+    for k in range(11):
+        a, reach = 360 / 11 * k + 9, 1.15 if k % 3 == 0 else 0.85
+        points = [around(x, z, a, 4.5, bottom + 4.6), around(x, z, a + 6, 8 * reach, bottom + 1.3), around(x, z, a - 5, 12 * reach, bottom + 0.5), around(x, z, a + 5, 16 * reach, bottom - 0.3)]
+        for i, thick in enumerate((1.5, 1.05, 0.65)):
+            items.append(limb("Root", points[i], points[i + 1], thick, deep if (k + i) % 2 else bark))
+    # A straw rope with paper streamers and tassels
+    for n in range(20):
+        a = 18 * n
+        items.append(limb("Rope", around(x, z, a, 6.5, bottom + 11 + 0.5 * math.sin(math.radians(a))), around(x, z, a + 18, 6.5, bottom + 11 + 0.5 * math.sin(math.radians(a + 18))), 0.62, rgb(222, 188, 128) if n % 2 else rgb(202, 164, 106)))
+    for n in range(10):
+        a = 36 * n + 9
+        px, py, pz = around(x, z, a, 7, bottom + 10.2)
+        hang = Spot(items, px, pz, 90 - a)
+        if n % 2:
+            for i in range(4):
+                hang.add("PaperStreamer", 0.35 * (i % 2 * 2 - 1), py - 0.5 - 0.75 * i, 0.1, 0.8, 0.85, 0.08, rgb(252, 250, 244), "Fabric")
+        else:
+            hang.add("TasselKnot", 0, py - 0.4, 0.1, 0.6, 0.7, 0.6, rgb(202, 164, 106), "Fabric", shape="Ball")
+            hang.add("Tassel", 0, py - 1.6, 0.1, 0.55, 1.9, 0.55, rgb(222, 188, 128), "Fabric")
+    # Glowing marks in the bark. They are made-up signs, not letters.
+    for n, up in enumerate((15.5, 6.5, 17, 7.5, 16, 6)):
+        px, _, pz = around(x, z, 60 * n + 15, 6.3 if up > 10 else 7.2, 0)
+        mark = Spot(items, px, pz, 75 - 60 * n)
+        for i in range(3):
+            y = bottom + up + 1.3 * i
+            mark.add("BarkMark", 0, y, 0, 0.9, 0.16, 0.16, TEAL, "Neon")
+            mark.add("BarkMark", (0.3, -0.3, 0)[(n + i) % 3], y - 0.4, 0, 0.16, 0.8, 0.16, TEAL, "Neon")
+    # Clouds of leaves, low and wide outside, higher in the middle
+    greens = [LEAF, tone(LEAF, -0.1), tone(LEAF_TEAL, 0.04)]
+    for n in range(9):
+        items += canopy(*around(x, z, 40 * n + 12, 27 if n % 2 else 24, bottom + (33 if n % 2 else 37)), 17 if n % 2 else 19, greens[n % 3], 7, 40 * n)
+    for n in range(6):
+        items += canopy(*around(x, z, 60 * n + 30, 13, bottom + 43 + n % 2 * 2), 19, greens[(n + 1) % 3], 6, 60 * n)
+    items += canopy(x, bottom + 50, z, 22, tone(LEAF, 0.06), 8)
+    # Warm light under the leaves
+    for n in range(16):
+        px, py, pz = around(x, z, 137.5 * n, 8 + n * 1.1, bottom + 29 + n % 4 * 1.6)
+        items.append(part("Firefly", (px, py, pz), (0.45, 0.45, 0.45), rgb(255, 214, 120), "Neon", "Ball", CanCollide=False, CanQuery=False, CanTouch=False, CastShadow=False))
+    items.append(part("SpiritHeart", (x, bottom + 22, z), (1, 1, 1), TEAL, Transparency=1, CanCollide=False, CanQuery=False, CanTouch=False, children=[light(rgb(255, 214, 140), 46, 0.9)]))
     return items
 
 
@@ -355,6 +523,9 @@ def cottage(x, z, degrees, wall=PALE, roof=RED, y=0):
             c, d = math.cos(math.radians(42)), math.sin(math.radians(42))
             here.add("RoofTile", side * (3.4 + step * c + 0.3), y + 10.8 - step * d, 0, 0.5, 0.25, 12.6, tone(roof, -0.18), "Slate", rot=lean)
     here.add("Ridge", 0, y + 13.7, 0, 1, 0.6, 12.8, tone(roof, -0.25), "Slate")
+    for side in (-1, 1):
+        for end in (-1, 1):
+            here.add("RoofCorner", side * 7.4, y + 7.9, end * 5.9, 2.6, 0.5, 1.2, tone(roof, -0.18), "Slate", rot=tilt(side * 20, degrees))
     here.add("Chimney", 3.8, y + 12.6, -2.6, 1.6, 5, 1.6, BRICK, "Brick")
     here.add("ChimneyTop", 3.8, y + 15.2, -2.6, 2.1, 0.5, 2.1, STONE, "Slate")
     here.add("Door", 0, y + 3.2, 5.05, 2.8, 5, 0.3, tone(WOOD, -0.2), "Wood")
@@ -548,6 +719,7 @@ for (x1, z1), (x2, z2) in [((-48, 0), (-84, 0)), ((48, 0), (83, 0)), ((0, 48), (
     bridges += bridge((x1, 0.06, z1), (x2, 0.06, z2))
     far = math.hypot(x1, z1)
     ground.append(path(x1 / far * 18, z1 / far * 18, x1, z1))
+    bridges += shrine_gate(x1 * 0.93, z1 * 0.93, math.degrees(math.atan2(x1, z1)))
 before = (0, PLAZA_Z, 0, 43)
 for x, z, y in CLIMB:
     bx, bz, by, reach = before
@@ -563,16 +735,16 @@ falls += waterfall(ARENA_X + 118, -90, 35, 8)
 
 # Plants, away from the paths
 trees = []
-for x, z, h, tint in [(42, 14, 8, LEAF_GOLD), (-44, 14, 9, LEAF_PINK), 
-                      (-25, -42, 8, LEAF_GOLD), (25, -42, 8, LEAF_PINK),
-                      (-90, -30, 10, LEAF), (-90, 30, 9, LEAF_PINK), (-165, 34, 10, LEAF_GOLD), (-165, -33, 9, LEAF),
+for x, z, h, tint in [(42, 14, 9, LEAF_PINK), (-44, 14, 10, LEAF_PINK), 
+                      (-25, -42, 8, LEAF_GOLD), (25, -42, 9, LEAF_PINK),
+                      (-90, -30, 10, LEAF), (-90, 30, 9, LEAF_TEAL), (-165, 34, 10, LEAF_GOLD), (-165, -33, 9, LEAF),
                       (90, -46, 10, LEAF_PINK), (90, 46, 9, LEAF), (240, -46, 10, LEAF_GOLD), (240, 44, 11, LEAF),
-                      (-52, -94, 10, LEAF_GOLD), (-168, -96, 11, LEAF_PINK), (-140, -96, 8, LEAF), (20, -92, 10, LEAF), (200, -94, 9, LEAF_PINK),
-                      (30, PLAZA_Z - 28, 9, LEAF_PINK), (-30, PLAZA_Z - 27, 10, LEAF), (-12, PLAZA_Z + 37, 10, LEAF_GOLD), (16, PLAZA_Z + 36, 9, LEAF)]:
+                      (-52, -94, 10, LEAF_GOLD), (-168, -96, 11, LEAF_PINK), (-140, -96, 8, LEAF), (20, -92, 10, LEAF), (200, -94, 10, LEAF_PINK),
+                      (30, PLAZA_Z - 28, 9, LEAF_TEAL), (-30, PLAZA_Z - 27, 10, LEAF), (-12, PLAZA_Z + 37, 10, LEAF_GOLD), (16, PLAZA_Z + 36, 9, LEAF)]:
     trees += tree(x, z, h, tint)
 for x, z, y in CLIMB:
     a = math.atan2(z - PLAZA_Z, x)
-    trees += tree(x + 27 * math.cos(a), z + 27 * math.sin(a), 8, LEAF_PINK, y)
+    trees += tree(x + 27 * math.cos(a), z + 27 * math.sin(a), 8, LEAF_TEAL, y)
 for x, z, h in [(-164, -20, 14), (-164, 18, 12), (-92, 40, 11), (-176, -104, 15), (-48, -104, 13), (-8, -96, 13), (228, -96, 14), (243, -30, 14), (243, 26, 12), (36, PLAZA_Z + 14, 12), (-33, PLAZA_Z + 20, 14)]:
     trees += pine(x, z, h)
 for n, (x, z) in enumerate([(22, 22), (39, 34), (24, 40), (-46, 8), (-22, 42), (46, -9), (-46, -9), (-97, -14), (-97, 14), (-97, -22), (-97, 22), (-84, 22), (-88, -20),
@@ -626,26 +798,38 @@ for a in range(20, 380, 60):  # lanterns on strings
     x1, z1 = pole.where(0, 15.4)
     x2, z2 = Spot([], AFK_X, AFK_Z, a + 60).where(0, 15.4)
     afk.append(part("LanternString", ((x1 + x2) / 2, 8.8, (z1 + z2) / 2), (0.1, 0.1, math.dist((x1, z1), (x2, z2))), DARK, rot=yaw(a + 120), CanCollide=False, CanQuery=False, CastShadow=False))
-trees += tree(AFK_X + 25, AFK_Z - 3, 9, LEAF_PINK) + tree(AFK_X - 4, AFK_Z - 25, 9, LEAF) + pine(AFK_X + 8, AFK_Z + 25, 13)
+trees += tree(AFK_X + 25, AFK_Z - 3, 9, LEAF_TEAL) + tree(AFK_X - 4, AFK_Z - 25, 9, LEAF) + pine(AFK_X + 8, AFK_Z + 25, 13)
 for dx, dz in ((20, 14), (-25, -5), (-14, -20), (2, 26)):
     trees += bush(AFK_X + dx, AFK_Z + dz, LEAF_PINK)
 
 # Clouds below and around, and small islands in the distance
 sky = []
-for n in range(74):
+for n in range(54):
     a, far = rng.uniform(0, math.tau), math.sqrt(rng.uniform(0, 1)) * 620
     x, z, y = far * math.cos(a), 20 + far * math.sin(a), rng.uniform(-128, -92)
     wide = rng.uniform(90, 170)
     tint = CLOUD if n % 3 else CLOUD_PINK
     sky.append(puff("Cloud", x, y, z, wide, wide * 0.26, wide * 0.72, tint, Transparency=0.12))
     sky.append(puff("Cloud", x + wide * 0.26, y + wide * 0.09, z + wide * 0.1, wide * 0.5, wide * 0.26, wide * 0.44, tint, Transparency=0.12))
-for n in range(16):
-    a = math.tau * n / 16 + rng.uniform(-0.12, 0.12)
-    far, wide = rng.uniform(430, 600), rng.uniform(70, 130)
-    sky.append(puff("Cloud", far * math.cos(a), rng.uniform(20, 130), far * math.sin(a), wide, wide * 0.2, wide * 0.4, CLOUD_PINK if n % 2 else CLOUD, Transparency=0.3))
-for x, y, z, r in [(-250, 22, 90, 17), (-215, 60, -40, 11), (300, 40, 110, 18), (290, 66, -60, 12), (30, 74, -310, 20), (-30, 38, -330, 12),
+
+
+def cumulus(x, y, z, size):
+    """A tall painted cloud: warm shadow below, bright heaped tops."""
+    items = []
+    for dx, up, wide, color in [(0, 0, 1.5, CLOUD_PINK), (-0.55, 0.05, 0.8, tone(CLOUD_PINK, -0.08)), (0.6, 0.04, 0.85, tone(CLOUD_PINK, -0.05)), (-0.3, 0.3, 0.8, CLOUD),
+                                (0.32, 0.34, 0.85, CLOUD), (0, 0.6, 0.78, tone(CLOUD, 0.25)), (0.22, 0.86, 0.5, tone(CLOUD, 0.45)), (-0.2, 0.8, 0.44, tone(CLOUD, 0.4))]:
+        along = math.atan2(-x, z)  # spread sideways, as seen from the start
+        items.append(puff("Cloud", x + math.cos(along) * dx * size, y + up * size, z + math.sin(along) * dx * size, wide * size, wide * size * 0.62, wide * size, color))
+    return items
+
+
+for n in range(11):
+    a, far = math.tau * n / 11 + rng.uniform(-0.15, 0.15), rng.uniform(560, 680)
+    sky += cumulus(far * math.cos(a), rng.uniform(-60, 10), far * math.sin(a), rng.uniform(110, 170))
+sky += round_island(0, -345, 27, 18) + pagoda(0, -345, 18) + tree(20, -334, 12, LEAF_PINK, 18) + tree(-20, -336, 11, LEAF, 18)
+for x, y, z, r in [(-250, 22, 90, 17), (-215, 60, -40, 11), (300, 40, 110, 18), (290, 66, -60, 12), (150, 74, -350, 20), (-150, 38, -360, 12),
                    (-230, -30, 190, 20), (240, -34, 220, 22), (-300, 10, -200, 16), (330, 6, -230, 18)]:
-    sky += round_island(x, z, r, y) + tree(x + r * 0.2, z, r * 0.6, [LEAF, LEAF_PINK, LEAF_GOLD][r % 3], y)
+    sky += round_island(x, z, r, y) + tree(x + r * 0.2, z, r * 0.6, [LEAF, LEAF_TEAL][r % 2], y)
     if r >= 17:
         sky += cottage(x - r * 0.35, z, math.degrees(math.atan2(-x, -z)), [PALE, ASH][r % 2], [RED, NAVY, GREEN][r % 3], y)
 
@@ -921,7 +1105,7 @@ for dx, dz, tint in [(-10, 12, BLOOD), (38, 8, STEEL)]:
     garden.add("Basket", dx + 1.6, 0.8, dz - 0.6, 1.8, 1.2, 1.2, UMBER, "Wood", turn=30)
 for dx, dz, degrees in [(14, -16, 0), (14, 20, 180), (-42, -10, 90)]:
     bench(track, TRACK_X + dx, dz, degrees)
-for dx, dz, h, tint in [(-40, 12, 9, LEAF), (-44, -20, 10, LEAF_PINK), (0, -10, 8, LEAF_GOLD), (44, -6, 9, LEAF_PINK), (30, 14, 8, LEAF)]:
+for dx, dz, h, tint in [(-40, 12, 9, LEAF), (-44, -20, 10, LEAF_TEAL), (0, -10, 8, LEAF_GOLD), (44, -6, 9, LEAF_TEAL), (30, 14, 8, LEAF)]:
     track += tree(TRACK_X + dx, dz, h, tint)
 
 # Around the outside: a fence, benches, a water stand and the arch you come in by
@@ -981,9 +1165,14 @@ for i in range(8):  # candles at the foot of each pillar, two of them lit
         spot.post("Candle", dx, (n % 2) * 0.5, 1.2, 0.7 + n * 0.35, 0.2, PALE)
         if n == 1:
             spot.post("Flame", dx, 0.5, 2.25, 0.35, 0.1, rgb(188, 146, 84), "Neon")
-aura.append(sign(AX, 23, 0, "AURA PLAZA", "2x aura", PURPLE))
+aura.append(sign(AX, 21, -27, "AURA PLAZA", "2x aura", PURPLE))
+for i in range(4):
+    aura += stone_lantern(*[round(v, 2) for v in around(AX, 0, 45 * i * 2 + 45, 28, 0)[::2]], 0)
+for i in range(14):
+    aura += spirit_flower(*[round(v, 2) for v in around(AX, 0, 360 / 14 * i + 8, 29 + i % 3 * 1.6, 0)[::2]], 1.5 + i % 3 * 0.5)
 
 aura = moved(aura, -AX, 0, PLAZA_Z)
+elder = spirit_tree(0, PLAZA_Z, 1.4)
 
 # Meditation arenas, each on its own island above the one before
 ARX, ARR = 224, 21
@@ -1155,7 +1344,7 @@ for i, (x, z, y) in enumerate(CLIMB):  # they were laid out in a row, so carry e
     for group in (arenas[i], gates[i]):
         moved([group], round(x - ARX, 3), y, round(z + 48 * i, 3))
 
-# Bot Battle (north-west)
+# Brawl Yard (north-west)
 BX, BZ, BW, BD = -256, -60, 124, 180
 brawl = [part("Floor", (BX, 0.1, BZ), (BW, 0.6, BD), rgb(56, 58, 66), "Cobblestone")]
 for x, z, w, d in [(BX, BZ - BD / 2, BW, 1), (BX - BW / 2, BZ, 1, BD), (BX + BW / 2, BZ, 1, BD),
@@ -1229,10 +1418,10 @@ for n in range(12):  # a ring in the middle, where the fighting starts
     Spot(brawl, BX + 17 * math.cos(a), BZ + 4 + 17 * math.sin(a), 90 - n * 30).add("RingStone", 0, 0.42, 0, 6, 0.14, 1.1, STONE, "Slate")
 for n, (dx, dz) in enumerate([(-57, -4), (-57, -1), (-54.6, -2.6), (57, 38), (57, 41), (36, 85), (39, 85), (-37, 85)]):
     barrel(brawl, BX + dx, BZ + dz, [RED, SLATE, UMBER][n % 3])
-brawl += street_sign("south", BX, 19, GZ + 2.6, 24, 4.4, "Bot Battle")
+brawl += street_sign("south", BX, 19, GZ + 2.6, 24, 4.4, "Brawl Yard")
 for dx, dz in [(-40, -70), (40, -70), (-40, 20), (40, 20)]:
     brawl += lamp(BX + dx, BZ + dz)
-brawl.append(sign(BX, 31, GZ, "BOT BATTLE", "Train all 3 stats at once", RED))
+brawl.append(sign(BX, 31, GZ, "BRAWL YARD", "Train all 3 stats at once", RED))
 cover = []
 
 
@@ -1370,14 +1559,14 @@ for side in (-1, 1):
     for dx in (-4.2, 4.2):
         booth.add("BoothPost", dx, 6, 2.2, 0.4, 4.8, 0.4, DARK, "Metal")
 arena_lot += street_sign("south", 0, 22, -221, 68, 7, "Aura Arena")
-arena_lot += street_sign("south", 0, 16.4, -221, 56, 2.6, "1v1   2v2   3v3   Win Cash")
+arena_lot += street_sign("south", 0, 16.4, -221, 56, 2.6, "1v1   2v2   3v3   Win Ryo")
 
 moved(arena_lot, ARENA_X, 0, ARENA_Z + 272)
 moved(cover[8:], ARENA_X, 0, ARENA_Z + 272)
 
 # Leaderboards on the start island. The server fills in the names.
 boards = []
-for name, title, x, z, tint in [("AuraBoard", "Most Aura", -8.3, -42, PURPLE), ("CashBoard", "Most Cash Won", 8.3, -42, AMBER),
+for name, title, x, z, tint in [("AuraBoard", "Most Aura", -8.3, -42, PURPLE), ("CashBoard", "Most Ryo Won", 8.3, -42, AMBER),
                                 ("TimeBoard", "Most Time Played", -19, 41, STEEL), ("RobuxBoard", "Top Robux", 19, 41, GREEN)]:
     behind = 0.1 if z > 0 else -0.1  # they all face spawn
     def text(label, value, top, height, color, align="Center", size=None):
@@ -1394,7 +1583,7 @@ for name, title, x, z, tint in [("AuraBoard", "Most Aura", -8.3, -42, PURPLE), (
     ground += [part("BoardTrim", (x, 8, z + behind), (15.8, 13.8, 0.4), tint, "SmoothPlastic"),
                part("BoardPost", (x - 5, 0.8, z + behind), (1, 1.6, 0.6), DARK, "Metal"), part("BoardPost", (x + 5, 0.8, z + behind), (1, 1.6, 0.6), DARK, "Metal")]
 
-zones = [zone("Strength", SX, 0, 60, 50), zone("Aura", 0, PLAZA_Z, 25, 25)]
+zones = [zone("Strength", SX, 0, 60, 50), zone("Aura", 0, PLAZA_Z, 34, 34)]
 zones += [moved([zone(f"Arena{i + 1}", x, z, 28, 28)], 0, y, 0)[0] for i, (x, z, y) in enumerate(CLIMB)]
 zones.append(zone("Afk", AFK_X, AFK_Z, 40, 40))
 zones.append(zone("Brawl", BRAWL_X, BRAWL_Z, BW - 2, BD - 2, 60))
@@ -1415,7 +1604,7 @@ sunlit(brawl + arena_lot + aura + [arenas[0]])
 model = {"className": "Folder", "children": [
     folder("Islands", ground), folder("Bridges", bridges), folder("Waterfalls", falls), folder("Trees", trees), folder("Sky", sky),
     folder("IronGym", gym), folder("Equipment", equipment), folder("Weights", weights), folder("Coach", coach),
-    folder("StaminaTrack", track), folder("AuraPlaza", aura), folder("Arenas", arenas), folder("Gates", gates),
+    folder("StaminaTrack", track), folder("AuraPlaza", aura), folder("SpiritTree", elder), folder("Arenas", arenas), folder("Gates", gates),
     folder("BotBattle", brawl), folder("Cover", cover), folder("AuraArena", arena_lot), folder("Boards", boards),
     folder("AfkIsland", afk),
     folder("Zones", zones)]}

@@ -35,31 +35,29 @@ local function drive(sound: Sound, level: number, low: number, middle: number, h
 	distortion.Parent = sound
 end
 
-export type Kit = { cowbell: Sound, bass: Sound, miss: Sound }
-
--- The workout's phonk kit: a ringing cowbell and an 808. Ids in Config.PhonkKit
--- replace the built-in sounds.
-function Sounds.phonk(parent: Instance): Kit
-	local function make(name: string, base: string, id: number, volume: number): Sound
-		local sound = Sounds.new(base, volume, parent)
-		sound.Name = name
-		if id ~= 0 then
-			sound.SoundId = `rbxassetid://{id}`
+-- One phonk hit: a cowbell on top of an 808, together. Returns what plays it.
+-- An id in Config.PhonkHit replaces both.
+function Sounds.phonkHit(parent: Instance): () -> ()
+	if Config.PhonkHit ~= 0 then
+		local own = Sounds.new("bass", 0.6, parent)
+		own.Name = "PhonkHit"
+		own.SoundId = `rbxassetid://{Config.PhonkHit}`
+		return function()
+			own:Play()
 		end
-		return sound
 	end
-	local own = Config.PhonkKit
-	local cowbell = make("Cowbell", "electronicpingshort", own.cowbell, 0.4)
-	local bass = make("Bass", "bass", own.bass, 0.7)
-	local miss = make("Miss", "bass", own.bass, 0.35)
-	if own.cowbell == 0 then
-		drive(cowbell, 0.7, -20, 8, -6)
+	local cowbell = Sounds.new("electronicpingshort", 0.4, parent)
+	cowbell.Name = "Cowbell"
+	cowbell.PlaybackSpeed = 0.75
+	drive(cowbell, 0.7, -20, 8, -6)
+	local bass = Sounds.new("bass", 0.7, parent)
+	bass.Name = "Bass"
+	bass.PlaybackSpeed = 0.6
+	drive(bass, 0.8, 10, 0, -30)
+	return function()
+		cowbell:Play()
+		bass:Play()
 	end
-	if own.bass == 0 then
-		drive(bass, 0.8, 10, 0, -30)
-	end
-	miss.PlaybackSpeed = 0.45
-	return { cowbell = cowbell, bass = bass, miss = miss }
 end
 
 return Sounds

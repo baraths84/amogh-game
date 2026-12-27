@@ -89,7 +89,7 @@ local function buildBattle(gui: Instance)
 	local frame = panel("Battle", "AURA BATTLES", 270, gui)
 	local about = Ui.label("About", UDim2.fromOffset(20, 50), UDim2.new(1, -40, 0, 44), 16, frame)
 	about.TextWrapped = true
-	about.Text = "Beat the other team with your aura powers and win cash. Bots join if there aren't enough players."
+	about.Text = "Beat the other team with your aura powers and win Ryo. There is always a match ready for you."
 	local buttons: { [string]: TextButton } = {}
 	for i, mode in { "1v1", "2v2", "3v3" } do
 		local button =
@@ -103,7 +103,7 @@ local function buildBattle(gui: Instance)
 	end
 	local prize = Ui.label("Prize", UDim2.fromOffset(20, 212), UDim2.new(1, -40, 0, 40), 16, frame)
 	prize.TextColor3 = Ui.Gold
-	prize.Text = `Win ${Config.WinCash}, lose ${Config.LoseCash}, +${Config.KnockoutCash} per knockout.\nMatches with only bots pay less.`
+	prize.Text = `Win {Config.WinCash} Ryo, lose {Config.LoseCash} Ryo, +{Config.KnockoutCash} Ryo per knockout.\nMatches with no other players pay less.`
 	table.insert(refreshers, function()
 		for mode, button in buttons do
 			button.Text = if player:GetAttribute("Queue") == mode then "LEAVE" else mode
@@ -129,7 +129,7 @@ end
 
 local function buildItems(page: Frame)
 	Ui.label("About", UDim2.fromOffset(20, 0), UDim2.new(1, -40, 0, 24), 16, page).Text =
-		"Buy with cash you win in aura battles. Tap an owned item to wear it."
+		"Buy with Ryo you win in aura battles. Tap an owned item to wear it."
 	for i, item in Items.Cash do
 		local button = card(page, i, 34, 92, Color3.fromRGB(26, 36, 76))
 		button.TextColor3 = item.color:Lerp(Ui.White, 0.4)
@@ -140,7 +140,7 @@ local function buildItems(page: Frame)
 		table.insert(refreshers, function()
 			local owned = table.find(string.split(player:GetAttribute("Owned") :: string? or "", ","), item.id) ~= nil
 			local wearing = player:GetAttribute(item.kind) == item.id
-			button.Text = `{item.name}\n{if wearing then "WEARING" elseif owned then "WEAR" else "$" .. Stats.format(item.price)}`
+			button.Text = `{item.name}\n{if wearing then "WEARING" elseif owned then "WEAR" else Stats.format(item.price) .. " Ryo"}`
 		end)
 	end
 end
@@ -198,8 +198,8 @@ local function buildFree(page: Frame)
 			button.BackgroundTransparency = if ready then 0 else 0.35
 			button.Text = if i <= opened
 				then "OPENED"
-				elseif left == 0 then `OPEN\n${gift.cash}`
-				else string.format("%d:%02d\n$%d", left // 60, left % 60, gift.cash)
+				elseif left == 0 then `OPEN\n{gift.cash} Ryo`
+				else string.format("%d:%02d\n%d Ryo", left // 60, left % 60, gift.cash)
 		end)
 	end
 
@@ -233,7 +233,7 @@ local function buildFree(page: Frame)
 	table.insert(refreshers, function()
 		local streak = stat("Streak")
 		local cash = Config.DailyCash[streak % #Config.DailyCash + 1]
-		daily.Text = `Daily reward: day {streak} collected.\nCome back tomorrow for ${cash}.`
+		daily.Text = `Daily reward: day {streak} collected.\nCome back tomorrow for {cash} Ryo.`
 	end)
 	local invite = Ui.button("Invite", UDim2.fromOffset(432, 246), UDim2.fromOffset(168, 56), Vector2.zero, Ui.Blue, page)
 	invite.Text = "INVITE"
@@ -292,7 +292,7 @@ local function buildRebirth(gui: Instance)
 		lines[name] = line
 	end
 	lines.Lose.Text = "Strength and stamina go back to 0."
-	lines.Keep.Text = "Your aura, cash, items and powers."
+	lines.Keep.Text = "Your aura, Ryo, items and powers."
 	local go = Ui.button("Button", UDim2.new(0.5, 0, 1, -18), UDim2.fromOffset(340, 54), Vector2.new(0.5, 1), Ui.Orange, frame)
 	go.Activated:Connect(function()
 		if Stats.canRebirth(stat("Strength"), stat("Stamina"), stat("Rebirths")) then

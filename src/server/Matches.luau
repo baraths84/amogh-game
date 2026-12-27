@@ -200,7 +200,7 @@ local function play(mode: string, court: number, players: { Player })
 			local cash = Sessions.winCash(player, prize + (knockouts[player] or 0) * Config.KnockoutCash)
 			Sessions.notify(
 				player,
-				if won then `VICTORY! +${cash}` elseif winner == 0 then `Draw. +${cash}` else `Defeat. +${cash}`,
+				if won then `VICTORY! +{cash} Ryo` elseif winner == 0 then `Draw. +{cash} Ryo` else `Defeat. +{cash} Ryo`,
 				if won then Color3.fromRGB(255, 215, 70) else nil
 			)
 		end

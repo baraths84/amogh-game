@@ -33,6 +33,10 @@ export type Session = {
 	runnersNear: { [number]: boolean },
 	safeUntil: number, -- can't be hit by another runner until then
 	slowUntil: number,
+	flyUntil: number,
+	flyReady: number,
+	tookOff: CFrame?, -- where to put you back if a flight ends in mid-air
+	toldAsleep: boolean,
 	afk: { seconds: number, strength: number, stamina: number, aura: number }?, -- earned this time on the AFK island
 }
 
@@ -82,6 +86,10 @@ function Sessions.create(data: Stats.Data, canSave: boolean): Session
 		runnersNear = {},
 		safeUntil = 0,
 		slowUntil = 0,
+		flyUntil = 0,
+		flyReady = 0,
+		tookOff = nil,
+		toldAsleep = false,
 		afk = nil,
 	}
 end
@@ -113,6 +121,7 @@ function Sessions.publish(player: Player)
 	player:SetAttribute("Knockouts", data.kos)
 	player:SetAttribute("Pops", data.pops)
 	player:SetAttribute("Tutorial", data.tutorial)
+	player:SetAttribute("Awake", data.awake)
 	player:SetAttribute("Matches", data.matches)
 	player:SetAttribute("Streak", data.streak)
 	player:SetAttribute("TourCode", if data.codes.TRAINEE then 1 else 0)

@@ -19,13 +19,14 @@ export type Data = {
 	streak: number,
 	lastDaily: number, -- day number of the last daily reward
 	lastSeen: number, -- for aura earned while away
+	awake: number, -- 1 once you have been to the Aura Plaza. No aura from meditating before that.
 	afk: number, -- 1 if you left from the AFK island
 	boostUntil: number,
 	style: string,
 	title: string,
 	owned: { [string]: boolean },
 	codes: { [string]: boolean },
-	tutorial: number, -- 1 once Josh's tour is finished or skipped
+	tutorial: number, -- 1 once Kairo's tour is finished or skipped
 	receipts: { string }, -- Robux purchases already handed out
 }
 
@@ -48,6 +49,7 @@ function Stats.new(): Data
 		streak = 0,
 		lastDaily = 0,
 		lastSeen = 0,
+		awake = 0,
 		afk = 0,
 		boostUntil = 0,
 		style = "",
@@ -112,6 +114,14 @@ function Stats.maxHealth(stamina: number, rebirths: number): number
 	return (100 + 5 * math.sqrt(stamina)) * (1 + 0.1 * rebirths)
 end
 
+-- How long you can fly for: 0 until you have enough aura, then longer as it grows
+function Stats.flySeconds(aura: number): number
+	if aura < Config.FlyAura then
+		return 0
+	end
+	return math.min(Config.FlyMaxSeconds, Config.FlySeconds + Config.FlyGrowth * math.log(aura / Config.FlyAura, 2))
+end
+
 function Stats.auraTier(aura: number): (Config.AuraTier, number)
 	local best, index = Config.AuraTiers[1], 1
 	for i, tier in Config.AuraTiers do
@@ -135,6 +145,11 @@ function Stats.arenaBonus(zone: string?, rebirths: number): number
 		end
 	end
 	return 1
+end
+
+-- Is this one of the aura places, and is it open to you?
+function Stats.givesAura(zone: string?, rebirths: number): boolean
+	return Stats.arenaBonus(zone, rebirths) > 1
 end
 
 -- 950 -> "950", 1234 -> "1.23K", 5600000 -> "5.6M"

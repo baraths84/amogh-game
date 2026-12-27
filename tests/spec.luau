@@ -92,7 +92,7 @@ local function newServer(records, options)
 	shared.Parent = storage
 	for _, name in { "Config", "Items", "Stats", "Zones", "Poses", "Track", "Tour", "Lettering" } do script(name, "shared/" .. name, shared) end
 	local server = script("Server", "server/init", game)
-	for _, name in { "Saves", "SaveCodec", "Overhead", "Sessions", "Training", "Gym", "BotBrain", "Combat", "Brawl", "Matches", "Store", "Boards" } do script(name, "server/" .. name, server) end
+	for _, name in { "Flight", "Saves", "SaveCodec", "Overhead", "Sessions", "Training", "Gym", "BotBrain", "Combat", "Brawl", "Matches", "Store", "Boards" } do script(name, "server/" .. name, server) end
 	task.spawn(function() require(server) end)
 
 	local self = { players = players, shared = function(name) return require(shared:FindFirstChild(name)) end }
@@ -117,6 +117,12 @@ local function newServer(records, options)
 		player.Character, player.Parent = character, players
 		for _, r in storage.Remotes:GetChildren() do r.localPlayer = player end
 		players.PlayerAdded:Fire(player)
+		local session = require(server:FindFirstChild("Sessions")).all[player]
+		if session and not options.asleep then session.data.awake = 1 end
+		if session and not options.tour then -- most tests start after the tutorial
+			session.data.tutorial = 1
+			player:SetAttribute("Tutorial", 1)
+		end
 		return player, character.HumanoidRootPart, humanoid
 	end
 	function self.leave(player) players.PlayerRemoving:Fire(player); player.Parent = nil end
@@ -135,7 +141,7 @@ local function newServer(records, options)
 		players.LocalPlayer = player
 		CLIENT = player
 		local client = script("Client", "client/init", game)
-		for _, name in { "Hud", "Ui", "Meditation", "Glow", "Popup", "People", "Bots", "Fight", "Powers", "Menus", "Guide", "Workout", "Speech", "Sounds", "Arrows", "Josh", "Intro", "Chrome", "Friends", "Music" } do script(name, "client/" .. name, client) end
+		for _, name in { "Hud", "Ui", "Meditation", "Glow", "Popup", "People", "Bots", "Fight", "Powers", "Menus", "Guide", "Workout", "Speech", "Sounds", "Arrows", "Kairo", "Spirits", "Intro", "Flight", "Chrome", "Friends", "Music" } do script(name, "client/" .. name, client) end
 		game:GetService("UserInputService").MouseEnabled = not options.touch
 		game:GetService("UserInputService").TouchEnabled = options.touch or false
 		task.spawn(function() require(client) end)
@@ -143,6 +149,8 @@ local function newServer(records, options)
 	end
 	return self
 end
+local click = { UserInputType = "UserInputType.MouseButton1" }
+local records = {}
 local function zoneCenter(kind)
 	for _, z in MAP.Zones do if z[1] == kind then return z[2], z[4], z[3] - z[6] / 2 + 3 end end
 end
@@ -172,8 +180,6 @@ do
 	check("lap runners always stay on the road", onRoad)
 end
 
-local click = { UserInputType = "UserInputType.MouseButton1" }
-local records = {}
 
 -- Training, on the server and the player's screen
 do
@@ -196,7 +202,7 @@ do
 	end
 	local function bubble() return hud.Bubbles:FindFirstChild("Bubble") end
 	local function live()
-		for _, b in hud.Bubbles:GetChildren() do if b.Text == "" then return b end end
+		for _, b in hud.Bubbles:GetChildren() do if b.Name == "Bubble" and b.Ring.Visible ~= false then return b end end
 	end
 	local session = server.server("Sessions").all[player]
 	session.data.aura = 7000
@@ -231,8 +237,9 @@ do
 	live().InputBegan:Fire(click)
 	server.frames(6)
 	check("a pop pays and moves your body", near(player:GetAttribute("Strength"), 2 * 2.1, 0.01) and player.Character.LeftKnee.Transform.r[5] < 0.9)
+	check("every bubble counts, from 1 COMBO", hud.Bubbles.ComboPop.Face.Text == "1 COMBO" and hud.Bubbles.Count.Text == "1 COMBO")
 	popFor(10)
-	check("popping fast builds a 3x combo", player:GetAttribute("StrengthCombo") >= 10 and string.find(hud.Bubbles.Bonus.Text, "3.0x") ~= nil and hud.Bubbles.Count.Text == `COMBO {player:GetAttribute("StrengthCombo")}`)
+	check("popping fast builds a 3x combo", player:GetAttribute("StrengthCombo") >= 10 and string.find(hud.Bubbles.Bonus.Text, "3.0x") ~= nil and tonumber(string.match(hud.Bubbles.Count.Text, "^(%d+) COMBO$") or "") == player:GetAttribute("Pops"))
 	before = player:GetAttribute("Strength")
 	popFor(20)
 	local rate = (player:GetAttribute("Strength") - before) / 20
@@ -252,8 +259,8 @@ do
 	advance(0.6)
 	check("a slow pop is worth 1", gain() == 1)
 	advance(5)
-	check("pops play a cowbell riff, with bass joining a combo", hud.Cowbell.plays and hud.Bass.plays and hud.Miss.plays
-		and hud.Bass.plays < hud.Cowbell.plays and hud.Miss.PlaybackSpeed < hud.Bass.PlaybackSpeed + 0.3)
+	check("each pop plays one phonk hit, always the same", hud.Cowbell.plays == hud.Bass.plays and hud.Cowbell.plays > 20 and hud.Cowbell.PlaybackSpeed == 0.75 and hud:FindFirstChild("Miss") == nil)
+	check("missing a bubble starts the count again", hud.Bubbles.Count.Text == "POP THE BUBBLES")
 	check("a combo runs out", player:GetAttribute("StrengthCombo") == 0)
 	advance(1)
 	before = player:GetAttribute("Strength")
@@ -404,12 +411,12 @@ end
 -- The tutorial, start to finish
 do
 	local saved = {}
-	local server = newServer(saved)
+	local server = newServer(saved, { tour = true })
 	local Tour = server.shared("Tour")
 	local player, root, humanoid = server.join(30, 0, 0)
 	local hud, input = server.client(player)
 	local gui = player.PlayerGui
-	local function josh() return server.workspace.Josh.Head.CFrame.Position end
+	local function kairo() return server.workspace.Kairo.Head.CFrame.Position end
 	local bubble = gui.SpeechBubble
 	local function talking() return hud.Speech.Visible ~= bubble.Enabled end -- one or the other, never both
 	local function until_(ready, seconds)
@@ -419,44 +426,46 @@ do
 		end
 		return false
 	end
-	server.frames(180)
-	check("the music waits for the drop", server.game:GetService("SoundService").Music.Volume == 0)
-	server.frames(120)
-	check("then it drops, loud", server.game:GetService("SoundService").Music.Volume > server.shared("Config").MusicVolume)
+	local music, Config = server.game:GetService("SoundService").Music, server.shared("Config")
+	server.frames(60)
+	check("the story starts far, far ago", gui.Intro.Story.Line.Text == "Far, far ago..." and server.workspace.CurrentCamera.CameraType == "CameraType.Scriptable" and not hud.Enabled)
+	check("music plays softly under it", music.Volume > 0 and music.Volume < Config.MusicVolume)
+	check("then the title drops, loud", until_(function() return music.Volume > Config.MusicVolume end, 45))
+	check("nothing but music plays", gui.Intro:FindFirstChildOfClass("Sound") == nil)
 	local title = ""
 	for _, item in gui.Intro.Title:GetChildren() do if item.Name == "Letter" then title ..= item.Face.Text end end
 	check("the opening spells the title", title == "AURABATTLES")
 	check("skip shows over the opening", gui.TutorialGui.Skip.Visible and gui.TutorialGui.DisplayOrder > gui.Intro.DisplayOrder)
-	check("then it sends you to Josh", until_(function() return gui.Intro:FindFirstChild("Talk", true) ~= nil end, 8) and gui.Intro.Last.Trainee.Face.Text == "A NEW TRAINEE...")
-	check("an arrow points to Josh", until_(function() return hud.Status.Text == "Talk to Josh" end, 5) and gui:FindFirstChild("Intro") == nil
-		and near(server.workspace.GuideArrows.Marker.CFrame.Position.Z, josh().Z, 1) and server.workspace.Josh.Torso.ProximityPrompt.Enabled)
-	server.workspace.Josh.Torso.ProximityPrompt.Triggered:Fire(player)
+	check("then it sends you to Kairo", until_(function() return gui.Intro:FindFirstChild("Talk", true) ~= nil end, 8) and gui.Intro.Last.Trainee.Face.Text == "A NEW TRAINEE...")
+	check("an arrow points to Kairo", until_(function() return hud.Status.Text == "Talk to Kairo" end, 5) and gui:FindFirstChild("Intro") == nil and hud.Enabled and server.workspace.CurrentCamera.CameraType == "CameraType.Custom"
+		and near(server.workspace.GuideArrows.Marker.CFrame.Position.Z, kairo().Z, 1) and server.workspace.Kairo.Torso.ProximityPrompt.Enabled)
+	server.workspace.Kairo.Torso.ProximityPrompt.Triggered:Fire(player)
 	server.frames(6)
-	check("Josh says hello", talking() and string.find(hud.Speech.Text.Text, "Josh") ~= nil)
+	check("Kairo says hello", talking() and string.find(hud.Speech.Text.Text, "Kairo") ~= nil)
 	local camera, look = server.workspace.CurrentCamera, server.workspace.CurrentCamera.CFrame
-	camera.CFrame = CFrame.lookAt(josh() + Vector3.new(0, 3, 14), josh())
+	camera.CFrame = CFrame.lookAt(kairo() + Vector3.new(0, 3, 14), kairo())
 	server.frames(2)
-	check("only Josh has a speech bubble", bubble.Enabled and bubble.Adornee == server.workspace.Josh.Head and not hud.Speech.Visible)
-	camera.CFrame = CFrame.lookAt(josh() + Vector3.new(0, 3, 14), josh() + Vector3.new(0, 3, 40))
+	check("only Kairo has a speech bubble", bubble.Enabled and bubble.Adornee == server.workspace.Kairo.Head and not hud.Speech.Visible)
+	camera.CFrame = CFrame.lookAt(kairo() + Vector3.new(0, 3, 14), kairo() + Vector3.new(0, 3, 40))
 	server.frames(2)
-	check("looking away shows a caption instead", hud.Speech.Visible and not bubble.Enabled and hud.Speech:FindFirstChild("Name").Text == "JOSH")
+	check("looking away shows a caption instead", hud.Speech.Visible and not bubble.Enabled and hud.Speech:FindFirstChild("Name").Text == "KAIRO")
 	camera.CFrame = look
 
-	local function follow(seconds) -- walk after Josh, a few steps behind
+	local function follow(seconds) -- walk after Kairo, a few steps behind
 		for _ = 1, seconds * 10 do
-			if not string.find(hud.Status.Text, "Follow Josh") then return true end
-			local gap = Vector3.new(josh().X - root.Position.X, 0, josh().Z - root.Position.Z)
+			if not string.find(hud.Status.Text, "Follow Kairo") then return true end
+			local gap = Vector3.new(kairo().X - root.Position.X, 0, kairo().Z - root.Position.Z)
 			if gap.Magnitude > 6 then root.Position = root.Position + gap.Unit * 2 end
 			server.frames(6)
 		end
 		return false
 	end
-	until_(function() return string.find(hud.Status.Text, "Follow Josh to the Iron Gym") ~= nil end, 12)
+	until_(function() return string.find(hud.Status.Text, "Follow Kairo to the Iron Gym") ~= nil end, 12)
 	root.Position = Vector3.new(30, 3, 30)
 	server.frames(30)
-	local waiting = josh()
+	local waiting = kairo()
 	server.frames(120)
-	check("Josh waits if you fall behind", (josh() - waiting).Magnitude < 0.1 and server.workspace.GuideArrows ~= nil)
+	check("Kairo waits if you fall behind", (kairo() - waiting).Magnitude < 0.1 and server.workspace.GuideArrows ~= nil)
 	root.Position = Vector3.new(0, 3, 0)
 
 	local mats = {}
@@ -502,8 +511,8 @@ do
 	}
 	local cash = player:GetAttribute("Cash")
 	for i, stop in Tour.Stops do
-		check(`Josh sets off for the {stop.name}`, until_(function() return string.find(hud.Status.Text, stop.name) ~= nil end, 15))
-		check("and walks you there", follow(90) and near(josh().X, stop.path[#stop.path][1], 0.5) and near(josh().Z, stop.path[#stop.path][2], 0.5))
+		check(`Kairo sets off for the {stop.name}`, until_(function() return string.find(hud.Status.Text, stop.name) ~= nil end, 15))
+		check("and walks you there", follow(90) and near(kairo().X, stop.path[#stop.path][1], 0.5) and near(kairo().Z, stop.path[#stop.path][2], 0.5))
 		if stop.goal then
 			check("he gives you something to try", until_(function() return string.find(hud.Status.Text, stop.goal.text, 1, true) ~= nil end, 45))
 			tries[stop.goal.stat]()
@@ -514,10 +523,10 @@ do
 	server.fire(player, "Tutorial", true)
 	server.frames(30)
 	check("everything is put away", player:GetAttribute("Cash") == cash + Tour.Cash + 150 and not gui.TutorialGui.Skip.Visible
-		and server.workspace:FindFirstChild("GuideArrows") == nil and near(josh().Z, Tour.Home[2], 1))
-	server.workspace.Josh.Torso.ProximityPrompt.Triggered:Fire(player)
+		and server.workspace:FindFirstChild("GuideArrows") == nil and near(kairo().Z, Tour.Home[2], 1))
+	server.workspace.Kairo.Torso.ProximityPrompt.Triggered:Fire(player)
 	server.frames(20)
-	check("Josh gives the tour again if you ask", gui.TutorialGui.Skip.Visible and talking())
+	check("Kairo gives the tour again if you ask", gui.TutorialGui.Skip.Visible and talking())
 	gui.TutorialGui.Skip.Activated:Fire()
 	server.frames(20)
 	check("skipping asks first", gui.TutorialGui.Skip.Text == "TAP AGAIN TO SKIP" and gui.TutorialGui.Skip.Visible)
@@ -526,13 +535,13 @@ do
 	check("then it skips", not gui.TutorialGui.Skip.Visible and not talking())
 	server.leave(player)
 
-	local again = newServer(saved)
+	local again = newServer(saved, { tour = true })
 	local back = again.join(30, 0, 0)
 	again.client(back)
 	again.frames(60)
 	check("it only plays once", back.PlayerGui:FindFirstChild("Intro") == nil and not back.PlayerGui.TutorialGui.Skip.Visible)
 
-	local third = newServer({})
+	local third = newServer({}, { tour = true })
 	local new = third.join(31, 0, 0)
 	third.client(new)
 	third.frames(90)
@@ -562,6 +571,11 @@ do
 	local session = server.server("Sessions").all[player]
 	local trails, last = {}, -100
 	for rank, tier in server.shared("Config").AuraTiers do
+		if tier.min > 500 then -- reaching 500 has its own message, about flying
+			session.data.aura = math.max(session.data.aura, 500)
+			server.server("Sessions").publish(player)
+			server.frames(2)
+		end
 		session.data.aura = tier.min
 		server.server("Sessions").publish(player)
 		if rank > 1 then
@@ -585,7 +599,70 @@ do
 	check("the dragon and rainbow arrive with rebirths", world.AuraMotion.Dragon ~= nil)
 end
 
--- Bot Battle
+-- Waking up your aura, and flying
+do
+	local server = newServer({}, { asleep = true })
+	local player, root, humanoid = server.join(20, 0, 0)
+	local hud, input = server.client(player)
+	server.frames(400)
+	check("no aura before your first visit to an aura place", player:GetAttribute("Meditating") and player:GetAttribute("Aura") == 0)
+	local ax, az = zoneCenter("Aura")
+	root.Position = Vector3.new(ax, 3, az)
+	server.frames(200)
+	check("the visit wakes it up", player:GetAttribute("Awake") == 1 and player:GetAttribute("Aura") > 0)
+	root.Position = Vector3.new(0, 3, 0)
+	server.frames(120)
+	local before = player:GetAttribute("Aura")
+	server.frames(200)
+	check("and then it grows anywhere", player:GetAttribute("Aura") > before)
+	check("waking up is saved", server.server("SaveCodec").sanitize({ awake = 1 }).awake == 1 and server.server("SaveCodec").sanitize({}).awake == 0)
+
+	local Stats, session = server.shared("Stats"), server.server("Sessions").all[player]
+	check("flights last 5 seconds at 500 aura, and longer after that", Stats.flySeconds(499) == 0 and Stats.flySeconds(500) == 5 and near(Stats.flySeconds(1000), 6.5, 1e-9)
+		and Stats.flySeconds(1e9) == 20)
+	local press = { KeyCode = "KeyCode.R" }
+	input.InputBegan:Fire(press, false)
+	server.frames(20)
+	check("no flying before 500 aura", player:GetAttribute("Flying") == nil and not hud.Fly.Visible)
+	session.data.aura = 500
+	server.server("Sessions").publish(player)
+	server.frames(30)
+	check("the fly button appears", hud.Fly.Visible and hud.Fly.Text == "FLY (R)")
+	function methods:Raycast() return { Position = Vector3.new(0, 0, 0) } end
+	root.CFrame = CFrame.new(7, 3, 7)
+	root.Position = Vector3.new(7, 3, 7)
+	input.InputBegan:Fire(press, false)
+	server.frames(12)
+	check("R takes off", player:GetAttribute("Flying") ~= nil and root.AssemblyLinearVelocity.Y > 10 and server.workspace.AuraMotion.Jet.ParticleEmitter.Enabled)
+	server.frames(240)
+	check("still flying after four seconds", player:GetAttribute("Flying") ~= nil)
+	server.frames(70)
+	check("lands after five", player:GetAttribute("Flying") == nil)
+	input.InputBegan:Fire(press, false)
+	server.frames(10)
+	check("then has to recharge", player:GetAttribute("Flying") == nil and string.find(hud.Fly.Text, "FLY\n") ~= nil)
+	root.Position = Vector3.new(30, -80, 30)
+	server.frames(20)
+	check("ending over a gap puts you back where you took off", near(root.Position.X, 7, 0.1) and near(root.Position.Z, 7, 0.1))
+	server.frames(700)
+	input.InputBegan:Fire(press, false)
+	server.frames(12)
+	check("it recharges", player:GetAttribute("Flying") ~= nil)
+	local lx, lz, ly = zoneCenter("Arena2")
+	root.Position = Vector3.new(lx, ly, lz)
+	server.frames(12)
+	check("flying doesn't get you into a locked arena", player:GetAttribute("Flying") == nil and not near(root.Position.X, lx, 5))
+	server.frames(700)
+	input.InputBegan:Fire(press, false)
+	server.frames(12)
+	local bx, bz = zoneCenter("Brawl")
+	root.Position = Vector3.new(bx, 3, bz)
+	server.frames(40)
+	check("a fight ends your flight", player:GetAttribute("Arena") == "Brawl" and player:GetAttribute("Flying") == nil)
+	function methods:Raycast() return nil end
+end
+
+-- Brawl Yard
 do
 	local server = newServer({})
 	local player, root = server.join(30, 0, 0)
@@ -641,6 +718,8 @@ do
 	advance(2)
 	check("leaving the area stops the fight", player:GetAttribute("Arena") == nil)
 	local cash = player:GetAttribute("Cash")
+	local battleButton, shopButton = hud.Left.Battle, hud.Left.Shop
+	check("Battle and Shop are clearly apart", shopButton.Position.Y.Offset - battleButton.Position.Y.Offset - battleButton.Size.Y.Offset >= 40)
 	hud.Battle["1v1"].Activated:Fire()
 	advance(1)
 	check("queueing shows on screen", player:GetAttribute("Queue") == "1v1" and string.find(hud.Left.Queue.Text, "FINDING") ~= nil)
@@ -747,7 +826,7 @@ do
 	local runners, bots, icons, repeated = 0, 0, 0, {}
 	for _, one in server.workspace:GetChildren() do
 		local body = one:FindFirstChild("Avatar")
-		if body and one.Name ~= "Josh" then
+		if body and one.Name ~= "Kairo" then
 			if one.Name == "Runner" then runners += 1 else bots += 1 end
 			local tag = body.Head.HealthBar
 			if tag:FindFirstChild("BotIcon") then icons += 1 end
@@ -758,13 +837,8 @@ do
 		end
 	end
 	check("runners and bots are your friends", runners == 12 and bots == 8 and icons == 20)
-	local guide = server.workspace.Josh
-	local called = guide.Avatar.Head.JoshTag.Text.Text
-	check("your guide is a friend too", string.find(called, "^Pal%d+$") ~= nil and guide.Avatar.UpperTorso.ProximityPrompt.ObjectText == called)
-	check("the tour uses their name", hud.Status.Text == "Talk to " .. called)
-	guide.Avatar.UpperTorso.ProximityPrompt.Triggered:Fire(player)
-	server.frames(6)
-	check("and they introduce themselves", string.find(hud.Speech.Text.Text, "I'm " .. called, 1, true) ~= nil or string.find(player.PlayerGui.SpeechBubble:FindFirstChildOfClass("TextLabel").Text, called, 1, true) ~= nil)
+	local guide = server.workspace.Kairo
+	check("your guide is always Kairo", guide.Head.KairoTag.Text.Text == "Kairo" and guide:FindFirstChild("Avatar") == nil and guide.Knot ~= nil and guide.Scarf ~= nil)
 	methods.GetFriendsAsync = nil
 
 	local music = server.game:GetService("SoundService").Music
@@ -914,4 +988,3 @@ do
 	advance(1)
 	check("shutting down saves everyone", store.player_10 ~= nil and store.player_10.lock == nil)
 end
-print(passed .. " checks passed")

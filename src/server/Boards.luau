@@ -16,7 +16,7 @@ type Row = { name: string, value: number }
 
 local BOARDS: { Board } = {
 	{ part = "AuraBoard", key = "Top_Aura_v1", stat = function(data) return data.aura end, text = Stats.format },
-	{ part = "CashBoard", key = "Top_Cash_v1", stat = function(data) return data.cashEarned end, text = function(value) return "$" .. Stats.format(value) end },
+	{ part = "CashBoard", key = "Top_Cash_v1", stat = function(data) return data.cashEarned end, text = function(value) return Stats.format(value) .. " Ryo" end },
 	{
 		part = "TimeBoard",
 		key = "Top_Time_v1",

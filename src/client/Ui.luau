@@ -73,4 +73,26 @@ function Ui.button(name: string, position: UDim2, size: UDim2, anchor: Vector2, 
 	return new
 end
 
+-- A ryo: the oval gold coin of old Japan, with hammered lines and two stamps
+function Ui.coin(position: UDim2, height: number, parent: Instance): Frame
+	local width = height * 0.62
+	local coin = Ui.frame("Ryo", position, UDim2.fromOffset(width, height), Vector2.new(0.5, 0.5), parent)
+	coin.BackgroundColor3 = Color3.fromRGB(246, 190, 64)
+	coin.BackgroundTransparency = 0
+	coin.Rotation = 14
+	Ui.round(coin, math.ceil(width / 2))
+	Ui.outline(coin, Color3.fromRGB(150, 92, 20))
+	for row = 1, 4 do
+		local line = Ui.frame("Line", UDim2.fromScale(0.5, 0.24 + row * 0.104), UDim2.fromScale(0.62, 0.035), Vector2.new(0.5, 0.5), coin)
+		line.BackgroundColor3 = Color3.fromRGB(196, 132, 34)
+		line.BackgroundTransparency = 0
+	end
+	for _, y in { 0.17, 0.83 } do
+		local stamp = Ui.frame("Stamp", UDim2.fromScale(0.5, y), UDim2.fromScale(0.34, 0.13), Vector2.new(0.5, 0.5), coin)
+		stamp.BackgroundColor3 = Color3.fromRGB(176, 112, 26)
+		stamp.BackgroundTransparency = 0
+	end
+	return coin
+end
+
 return Ui

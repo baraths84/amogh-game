@@ -31,7 +31,9 @@ local function rest(session: Session, elapsed: number)
 	local strength, stamina, aura = data.strength, data.stamina, data.aura
 	Sessions.addStrength(session, Config.AfkPerSecond * elapsed)
 	Sessions.addStamina(session, Config.AfkPerSecond * elapsed)
-	Sessions.addAura(session, Config.AuraPerSecond * elapsed)
+	if data.awake == 1 then
+		Sessions.addAura(session, Config.AuraPerSecond * elapsed)
+	end
 	local total = session.afk or { seconds = 0, strength = 0, stamina = 0, aura = 0 }
 	total.seconds += elapsed
 	total.strength += data.strength - strength
@@ -63,6 +65,7 @@ local function train(player: Player, session: Session, elapsed: number)
 	session.stillFor = if still then session.stillFor + elapsed else 0
 	local meditating = session.stillFor >= Config.MeditateAfter
 		and not session.station
+		and session.flyUntil == 0
 		and not Combat.fighterOf(player)
 	player:SetAttribute("Meditating", meditating)
 
@@ -74,18 +77,27 @@ local function train(player: Player, session: Session, elapsed: number)
 		session.staminaCombo = 0
 	end
 
+	-- Your first visit to an aura place wakes your aura up. It's saved, so this happens once.
+	if session.data.awake == 0 and Stats.givesAura(zone, session.data.rebirths) then
+		session.data.awake = 1
+		Sessions.notify(player, "YOUR AURA IS AWAKE! Now you can meditate anywhere", Color3.fromRGB(120, 230, 220))
+	elseif session.data.awake == 0 and meditating and not session.toldAsleep and session.data.tutorial == 1 then
+		session.toldAsleep = true
+		Sessions.notify(player, "Visit the Aura Plaza to wake up your aura", Color3.fromRGB(120, 230, 220))
+	end
+
 	if zone ~= "Afk" then
 		session.afk = nil
 	end
 	session.data.afk = if session.afk then 1 else 0
 
-	if zone == "Stamina" and session.speed > Config.WalkSpeed * 0.5 then
+	if zone == "Stamina" and session.flyUntil == 0 and session.speed > Config.WalkSpeed * 0.5 then
 		local sprinting = session.speed > (Config.WalkSpeed + Config.SprintSpeed) / 2
 		local rate = if sprinting then Config.StaminaSprinting else Config.StaminaWalking
 		Sessions.addStamina(session, rate * elapsed * Stats.training(session.staminaCombo))
 	elseif zone == "Afk" and meditating then
 		rest(session, elapsed)
-	elseif meditating then
+	elseif meditating and session.data.awake == 1 then
 		Sessions.addAura(session, Config.AuraPerSecond * elapsed * Stats.arenaBonus(zone, session.data.rebirths))
 	end
 	Sessions.publish(player)
@@ -94,7 +106,7 @@ end
 -- Did anyone dodge a lap runner, or run into one?
 local function checkRunners(player: Player, session: Session)
 	local root = Sessions.rootOf(player)
-	if not root or Zones.at(zoneFolder, root.Position) ~= "Stamina" then
+	if not root or session.flyUntil > 0 or Zones.at(zoneFolder, root.Position) ~= "Stamina" then
 		table.clear(session.runnersNear)
 		return
 	end
