@@ -330,8 +330,15 @@ fireRemote.OnServerEvent:Connect(function(player: Player, targetKey: unknown, ai
 			return
 		end
 	end
-	if typeof(aim) == "Vector3" and ((aim :: Vector3) - fighter.position).Magnitude <= Config.BlastRange * 2 then
-		showBolt(fighter.position, aim :: Vector3, player)
+	-- A miss is only for show. Others see it stop at the first wall, and no
+	-- farther than a blast can reach, whatever the player's computer says.
+	if typeof(aim) == "Vector3" then
+		local offset = (aim :: Vector3) - fighter.position
+		if offset.Magnitude > 0.5 and offset.Magnitude < math.huge then -- also refuses broken numbers
+			offset = offset.Unit * math.min(offset.Magnitude, Config.BlastRange)
+			local wall = Workspace:Raycast(fighter.position, offset, mapOnly)
+			showBolt(fighter.position, if wall then wall.Position else fighter.position + offset, player)
+		end
 	end
 end)
 

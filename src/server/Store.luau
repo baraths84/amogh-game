@@ -29,6 +29,10 @@ local TEST_AURA, TEST_CASH = 1000, 5000
 local GYM_CODE = "TESTGYM"
 local GYM_STATS = 1000 -- strength and stamina, enough for the first two rebirths
 
+local RECEIPTS_KEPT = 1000
+local RECEIPT_SECONDS = 180 * 86400
+local CODE_SECONDS = 5 -- between tries
+
 local itemRemote = Sessions.remote("Item")
 local buyRemote = Sessions.remote("Buy")
 local giftRemote = Sessions.remote("Gift")
@@ -107,6 +111,26 @@ MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Playe
 	end
 end)
 
+-- Only forgets a purchase that is both very old and one of very many, so one
+-- that Roblox might still ask about is always remembered.
+local function forgetOld(receipts: { [string]: number })
+	local ids = {}
+	for id in receipts do
+		table.insert(ids, id)
+	end
+	if #ids <= RECEIPTS_KEPT then
+		return
+	end
+	table.sort(ids, function(a, b)
+		return receipts[a] < receipts[b]
+	end)
+	for i = 1, #ids - RECEIPTS_KEPT do
+		if os.time() - receipts[ids[i]] > RECEIPT_SECONDS then
+			receipts[ids[i]] = nil
+		end
+	end
+end
+
 -- Roblox calls this until we say the purchase was delivered. We only say so
 -- once it is saved, and the receipt list stops anything being given twice.
 local function deliver(receipt: any): Enum.ProductPurchaseDecision
@@ -117,7 +141,7 @@ local function deliver(receipt: any): Enum.ProductPurchaseDecision
 		return later
 	end
 	local data = session.data
-	if not table.find(data.receipts, receipt.PurchaseId) then
+	if not data.receipts[receipt.PurchaseId] then
 		local found, bought = false, ""
 		for _, product in Items.Products do
 			if product.id ~= 0 and product.id == receipt.ProductId then
@@ -137,10 +161,8 @@ local function deliver(receipt: any): Enum.ProductPurchaseDecision
 			return later
 		end
 		Rewards.announce(player, `{player.DisplayName} got {bought}. Thank you!`)
-		table.insert(data.receipts, receipt.PurchaseId)
-		if #data.receipts > 100 then
-			table.remove(data.receipts, 1)
-		end
+		data.receipts[receipt.PurchaseId] = os.time()
+		forgetOld(data.receipts)
 		Sessions.publish(player)
 	end
 	if session.real then
@@ -186,6 +208,11 @@ codeRemote.OnServerEvent:Connect(function(player: Player, text: unknown)
 		Sessions.publish(player)
 		return
 	end
+	if os.clock() < session.codeAgain then
+		Sessions.notify(player, "Wait a few seconds, then try again")
+		return
+	end
+	session.codeAgain = os.clock() + CODE_SECONDS
 	local reward = CODES[code]
 	if not reward then
 		Sessions.notify(player, "That code doesn't work")

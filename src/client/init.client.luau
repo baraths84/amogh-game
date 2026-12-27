@@ -103,7 +103,7 @@ local function refresh()
 	local grown = (math.min(strength, need) + math.min(stamina, need)) / (need * 2)
 	hud.growTree(grown)
 	hud.rebirthWord.Text = `REBIRTH {rebirths}`
-	hud.rebirthFill.Size = UDim2.new(grown, -24 * grown, 0, 4)
+	hud.rebirthFill.Size = UDim2.new(grown, -12 * grown, 0, 4)
 
 	hud.healthFill.Size = UDim2.fromScale(math.clamp(stat("Health") / math.max(1, stat("MaxHealth")), 0, 1), 1)
 	hud.healthText.Text = `{math.ceil(stat("Health"))} / {math.ceil(stat("MaxHealth"))}`

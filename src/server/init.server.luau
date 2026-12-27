@@ -33,6 +33,7 @@ local rebirthRemote = Sessions.remote("Rebirth")
 local sparkRemote = Sessions.remote("Spark") -- the first aura, from Kairo
 local tutorialRemote = Sessions.remote("Tutorial") -- true if finished, false if skipped
 local savesInProgress = 0
+local FRIENDS_SECONDS = 600 -- how long an answer about two friends is kept
 
 local function onCharacter(player: Player, character: Model)
 	local fighter = Combat.fighterOf(player)
@@ -48,29 +49,74 @@ local function onCharacter(player: Player, character: Model)
 	Overhead.attach(player, character)
 end
 
--- Friends in the same server train faster together.
-local function countFriends()
-	for player, session in Sessions.all do
-		task.spawn(function()
-			local friends = 0
-			for _, other in Players:GetPlayers() do
-				if other ~= player then
-					local ok, yes = pcall(function()
-						return player:IsFriendsWithAsync(other.UserId)
-					end)
-					if ok and yes then
-						friends += 1
-					end
-				end
-			end
-			if friends > session.friends then
-				local bonus = math.floor(math.min(Config.MaxFriendBonus, friends * Config.FriendBonus) * 100 + 0.5)
-				Sessions.notify(player, `Playing with friends! +{bonus}% strength, stamina and aura`, Color3.fromRGB(90, 220, 150))
-			end
-			session.friends = friends
-			Sessions.publish(player)
-		end)
+-- Friends in the same server train faster together. Asking Roblox is slow, so
+-- each pair is asked about once and the answer is kept for a while.
+type Friendship = { yes: boolean, at: number }
+local friendships: { [Player]: { [Player]: Friendship } } = {}
+local counting, countAgain = false, false
+
+local function areFriends(a: Player, b: Player): boolean
+	if a.UserId > b.UserId then
+		a, b = b, a -- one answer for the pair, whoever asks
 	end
+	local known = friendships[a] and friendships[a][b]
+	if known and os.clock() - known.at < FRIENDS_SECONDS then
+		return known.yes
+	end
+	local ok, yes = pcall(function()
+		return a:IsFriendsWithAsync(b.UserId)
+	end)
+	if not ok then
+		return known ~= nil and known.yes
+	end
+	if a.Parent and b.Parent then
+		friendships[a] = friendships[a] or {}
+		friendships[a][b] = { yes = yes, at = os.clock() }
+	end
+	return yes
+end
+
+local function forgetFriends(player: Player)
+	friendships[player] = nil
+	for _, others in friendships do
+		others[player] = nil
+	end
+end
+
+local function countOnce()
+	for player, session in table.clone(Sessions.all) do
+		local friends = 0
+		for _, other in Players:GetPlayers() do
+			if other ~= player and areFriends(player, other) then
+				friends += 1
+			end
+		end
+		if Sessions.all[player] ~= session or friends == session.friends then
+			continue -- they left meanwhile, or nothing changed
+		end
+		if friends > session.friends then
+			local bonus = math.floor(math.min(Config.MaxFriendBonus, friends * Config.FriendBonus) * 100 + 0.5)
+			Sessions.notify(player, `Playing with friends! +{bonus}% strength, stamina and aura`, Color3.fromRGB(90, 220, 150))
+		end
+		session.friends = friends
+		Sessions.publish(player)
+	end
+end
+
+-- One count at a time. Anyone who joins or leaves during it causes one more.
+local function countFriends()
+	countAgain = true
+	if counting then
+		return
+	end
+	counting = true
+	task.spawn(function()
+		while countAgain do
+			countAgain = false
+			countOnce()
+		end
+		counting = false
+	end)
 end
 
 local function onPlayer(player: Player)
@@ -85,7 +131,9 @@ local function onPlayer(player: Player)
 	if player.Parent ~= Players then
 		-- They left while we were loading, so hand the save back.
 		if canSave then
+			savesInProgress += 1
 			Saves.save(player.UserId, data, true)
+			savesInProgress -= 1
 		end
 		return
 	end
@@ -102,26 +150,32 @@ local function onPlayer(player: Player)
 	countFriends()
 end
 
+-- Writes someone's progress and lets go of it. Shutting down waits for these.
+local function finalSave(userId: number, data: Stats.Data)
+	savesInProgress += 1
+	data.lastSeen = os.time()
+	Saves.save(userId, data, true)
+	Boards.submit(userId, data)
+	savesInProgress -= 1
+end
+
 local function closeSession(player: Player)
+	forgetFriends(player)
 	local session = Sessions.all[player]
 	if not session then
 		return
 	end
 	Sessions.all[player] = nil -- so this only ever runs once per player
+	if session.canSave then
+		-- First, so nothing that goes wrong below can cost anyone their progress
+		task.spawn(finalSave, player.UserId, Sessions.toSave(session))
+	end
 	Matches.leaveQueue(player)
 	Duels.forget(player)
 	Islets.forget(player)
 	local fighter = Combat.fighterOf(player)
 	if fighter then
 		Combat.remove(fighter)
-	end
-	if session.canSave then
-		savesInProgress += 1
-		local data = Sessions.toSave(session)
-		data.lastSeen = os.time()
-		Saves.save(player.UserId, data, true)
-		savesInProgress -= 1
-		Boards.submit(player.UserId, data)
 	end
 	countFriends()
 end
@@ -221,6 +275,13 @@ tutorialRemote.OnServerEvent:Connect(function(player: Player, finished: unknown)
 		Sessions.notify(player, `Tutorial complete! +{Tour.Cash} Ryo`, Color3.fromRGB(255, 200, 70))
 	end
 	Sessions.publish(player)
+end)
+
+task.spawn(function()
+	while true do
+		task.wait(FRIENDS_SECONDS)
+		countFriends() -- in case two players became friends
+	end
 end)
 
 -- Autosave

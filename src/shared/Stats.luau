@@ -71,7 +71,7 @@ export type Data = {
 	ringsDay: number, -- the last day the rings paid their big prize
 	rangeBest: number, -- most targets hit in one go
 	rangeDay: number,
-	receipts: { string }, -- Robux purchases already handed out
+	receipts: { [string]: number }, -- Robux purchases already handed out, and when
 }
 
 local Stats = {}

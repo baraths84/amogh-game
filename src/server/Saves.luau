@@ -60,19 +60,24 @@ function Saves.load(userId: number): (Stats.Data, boolean)
 	return Stats.new(), false
 end
 
+-- True only if the progress was really written. If another server owns the save
+-- now, nothing is written and trying again wouldn't help.
 function Saves.save(userId: number, data: Stats.Data, release: boolean): boolean
 	local current = store
 	if not current then
 		return false
 	end
 	for attempt = 1, 3 do
+		local written = false
 		local ok, err = pcall(function()
 			current:UpdateAsync(keyFor(userId), function(raw)
-				return SaveCodec.write(raw, data, JOB, os.time(), release) :: any
+				local save = SaveCodec.write(raw, data, JOB, os.time(), release)
+				written = save ~= nil
+				return save :: any
 			end)
 		end)
 		if ok then
-			return true
+			return written
 		end
 		warn("Could not write save:", err)
 		if attempt < 3 then

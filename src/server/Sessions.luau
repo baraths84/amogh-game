@@ -49,6 +49,7 @@ export type Session = {
 	toldAsleep: boolean,
 	onTree: boolean, -- been to the top of the Spirit Tree, and not back down yet
 	treeUntil: number, -- earning double until then
+	codeAgain: number, -- when another code can be tried
 	shrineUntil: number, -- calmed by the quiet shrine until then
 	treeReady: number,
 	formUntil: number,
@@ -135,6 +136,7 @@ function Sessions.create(data: Stats.Data, canSave: boolean): Session
 		toldAsleep = false,
 		onTree = false,
 		treeUntil = 0,
+		codeAgain = 0,
 		shrineUntil = 0,
 		treeReady = 0,
 		formUntil = 0,

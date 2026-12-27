@@ -62,10 +62,11 @@ function SaveCodec.sanitize(raw: any): Stats.Data
 	data.spares = numbers(source.spares)
 	data.meters = numbers(source.meters)
 	data.bossWins = numbers(source.bossWins)
+	data.receipts = numbers(source.receipts)
 	if type(source.receipts) == "table" then
-		for _, id in source.receipts do
+		for _, id in source.receipts do -- older saves kept a plain list
 			if type(id) == "string" then
-				table.insert(data.receipts, id)
+				data.receipts[id] = os.time()
 			end
 		end
 	end

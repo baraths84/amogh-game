@@ -816,11 +816,16 @@ do
 	local cash = session.data.cash
 	server.fire(player, "Code", "TRAINEE")
 	local once = session.data.cash
+	server.fire(player, "Code", "AURA")
+	check("codes can't be tried over and over", session.data.cash == once and not session.data.codes.AURA)
+	advance(6)
 	server.fire(player, "Code", "trainee")
+	advance(6)
 	server.fire(player, "Code", " Trainee ")
 	check("a code works once", once > cash and session.data.cash == once)
 	session.data.strength, session.data.stamina = 1e6, 1e6
 	server.fire(player, "Rebirth")
+	advance(6)
 	server.fire(player, "Code", "TRAINEE")
 	check("even after a rebirth", session.data.cash == once)
 	server.leave(player)
@@ -1827,6 +1832,7 @@ do
 	server.fire(player, "Item", "toxic")
 	check("can't buy without enough cash", not string.find(player:GetAttribute("Owned"), "toxic"))
 	server.fire(player, "Code", " release ")
+	advance(6)
 	server.fire(player, "Code", "RELEASE")
 	check("a code works once", player:GetAttribute("Cash") == 250 and player:GetAttribute("BoostUntil") > os.time())
 	server.fire(player, "Item", "toxic")
@@ -1849,8 +1855,19 @@ do
 	local deliver = server.game:GetService("MarketplaceService").ProcessReceipt
 	local first, second = deliver(receipt), deliver(receipt)
 	check("a purchase is delivered exactly once", first == "ProductPurchaseDecision.PurchaseGranted" and second == first and player:GetAttribute("Cash") == 550)
-	check("a purchase is saved before Roblox is told", store.player_50.data.cash == 550 and store.player_50.data.receipts[1] == "abc")
+	check("a purchase is saved before Roblox is told", store.player_50.data.cash == 550 and store.player_50.data.receipts.abc ~= nil)
 	check("an unknown purchase is not accepted", deliver({ PlayerId = 50, ProductId = 1, PurchaseId = "zz" }) == "ProductPurchaseDecision.NotProcessedYet")
+	local receipts = server.server("Sessions").all[player].data.receipts
+	for i = 1, 1100 do receipts["new" .. i] = os.time() end
+	for i = 1, 5 do receipts["old" .. i] = os.time() - 200 * 86400 end
+	deliver({ PlayerId = 50, ProductId = 777, PurchaseId = "next", CurrencySpent = 0 })
+	check("only very old receipts are forgotten", receipts.old1 == nil and receipts.new1 ~= nil and receipts.abc ~= nil and receipts.next ~= nil)
+	local lock = store.player_50.lock
+	store.player_50.lock = { job = "another server", at = os.time() }
+	check("a purchase that couldn't be saved is not confirmed", deliver({ PlayerId = 50, ProductId = 777, PurchaseId = "lost", CurrencySpent = 0 }) == "ProductPurchaseDecision.NotProcessedYet")
+	store.player_50.lock = lock
+	local codec = server.server("SaveCodec")
+	check("older saves keep their receipts", codec.sanitize({ receipts = { "x1", "x2" } }).receipts.x2 ~= nil)
 	server.leave(player)
 	check("bought cash stays off the cash leaderboard", store.Top_Cash_v1 == nil or store.Top_Cash_v1["50"] == nil)
 	check("Robux spent is on its leaderboard", store.Top_Robux_v1["50"] == 49)
