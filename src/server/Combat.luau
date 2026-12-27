@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Climb = require(Shared:WaitForChild("Climb"))
 local Config = require(Shared:WaitForChild("Config"))
 local Elements = require(Shared:WaitForChild("Elements"))
 local Stats = require(Shared:WaitForChild("Stats"))
@@ -21,6 +22,7 @@ export type Bot = {
 	brain: BotBrain.Brain,
 	hopStarted: number,
 	still: boolean, -- something else decides what it does
+	pace: number, -- 1 is a normal speed
 }
 export type BotSetup = {
 	arena: string,
@@ -37,6 +39,8 @@ export type BotSetup = {
 	hush: boolean?, -- the end of the story
 	frozen: boolean?,
 	kind: string?, -- "Guardian", or nil for a person
+	trait: Climb.Trait?, -- a trick some tower fighters have
+	boss: Color3?, -- a tower boss, in its own color
 }
 export type Fighter = {
 	key: string,
@@ -63,6 +67,7 @@ export type Fighter = {
 type Shot = { lands: number, target: Vector3, from: Fighter, seen: { [string]: boolean } }
 
 local HOP_SECONDS, HOP_HEIGHT = 0.65, 5
+local STAND = 3.3 -- how far a fighter's middle is above the ground
 local ENEMY, ALLY = Color3.fromRGB(255, 90, 80), Color3.fromRGB(90, 200, 255)
 
 local Combat = {}
@@ -87,9 +92,34 @@ mapOnly.FilterType = Enum.RaycastFilterType.Include
 mapOnly.FilterDescendantsInstances = { Workspace:WaitForChild("Map") }
 
 local covers: { BotBrain.Cover } = {}
+local SAME_FLOOR = 9 -- cover further up or down than this is on another floor
 for _, cover in Workspace:WaitForChild("Map"):WaitForChild("Cover"):GetChildren() do
 	if cover:IsA("BasePart") then
 		table.insert(covers, { center = cover.Position, radius = math.max(cover.Size.X, cover.Size.Z) / 2 + 2 })
+	end
+end
+
+-- More cover, for places that aren't in the Cover folder
+function Combat.addCover(center: Vector3, radius: number)
+	table.insert(covers, { center = center, radius = radius })
+end
+
+-- A streak of light that everyone in the fight sees, and nothing else
+function Combat.glow(arena: string, from: Vector3, to: Vector3, color: Color3)
+	for _, player in Players:GetPlayers() do
+		if player:GetAttribute("Arena") == arena then
+			boltRemote:FireClient(player, from, to, 0.5, color, 2)
+		end
+	end
+end
+
+-- Steps out of thin air somewhere else
+function Combat.blink(fighter: Fighter, to: Vector3)
+	local bot = fighter.bot
+	if bot then
+		fighter.position = Vector3.new(math.clamp(to.X, bot.minimum.X, bot.maximum.X), bot.home.Y, math.clamp(to.Z, bot.minimum.Z, bot.maximum.Z))
+		bot.folder:SetAttribute("Position", fighter.position)
+		bot.folder:SetAttribute("Blinks", (bot.folder:GetAttribute("Blinks") :: number? or 0) + 1)
 	end
 end
 
@@ -155,6 +185,9 @@ function Combat.addBot(setup: BotSetup, onDown: (Fighter, Fighter?) -> ()): Figh
 	folder:SetAttribute("Hush", setup.hush)
 	folder:SetAttribute("Shots", 0)
 	folder:SetAttribute("Kind", setup.kind)
+	folder:SetAttribute("Ground", setup.home.Y - STAND)
+	folder:SetAttribute("Boss", setup.boss)
+	folder:SetAttribute("Trait", if setup.trait then setup.trait.id else nil)
 	local fighter: Fighter = {
 		key = folder.Name,
 		arena = setup.arena,
@@ -169,6 +202,7 @@ function Combat.addBot(setup: BotSetup, onDown: (Fighter, Fighter?) -> ()): Figh
 			brain = BotBrain.new(setup.skill),
 			hopStarted = -10,
 			still = setup.kind ~= nil,
+			pace = if setup.trait then setup.trait.pace else 1,
 		},
 		position = setup.home,
 		velocity = Vector3.zero,
@@ -432,6 +466,21 @@ local function botFire(fighter: Fighter, bot: Bot, target: Vector3)
 	end
 end
 
+local floors: { [number]: { BotBrain.Cover } } = {}
+local function nearCovers(height: number): { BotBrain.Cover }
+	local list = floors[height]
+	if not list then
+		list = {}
+		for _, cover in covers do
+			if math.abs(cover.center.Y - height) < SAME_FLOOR then
+				table.insert(list, cover)
+			end
+		end
+		floors[height] = list
+	end
+	return list
+end
+
 local function senses(fighter: Fighter, bot: Bot): BotBrain.Senses
 	local now = os.clock()
 	local foes: { BotBrain.Foe }, friends: { Vector3 }, dangers: { BotBrain.Danger } = {}, {}, {}
@@ -465,7 +514,7 @@ local function senses(fighter: Fighter, bot: Bot): BotBrain.Senses
 		dangers = dangers,
 		minimum = bot.minimum,
 		maximum = bot.maximum,
-		covers = covers,
+		covers = nearCovers(bot.home.Y),
 		canSee = canSee,
 	}
 end
@@ -477,8 +526,8 @@ local function moveBot(fighter: Fighter, bot: Bot, elapsed: number)
 		bot.hopStarted = now
 	end
 
-	local position = fighter.position + action.velocity * elapsed
-	for _, cover in covers do
+	local position = fighter.position + action.velocity * (elapsed * bot.pace)
+	for _, cover in nearCovers(bot.home.Y) do
 		local away = Vector3.new(position.X - cover.center.X, 0, position.Z - cover.center.Z)
 		if away.Magnitude < cover.radius and away.Magnitude > 0.01 then
 			position += away.Unit * (cover.radius - away.Magnitude)

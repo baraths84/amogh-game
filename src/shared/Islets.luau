@@ -16,7 +16,7 @@ Islets.Sky = {
 	Vector3.new(-175, 62, 40),
 	Vector3.new(300, 40, 110),
 	Vector3.new(240, 66, -60),
-	Vector3.new(128, 74, -290),
+	Vector3.new(60, 74, -270),
 	Vector3.new(-122, 38, -292),
 	Vector3.new(-230, 12, 190),
 	Vector3.new(215, 14, 215),

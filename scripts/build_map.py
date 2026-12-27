@@ -1333,7 +1333,7 @@ for n in range(11):
     sky += cumulus(far * math.cos(a), rng.uniform(-60, 10), far * math.sin(a), rng.uniform(110, 170))
 # Small islands far out, for flyers. Each has a bell that refills your flight, a
 # lost scroll and a spirit blossom. src/shared/Islets.luau knows where they are.
-SKY = [(-305, 22, 86, 15), (-175, 62, 40, 11), (300, 40, 110, 18), (240, 66, -60, 12), (128, 74, -290, 20), (-122, 38, -292, 12),
+SKY = [(-305, 22, 86, 15), (-175, 62, 40, 11), (300, 40, 110, 18), (240, 66, -60, 12), (60, 74, -270, 20), (-122, 38, -292, 12),
        (-230, 12, 190, 20), (215, 14, 215, 22), (-262, 30, -184, 16), (262, 34, -196, 18), (-60, 18, -330, 27)]
 
 
@@ -2106,37 +2106,149 @@ arena_lot += street_sign("south", 0, 16.4, -221, 56, 2.6, "1v1   2v2   3v3   Win
 moved(arena_lot, ARENA_X, 0, ARENA_Z + 272)
 moved(cover[8:], ARENA_X, 0, ARENA_Z + 272)
 
-# The Endless Tower: a tall pagoda far ahead, with four rooftop rings round it
-# where people climb. The only way in is the BATTLE menu. Config.Tower matches.
-TOWER_X, TOWER_Z = 111, -300
-tower = []
-for room, off in enumerate((-111, -37, 37, 111)):
-    x, z = TOWER_X + off, TOWER_Z
-    tint = [RED, UMBER, STEEL, PURPLE][room]
-    tower.append(part("RingFloor", (x, -0.4, z), (54, 1.6, 54), rgb(150, 104, 76), "WoodPlanks"))
-    tower.append(part("RingUnder", (x, -3.6, z), (46, 5, 46), rgb(108, 84, 92), "Slate"))
-    tower.append(part("RingFoot", (x, -9.5, z), (30, 7, 30), rgb(92, 74, 84), "Slate"))
-    tower.append(part("RingTip", (x, -16, z), (14, 7, 14), rgb(80, 66, 78), "Slate"))
-    ring = Spot(tower, x, z)
-    for n in range(5):
-        ring.add("Plank", 0, 0.43, -20 + n * 10, 53, 0.06, 0.25, rgb(118, 80, 60))
-    tower.append(disc("RingCircle", x, z, 0.45, 9, 0.1, tint, "SmoothPlastic", CanCollide=False))
-    tower.append(disc("RingCircleIn", x, z, 0.48, 8.2, 0.1, rgb(150, 104, 76), "WoodPlanks", CanCollide=False))
-    for wx, wz, w, d in [(x, z - 27, 55, 1), (x, z + 27, 55, 1), (x - 27, z, 1, 55), (x + 27, z, 1, 55)]:
-        tower += [part("RingWall", (wx, 25, wz), (w, 50, d), STEEL, Transparency=1, CastShadow=False),
-                  part("RingRail", (wx, 2.6, wz), (w, 0.5, 0.5 if d == 1 else d) if w > 1 else (0.5, 0.5, d), RED, "Wood"),
-                  part("RingRailLow", (wx, 1.4, wz), (w, 0.3, 0.3) if w > 1 else (0.3, 0.3, d), RED, "Wood")]
-    for dx in (-27, 27):
-        for dz in (-27, 27):
-            ring.add("RingPost", dx, 5, dz, 1.4, 10, 1.4, RED, "Wood", solid=True)
-            curved_roof(tower, x + dx, z + dz, 10, 5, 5, DARK)
-            tower.append(part("RingLantern", (x + dx, 8.2, z + dz), (1.2, 1.6, 1.2), rgb(255, 206, 140), "Neon", CanCollide=False, CastShadow=False,
-                              children=[light(rgb(255, 190, 120), 20, 0.6)]))
-    for dx, dz in ((-10, -2), (10, -2), (0, 8)):
-        block = cover_block(x + dx, z + dz, 6, 3, STONE, "Slate")
-        block.add("CoverFoot", 0, 0.8, 0, 6.8, 0.8, 3.8, SLATE, "Slate")
-        block.add("CoverCap", 0, 5.7, 0, 6.8, 0.5, 3.8, tint, "Wood")
-tower += round_island(TOWER_X, TOWER_Z - 62, 24) + pagoda(TOWER_X, TOWER_Z - 62, 0, 7)
+# The Endless Tower: ten floors that wind up round a great pagoda, far ahead. The
+# only way in is the BATTLE menu. src/shared/Climb.luau has the same numbers. The
+# floors are one model, so the server can copy and turn it when more people climb.
+TOWER_X, TOWER_Y, TOWER_Z, TOWER_R, TOWER_RISE, TOWER_HALF, STOREYS = 111, 10, -410, 84, 14, 22, 10
+tower, spiral = [], []
+
+
+def storey_at(n):
+    angle = math.radians((n - 1) * 45)
+    return TOWER_X + math.sin(angle) * TOWER_R, TOWER_Y + (n - 1) * TOWER_RISE, TOWER_Z + math.cos(angle) * TOWER_R
+
+
+def way_up(n):
+    """Which way the stairs leave floor n, how far to the side they are, and the gap to cross."""
+    x, _, z = storey_at(n)
+    nx, _, nz = storey_at(n + 1)
+    dx, dz = nx - x, nz - z
+    if abs(dx) > abs(dz):
+        return (math.copysign(1, dx), 0), (0, dz / 2), abs(dx) - TOWER_HALF * 2
+    return (0, math.copysign(1, dz)), (dx / 2, 0), abs(dz) - TOWER_HALF * 2
+
+
+def edge_wall(x, y, z, way, side, name):
+    """An unseen wall along one edge, with an opening 12 wide if the stairs are there."""
+    ax, az = way
+    out = TOWER_HALF + 0.3
+    spans = [(-TOWER_HALF, TOWER_HALF)]
+    if side is not None:
+        middle = side[0] + side[1]
+        spans = [(-TOWER_HALF, middle - 6), (middle + 6, TOWER_HALF)]
+    for low, high in spans:
+        wide, mid = high - low, (low + high) / 2
+        at = (x + ax * out + (mid if az else 0), y, z + az * out + (mid if ax else 0))
+        size = (lambda t: (wide, t, 0.6)) if az else (lambda t: (0.6, t, wide))
+        spiral.append(part("RingWall", (at[0], y + 10, at[2]), size(20), STEEL, Transparency=1, CastShadow=False, CanQuery=False))
+        spiral.append(part("RingRail", (at[0], y + 2.6, at[2]), size(0.5), RED, "Wood", CastShadow=False))
+    if side is not None:
+        size = (12, 9, 0.5) if az else (0.5, 9, 12)
+        spiral.append(part(name, (x + ax * out + side[0], y + 5, z + az * out + side[1]), size, rgb(255, 190, 110), "ForceField" if name.startswith("Gate") else "SmoothPlastic",
+                           Transparency=0.55 if name.startswith("Gate") else 1, CastShadow=False, CanQuery=False))
+
+
+def storey(n):
+    x, y, z = storey_at(n)
+    theme = (n - 1) // 2
+    boards, wood, trim, tint = [
+        (rgb(150, 104, 76), "WoodPlanks", RED, rgb(255, 206, 140)),
+        (rgb(142, 150, 96), "WoodPlanks", rgb(92, 140, 78), rgb(210, 255, 170)),
+        (rgb(84, 66, 68), "Slate", rgb(196, 84, 40), rgb(255, 130, 50)),
+        (rgb(176, 206, 224), "Marble", rgb(90, 140, 190), rgb(190, 236, 255)),
+        (rgb(70, 58, 112), "Marble", rgb(196, 156, 90), rgb(220, 190, 255)),
+    ][theme]
+    spot = Spot(spiral, x, z)
+    spiral.append(part("RingFloor", (x, y - 0.4, z), (44, 1.6, 44), boards, wood))
+    spiral.append(part("RingUnder", (x, y - 2.6, z), (36, 3, 36), tone(boards, -0.25), "Slate", CastShadow=False))
+    spiral.append(part("RingFoot", (x, y - 5.6, z), (20, 3.4, 20), tone(boards, -0.35), "Slate", CastShadow=False))
+    spiral.append(disc("RingCircle", x, z, y + 0.46, 9, 0.1, trim, "SmoothPlastic", CanCollide=False, CastShadow=False))
+    spiral.append(disc("RingCircleIn", x, z, y + 0.49, 8.2, 0.1, tone(boards, 0.08), wood, CanCollide=False, CastShadow=False))
+    ahead, side, gap = way_up(n)
+    behind, back_side, _ = way_up(n - 1)
+    enter = (-behind[0], -behind[1])
+    for way in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        if way == ahead and n < STOREYS:
+            edge_wall(x, y, z, way, side, f"Gate{n}")
+        elif way == enter and n > 1:
+            edge_wall(x, y, z, way, (-back_side[0], -back_side[1]), f"Back{n}")
+        else:
+            edge_wall(x, y, z, way, None, "")
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            spot.add("RingPost", sx * 21.4, y + 4, sz * 21.4, 1.4, 8, 1.4, trim, "Wood", solid=True)
+            spot.add("RingLantern", sx * 21.4, y + 8.8, sz * 21.4, 1.8, 1.8, 1.8, tint, "Neon")
+            spot.add("RingCap", sx * 21.4, y + 10, sz * 21.4, 3.2, 0.6, 3.2, DARK, "Slate")
+    spiral[-1]["children"].append(light(tint, 26, 0.6))
+    # Two blocks to hide behind, either side of the way in
+    right = (-behind[1], behind[0])
+    for s in (-1, 1):
+        cx, cz = x - behind[0] * 4 + right[0] * 8 * s, z - behind[1] * 4 + right[1] * 8 * s
+        w, d = (6, 3) if behind[1] else (3, 6)
+        spiral.append(part("Cover", (cx, y + 3, cz), (w, 5.2, d), tone(boards, -0.12), "Slate"))
+        spiral.append(part("CoverCap", (cx, y + 5.8, cz), (w + 0.8, 0.5, d + 0.8), trim, "Wood", CastShadow=False))
+    # What each pair of floors is about, kept to the corners
+    for sx, sz in ((-1, -1), (1, 1), (1, -1), (-1, 1)):
+        px, pz = sx * 17.6, sz * 17.6
+        if theme == 0:
+            spot.add("ShrineStone", px, y + 1.6, pz, 1.6, 2.6, 1.6, STONE, "Slate")
+            spot.add("ShrineRoof", px, y + 3.2, pz, 3, 0.6, 3, DARK, "Slate")
+        elif theme == 1:
+            for k in range(3):
+                spot.add("Bamboo", px + k * 1.1 - 1, y + 5 + k, pz + (k % 2) * 1.2, 0.5, 9 + k * 2, 0.5, rgb(126, 178, 84), "SmoothPlastic", rot=tilt(sx * 3 + k * 2, 0))
+            spot.add("BambooLeaves", px, y + 10, pz, 4.6, 1.6, 4.2, rgb(110, 184, 92), shape="Ball")
+        elif theme == 2:
+            spot.add("Brazier", px, y + 1.4, pz, 2.4, 2, 2.4, rgb(54, 46, 50), "Metal")
+            spot.add("BrazierFlame", px, y + 3.2, pz, 1.6, 2, 1.6, rgb(255, 130, 44), "Neon", shape="Ball")
+        elif theme == 3:
+            for k in range(3):
+                spot.add("IceShard", px + k * 1.2 - 1.2, y + 2 + k % 2, pz - k * 0.5, 1.1, 4 + k % 2 * 2, 1.1, rgb(178, 226, 255), "Glass", rot=tilt(sx * 10 - k * 9, 20 * k), Transparency=0.2)
+        else:
+            spot.add("StarStand", px, y + 1.6, pz, 1, 2.6, 1, rgb(196, 156, 90), "Metal")
+            spot.add("StarOrb", px, y + 4, pz, 2, 2, 2, rgb(226, 206, 255), "Neon", shape="Ball")
+    # The stairs: one long slope to walk on, with steps laid over it
+    if n < STOREYS:
+        ax, az = ahead
+        start = TOWER_HALF - 0.6
+        run = gap + 1.2
+        long = math.hypot(run, TOWER_RISE)
+        lean = math.degrees(math.atan2(TOWER_RISE, run))
+        mx, mz = x + ax * (start + run / 2) + side[0], z + az * (start + run / 2) + side[1]
+        facing = math.degrees(math.atan2(-az, ax))
+        spiral.append(part("Stair", (mx, y + TOWER_RISE / 2 - 0.05, mz), (long, 0.8, 10), tone(boards, -0.1), wood, rot=tilt(lean, facing)))
+        steps = 9
+        for k in range(steps):
+            along = (k + 0.5) / steps
+            sx, sz = x + ax * (start + run * along) + side[0], z + az * (start + run * along) + side[1]
+            spiral.append(part("StairTread", (sx, y + TOWER_RISE * along + 0.45, sz), (1, 0.35, 10.6) if ax else (10.6, 0.35, 1), trim, "Wood", CanCollide=False, CanQuery=False, CastShadow=False))
+        spiral.append(part(f"Glow{n}", (mx, y + TOWER_RISE / 2 + 0.6, mz), (long, 0.1, 9), rgb(255, 224, 150), "Neon", rot=tilt(lean, facing), Transparency=1, CanCollide=False, CanQuery=False, CastShadow=False))
+        for s in (-1, 1):
+            wx, wz = mx + (0 if ax else s * 5.6), mz + (s * 5.6 if ax else 0)
+            spiral.append(part("StairWall", (wx, y + TOWER_RISE / 2 + 8, wz), (run + 2, TOWER_RISE + 16, 0.6) if ax else (0.6, TOWER_RISE + 16, run + 2), STEEL, Transparency=1, CastShadow=False, CanQuery=False))
+            spiral.append(part("StairRail", (wx, y + TOWER_RISE / 2 + 3, wz), (long, 0.5, 0.5), RED, "Wood", rot=tilt(lean, facing), CastShadow=False))
+
+
+for n in range(1, STOREYS + 1):
+    storey(n)
+# The pagoda in the middle, taller than the last floor
+tower += round_island(TOWER_X, TOWER_Z, 34)
+spot = Spot(tower, TOWER_X, TOWER_Z)
+spot.add("PagodaBase", 0, 2, 0, 44, 4, 44, STONE, "Slate", solid=True)
+up, wide = 4, 34
+for n in range(9):
+    spot.add("PagodaRoom", 0, up + 7, 0, wide, 14, wide, PALE, solid=True)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            spot.add("PagodaPost", sx * wide / 2, up + 7, sz * wide / 2, 1.6, 14, 1.6, VERMILION, "Wood")
+    spot.add("PagodaWindow", 0, up + 7.6, 0, wide * 0.5, 5, wide + 0.4, rgb(255, 206, 132), "Neon")
+    spot.add("PagodaWindow", 0, up + 7.6, 0, wide + 0.4, 5, wide * 0.5, rgb(255, 206, 132), "Neon")
+    spot.add("PagodaRail", 0, up + 2, 0, wide + 1.6, 0.8, wide + 1.6, VERMILION, "Wood")
+    curved_roof(tower, TOWER_X, TOWER_Z, up + 14.4, wide + 12, wide + 12, ROOF)
+    up, wide = up + 17.4, wide - 2.4
+spot.post("PagodaSpire", 0, 0, up, 24, 0.8, AMBER, "Metal")
+for n in range(5):
+    spot.post("PagodaRing", 0, 0, up + 4 + n * 3.4, 0.7, 3.4 - n * 0.5, AMBER, "Metal")
+tower.append({"name": "Spiral", "className": "Model", "properties": {}, "children": spiral})
 
 # Leaderboards on the start island. The server fills in the names.
 boards = []

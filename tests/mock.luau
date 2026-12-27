@@ -22,6 +22,7 @@ end
 function task.delay(seconds, f)
 	table.insert(queue, { at = clock + seconds, co = coroutine.create(f) })
 end
+function task.defer(f, ...) task.delay(0, f) end
 local function stopEverything() table.clear(queue) end
 local function advance(seconds)
 	local stop = clock + seconds

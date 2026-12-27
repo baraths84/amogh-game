@@ -206,10 +206,10 @@ local function buildMotion(character: Model, rank: number, color: Color3, rebirt
 		for i = 1, 14 do
 			local piece = Glow.hidden("Dragon", folder)
 			piece.Shape = Enum.PartType.Ball
-			piece.Material = Enum.Material.Neon
-			piece.Color = color
-			piece.Transparency = 0
-			local size = if i == 1 then 1.1 else 0.85 - i * 0.045
+			piece.Material = Enum.Material.SmoothPlastic -- a soft shimmer, not a glare
+			piece.Color = color:Lerp(Color3.new(1, 1, 1), 0.15)
+			piece.Transparency = 0.25 + i * 0.03
+			local size = if i == 1 then 0.8 else 0.62 - i * 0.034
 			piece.Size = Vector3.new(size, size, size)
 			table.insert(motion.dragon, piece)
 		end
@@ -323,7 +323,7 @@ local function animateMotion(motion: Motion, rank: number, color: Color3, root: 
 	end
 	for i, piece in motion.dragon do
 		local angle = now * 2.6 - i * 0.28
-		local radius = 4 + math.sin(angle * 0.5) * 0.6
+		local radius = 5 + math.sin(angle * 0.5) * 0.6
 		piece.CFrame = CFrame.new(
 			center.X + math.cos(angle) * radius,
 			center.Y + 0.5 + math.sin(angle * 1.5) * 1.6,

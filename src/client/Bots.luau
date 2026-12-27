@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Climb = require(Shared:WaitForChild("Climb"))
 local Config = require(Shared:WaitForChild("Config"))
 local Track = require(Shared:WaitForChild("Track"))
 local Friends = require(script.Parent.Friends)
@@ -24,6 +25,8 @@ type Fighter = {
 	seed: number,
 	position: Vector3,
 	velocity: Vector3,
+	ground: number,
+	blinks: number,
 	yaw: number,
 	stride: number,
 	pose: People.Pose,
@@ -41,6 +44,7 @@ type Fallen = { person: People.Person, base: CFrame, pose: People.Pose, since: n
 local ENEMY, ALLY = Color3.fromRGB(255, 70, 70), Color3.fromRGB(80, 200, 255)
 local NIGHT, HUSH = Color3.fromRGB(20, 16, 34), Color3.fromRGB(150, 128, 214)
 local BACK = Color3.fromRGB(45, 48, 62)
+local SHADE = Color3.fromRGB(150, 104, 255)
 local FEET = 2.9 -- how far a bot's feet are below its position
 local GROUND = 0.5
 local TOO_FAR = 340 -- people past this are too small to see moving
@@ -141,6 +145,38 @@ local function updateRunners(elapsed: number, parts: { BasePart }, places: { CFr
 	end
 end
 
+local function traitOf(folder: Instance): Climb.Trait?
+	local id = folder:GetAttribute("Trait")
+	for _, trait in Climb.Traits do
+		if trait.id == id then
+			return trait
+		end
+	end
+	return nil
+end
+
+-- What makes a tower boss look like one: curved horns, a brow plate, and broad
+-- shoulder guards with glowing edges
+local function crown(person: People.Person, color: Color3)
+	local dark = color:Lerp(NIGHT, 0.6)
+	local function add(name: string, joint: string, at: Vector3, size: Vector3, tint: Color3, turn: CFrame): BasePart
+		local part = Glow.solid(name, size * person.scale, tint, person.folder, true)
+		table.insert(person.pieces, { part = part, joint = joint, offset = CFrame.new(at * person.scale) * turn })
+		table.insert(person.parts, part)
+		return part
+	end
+	add("Brow", "Neck", Vector3.new(0, 0.98, -0.5), Vector3.new(1.3, 0.34, 0.5), dark, CFrame.identity)
+	add("Gem", "Neck", Vector3.new(0, 1, -0.76), Vector3.new(0.28, 0.36, 0.2), color, CFrame.identity).Material = Enum.Material.Neon
+	for _, side in { -1, 1 } do
+		for step = 0, 3 do
+			local wide = 0.42 - step * 0.08
+			add("Horn", "Neck", Vector3.new(side * (0.62 + step * 0.17 - step * step * 0.03), 1.1 + step * 0.32, -0.1 + step * 0.06), Vector3.new(wide, 0.52, wide), dark:Lerp(color, step * 0.3), CFrame.Angles(0, 0, -side * (0.7 - step * 0.28)))
+		end
+		add("Plate", "Waist", Vector3.new(side * 0.98, 1.98, 0), Vector3.new(1.1, 0.5, 1.2), dark, CFrame.Angles(0, 0, -side * 0.3))
+		add("PlateEdge", "Waist", Vector3.new(side * 1.06, 1.86, 0), Vector3.new(1.16, 0.2, 1.28), color, CFrame.Angles(0, 0, -side * 0.3)).Material = Enum.Material.Neon
+	end
+end
+
 -- Gives a bot its body, name and health bar. It's a friend if one is free.
 local function dress(folder: Instance, place: string): (People.Person, Friends.Friend?, BillboardGui, Frame)
 	local rival = folder:GetAttribute("Team") ~= Players.LocalPlayer:GetAttribute("Team")
@@ -154,7 +190,18 @@ local function dress(folder: Instance, place: string): (People.Person, Friends.F
 		look.style, look.outfit, look.shorts = "Long", "Ninja", false
 		look.scale = 1.7
 	end
-	local friend = if hush then nil else Friends.borrow(place)
+	local boss = folder:GetAttribute("Boss") :: Color3?
+	local trait = traitOf(folder)
+	if boss then
+		look.trim, look.band, look.top = boss, boss, boss:Lerp(NIGHT, 0.72)
+		look.legs, look.shoes, look.hair = NIGHT, NIGHT, boss:Lerp(NIGHT, 0.5)
+		look.style, look.outfit, look.shorts = "Long", "Ninja", false
+		look.scale = 1.6
+	elseif trait then
+		look.scale *= trait.scale
+		look.trim, look.band = trait.color, trait.color
+	end
+	local friend = if hush or boss then nil else Friends.borrow(place)
 	local person = friend and People.wear("Bot", friend.model, look.scale)
 	if friend and not person then
 		Friends.giveBack(friend, place)
@@ -168,8 +215,14 @@ local function dress(folder: Instance, place: string): (People.Person, Friends.F
 		Glow.mist(body.head, HUSH, 10, 5)
 		Glow.motes(body.head, HUSH, 12)
 	end
+	if boss then
+		crown(body, boss)
+		Glow.mist(body.torso, boss, 5, 3)
+	elseif trait then
+		Glow.motes(body.torso, trait.color, 8)
+	end
 	local name = if friend then friend.name else folder:GetAttribute("Name") :: string? or ""
-	local tag, fill = healthBar(name, if hush then HUSH else color, body.head, not hush)
+	local tag, fill = healthBar(if trait then `{trait.name}  {name}` else name, if hush then HUSH elseif boss then boss elseif trait then trait.color else color, body.head, not hush and not boss)
 	return body, friend, tag, fill
 end
 
@@ -185,6 +238,8 @@ local function meet(folder: Instance, position: Vector3): Fighter
 		placed = false,
 		seed = seed,
 		position = position,
+		ground = (folder:GetAttribute("Ground") :: number? or 0) + GROUND,
+		blinks = folder:GetAttribute("Blinks") :: number? or 0,
 		velocity = Vector3.zero,
 		yaw = 0,
 		stride = seed,
@@ -220,7 +275,7 @@ local function poseFor(folder: Instance, view: Fighter, now: number): People.Pos
 	pose.rightArm = pose.rightArm * 0.3 + 0.55
 	pose.leftElbow, pose.rightElbow = 1.35, 1.45
 
-	if view.position.Y - FEET > GROUND + 0.4 then
+	if view.position.Y - FEET > view.ground + 0.4 then
 		pose.leftLeg, pose.rightLeg = 0.7, 0.2
 		pose.leftKnee, pose.rightKnee = 1.1, 0.9
 	end
@@ -269,6 +324,13 @@ local function updateBot(folder: Instance, elapsed: number, parts: { BasePart },
 			person.folder:Destroy()
 			view.waiting = Friends.loading()
 		end
+	end
+	local blinks = folder:GetAttribute("Blinks") :: number? or 0
+	if blinks ~= view.blinks then -- a shade gone from here, and out over there
+		view.blinks = blinks
+		Glow.blast(view.position, SHADE, 2)
+		Glow.blast(position, SHADE, 2)
+		view.position = position
 	end
 	-- The server sends ten positions a second. Easing between them looks smooth.
 	local before = view.position
@@ -320,7 +382,7 @@ local function leave(folder: Instance, view: Fighter)
 		return
 	end
 	Glow.ripple(view.position, ENEMY, 5, 0.4)
-	local floor = Vector3.new(view.position.X, GROUND, view.position.Z)
+	local floor = Vector3.new(view.position.X, view.ground, view.position.Z)
 	table.insert(fallen, {
 		person = view.person,
 		base = CFrame.new(floor) * CFrame.Angles(0, view.yaw, 0),

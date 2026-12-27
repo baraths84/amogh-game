@@ -315,6 +315,8 @@ function Hud.build(parent: Instance)
 		staminaText = staminaText,
 		energyFill = energyFill,
 		hint = hint,
+		hintRest = hint.Position,
+		hintFight = UDim2.new(0.5, -300, 1, -84 - tall - 28), -- above your health
 		combo = combo,
 		action = action,
 		stop = stop,

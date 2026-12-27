@@ -189,9 +189,9 @@ end
 local function sparkles(color: Color3, parent: Instance): ParticleEmitter
 	local new = Instance.new("ParticleEmitter")
 	new.Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.4), color)
-	new.LightEmission = 0.7
+	new.LightEmission = 0.45
 	new.LightInfluence = 0
-	new.Transparency = NumberSequence.new(0.1, 1)
+	new.Transparency = NumberSequence.new(0.2, 1)
 	new.Parent = parent
 	return new
 end
@@ -247,7 +247,7 @@ end
 function Glow.blaze(part: Instance, color: Color3, power: number): { ParticleEmitter }
 	local licks = puffs(color, part, 1.6 + power * 1.5)
 	licks.Name = "Licks"
-	licks.LightEmission = 0.85
+	licks.LightEmission = 0.45
 	licks.Lifetime = NumberRange.new(0.45, 0.95)
 	licks.Speed = NumberRange.new(5 + power * 3, 8 + power * 7)
 	licks.SpreadAngle = Vector2.new(9, 9)
@@ -272,7 +272,7 @@ function Glow.blast(at: Vector3, color: Color3, size: number)
 	local anchor = Glow.hidden("Blast", Workspace)
 	anchor.CFrame = CFrame.new(at)
 	local cloud = puffs(color, anchor, size)
-	cloud.LightEmission = 0.8
+	cloud.LightEmission = 0.5
 	cloud.Lifetime = NumberRange.new(0.3, 0.65)
 	cloud.Speed = NumberRange.new(size, size * 3)
 	cloud.Drag = 4

@@ -46,6 +46,7 @@ local Reborn = require(script.Reborn)
 local Story = require(script.Story)
 local Signs = require(script.Signs)
 local Spirits = require(script.Spirits)
+local Tower = require(script.Tower)
 local Ui = require(script.Ui)
 local Voice = require(script.Voice)
 local Workout = require(script.Workout)
@@ -54,7 +55,6 @@ local player = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local sprintRemote = remotes:WaitForChild("Sprint") :: RemoteEvent
 local buyRemote = remotes:WaitForChild("Buy") :: RemoteEvent
-local towerRemote = remotes:WaitForChild("Tower") :: RemoteEvent
 local comboRemote = remotes:WaitForChild("Combo") :: RemoteEvent
 local noticeRemote = remotes:WaitForChild("Notice") :: RemoteEvent
 
@@ -270,13 +270,7 @@ hud.form.Activated:Connect(Forms.use)
 hud.warp.Activated:Connect(Arts.warp)
 hud.slam.Activated:Connect(Arts.slam)
 hud.clone.Activated:Connect(Arts.clone)
-hud.stop.Activated:Connect(function()
-	if player:GetAttribute("TowerFloor") then
-		towerRemote:FireServer(false)
-	else
-		Workout.leave()
-	end
-end)
+hud.stop.Activated:Connect(Workout.leave)
 
 -- Using any power brings the row back to full brightness for a while.
 local awakeUntil = 0
@@ -400,6 +394,7 @@ local function forSale(): { [string]: Items.Pass }
 	return steps
 end
 
+Tower.start(hud.gui)
 Treats.start(function()
 	return not Fight.active() and not Workout.active() and not Guide.touring()
 end)
@@ -415,8 +410,8 @@ while true do
 	hud.action.Visible = fighting
 	hud.action.Text = "BLAST"
 	local floor = player:GetAttribute("TowerFloor")
-	hud.stop.Visible = gym or floor ~= nil
-	hud.stop.Position = UDim2.new(0.5, if floor then hud.shield.Position.X.Offset * 2 - hud.stop.Size.X.Offset / 2 - 8 else 0, 1, -58)
+	hud.stop.Visible = gym -- the tower has its own way out, up at the top
+	hud.hint.Position = if fighting then hud.hintFight else hud.hintRest
 	hud.health.Visible = fighting
 	hud.left.Visible = not fighting and not gym
 	if fighting and not wasFighting then
@@ -450,7 +445,8 @@ while true do
 		Panels.close() -- the workout gets the whole screen
 	end
 	local menu = Panels.isOpen()
-	hud.notice.Position = UDim2.new(0.5, -350, 0, if menu then 4 else 8)
+	hud.notice.Position = UDim2.new(0.5, -350, 0, if menu then 4 elseif floor then 8 + Tower.Height else 8)
+	hud.status.Position = UDim2.new(0.5, -350, 0, if floor then 36 + Tower.Height else 36)
 	hud.left.Visible = hud.left.Visible and not menu
 	Fight.updateShields()
 	Workout.update()
@@ -467,8 +463,7 @@ while true do
 		hud.bossText.Text = Bosses.find(Workspace:GetAttribute("Boss") :: string?).name
 		hud.hint.Text = if bossHealth
 			then "Get out of the red circles, and jump over the shockwave"
-			elseif player:GetAttribute("FacingHush") then "THE HUSH   •   keep moving, and don't give up"
-			elseif floor then `FLOOR {floor}   •   best {stat("TowerBest")}`
+			elseif floor then Tower.hint()
 			elseif fighting or gym then ""
 			else hintFor(zone)
 		local goal = guide or Lessons.status() or Story.status()

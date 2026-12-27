@@ -151,12 +151,8 @@ local Config = {
 	GuardianKeys = 1,
 
 	-- The Endless Tower: fighters who get stronger on every floor
-	Tower = { rooms = { { x = 0, z = -300 }, { x = 74, z = -300 }, { x = 148, z = -300 }, { x = 222, z = -300 } }, half = 25 },
 	TowerSeconds = 90, -- for each floor
 	TowerHeal = 0.4, -- of your health, after each floor
-	TowerCash = 8, -- for the first floor, and 1 more for each after it
-	TowerMostCash = 40,
-	TowerKeyEvery = 5, -- a key each time your best passes a multiple of this
 
 	FallHeight = -55, -- fall this far off an island and you go back to the start
 

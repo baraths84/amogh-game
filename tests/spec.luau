@@ -81,6 +81,7 @@ local function newServer(records, options)
 			local new = Instance.new("Part", p[1])
 			new.Position, new.Size = Vector3.new(p[2], p[3], p[4]), Vector3.new(p[5], p[6], p[7])
 			new.CFrame = CFrame.new(p[2], p[3], p[4])
+			new.Color = Color3.new(1, 1, 1)
 			if folderName == "Boards" then Instance.new("TextLabel", "List").Parent = new end
 			new.Parent = folder
 		end
@@ -1650,15 +1651,14 @@ end
 
 -- The story, from the first boss to the Hush
 do
-	local server = newServer({})
-	local player = server.join(71, 0, 0, { tour = true })
+	local server = newServer({}, { tour = true })
+	local player = server.join(71, 0, 0)
 	local hud = server.client(player)
 	local Story, Stats = server.shared("Story"), server.shared("Stats")
 	local session = server.server("Sessions").all[player]
 	local data = session.data
 	data.guardians = 1
 	data.timePlayed = 60
-	for _, part in server.workspace.Map.SpiritTree:GetChildren() do part.Color = Color3.new(1, 0.6, 0.8) end
 	advance(2)
 	check("the story waits for the tour", data.chapter == 0)
 	server.fire(player, "Tutorial", false)
@@ -1694,6 +1694,90 @@ do
 	check("opponents start easy", skill < 0.1 and health < 0.7 and damage < 0.5)
 	check("and grow with your aura", better > skill and tougher > health and stronger > damage)
 	check("but can always be beaten", best <= 0.8 and toughest <= 1.8 and strongest <= 0.9)
+end
+
+-- The Endless Tower, from the first floor past a boss to a checkpoint
+do
+	local server = newServer({})
+	local player, root = server.join(72, 0, 0)
+	local hud = server.client(player)
+	local Climb = server.shared("Climb")
+	local Combat = server.server("Combat")
+	local data = server.server("Sessions").all[player].data
+	data.strength, data.stamina = 900, 900
+	local cash = data.cash
+	server.fire(player, "Tower", true)
+	advance(1)
+	check("the climb starts on the first floor", player:GetAttribute("TowerFloor") == 1 and math.abs(root.Position.Y - Climb.at(1, 1).Y) < 6)
+	server.frames(5)
+	check("the tower bar shows, with nothing under the fight buttons", hud.TowerBar.Visible and not hud.Stop.Visible and hud.TowerBar.Floor.Text == "FLOOR 1")
+	local me = Combat.fighterOf(player)
+	local heights, names, seen = {}, {}, {}
+	local function clear()
+		advance(2.2)
+		for _, fighter in Combat.inArena(me.arena) do
+			if fighter.bot then
+				check("fighters stand on their own floor", math.abs(fighter.position.Y - 3.3 - Climb.at(1, (Climb.storey(player:GetAttribute("TowerFloor")))).Y) < 6)
+				names[fighter.bot.folder:GetAttribute("Name")] = true
+				if fighter.bot.folder:GetAttribute("Trait") then seen[fighter.bot.folder:GetAttribute("Trait")] = true end
+				Combat.hurt(fighter, me, 1e9)
+			end
+		end
+		advance(0.5)
+	end
+	for floor = 1, 5 do
+		clear()
+		check("floor " .. floor .. " opens the way up", player:GetAttribute("TowerUp") == true and data.towerBest == floor)
+		local entry = Climb.entry(1, floor + 1)
+		root.Position = entry + Vector3.new(0, 3.5, 0)
+		advance(0.5)
+		check("and you climb to the next", player:GetAttribute("TowerFloor") == floor + 1)
+		table.insert(heights, entry.Y)
+	end
+	check("every floor is higher than the last", heights[1] < heights[2] and heights[4] < heights[5])
+	check("a boss guards the fifth floor", names["THE GATEKEEPER"] == true)
+	check("new kinds of fighters turn up", seen.Swift == true)
+	check("each floor pays, and bosses pay more", data.cash - cash >= 8 + 10 + 12 + 14 + 80)
+	-- The boss's red circles hurt if you stand still
+	server.fire(player, "Tower", false)
+	advance(1)
+	check("leaving works", player:GetAttribute("TowerFloor") == nil and #Combat.inArena(me.arena) == 0)
+	advance(1)
+	server.fire(player, "Tower", true)
+	advance(1)
+	check("you start again past the boss", player:GetAttribute("TowerFloor") == 6)
+	me = Combat.fighterOf(player)
+	for floor = 6, 10 do
+		advance(2.2)
+		if floor == 10 then
+			local before = me.health
+			advance(5)
+			check("standing still in a boss's circles hurts", me.health < before)
+			me.health = me.maxHealth
+		end
+		for _, fighter in Combat.inArena(me.arena) do
+			if fighter.bot then Combat.hurt(fighter, me, 1e9) end
+		end
+		advance(0.5)
+		if floor < 10 then
+			root.Position = Climb.entry(1, floor + 1) + Vector3.new(0, 3.5, 0)
+			advance(0.5)
+		end
+	end
+	advance(3)
+	check("past the top, the climb goes on under a new sky", player:GetAttribute("TowerFloor") == 11 and Climb.sky(11).name ~= "" and math.abs(root.Position.Y - Climb.at(1, 1).Y) < 6)
+	local kinds = {}
+	for floor = 1, 60 do
+		local count = Climb.floor(floor)
+		for index = 1, count do
+			local trait = Climb.trait(floor, index)
+			if trait then
+				kinds[trait.id] = true
+				check("tricks only appear once they've been met", floor >= trait.from)
+			end
+		end
+	end
+	check("all four tricks turn up", kinds.Swift and kinds.Stone and kinds.Healer and kinds.Shade)
 end
 
 -- The lookout at the top of the Spirit Tree
