@@ -1278,6 +1278,30 @@ do
 	check("but only if you left from the island", third.join(35, 0, 0):GetAttribute("Strength") == before)
 end
 
+-- The AFK island, before the first visit to the Aura Plaza
+do
+	local store = {}
+	local server = newServer(store, { asleep = true })
+	local ax, az = zoneCenter("Afk")
+	local player, root = server.join(36, ax, az)
+	local hud = server.client(player)
+	advance(100)
+	local aura = player:GetAttribute("Aura")
+	check("it gives aura to new players too", aura > 90 and aura < 101 and near(player:GetAttribute("AfkAura"), aura, 0.01))
+	check("without waking their aura up", player:GetAttribute("Awake") == 0 and string.find(hud.Notice.Text, "wake up") == nil)
+	server.leave(player)
+	local later = newServer(store, { asleep = true })
+	advance(3600)
+	local back, body = later.join(36, 0, 0)
+	aura += 300
+	check("and while they're away", back:GetAttribute("Aura") > aura and back:GetAttribute("Strength") > 100)
+	body.Position = Vector3.new(0, 3, 0)
+	advance(3)
+	aura = back:GetAttribute("Aura")
+	advance(30)
+	check("but standing still elsewhere still gives none", back:GetAttribute("Meditating") and back:GetAttribute("Aura") == aura)
+end
+
 -- Two real players
 do
 	local server = newServer({})

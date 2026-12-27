@@ -26,15 +26,14 @@ sprintRemote.OnServerEvent:Connect(function(player: Player, wants: unknown)
 	end
 end)
 
--- Standing still on the AFK island earns a little of everything.
+-- Standing still on the AFK island earns a little of everything, even before
+-- your aura is awake.
 local function rest(session: Session, elapsed: number)
 	local data = session.data
 	local strength, stamina, aura = data.strength, data.stamina, data.aura
 	Sessions.addStrength(session, Config.AfkPerSecond * elapsed)
 	Sessions.addStamina(session, Config.AfkPerSecond * elapsed)
-	if data.awake == 1 then
-		Sessions.addAura(session, Config.AuraPerSecond * elapsed)
-	end
+	Sessions.addAura(session, Config.AuraPerSecond * elapsed)
 	local total = session.afk or { seconds = 0, strength = 0, stamina = 0, aura = 0 }
 	total.seconds += elapsed
 	total.strength += data.strength - strength
@@ -83,7 +82,7 @@ local function train(player: Player, session: Session, elapsed: number)
 	if session.data.awake == 0 and Stats.givesAura(zone, session.data.rebirths) then
 		session.data.awake = 1
 		Sessions.notify(player, "YOUR AURA IS AWAKE! Now you can meditate anywhere", Color3.fromRGB(120, 230, 220))
-	elseif session.data.awake == 0 and meditating and not session.toldAsleep and session.data.tutorial == 1 then
+	elseif session.data.awake == 0 and meditating and zone ~= "Afk" and not session.toldAsleep and session.data.tutorial == 1 then
 		session.toldAsleep = true
 		Sessions.notify(player, "Visit the Aura Plaza to wake up your aura", Color3.fromRGB(120, 230, 220))
 	end

@@ -176,7 +176,7 @@ function Store.welcome(player: Player, session: Sessions.Session)
 
 	if data.lastSeen > 0 then
 		local away = math.min(now - data.lastSeen, Config.OfflineHours * 3600)
-		local gained = if data.awake == 1 then away * Config.OfflineAuraRate else 0
+		local gained = if data.awake == 1 or data.afk == 1 then away * Config.OfflineAuraRate else 0
 		if gained >= 10 then
 			local before = data.aura
 			Sessions.addAura(session, gained)
