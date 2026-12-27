@@ -32,61 +32,64 @@
     },
     "Lighting": {
       "$properties": {
-        "ClockTime": 17.75,
-        "Brightness": 2,
+        "ClockTime": 0,
+        "Brightness": 1.6,
         "GlobalShadows": true,
+        "ExposureCompensation": 0.35,
         "Ambient": [
-          0.45,
-          0.36,
-          0.5
+          0.3,
+          0.32,
+          0.4
         ],
         "OutdoorAmbient": [
-          0.58,
-          0.46,
-          0.6
-        ],
-        "ColorShift_Top": [
-          1,
-          0.62,
-          0.42
+          0.4,
+          0.44,
+          0.54
         ]
       },
       "Atmosphere": {
         "$className": "Atmosphere",
         "$properties": {
-          "Density": 0.3,
-          "Haze": 1.6,
-          "Glare": 0.3,
+          "Density": 0.34,
+          "Haze": 1.8,
+          "Glare": 0,
           "Color": [
-            1,
-            0.72,
-            0.62
+            0.36,
+            0.4,
+            0.5
           ],
           "Decay": [
-            0.55,
-            0.3,
-            0.55
+            0.16,
+            0.18,
+            0.25
           ]
         }
       },
       "Bloom": {
         "$className": "BloomEffect",
         "$properties": {
-          "Intensity": 0.7,
-          "Size": 24,
-          "Threshold": 1.1
+          "Intensity": 0.25,
+          "Size": 16,
+          "Threshold": 1.8
         }
       },
-      "RetroColor": {
+      "NightColor": {
         "$className": "ColorCorrectionEffect",
         "$properties": {
-          "Saturation": 0.12,
-          "Contrast": 0.08,
+          "Saturation": -0.12,
+          "Contrast": 0.04,
           "TintColor": [
-            1,
-            0.95,
-            0.92
+            0.93,
+            0.96,
+            1
           ]
+        }
+      },
+      "Sky": {
+        "$className": "Sky",
+        "$properties": {
+          "StarCount": 600,
+          "MoonAngularSize": 18
         }
       }
     }
