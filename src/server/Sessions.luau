@@ -202,4 +202,10 @@ function Sessions.winCash(player: Player, amount: number): number
 	return amount
 end
 
+-- Someone passing overhead isn't in the place below them until they land.
+function Sessions.flying(player: Player): boolean
+	local session = Sessions.all[player]
+	return session ~= nil and session.flyUntil > 0
+end
+
 return Sessions

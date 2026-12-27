@@ -3,6 +3,7 @@
 ## 1. Test
 Open the `.rbxl` file in Roblox Studio on a computer and press **Play**. Any red text in the Output window is a problem worth sending to Claude.
 To try a match with two people, use Studio's local server test with 2 players.
+To try things that need lots of aura, open **SHOP > FREE PRIZES** and enter the code `TEST`. Each use gives 1,000 aura and 5,000 Ryo. It only works inside Studio, never in the published game.
 
 ## 2. Publish
 **File > Publish to Roblox**. Progress, leaderboards and purchases only work in a published game.

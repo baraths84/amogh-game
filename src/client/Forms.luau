@@ -3,11 +3,12 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Stats = require(Shared:WaitForChild("Stats"))
+local Chrome = require(script.Parent.Chrome)
 local Glow = require(script.Parent.Glow)
 local Sounds = require(script.Parent.Sounds)
 
@@ -57,6 +58,7 @@ local formRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Form"
 local Forms = {}
 local views: { [Player]: View } = {}
 local deep: () -> ()
+local tell: (string) -> ()
 
 local function stat(name: string): number
 	return player:GetAttribute(name) :: number? or 0
@@ -70,19 +72,30 @@ function Forms.unlocked(): boolean
 	return stat("Aura") >= Config.FormAura
 end
 
--- What the button says, and whether it can be pressed
-function Forms.label(): (string, boolean)
+-- How the form button should look
+function Forms.button(): Chrome.PowerState
 	local active, wait = left("FormUntil"), left("FormReadyAt")
-	if active > 0 then
-		return `POWER\n{math.ceil(active)}s`, true
+	if not Forms.unlocked() then
+		return { word = "FORM", locked = `{Config.FormAura} AURA` }
+	elseif active > 0 then
+		return { word = "POWER", seconds = active, share = active / Config.FormSeconds, active = true }
 	elseif wait > 0 then
-		return `FORM\n{math.ceil(wait)}s`, false
+		return { word = "FORM", seconds = wait, share = wait / Config.FormCooldown }
 	end
-	return if UserInputService.TouchEnabled then "FORM" else "FORM (T)", true
+	return { word = "FORM" }
 end
 
+-- Powers up. If you can't right now, it says why.
 function Forms.use()
-	if Forms.unlocked() and left("FormReadyAt") == 0 and not player:GetAttribute("Station") then
+	if not Forms.unlocked() then
+		tell(`You need {Config.FormAura} aura for your aura form. You have {Stats.format(stat("Aura"))}`)
+	elseif player:GetAttribute("Station") then
+		tell("Finish your workout first, then power up")
+	elseif left("FormUntil") > 0 then
+		return
+	elseif left("FormReadyAt") > 0 then
+		tell(`Your form is recharging. {math.ceil(left("FormReadyAt"))}s to go`)
+	else
 		formRemote:FireServer()
 	end
 end
@@ -267,7 +280,9 @@ function Forms.name(): string
 	return LOOKS[lookFor(player)].name
 end
 
-function Forms.start()
+-- notify shows a message at the top of the screen
+function Forms.start(notify: (string) -> ())
+	tell = notify
 	deep = Sounds.phonk("Deep", player:WaitForChild("PlayerGui"))
 	RunService.PreSimulation:Connect(update) -- after Meditation's, so this pose wins
 	Players.PlayerRemoving:Connect(finish)

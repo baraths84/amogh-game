@@ -163,7 +163,7 @@ local function wake()
 			local root = Sessions.rootOf(player)
 			local inside = root ~= nil and Zones.contains(zone.Position, zone.Size, root.Position)
 			local fighter = Combat.fighterOf(player)
-			if inside and not fighter then
+			if inside and not fighter and not Sessions.flying(player) then
 				local new = Combat.join(player, ARENA, 1, false, playerDown)
 				if new and not joined[player] then
 					-- More fighters, and stronger ones, make a tougher guardian.

@@ -114,21 +114,21 @@ function Hud.build(parent: Instance)
 	badge.Visible = false
 	Ui.round(badge, 12)
 
-	-- Phones: buttons beside the jump button
-	local sprint = Ui.button("Sprint", UDim2.new(1, -200, 1, -24), UDim2.fromOffset(120, 74), Vector2.new(1, 1), Ui.Green, gui)
-	sprint.Text = "SPRINT"
-	sprint.Visible = false
-	local dash = Ui.button("Dash", UDim2.new(1, -200, 1, -108), UDim2.fromOffset(120, 74), Vector2.new(1, 1), Ui.Purple, gui)
-	dash.Text = "DASH"
-	dash.Visible = false
-
-	-- Shows once you have enough aura to fly
+	-- Powers. On a phone they stack beside the jump button, with sprint and dash.
 	local touch = game:GetService("UserInputService").TouchEnabled
-	local fly = Ui.button("Fly", if touch then UDim2.new(1, -200, 1, -192) else UDim2.new(1, -24, 1, -24), UDim2.fromOffset(120, 74), Vector2.new(1, 1), Ui.Blue, gui)
-	fly.Text = "FLY"
+	local function spot(row: number): UDim2
+		return if touch then UDim2.new(1, -200, 1, -28 - row * 102) else UDim2.new(1, -28 - row * 120, 1, -30)
+	end
+	local size = if touch then 90 else 104
+	local sprint, showSprint = Chrome.power("Sprint", "👟", nil, Ui.Green, spot(0), size, gui)
+	showSprint({ word = "SPRINT" })
+	sprint.Visible = false
+	local dash, showDash = Chrome.power("Dash", "💨", nil, Ui.Purple, spot(1), size, gui)
+	showDash({ word = "DASH" })
+	dash.Visible = false
+	local fly, showFly = Chrome.power("Fly", "🦅", if touch then nil else "R", Ui.Blue, spot(if touch then 2 else 0), size, gui)
 	fly.Visible = false
-	local form = Ui.button("Form", if touch then UDim2.new(1, -200, 1, -276) else UDim2.new(1, -154, 1, -24), UDim2.fromOffset(120, 74), Vector2.new(1, 1), Ui.Orange, gui)
-	form.Text = "FORM"
+	local form, showForm = Chrome.power("Form", "⚡", if touch then nil else "T", Ui.Orange, spot(if touch then 3 else 1), size, gui)
 	form.Visible = false
 
 	-- The guardian's health, while you fight it
@@ -178,9 +178,12 @@ function Hud.build(parent: Instance)
 		music = music,
 		rebirth = rebirth,
 		sprint = sprint,
+		showSprint = showSprint,
 		dash = dash,
 		fly = fly,
+		showFly = showFly,
 		form = form,
+		showForm = showForm,
 		voice = voice,
 		top = top,
 		boss = boss,

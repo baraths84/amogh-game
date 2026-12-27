@@ -241,6 +241,7 @@ function methods:Play()
 end
 function methods:Emit() end
 function methods:LoadAsync() if NO_VOICE then error("speech is down") end return "AssetFetchStatus.Success" end
+function methods:GetState() return self.state or "HumanoidStateType.Running" end
 function methods:IsKeyDown() return false end
 function methods:PreloadAsync(list, done) done(list[1].SoundId, "AssetFetchStatus.Success") end
 function methods:GetServerTimeNow() return clock + 1000000 end

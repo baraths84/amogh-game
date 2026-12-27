@@ -3,6 +3,7 @@
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -20,6 +21,11 @@ local CODES: { [string]: { cash: number, boostMinutes: number } } = {
 	SKY = { cash = 100, boostMinutes = 5 },
 	TRAINEE = { cash = 150, boostMinutes = 5 }, -- the guide gives this one out on the tour
 }
+
+-- For trying things out in Roblox Studio, as often as you like. It does nothing
+-- in the published game.
+local TEST_CODE = "TEST"
+local TEST_AURA, TEST_CASH = 1000, 5000
 
 local itemRemote = Sessions.remote("Item")
 local buyRemote = Sessions.remote("Buy")
@@ -141,6 +147,14 @@ codeRemote.OnServerEvent:Connect(function(player: Player, text: unknown)
 		return
 	end
 	local code = string.upper((string.gsub(text, "%s", "")))
+	if code == TEST_CODE and RunService:IsStudio() then
+		session.data.awake = 1
+		session.data.aura += TEST_AURA
+		session.data.cash += TEST_CASH
+		Sessions.notify(player, `Studio test: +{TEST_AURA} aura and +{TEST_CASH} Ryo`, GOLD)
+		Sessions.publish(player)
+		return
+	end
 	local reward = CODES[code]
 	if not reward then
 		Sessions.notify(player, "That code doesn't work")

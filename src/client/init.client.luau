@@ -91,14 +91,12 @@ Menus.build(hud.gui, Guide.tour)
 Fight.start()
 Bots.start()
 Meditation.start()
-Forms.start()
 Rise.start(hud.top)
 Pets.start()
 Meadow.start()
 Guardian.start()
 Spirits.start()
 Powers.start()
-Flight.start()
 Speech.start(hud.gui)
 Music.start()
 Workout.start(hud.gui, hud.menus)
@@ -136,6 +134,11 @@ local function notify(message: string, color: Color3?)
 	end)
 end
 noticeRemote.OnClientEvent:Connect(notify)
+local function tell(message: string)
+	notify(message)
+end
+Forms.start(tell)
+Flight.start(tell)
 
 -- Roblox disconnects anyone idle for 20 minutes. Progress saves when you leave.
 player.Idled:Connect(function(seconds: number)
@@ -227,7 +230,7 @@ hud.stop.Activated:Connect(Workout.leave)
 local touchSprint = false
 hud.sprint.Activated:Connect(function()
 	touchSprint = not touchSprint
-	hud.sprint.Text = if touchSprint then "WALK" else "SPRINT"
+	hud.showSprint({ word = if touchSprint then "WALK" else "SPRINT", active = touchSprint })
 	sprintRemote:FireServer(touchSprint)
 end)
 
@@ -376,14 +379,10 @@ while true do
 		hud.status.TextColor3 = if guide then GOLD else Color3.new(1, 1, 1)
 		hud.sprint.Visible = UserInputService.TouchEnabled
 		hud.dash.Visible = UserInputService.TouchEnabled and Powers.canDash()
-		hud.fly.Visible = Flight.unlocked() and not fighting and not gym
-		local flyText, canPress = Flight.label()
-		hud.fly.Text = flyText
-		hud.fly.BackgroundTransparency = if canPress then 0 else 0.5
-		hud.form.Visible = Forms.unlocked() and not gym
-		local formText, canForm = Forms.label()
-		hud.form.Text = formText
-		hud.form.BackgroundTransparency = if canForm then 0 else 0.5
+		hud.fly.Visible = not fighting and not gym
+		hud.showFly(Flight.button())
+		hud.form.Visible = not gym
+		hud.showForm(Forms.button())
 		hud.badge.Visible = Menus.giftReady()
 		local ready = Stats.canRebirth(stat("Strength"), stat("Stamina"), stat("Rebirths"))
 		if ready and not toldReady and not fighting and not gym then

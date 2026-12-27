@@ -37,7 +37,7 @@ end
 local dashReady = 0
 function Powers.dash()
 	local humanoid, root = body()
-	if not Powers.canDash() or not humanoid or not root or os.clock() < dashReady or humanoid.WalkSpeed == 0 then
+	if not Powers.canDash() or not humanoid or not root or os.clock() < dashReady or humanoid.WalkSpeed == 0 or player:GetAttribute("Flying") then
 		return
 	end
 	dashReady = os.clock() + DASH_COOLDOWN

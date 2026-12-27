@@ -85,7 +85,7 @@ function Brawl.start()
 				local root = Sessions.rootOf(player)
 				local inside = root ~= nil and Zones.contains(center, size, root.Position)
 				local fighter = Combat.fighterOf(player)
-				if inside and not fighter then
+				if inside and not fighter and not Sessions.flying(player) then
 					Combat.join(player, ARENA, 1, false, playerDown)
 				elseif fighter and fighter.arena == ARENA and not inside then
 					Combat.remove(fighter)

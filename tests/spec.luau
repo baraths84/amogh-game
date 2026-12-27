@@ -107,6 +107,7 @@ local function newServer(records, options)
 		humanoid.HipHeight = 2
 		character.HumanoidRootPart.Position = Vector3.new(x, 3, z)
 		character.HumanoidRootPart.Size = Vector3.new(2, 2, 1)
+		character.HumanoidRootPart.AssemblyMass = 12
 		character.HumanoidRootPart.CFrame = CFrame.new(0, 0, 0)
 		character.HumanoidRootPart.AssemblyLinearVelocity = Vector3.zero
 		for _, name in { "Root", "Waist", "Neck", "LeftHip", "RightHip", "LeftKnee", "RightKnee", "LeftAnkle", "RightAnkle",
@@ -638,24 +639,36 @@ do
 	local press = { KeyCode = "KeyCode.R" }
 	input.InputBegan:Fire(press, false)
 	server.frames(20)
-	check("no flying before 500 aura", player:GetAttribute("Flying") == nil and not hud.Fly.Visible)
+	check("no flying before 500 aura", player:GetAttribute("Flying") == nil and hud.Fly.Visible and hud.Fly.Note.Text == "500 AURA")
+	check("and it says why", string.find(hud.Notice.Text, "You need 500 aura to fly") ~= nil)
 	session.data.aura = 500
 	server.server("Sessions").publish(player)
 	server.frames(30)
-	check("the fly button appears", hud.Fly.Visible and hud.Fly.Text == "FLY (R)")
+	check("the fly button unlocks", hud.Fly.Visible and hud.Fly.Note.Text == "" and hud.Fly.Word.Face.Text == "FLY" and hud.Fly.Key.Letter.Text == "R")
 	function methods:Raycast() return { Position = Vector3.new(0, 0, 0), Normal = Vector3.new(0, 1, 0), Instance = { Name = "Path" }, Material = "Material.Slate" } end
 	root.CFrame = CFrame.new(7, 3, 7)
 	root.Position = Vector3.new(7, 3, 7)
 	input.InputBegan:Fire(press, false)
 	server.frames(12)
-	check("R takes off", player:GetAttribute("Flying") ~= nil and root.AssemblyLinearVelocity.Y > 10 and server.workspace.AuraMotion.Jet.ParticleEmitter.Enabled)
-	server.frames(240)
+	check("R takes off", player:GetAttribute("Flying") ~= nil and root.FlightEngine.LinearVelocity.VectorVelocity.Y > 30 and humanoid.state == "HumanoidStateType.Physics" and server.workspace.AuraMotion.Jet.ParticleEmitter.Enabled)
+	check("the button turns to land", hud.Fly.Word.Face.Text == "LAND" and tonumber(hud.Fly.Note.Text) == 5)
+	server.frames(120)
+	humanoid.MoveDirection = Vector3.new(1, 0, 0)
+	server.frames(60)
+	check("you steer where you walk", root.FlightEngine.LinearVelocity.VectorVelocity.X > 45)
+	humanoid.MoveDirection = Vector3.zero
+	input.JumpRequest:Fire()
+	server.frames(10)
+	check("jump climbs, on phones too", root.FlightEngine.LinearVelocity.VectorVelocity.Y > 20)
+	server.frames(50)
 	check("still flying after four seconds", player:GetAttribute("Flying") ~= nil)
 	server.frames(70)
-	check("lands after five", player:GetAttribute("Flying") == nil)
+	check("lands after five", player:GetAttribute("Flying") == nil and root:FindFirstChild("FlightEngine") == nil and root:FindFirstChild("FlightHold") == nil
+		and humanoid.state == "HumanoidStateType.Freefall")
+	server.frames(20)
 	input.InputBegan:Fire(press, false)
 	server.frames(10)
-	check("then has to recharge", player:GetAttribute("Flying") == nil and string.find(hud.Fly.Text, "FLY\n") ~= nil)
+	check("then has to recharge", player:GetAttribute("Flying") == nil and tonumber(hud.Fly.Note.Text) ~= nil and string.find(hud.Notice.Text, "recharging") ~= nil)
 	root.Position = Vector3.new(30, -80, 30)
 	server.frames(20)
 	check("ending over a gap puts you back where you took off", near(root.Position.X, 7, 0.1) and near(root.Position.Z, 7, 0.1))
@@ -673,7 +686,18 @@ do
 	local bx, bz = zoneCenter("Brawl")
 	root.Position = Vector3.new(bx, 3, bz)
 	server.frames(40)
-	check("a fight ends your flight", player:GetAttribute("Arena") == "Brawl" and player:GetAttribute("Flying") == nil)
+	check("flying over a fight keeps you in the air", player:GetAttribute("Arena") == nil and player:GetAttribute("Flying") ~= nil)
+	input.InputBegan:Fire(press, false)
+	server.frames(40)
+	check("landing there joins it", player:GetAttribute("Arena") == "Brawl" and player:GetAttribute("Flying") == nil)
+	local remotes, aura = server.game:GetService("ReplicatedStorage").Remotes, session.data.aura
+	server.fire(player, "Code", "TEST")
+	check("the test code does nothing in the real game", session.data.aura - aura < 5)
+	local real = methods.IsStudio
+	function methods:IsStudio() return true end
+	server.fire(player, "Code", "test")
+	check("but helps in Studio", session.data.aura - aura >= 1000)
+	methods.IsStudio = real
 	function methods:Raycast() return nil end
 end
 
@@ -995,7 +1019,7 @@ do
 	local press = { KeyCode = "KeyCode.T" }
 	input.InputBegan:Fire(press, false)
 	server.frames(20)
-	check("no form before 100 aura", player:GetAttribute("FormUntil") == nil and not hud.Form.Visible)
+	check("no form before 100 aura", player:GetAttribute("FormUntil") == nil and hud.Form.Note.Text == "100 AURA" and string.find(hud.Notice.Text, "You need 100 aura") ~= nil)
 	session.data.aura = 30
 	sessions.publish(player)
 	server.frames(4)
@@ -1015,13 +1039,13 @@ do
 		input.InputBegan:Fire(press, false)
 		server.frames(10)
 		check(`form {look} powers you up`, server.workspace:FindFirstChild("AuraForm") ~= nil and near(rateOf(sessions, session) / before, 1.5, 1e-6)
-			and string.find(hud.Form.Text, "POWER") ~= nil)
+			and hud.Form.Word.Face.Text == "POWER")
 		advance(12.5)
 		server.frames(3)
 		check("and wears off", player:GetAttribute("FormUntil") == nil and server.workspace:FindFirstChild("AuraForm") == nil)
 		input.InputBegan:Fire(press, false)
 		server.frames(3)
-		check("then it has to recharge", player:GetAttribute("FormUntil") == nil and hud.Form.BackgroundTransparency == 0.5)
+		check("then it has to recharge", player:GetAttribute("FormUntil") == nil and hud.Form.Word.Face.Text == "FORM" and hud.Form.Shade.Size.Y.Scale > 0.9)
 		advance(31)
 	end
 
