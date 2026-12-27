@@ -50,6 +50,15 @@ function Ui.label(name: string, position: UDim2, size: UDim2, textSize: number, 
 	return new
 end
 
+function Ui.outline(parent: Instance, color: Color3): UIStroke
+	local new = parent:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke")
+	new.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	new.Color = color
+	new.Thickness = 2
+	new.Parent = parent
+	return new
+end
+
 function Ui.button(name: string, position: UDim2, size: UDim2, anchor: Vector2, color: Color3, parent: Instance): TextButton
 	local new = Instance.new("TextButton")
 	new.Name = name
@@ -60,15 +69,7 @@ function Ui.button(name: string, position: UDim2, size: UDim2, anchor: Vector2, 
 	new.Parent = parent
 	Ui.style(new, 22)
 	Ui.round(new, 12)
-	return new
-end
-
-function Ui.outline(parent: Instance, color: Color3): UIStroke
-	local new = Instance.new("UIStroke")
-	new.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	new.Color = color
-	new.Thickness = 2
-	new.Parent = parent
+	Ui.outline(new, color:Lerp(Ui.White, 0.45))
 	return new
 end
 

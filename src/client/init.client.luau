@@ -73,7 +73,7 @@ local function refresh()
 	hud.rebirth.TextColor3 = if ready then Ui.Panel else Ui.White
 
 	hud.healthFill.Size = UDim2.fromScale(math.clamp(stat("Health") / math.max(1, stat("MaxHealth")), 0, 1), 1)
-	hud.healthText.Text = `Health {math.ceil(stat("Health"))} / {math.floor(stat("MaxHealth"))}`
+	hud.healthText.Text = `HEALTH  {math.ceil(stat("Health"))} / {math.ceil(stat("MaxHealth"))}`
 	local queue = player:GetAttribute("Queue")
 	hud.queue.Text = if queue then `FINDING {queue}...` else ""
 end

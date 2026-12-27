@@ -93,7 +93,7 @@ local function buildBattle(gui: Instance)
 	local buttons: { [string]: TextButton } = {}
 	for i, mode in { "1v1", "2v2", "3v3" } do
 		local button =
-			Ui.button(mode, UDim2.fromOffset(20 + (i - 1) * 197, 106), UDim2.fromOffset(186, 90), Vector2.zero, Ui.Red, frame)
+			Ui.button(mode, UDim2.fromOffset(20 + (i - 1) * 197, 106), UDim2.fromOffset(186, 90), Vector2.zero, Ui.Orange, frame)
 		button.TextSize = 32
 		button.Activated:Connect(function()
 			queueRemote:FireServer(if player:GetAttribute("Queue") == mode then "" else mode)
@@ -132,7 +132,7 @@ local function buildItems(page: Frame)
 		"Buy with cash you win in aura battles. Tap an owned item to wear it."
 	for i, item in Items.Cash do
 		local button = card(page, i, 34, 92, Color3.fromRGB(26, 36, 76))
-		button.TextColor3 = item.color
+		button.TextColor3 = item.color:Lerp(Ui.White, 0.4)
 		Ui.outline(button, item.color)
 		button.Activated:Connect(function()
 			itemRemote:FireServer(item.id)
@@ -146,22 +146,28 @@ local function buildItems(page: Frame)
 end
 
 -- Robux items stay hidden until their ids are set, except in Studio.
-local function robuxItems(): { { key: string, text: string, pass: boolean } }
-	local list = {}
+type RobuxItem = { key: string, text: string, pass: boolean, robux: number }
+
+-- The cheapest come first.
+local function robuxItems(): { RobuxItem }
+	local list: { RobuxItem } = {}
 	for _, pass in Items.Passes do
 		if pass.id ~= 0 or RunService:IsStudio() then
-			table.insert(list, { key = pass.key, text = `{pass.name}\n{pass.about}\nR$ {pass.robux}`, pass = true })
+			table.insert(list, { key = pass.key, text = `{pass.name}\n{pass.about}\nR$ {pass.robux}`, pass = true, robux = pass.robux })
 		end
 	end
 	for _, product in Items.Products do
 		if product.id ~= 0 or RunService:IsStudio() then
-			table.insert(list, { key = product.key, text = `{product.name}\n{product.about}\nR$ {product.robux}`, pass = false })
+			table.insert(list, { key = product.key, text = `{product.name}\n{product.about}\nR$ {product.robux}`, pass = false, robux = product.robux })
 		end
 	end
+	table.sort(list, function(a: RobuxItem, b: RobuxItem): boolean
+		return a.robux < b.robux
+	end)
 	return list
 end
 
-local function buildRobux(page: Frame, robux: { { key: string, text: string, pass: boolean } })
+local function buildRobux(page: Frame, robux: { RobuxItem })
 	for i, item in robux do
 		local button = card(page, i, 0, 104, Color3.fromRGB(28, 120, 74))
 		Ui.outline(button, Ui.Green)

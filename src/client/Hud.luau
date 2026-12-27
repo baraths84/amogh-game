@@ -52,12 +52,9 @@ function Hud.build(parent: Instance)
 	stop.Visible = false
 
 	-- Fighting: health, burst and shield
-	local health = Ui.frame("Health", UDim2.new(0.5, 0, 1, -206), UDim2.fromOffset(500, 28), Vector2.new(0.5, 1), gui)
-	local healthFill = Ui.frame("Fill", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), Vector2.zero, health)
-	healthFill.BackgroundColor3 = Ui.Blue
-	healthFill.BackgroundTransparency = 0
-	local healthText = Ui.label("Text", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 16, health)
-	healthText.ZIndex = 2
+	local healthFill, healthText =
+		Chrome.bar("Health", UDim2.new(0.5, -250, 1, -240), UDim2.fromOffset(500, 34), Ui.Green, Color3.fromRGB(24, 130, 66), gui)
+	local health = gui:FindFirstChild("Health") :: Frame
 	health.Visible = false
 	local burst = Ui.button("Burst", UDim2.new(0.5, 105, 1, -136), UDim2.fromOffset(145, 60), Vector2.new(0, 1), Ui.Purple, gui)
 	burst.TextSize = 18
@@ -79,7 +76,8 @@ function Hud.build(parent: Instance)
 	local function menu(name: string, y: number, size: number): TextButton
 		local new = Ui.button(name, UDim2.fromOffset(0, y), UDim2.fromOffset(212, 74), Vector2.zero, Ui.Panel, left)
 		new.Text = ""
-		new.BackgroundTransparency = 1
+		new.BackgroundTransparency = 1;
+		(new:FindFirstChildOfClass("UIStroke") :: UIStroke):Destroy()
 		Chrome.word(string.upper(name), size, new)
 		local grow = Instance.new("UIScale")
 		grow.Parent = new
