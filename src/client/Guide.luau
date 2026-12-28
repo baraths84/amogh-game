@@ -8,7 +8,6 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
-local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Tour = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Tour"))
 local Arrows = require(script.Parent.Arrows)
 local Film = require(script.Parent.Film)
@@ -58,7 +57,7 @@ local confirmUntil = 0
 local choices: Frame
 local chosen: string? = nil -- "Basics", "Quick" or "Skip"
 local pointing = 0
-local firstGoal = false -- the tutorial just ended, and there's one thing to aim for
+local aiming = 0 -- which of Tour.Aims you're on once the tutorial ends. 0 is none
 
 local function playerAt(): Vector3?
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -268,7 +267,7 @@ local function giveQuickTour(id: number)
 	endTour()
 	tutorialRemote:FireServer("Quick")
 	Kairo.say(wording(Tour.Quick))
-	firstGoal = stat("Top") == 0
+	aiming = if stat("Top") == 0 then 1 else 0
 end
 
 local function giveTour(id: number)
@@ -313,15 +312,21 @@ local function giveTour(id: number)
 	endTour()
 	tutorialRemote:FireServer(true)
 	Kairo.say(wording(Tour.Last))
-	firstGoal = stat("Top") == 0
+	aiming = if stat("Top") == 0 then 1 else 0
 end
 
--- The one thing to aim for right after the tutorial, or nil
-function Guide.goal(): string?
-	if firstGoal and stat("Aura") >= Config.DoubleJumpAura then
-		firstGoal = false
+-- The one thing to aim for right after the tutorial, or nil. The second value says
+-- if you've just finished one.
+function Guide.goal(): (Tour.Aim?, boolean)
+	if active then
+		return nil, false
 	end
-	return if firstGoal and not active then Tour.FirstGoal else nil
+	local finished = false
+	while Tour.Aims[aiming] and stat(Tour.Aims[aiming].stat) >= Tour.Aims[aiming].need do
+		aiming += 1
+		finished = true
+	end
+	return Tour.Aims[aiming], finished
 end
 
 -- Points at a main button for a few seconds

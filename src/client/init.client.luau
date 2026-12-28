@@ -523,7 +523,11 @@ while true do
 			elseif player:GetAttribute("Arena") == "Wilds" then "It pays nothing. Fight it off, or run for a light"
 			elseif fighting or gym then ""
 			else hintFor(zone)
-		local goal = guide or Lessons.status() or Story.status() or Guide.goal()
+		local aim, aimDone = Guide.goal()
+		if aimDone then
+			notify("GOAL DONE!", Ui.Gold)
+		end
+		local goal = guide or Lessons.status() or (if aim then `{aim.text}  {math.floor(stat(aim.stat))}/{aim.need} {aim.unit}` else Story.status())
 		local round = Islets.status() -- a round has a clock, so it goes first
 		hud.setStatus(if gym then "" else round or Under.status() or goal or "")
 		hud.news.Text = if gym then "" else statusText()
@@ -566,8 +570,10 @@ while true do
 		local spot = root()
 		target = nil
 		if free and spot then
-			if Guide.goal() then
-				target = { at = Vector3.new(0, 0.5, 118), way = "Plaza" }
+			if aim then
+				if zone ~= aim.zone and player:GetAttribute("World") == nil then
+					target = { at = Vector3.new(aim.at[1], 0.5, aim.at[2]), way = aim.way }
+				end
 			else
 				target = Under.where(spot.Position) or (if Story.status() and player:GetAttribute("World") == nil and spot.Position.Y < 14 then Story.where() else nil)
 			end

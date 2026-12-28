@@ -98,6 +98,21 @@ Tour.Later = { text = "Takes practice. You can come back to this any time." } ::
 
 -- After the glimpse of what's to come
 Tour.Last = { text = "Start small. Go stand under the Spirit Tree until something happens. You'll know when." } :: Line
-Tour.FirstGoal = "First goal: grow your aura under the Spirit Tree"
+
+-- What to do first on your own, one after another. Each shows how far you've come,
+-- so nobody has to wonder when it's done. After these, the story has the goals.
+export type Aim = {
+	text: string,
+	stat: string,
+	need: number,
+	unit: string,
+	zone: string, -- once you're in here, the arrow has done its job
+	at: { number }, -- x and z of where the arrow points
+	way: string, -- the walk there, from Ways.luau
+}
+Tour.Aims = {
+	{ text = "First goal: stand still under the Spirit Tree", stat = "Aura", need = 50, unit = "AURA", zone = "Aura", at = { 0, 118 }, way = "Plaza" },
+	{ text = "Next goal: get strong in the Iron Gym", stat = "Level", need = 3, unit = "LEVEL", zone = "Strength", at = { -112, 0 }, way = "Gym" },
+} :: { Aim }
 
 return Tour

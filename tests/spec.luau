@@ -653,6 +653,8 @@ do
 	server.frames(20)
 	check("which has its own skip button", not gui.TutorialGui.Skip.Visible and gui.Glimpse:FindFirstChild("SkipGlimpse") ~= nil)
 	local seen = {}
+	server.server("Sessions").all[player].data.aura = 15 -- about what a new player has by now
+	server.server("Sessions").publish(player)
 	until_(function()
 		local film = gui:FindFirstChild("Glimpse")
 		if film then seen[film.Line.Text] = true end
@@ -665,12 +667,35 @@ do
 	check("finishing pays once and stops the tour", until_(function() return player:GetAttribute("Tutorial") == 1 end, 5)
 		and player:GetAttribute("Cash") == cash + Tour.Cash and hud.Enabled and not root.Anchored)
 	server.frames(30)
-	check("then there's one thing to aim for", hud.Status.Text == Tour.FirstGoal and hud.Left.Visible)
+	local first = Tour.Aims[1]
+	local function aura() return math.floor(player:GetAttribute("Aura")) end
+	check("then there's one thing to aim for, which says how far you are", hud.Status.Text == `{first.text}  {aura()}/{first.need} AURA` and hud.Left.Visible)
+	do -- it has to end, and the arrow has to go once you're there
+		local Waypoint = server.screen("Waypoint")
+		local own = server.server("Sessions").all[player].data
+		local hadAura, wasAt = own.aura, root.Position
+		root.Position = Vector3.new(0, 3, 60)
+		check("an arrow leads there", until_(function() return Waypoint.showing() end, 12))
+		for _, spot in { Vector3.new(0, 3, 113), Vector3.new(14, 3, 142), Vector3.new(-15, 3, 128) } do
+			root.Position = spot
+			server.frames(60)
+			check("and goes away anywhere under the tree", not Waypoint.showing())
+		end
+		own.aura = first.need
+		server.server("Sessions").publish(player)
+		server.frames(40)
+		check("reaching it moves you on", string.find(hud.Status.Text, Tour.Aims[2].text, 1, true) ~= nil and hud.Notice.Text == "GOAL DONE!")
+		check("and the arrow turns to the gym", until_(function() return Waypoint.showing() end, 12))
+		root.Position = wasAt
+		own.aura = hadAura
+		server.server("Sessions").publish(player)
+		server.frames(20)
+	end
 	check("a first visit has just two big buttons, and nothing pops up", not hud.Left.Spirits.Visible and not hud.Left.Rewards.Visible and hud.Left.Battle.Visible ~= false and not hud.Daily.Visible and not hud.Jar.Visible)
 	server.fire(player, "Tutorial", true)
 	server.frames(30)
 	check("everything is put away", player:GetAttribute("Cash") == cash + Tour.Cash and not gui.TutorialGui.Skip.Visible
-		and server.workspace:FindFirstChild("GuideArrows") == nil and near(kairo().Z, Tour.Home[2], 1))
+		and (server.workspace:FindFirstChild("GuideArrows") == nil or server.screen("Waypoint").showing()) and near(kairo().Z, Tour.Home[2], 1))
 	server.workspace.Kairo.Torso.ProximityPrompt.Triggered:Fire(player)
 	server.frames(20)
 	check("later, Kairo shows the day's missions", hud.Missions.Visible and hud.Missions.Mission1.Text.Text ~= "" and not gui.TutorialGui.Skip.Visible)
