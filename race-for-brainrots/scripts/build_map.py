@@ -66,11 +66,6 @@ def text_face(words, face, color="FFFFFF", scale=30, height=1.0, name="Sign"):
 
 
 # SMALL THINGS TO LOOK AT
-def lamp(out, x, z):
-    out.append(post("LampPost", x, 0, z, 0.6, 8, "3A4258", shadow=False))
-    out.append(oval("Lamp", x, 8.6, z, 1.9, 1.9, 1.9, "FFF3C4", material="Neon", shadow=False))
-
-
 def tuft(out, x, z, colors):
     """Two blades of grass."""
     color = DECOR.choice(colors)
@@ -117,18 +112,6 @@ def mountain(out, x, z, wide, tall, color, cap, material):
         share = 1 - k / steps
         w = wide * share ** 0.8
         out.append(part("Peak", (x, tall * (k + 0.5) / steps, z), (w, tall / steps + 1, w * 0.9), cap if k == steps - 1 and cap else color, (0, k * 19 + DECOR.uniform(0, 30), 0), shadow=False, material=material))
-
-
-def fountain(out, x, z):
-    out.append(post("Basin", x, 0, z, 15, 1.8, "E8EDF5", solid=True, material="Marble"))
-    out.append(post("Water", x, 0.1, z, 13.4, 1.9, "5CCBFF", material="Glass", clear=0.15, shadow=False))
-    out.append(post("Column", x, 1, z, 2.2, 5, "FFFFFF", solid=True, material="Marble"))
-    out.append(post("Bowl", x, 5.6, z, 7, 0.9, "E8EDF5", material="Marble"))
-    out.append(post("Water", x, 5.8, z, 6.2, 0.9, "5CCBFF", material="Glass", clear=0.15, shadow=False))
-    out.append(oval("Splash", x, 7.4, z, 2.2, 2.6, 2.2, "BFEBFF", clear=0.25, shadow=False))
-    for k in range(6):
-        a = k * math.pi / 3
-        out.append(post("Drop", x + math.cos(a) * 3.3, 1.8, z + math.sin(a) * 3.3, 0.4, 4.2, "BFEBFF", clear=0.35, shadow=False))
 
 
 # ONE BIG THING AFTER ANOTHER BESIDE THE TRACK. side is -1 on the left, 1 on the right.
@@ -279,55 +262,13 @@ def plaza():
         x, z = math.cos(a), math.sin(a)
         near, far = 40, 151
         out.append(part("Path", (x * (near + far) / 2, 0.03, 10 + z * (near + far) / 2), (12, 0.1, far - near), "F6DDA4", (0, 90 - math.degrees(a), 0), shadow=False, material="Pavement"))
-        # Lamps along both sides of each path
-        for r in (108, 128):
-            for s in (-1, 1):
-                lamp(out, x * r - z * s * 8, 10 + z * r + x * s * 8)
     out.append(part("RaceRoad", (0, 0.06, 24), (44, 0.12, 44), "FFEFC4", shadow=False, material="Cobblestone"))
     for side in (-1, 1):
         out.append(part("ShopPath", (side * 48, 0.05, 40), (56, 0.1, 12), "F6DDA4", (0, side * 30, 0), shadow=False, material="Pavement"))
-    # Trees, bushes and flowers where nothing else stands
-    def tree(x, z, size):
-        out.append(post("Trunk", x, 0, z, 1.8 * size, 8 * size, "9A6236", solid=True, material="Wood"))
-        for dx, dy, dz, w in ((0, 11, 0, 9), (-2.6, 9, 1, 6.5), (2.8, 9.4, -1, 6.5)):
-            out.append(oval("Leaves", x + dx * size, dy * size, z + dz * size, w * size, w * 0.85 * size, w * size, random.choice(("3FB54A", "55C94F", "2FA25A"))))
-    for i in range(9):
-        a = math.radians(11 + (i - 0.5) * 158 / 7)
-        if 0 < i < 8:
-            tree(math.cos(a) * 112, 10 + math.sin(a) * 112, 0.8)  # clear of everybody's stairs
-    for x, z in ((-160, -8), (160, -8), (-240, 60), (240, 60), (-250, 140), (250, 140), (-90, 262), (90, 262), (0, 270), (-190, 230), (190, 230)):
-        tree(x, z + 4, 1.5)
-    for _ in range(46):
-        a, r = random.uniform(0.1, 3.04), random.uniform(72, 132)
-        x, z = math.cos(a) * r, 10 + math.sin(a) * r
-        if min(abs((math.degrees(a) - 11 - i * 158 / 7)) for i in range(8)) * r / 57 < 9 or (abs(x) < 100 and z < 48):
-            continue
-        out.append(post("Stem", x, 0, z, 0.2, 1.2, "3FA34A"))
-        out.append(oval("Flower", x, 1.4, z, 1.1, 0.8, 1.1, random.choice(("FF6FA5", "FFD84A", "FFFFFF", "9A7BFF", "FF8A3C"))))
-    # Fountains, hedges, and hills all around, so the bases stand in a valley of their own
+    # Nothing else stands here on purpose. Invisible walls keep everybody on the grass.
     for side in (-1, 1):
-        fountain(out, side * 26, 74)
-        for k in range(4):
-            out.append(part("Hedge", (side * (30 + k * 7), 1.4, 27 - k * 1.2), (6.4, 2.8, 2.6), ("2FA25A", "3FB54A")[k % 2], (0, side * 10, 0), solid=True, material="LeafyGrass"))
         out.append(part("Border", (side * 349, 40, 160), (2, 90, 362), "FFFFFF", solid=True, clear=1, shadow=False))
     out.append(part("Border", (0, 40, 339), (700, 90, 2), "FFFFFF", solid=True, clear=1, shadow=False))
-    for k in range(19):
-        a = math.radians(4 + k * 9.55)
-        w = DECOR.uniform(80, 116)
-        out.append(oval("Hill", math.cos(a) * 292, 0, 10 + math.sin(a) * 292, w, DECOR.uniform(44, 84), w, DECOR.choice(("4DB944", "5CC64E", "44AC48")), shadow=False, material="Grass"))
-        if k % 2:
-            mountain(out, math.cos(a) * 372, 10 + math.sin(a) * 372, 150, DECOR.uniform(120, 170), "7C93B8", "FFFFFF", "Rock")
-    for _ in range(150):
-        a, r = DECOR.uniform(0.08, 3.06), DECOR.uniform(66, 246)
-        x, z = math.cos(a) * r, 10 + math.sin(a) * r
-        if abs((math.degrees(a) - 11 + 11.3) % 22.57 - 11.3) * r / 57 > 9 and not (abs(x) < 105 and z < 52) and not 144 < r < 212 and math.hypot(x, z - 66) > 64:
-            tuft(out, x, z, ("4DB944", "3FA84A"))
-    for _ in range(16):
-        cloud(out, DECOR.uniform(-330, 330), DECOR.uniform(120, 175), DECOR.uniform(20, 330))
-    for x in (-52, 52):
-        for z in (92, 104):
-            out.append(part("Bench", (x, 1.4, z), (8, 0.5, 2.4), "B0713C", (0, 90, 0), solid=True))
-            out.append(part("BenchBack", (x + (1.2 if x > 0 else -1.2), 2.6, z), (8, 1.6, 0.4), "B0713C", (0, 90, 0)))
     return folder("Plaza", out)
 
 
@@ -343,13 +284,19 @@ def gate():
         # From the towers to the hills, so nobody can walk around the entrance
         out.append(part("Wall", (side * 190, 8, 0), (322, 16, 5), "FFB84A", solid=True, material="Brick"))
         out.append(part("WallTop", (side * 190, 16.6, 0), (322, 1.4, 6), "FFFFFF"))
-    out.append(part("Beam", (0, 21.5, 2), (42, 8, 6), "2F6BE8", children=[text_face("RACE", "Back"), text_face("EXIT", "Front", name="Back")]))
+    out.append(part("Beam", (0, 21.5, 2), (42, 8, 6), "2F6BE8", children=[text_face("RACE", "Back"), text_face("1ST ONE BACK: +$50", "Front", name="Back")]))
     out.append(part("BeamTrim", (0, 26, 2), (42, 1, 6.6), "FFC930"))
     for i in range(12):
         for row in range(2):
             out.append(part("Check", (-18.6 + i * 3.4, 0.13, -1 - row * 3), (3.4, 0.12, 3), "FFFFFF" if (i + row) % 2 else "22222A", shadow=False))
     # On the track side: walk back over this to leave a race with what you carry
-    out.append(part("ExitMat", (0, 0.2, -7.5), (7, 0.14, 38), "58F08A", (0, 90, 0), material="Neon", shadow=False, children=[text_face("EXIT", "Top", scale=20)]))
+    out.append(part("ExitMat", (0, 0.2, -7.5), (7, 0.14, 38), "58F08A", (0, 90, 0), material="Neon", shadow=False, children=[text_face("BACK TO BASE", "Top", scale=20)]))
+    # A box for everyone on the line. The lanes and the distance are in Config.luau.
+    for x in (-20, -10, 0, 10, 20, 30):
+        mine = "FFD84A" if x == 0 else "FFFFFF"
+        for s in (-1, 1):
+            out.append(part("LaneSide", (x + s * 3.6, 0.13, -17.5), (0.5, 0.1, 8), mine, shadow=False))
+        out.append(part("LaneFront", (x, 0.13, -21.5), (7.7, 0.1, 0.8), mine, shadow=False))
     out.append(part("Portal", (0, 9, 3), (41, 17.5, 0.6), "58F08A", material="ForceField", clear=0.2, shadow=False))
     out.append(part("Entry", (0, 6, 6), (40, 12, 7), "58F08A", clear=1, shadow=False))  # stepping in here starts a race
     out.append(part("Barrier", (0, 40, 1.5), (90, 80, 1), "FFFFFF", solid=True, clear=1, shadow=False))
@@ -499,6 +446,7 @@ STYLE = [
 
 
 def track():
+    random.seed(8)
     ground, obstacles, slow, boost, scenery, arches, small = [], [], [], [], [], [], []
     for n, (name, start, end, main, stripe, side_color, hills, sign, kinds, (patch, patch_name)) in enumerate(ZONES):
         z0, z1 = -start * METER, -end * METER
@@ -517,7 +465,8 @@ def track():
             z = z0 - (k * 25 + 6.25) * METER
             ground.append(part("Stripe", (0, 0.02, z), (HALF * 2 + 4, 0.08, 12.5 * METER), stripe, shadow=False, material=ground_look))
         for side in (-1, 1):
-            ground.append(part("Side", (side * (HALF + 62), -2.2, middle), (120, 4, long), side_color, solid=True, shadow=False, material=side_look))
+            wide = 120 if n else 312  # as wide as the start area
+            ground.append(part("Side", (side * (HALF + 2 + wide / 2), -2.2, middle), (wide, 4, long), side_color, solid=True, shadow=False, material=side_look))
             ground.append(part("Kerb", (side * (HALF + 2.4), 0.8, middle), (1.6, 1.8, long), "FFFFFF", shadow=False))
             for k in range(int(long / 40)):
                 ground.append(part("KerbStripe", (side * (HALF + 2.4), 0.85, z0 - 20 - k * 40), (1.7, 1.85, 18), sign, shadow=False))
@@ -527,9 +476,9 @@ def track():
             while z > z1 + 10:
                 w, h = random.uniform(56, 96), random.uniform(34, 78)
                 hill = oval("Hill", side * (HALF + 58 + random.uniform(0, 34)), 0, z, w, h, w * 1.1, random.choice(hills), shadow=False, material=hill_look)
-                if all(s != side or abs(z - spot) > 66 for s, spot in taken):
+                if n and all(s != side or abs(z - spot) > 66 for s, spot in taken):  # the first valley stays flat and open
                     scenery.append(hill)
-                    if n in (0, 3):  # trees on top
+                    if n == 3:  # trees on top
                         x, top = hill["properties"]["CFrame"]["CFrame"]["position"][0], h / 2
                         for dx, dz in ((-9, 4), (7, -5)):
                             y = top * 0.9 - 1
@@ -538,7 +487,7 @@ def track():
                 z -= random.uniform(44, 70)
             # Peaks far behind, so the sky never starts at the edge of the ground
             z = z0 - 40
-            while z > z1:
+            while n and z > z1:
                 mountain(scenery, side * (HALF + DECOR.uniform(146, 176)), z, DECOR.uniform(96, 130), DECOR.uniform(80, 150), peak, cap, peak_look)
                 z -= DECOR.uniform(84, 108)
             # Flags along the kerb

@@ -1,6 +1,6 @@
 # Race for Brainrots: guide by stage
 
-Everything below is already in `race-for-brainrots-2.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
+Everything below is already in `race-for-brainrots-3.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
 
 **Before you start:** open the file in Roblox Studio and press **Play**. In Studio only, a purple **TEST** button at the top right gives money, levels, brainrots, a rebirth, +200 m in a race, or "5 seconds left".
 
@@ -19,13 +19,13 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 ## Stage 1: map and bases
 - **Scripts:** Server > Bases. Shared > Plots (where things stand), Zones (the 7 valleys).
 - **Objects:** Workspace > Map > Plaza, Gate, SpeedShop, StrengthShop, Boards, Track.
-- **Test:** press Play. You see the race entrance, a shop on each side, and when you turn around, 8 bases in a half circle. Yours has your name on it and YOUR BASE floating above.
+- **Test:** press Play. You start on the green COLLECT ZONE of your own base. The race entrance is in the middle, a shop on each side of it, and 8 bases stand in a half circle. Yours has your name on it.
 
 ## Stage 2: the race
 - **Scripts:** Server > Race, Course, Guard. Client > RaceView, Runner, Arrow.
 - **Objects:** Map > Gate > Entry (invisible, starts the race).
-- **Test:** follow the arrow and walk in. After 3, 2, 1 the clock runs from 2:00 to 0:00 and you're back by your base. The RACE button does the same.
-- **Leaving early:** walk back over the green EXIT mat at the start. You keep what you carry, but get no prize money.
+- **Test:** follow the arrow and walk in, or press JOIN RACE on the right. You line up with the other racers while the Husatron waits outside behind you. After 3, 2, 1 the clock runs from 2:00 to 0:00 and you're back at your base.
+- **Leaving early:** walk back over the green BACK TO BASE mat at the start. You keep what you carry, but get no prize money. The first racer back with at least one brainrot gets $50, and the bots try for it too. The amount is `HomeBonus` in Shared > Config.
 - **Hus:** press Shift (or Q, or the HUSS button) for a quick burst sideways. You can do it every 2 seconds.
 
 ## Stage 3: racers
@@ -39,7 +39,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 
 ## Stage 5: carrying
 - **Scripts:** Server > Race (checks each pick-up). Client > Stack. The sums are in Shared > Economy.
-- **Test:** pick up several. The pile grows, kilos go up, speed goes down right away. You start with room for 3.
+- **Test:** hold E next to a brainrot (on a phone, hold the button on the screen). Rarer ones take longer, from 0.35 to 1 second, and you move slowly while holding. The times are `HoldSeconds` in Shared > Config. Pick up several: the pile grows, kilos go up, speed goes down right away. You start with room for 3.
 
 ## Stage 6: the 50 brainrots
 - **Scripts:** Shared > Brainrots (name, rarity, income, weight), Looks (their models). Chances per valley are in Zones.
@@ -47,11 +47,11 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 
 ## Stage 7: money and upgrades
 - **Scripts:** Server > Shop, Sessions. Prices in Shared > Config.
-- **Test:** after a race, walk into the green COLLECT ZONE. The brainrots stand in your base and money shows on the green pads. Step on a pad to take it. Step on the circle at a shop to buy speed, strength or backpack. The yellow ball at the end of the carpet upgrades the base.
+- **Test:** after a race, walk into the green COLLECT ZONE. The brainrots stand in your base and money shows on the green pads. Step on a pad to take it. Press SPEED or STRENGTH on the right, or step on the circle at a shop, to buy +1, +5 or +10. The backpack is in the strength shop. The yellow ball at the end of the carpet upgrades the base.
 
 ## Stage 8: screen and animations
 - **Scripts:** Client > Hud, Panels, Ui, Rig, Displays, Skies, Sounds.
-- **Test:** press every button. In Studio's Device Emulator, pick a phone: there's a HUSS button in races.
+- **Test:** press every button. **Slow Mode** on the left makes you walk at a normal speed around the bases; races are not affected. In Studio's Device Emulator, pick a phone: there's a HUSS button and a button to hold for picking up in races.
 
 ## Stage 9: saving, trading, rebirths
 - **Scripts:** Server > Saves, Data, Trades, Boards, Store.
@@ -60,7 +60,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **Test rebirths:** TEST > "Rebirth". Rebirth 1 opens floor 2 with 5 slots, and 2, 3 and 4 each add one on the door side. Rebirth 5 opens floor 3 the same way.
 
 ## Stage 10: testing
-- The code comes with 174 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
+- The code comes with 209 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
 - In Studio, open View > Output. Send any red text to Claude.
 
 # Publish
@@ -69,7 +69,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 2. In the game's settings, set the **maximum players to 8**. The half circle has 8 bases.
 3. Upload `art/icon.png` and the three thumbnails.
 4. Fill in the content questionnaire in the [Creator Dashboard](https://create.roblox.com/dashboard/creations). Nothing sold for Robux here is random. Players can trade brainrots with each other.
-5. For Robux, create these and put their numbers in Shared > Items, or send them to Claude. Until then they stay hidden.
+5. **Before the game goes public**, create these for Robux and put their numbers in Shared > Items, or send them to Claude. Until then the buttons show, but pressing one only says it isn't on sale yet and charges nothing.
 
 | Type | Name | Suggested price |
 | --- | --- | --- |
@@ -77,5 +77,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 | Pass | Turbo Shoes (15% faster) | 99 |
 | Pass | Giant Backpack (carry 2 more) | 99 |
 | Developer product | Money Truck (30 minutes of income) | 39 |
+| Developer product | +10 Speed (kept after a rebirth) | 179 |
+| Developer product | +10 Strength (kept after a rebirth) | 179 |
 
 **Updating later:** open the new file, then File > Publish to Roblox As... and pick this same game. Progress is kept. Changes made by hand in Studio are lost with a new file, so tell Claude about them.

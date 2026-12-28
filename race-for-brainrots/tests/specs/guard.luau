@@ -18,7 +18,7 @@ Race.begin(s)
 local r = s.race
 w.ask(p, "grab", next(r.pickups))
 check("no grabbing before GO", #r.carry == 0)
-w.run(3.3)
+w.run(5.8)
 local far, close
 for id, one in r.pickups do
 	if one.d > 5000 then far = id end
@@ -26,6 +26,16 @@ for id, one in r.pickups do
 end
 w.ask(p, "grab", far)
 check("no grabbing from far away", #r.carry == 0)
+local id = next(r.pickups)
+local one = r.pickups[id]
+local d, x = one.d, one.x
+one.d, one.x = r.guard.d, r.guard.x
+w.ask(p, "grab", id)
+check("no grabbing without holding E", #r.carry == 0)
+w.ask(p, "hold", id)
+w.ask(p, "grab", id)
+check("or without holding it long enough", #r.carry == 0)
+one.d, one.x = d, x
 root.Position = Vector3.new(0, 3, -3000)
 w.run(0.5, nil, root, hum)
 check("a teleport is pulled back", -root.Position.Z < 200 and r.best < 200)
@@ -44,6 +54,8 @@ local room = w.server("Sessions").capacity(s)
 for _ = 1, 10 do
 	for id, one in r.pickups do
 		one.d, one.x = r.guard.d, r.guard.x
+		Race.hold(s, id)
+		r.holdAt = 0
 		Race.grab(s, id)
 		break
 	end

@@ -282,6 +282,13 @@ function Bases.release(session: Sessions.Session)
 	end
 end
 
+-- On someone's COLLECT ZONE, looking into their base. This is where they spawn.
+function Bases.home(plot: number): CFrame
+	local frame = Plots.place(plot)
+	local at = frame * CFrame.new(Plots.CollectZone + Vector3.new(0, 3.8, 0))
+	return CFrame.lookAt(at.Position, (frame * CFrame.new(0, 3.8, 0)).Position)
+end
+
 -- Just outside someone's COLLECT ZONE, looking at their base
 function Bases.front(plot: number): CFrame
 	local frame = Plots.place(plot)

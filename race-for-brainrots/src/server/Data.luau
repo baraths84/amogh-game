@@ -26,6 +26,7 @@ export type Save = {
 	tips: { [string]: boolean }, -- hints already shown
 	seen: number, -- when they last played
 	receipts: { [string]: number },
+	paid: { speed: number, strength: number }, -- levels bought with Robux, which a rebirth keeps
 }
 
 local Data = {}
@@ -34,6 +35,7 @@ function Data.new(): Save
 	return {
 		money = 0, earned = 0, speed = 0, strength = 0, backpack = 0, tier = 1, rebirths = 0,
 		best = 0, races = 0, wins = 0, nextId = 1, items = {}, holding = {}, found = {}, tips = {}, seen = 0, receipts = {},
+		paid = { speed = 0, strength = 0 },
 	}
 end
 
@@ -94,6 +96,10 @@ function Data.clean(raw: any): Save
 				table.insert(data.holding, kind)
 			end
 		end
+	end
+	if type(raw.paid) == "table" then
+		data.paid.speed = math.floor(number(raw.paid.speed, Config.Upgrades.speed.max))
+		data.paid.strength = math.floor(number(raw.paid.strength, Config.Upgrades.strength.max))
 	end
 	if type(raw.receipts) == "table" then
 		for id, at in raw.receipts do

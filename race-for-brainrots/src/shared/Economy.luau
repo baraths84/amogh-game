@@ -64,6 +64,19 @@ function Economy.upgradePrice(which: string, level: number): number?
 	return if level >= upgrade.max then nil else round(upgrade.first * upgrade.growth ^ level)
 end
 
+-- What several levels cost together, or nil if there aren't that many left
+function Economy.upgradesPrice(which: string, level: number, count: number): number?
+	local total = 0
+	for i = 0, count - 1 do
+		local price = Economy.upgradePrice(which, level + i)
+		if not price then
+			return nil
+		end
+		total += price
+	end
+	return total
+end
+
 -- How many slots are open on each floor after this many rebirths
 function Economy.floors(rebirths: number): { number }
 	local out = { Config.FirstFloorSlots }

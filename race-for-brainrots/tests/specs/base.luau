@@ -53,8 +53,20 @@ for _, shop in { "SpeedShop", "StrengthShop" } do
 	w.run(0.3)
 	for _, key in if shop == "SpeedShop" then { "speed" } else { "strength", "backpack" } do
 		local run0, room0 = S.speed(s), S.capacity(s)
-		press(shop, key, "Buy")
+		press(shop, key .. 1, "Buy")
 		check(key .. " can be bought", s.data[key] == 1)
+		if key ~= "backpack" then
+			S.earn(s, 1e9)
+			local cost, had = E.upgradesPrice(key, 1, 5), s.data.money
+			press(shop, key .. 5, "Buy")
+			check("+5 " .. key .. " costs the same as five times +1", s.data[key] == 6 and s.data.money <= had - cost + 1e4)
+			press(shop, key .. 10, "Buy")
+			check("+10 " .. key, s.data[key] == 16)
+			local box = gui[shop].Body:FindFirstChild(key .. 10)
+			check("the numbers say now and after", tonumber(box.To.Text) > tonumber(box.From.Text))
+			box.Robux.Activated:Fire()
+			check("the Robux button says it isn't on sale yet", string.find(w.notes[#w.notes], "isn't on sale yet") ~= nil and s.data[key] == 16)
+		end
 		if key == "speed" then check("and you're faster", S.speed(s) > run0) end
 		if key == "backpack" then check("and you carry one more", S.capacity(s) == room0 + 1) end
 	end
@@ -66,8 +78,13 @@ check("strength makes a pile lighter", E.weightShare({ 1, 1, 1, 1, 1 }, 10) > E.
 check("five without strength is very heavy", E.weightShare({ 1, 1, 1, 1, 1 }, 0) <= 0.55)
 check("one is normal", E.weightShare({ 1 }, 0) == 1)
 
+-- Slow Mode
+press("Side", "SlowMode")
+check("Slow Mode walks", hum.WalkSpeed == 16)
+press("Side", "SlowMode")
+check("and off again", hum.WalkSpeed > 16)
 -- Side menu
-for _, name in { "Rebirth", "Trade", "Index" } do
+for _, name in { "Shop", "Rebirth", "Trade", "Index" } do
 	press("Side", name)
 	check(name .. " opens", gui[name].Visible)
 	press(name, "Close")
@@ -156,10 +173,22 @@ press("Tests", "Test")
 for _, name in { "money", "levels", "brainrots", "rebirth" } do press("Tests", name) end
 check("the Studio test buttons work", s.data.rebirths == 7)
 press("Index", "Close")
-gui:FindFirstChild("Race").Activated:Fire()
+local map = w.workspace.Map
+for _, one in { { "Speed", "SpeedShop" }, { "Strength", "StrengthShop" } } do
+	press("Go", one[1])
+	w.run(0.4)
+	local gap = root.Position - map[one[2]].Zone.Position
+	check("the " .. one[1] .. " button takes you to the shop and opens it", math.abs(gap.X) < 1 and math.abs(gap.Z) < 1 and gui[one[2]].Visible)
+end
+w.ask(p, "go", "Gate") w.ask(p, "go", {})
+gui.StrengthShop.Close.Activated:Fire()
+press("Go", "Race")
 w.run(0.3)
-check("the RACE button starts a race", s.race ~= nil)
-w.run(4)
+check("the JOIN RACE button starts a race", s.race ~= nil)
+w.ask(p, "go", "SpeedShop")
+w.run(0.1)
+check("no shop trips during a race", root.Position.Z < 0)
+w.run(6.5)
 press("Tests", "ahead")
 check("+200 m works", s.race.guard.d > 780)
 gui.Dash.Activated:Fire()

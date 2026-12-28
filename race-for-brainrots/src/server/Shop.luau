@@ -16,12 +16,14 @@ local function poor(session: Sessions.Session, price: number)
 	Sessions.note(session.player, `You need ${Economy.short(price - session.data.money)} more`, "bad")
 end
 
-function Shop.upgrade(session: Sessions.Session, which: any)
+-- count is 1, 5 or 10 levels at once
+function Shop.upgrade(session: Sessions.Session, which: any, count: any)
 	if type(which) ~= "string" or not (Config.Upgrades :: any)[which] or session.race then
 		return
 	end
+	local many = if count == 5 or count == 10 then count else 1
 	local levels = session.data :: any
-	local price = Economy.upgradePrice(which, levels[which])
+	local price = Economy.upgradesPrice(which, levels[which], many)
 	if not price then
 		return
 	end
@@ -29,7 +31,7 @@ function Shop.upgrade(session: Sessions.Session, which: any)
 		poor(session, price)
 		return
 	end
-	levels[which] += 1
+	levels[which] += many
 	Sessions.note(session.player, if which == "speed" then "You run faster!" elseif which == "strength" then "You carry heavy things faster!" else "You can carry one more brainrot!", "good")
 end
 
@@ -61,7 +63,7 @@ function Shop.rebirth(session: Sessions.Session)
 	end
 	local before = Economy.slots(data.rebirths)
 	data.rebirths += 1
-	data.money, data.speed, data.strength, data.backpack = 0, 0, 0, 0
+	data.money, data.speed, data.strength, data.backpack = 0, data.paid.speed, data.paid.strength, 0 -- what Robux paid for stays
 	-- Fill the new slots with the best of what's in storage
 	local spare: { Data.Item } = {}
 	for _, item in data.items do

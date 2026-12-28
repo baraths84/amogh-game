@@ -17,7 +17,8 @@ w = newWorld(records, { friends = 3, job = "job2" })
 p = w.join(7)
 w.run(1)
 s = w.session(p)
-check("everything comes back", s.data.money >= 12345 and #s.data.items == 2 and s.data.speed == 4 and s.data.rebirths == 1 and s.data.holding[1] == "bee" and s.data.tips.far)
+check("everything comes back", s.data.money >= 12345 and #s.data.items == 3 and s.data.speed == 4 and s.data.rebirths == 1 and s.data.tips.far)
+check("they spawn on the COLLECT ZONE, so what they carried goes in the base", #s.data.holding == 0 and s.data.items[3].kind == "bee")
 check("the base earned while they were away", s.data.items[1].cash > 1000)
 check("the same brainrot stands on a slot", s.data.items[1].slot ~= nil)
 -- A second server while the first still has it
@@ -32,7 +33,7 @@ w3.run(40)
 check("no progress is risked when Roblox is down", w3.session(sad) == nil and sad.kicked ~= nil)
 -- Broken saves are repaired
 local clean = w3.server("Data").clean({ money = 0 / 0, speed = 999, tier = -4, rebirths = 1, items = { { kind = "egg", slot = 1 }, { kind = "egg", slot = 1 }, { kind = "nope" }, 5, { kind = "bee", slot = 99 } }, holding = { "x", "bee" } })
-check("a broken save is repaired", clean.money == 0 and clean.speed == 30 and clean.tier == 1 and #clean.items == 3 and clean.items[2].slot == nil and clean.items[3].slot == nil and #clean.holding == 1)
+check("a broken save is repaired", clean.money == 0 and clean.speed == 45 and clean.tier == 1 and #clean.items == 3 and clean.items[2].slot == nil and clean.items[3].slot == nil and #clean.holding == 1)
 -- Leaving in a race
 local store = {}
 local w4 = newWorld(store, { friends = 3 })
@@ -58,3 +59,15 @@ local had = b.data.money
 check("the Money Truck pays", had > 0 and first == Enum.ProductPurchaseDecision.PurchaseGranted)
 market.ProcessReceipt(receipt)
 check("but only once", b.data.money == had)
+
+-- Ten levels for Robux
+items.Products.speed10.id = 333
+b.data.speed = 2
+market.ProcessReceipt({ PlayerId = 10, PurchaseId = "ten", ProductId = 333 })
+check("+10 speed for Robux", b.data.speed == 12)
+market.ProcessReceipt({ PlayerId = 10, PurchaseId = "ten", ProductId = 333 })
+check("only once", b.data.speed == 12)
+b.data.money = 1e12
+w5.server("Shop").rebirth(b)
+check("and a rebirth keeps it", b.data.rebirths == 1 and b.data.speed == 10)
+check("an unknown product isn't taken", market.ProcessReceipt({ PlayerId = 10, PurchaseId = "x", ProductId = 999 }) == Enum.ProductPurchaseDecision.NotProcessedYet)

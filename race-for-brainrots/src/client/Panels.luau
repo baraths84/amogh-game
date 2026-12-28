@@ -1,5 +1,6 @@
 --!strict
 -- The windows: Rebirth, Trade, Index with your own brainrots, and the two shops.
+local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -284,40 +285,87 @@ local function buildRebirth()
 end
 
 -- THE SHOPS
-type Row = { key: string, title: string, now: (State.State) -> string }
-local function buildShop(name: string, title: string, color: Color3, rows: { Row }, extras: { string })
-	local shown = {}
-	for _, key in extras do -- Robux items appear once they have an id
-		local item = (Items.Passes :: any)[key] or (Items.Products :: any)[key]
-		if item.id ~= 0 then
-			table.insert(shown, key)
-		end
+local ROW = 116
+type Row = { key: string, title: string, count: number, icon: string?, now: (State.State, number) -> number }
+local function buildShop(name: string, title: string, icon: string, rows: { Row }, extras: { string })
+	local panel = window(name, title, 600, 52 + #rows * ROW + #extras * 84, Ui.Blue)
+	local frame, body = panel.frame, panel.body
+	frame.BackgroundColor3 = Color3.fromRGB(96, 226, 255);
+	(frame:FindFirstChild("Top") :: Instance):Destroy()
+	-- A big title over the edge, with a light blue copy behind it
+	for i, shade in { Color3.fromRGB(96, 226, 255), Ui.White } do
+		local words = Ui.text(`Title{i}`, title, UDim2.fromOffset(20, -66 + i * 13), UDim2.new(1, -60, 0, 64), 60, frame, shade)
+		words.TextScaled, words.TextWrapped = true, false
+		words.FontFace = Ui.Fat
 	end
-	local panel = window(name, title, 560, 70 + #rows * 116 + #shown * 84, color)
-	local body = panel.body
 	local draws = {}
 	for i, row in rows do
-		local box = Ui.box(row.key, UDim2.fromOffset(0, (i - 1) * 116), UDim2.new(1, 0, 0, 104), Vector2.zero, Ui.Cell, body, 14)
-		local heading = Ui.text("Heading", row.title, UDim2.fromOffset(16, 10), UDim2.fromOffset(310, 34), 28, box)
-		local about = Ui.text("About", "", UDim2.fromOffset(16, 48), UDim2.fromOffset(310, 44), 21, box, Color3.fromRGB(206, 216, 246))
-		heading.TextXAlignment, about.TextXAlignment = Enum.TextXAlignment.Left, Enum.TextXAlignment.Left
-		local buy = Ui.button("Buy", "", UDim2.new(1, -14, 0.5, 0), UDim2.fromOffset(168, 66), Vector2.new(1, 0.5), Ui.Green, box, 28)
+		local box = Ui.box(row.key .. row.count, UDim2.fromOffset(0, (i - 1) * ROW), UDim2.new(1, 0, 0, ROW - 12), Vector2.zero, Ui.White, body, 8)
+		local fade = Instance.new("UIGradient")
+		fade.Color = ColorSequence.new(Color3.fromRGB(84, 214, 255), Color3.fromRGB(24, 84, 250))
+		fade.Rotation = 90
+		fade.Parent = box
+		-- One, two or three of the picture
+		local spots = if row.count == 1 then { { 24, 4, 92 } } elseif row.count == 5 then { { 2, 16, 72 }, { 64, 16, 72 } } else { { 34, -4, 62 }, { 2, 38, 62 }, { 66, 38, 62 } }
+		for _, spot in spots do
+			Ui.model(row.icon or icon, UDim2.fromOffset(spot[1], spot[2]), UDim2.fromOffset(spot[3], spot[3]), box)
+		end
+		Ui.text("Heading", `+{row.count} {row.title}`, UDim2.fromOffset(134, 4), UDim2.fromOffset(218, 32), 25, box)
+		local from = Ui.text("From", "", UDim2.fromOffset(130, 40), UDim2.fromOffset(86, 50), 40, box)
+		local arrow = Ui.group("Arrow", UDim2.fromOffset(242, 66), UDim2.fromOffset(44, 34), MIDDLE, box)
+		for k, bar in { { 0.36, 0.5, 0.72, 0.34, 0 }, { 0.76, 0.32, 0.52, 0.28, 45 }, { 0.76, 0.68, 0.52, 0.28, -45 } } do
+			local piece = Instance.new("Frame")
+			piece.Name = `Bar{k}`
+			piece.AnchorPoint = MIDDLE
+			piece.Position, piece.Size, piece.Rotation = UDim2.fromScale(bar[1], bar[2]), UDim2.fromScale(bar[3], bar[4]), bar[5]
+			piece.BackgroundColor3 = Ui.White
+			piece.BorderSizePixel = 0
+			piece.Parent = arrow
+		end
+		local to = Ui.text("To", "", UDim2.fromOffset(268, 40), UDim2.fromOffset(86, 50), 40, box)
+		local product = (Items.Products :: any)[row.key .. "10"]
+		local robux = product ~= nil
+		local buy = Ui.button("Buy", "", UDim2.new(1, -14, 0, if robux then 7 else 21), UDim2.fromOffset(188, if robux then 42 else 58), Vector2.new(1, 0), Ui.Green, box, if robux then 28 else 32)
 		buy.Activated:Connect(function()
-			Ask:FireServer("upgrade", row.key)
+			Ask:FireServer("upgrade", row.key, row.count)
 		end)
+		local pink: TextButton? = nil
+		if robux then
+			local new = Ui.button("Robux", `\u{E002} {product.robux}`, UDim2.new(1, -14, 1, -7), UDim2.fromOffset(188, 42), Vector2.new(1, 1), Color3.fromRGB(255, 84, 214), box, 28)
+			Ui.text("Plus", "+10", UDim2.new(1, -40, 0, -10), UDim2.fromOffset(56, 26), 21, new)
+			new.Activated:Connect(function()
+				Ask:FireServer("buy", row.key .. "10")
+			end)
+			pink = new
+			task.spawn(function() -- Roblox knows the real price
+				if product.id == 0 then
+					return
+				end
+				local ok, info = pcall(function()
+					return MarketplaceService:GetProductInfoAsync(product.id, Enum.InfoType.Product)
+				end)
+				if ok and info and info.PriceInRobux then
+					Ui.say(new, `\u{E002} {info.PriceInRobux}`)
+				end
+			end)
+		end
 		table.insert(draws, function(state: State.State)
 			local level = (state :: any)[row.key]
-			local price = Economy.upgradePrice(row.key, level)
-			heading.Text = `{row.title}  Lv {level}`
-			about.Text = row.now(state)
+			local price = Economy.upgradesPrice(row.key, level, row.count)
+			local most = (Config.Upgrades :: any)[row.key].max
+			from.Text = tostring(row.now(state, level))
+			to.Text = tostring(row.now(state, math.min(most, level + row.count)))
 			Ui.say(buy, if price then `${Economy.short(price)}` else "MAX")
 			buy.BackgroundColor3 = if price and state.money >= price then Ui.Green else Ui.Grey
+			if pink then
+				pink.BackgroundColor3 = if level + 10 <= most then Color3.fromRGB(255, 84, 214) else Ui.Grey
+			end
 		end)
 	end
-	for i, key in shown do
+	for i, key in extras do
 		local pass = (Items.Passes :: any)[key]
 		local item = pass or (Items.Products :: any)[key]
-		local box = Ui.box(key, UDim2.fromOffset(0, #rows * 116 + (i - 1) * 84), UDim2.new(1, 0, 0, 74), Vector2.zero, Ui.Purple, body, 14)
+		local box = Ui.box(key, UDim2.fromOffset(0, #rows * ROW + (i - 1) * 84), UDim2.new(1, 0, 0, 74), Vector2.zero, Ui.Purple, body, 14)
 		local heading = Ui.text("Heading", item.name, UDim2.fromOffset(16, 6), UDim2.fromOffset(330, 30), 24, box, Ui.Yellow)
 		local about = Ui.text("About", item.about, UDim2.fromOffset(16, 36), UDim2.fromOffset(330, 32), 16, box)
 		heading.TextXAlignment, about.TextXAlignment = Enum.TextXAlignment.Left, Enum.TextXAlignment.Left
@@ -469,27 +517,35 @@ function Panels.start()
 	buildIndex()
 	buildRebirth()
 	buildTrade()
-	buildShop("SpeedShop", "SPEED SHOP", Ui.Blue, {
-		{ key = "speed", title = "Speed", now = function(state)
-			local after = Economy.speed(math.min(Config.Upgrades.speed.max, state.speed + 1), state.rebirths)
-			return string.format("%.1f  >  %.1f", Economy.speed(state.speed, state.rebirths), after)
-		end },
-	}, { "speed", "cash" })
-	buildShop("StrengthShop", "STRENGTH SHOP", Ui.Red, {
-		{ key = "strength", title = "Strength", now = function(state)
-			local five = { 1, 1, 1, 1, 1 }
-			local function share(level: number): number
-				return math.floor(Economy.weightShare(five, level) * 100 + 0.5)
-			end
-			return `With 5 brainrots: {share(state.strength)}%  >  {share(math.min(Config.Upgrades.strength.max, state.strength + 1))}%`
-		end },
-		{ key = "backpack", title = "Backpack", now = function(state)
-			return `Carry {state.capacity}  >  {state.capacity + (if state.backpack < Config.Upgrades.backpack.max then 1 else 0)} brainrots`
-		end },
-	}, { "bag", "money" })
+	local speed: { Row }, strength: { Row } = {}, {}
+	for _, count in { 1, 5, 10 } do
+		table.insert(speed, { key = "speed", title = "Speed", count = count, now = function(state: State.State, level: number)
+			return math.floor(Economy.speed(level, state.rebirths) + 0.5)
+		end })
+		table.insert(strength, { key = "strength", title = "Strength", count = count, now = function(_state: State.State, level: number)
+			return level
+		end })
+	end
+	table.insert(strength, { key = "backpack", title = "Backpack", count = 1, icon = "backpack", now = function(state: State.State, level: number)
+		return state.capacity + level - state.backpack
+	end })
+	buildShop("SpeedShop", "SPEED UPGRADES", "shoe", speed, {})
+	buildShop("StrengthShop", "STRENGTH UPGRADES", "dumbbell", strength, {})
+	-- Everything for Robux
+	buildShop("Shop", "SHOP", "basket", {}, { "money", "speed", "bag", "cash" })
+	Hud.onButton.Shop = function()
+		toggle("Shop")
+	end
 	for _, name in { "Rebirth", "Trade", "Index" } do
 		Hud.onButton[name] = function()
 			toggle(name)
+		end
+	end
+	for _, button in { "Speed", "Strength" } do
+		local shop = button .. "Shop"
+		Hud.onButton[button] = function() -- to the shop, and open it
+			Ask:FireServer("go", shop)
+			Panels.show(shop)
 		end
 	end
 	State.watch(function(state)

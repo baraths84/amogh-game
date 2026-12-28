@@ -1,6 +1,6 @@
 --!strict
--- What's always on screen: your money, three side buttons, the RACE button, and
--- during a race the clock, distance, weight, speed, standings and the Husatron.
+-- What's always on screen: your money, your speed, the pictures to tap (Shop, Index, Rebirth and
+-- Trade on the left; Strength, Join Race and Speed on the right), and during a race the clock, distance, weight, speed, standings and the Husatron.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -23,77 +23,23 @@ local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEna
 local Hud = {}
 Hud.gui = nil :: any
 Hud.onButton = {} :: { [string]: () -> () }
+Hud.onHold = function(_down: boolean) end
 
-local TOP, MIDDLE, LEFT = Vector2.new(0.5, 0), Vector2.new(0.5, 0.5), Vector2.new(0, 0.5)
+local TOP, LEFT = Vector2.new(0.5, 0), Vector2.new(0, 0.5)
 local gui: ScreenGui
-local purse: Frame, money: TextLabel, income: TextLabel
-local side: Frame, raceButton: TextButton
+local purse: Frame, pace: TextLabel, money: TextLabel, income: TextLabel
+local side: Frame, go: Frame
 local race: Frame, clock: TextLabel, meters: TextLabel, zone: TextLabel
-local cards: Frame, weight: TextLabel, speed: TextLabel, dash: TextButton
+local cards: Frame, weight: TextLabel, speed: TextLabel, dash: TextButton, hold: TextButton
 local danger: Frame, dangerFill: Frame, dangerWords: TextLabel
 local standings: Frame
 local rows: { TextLabel } = {}
 local toasts: Frame, tip: Frame, center: TextLabel
 local shownMoney = 0
 
--- ICONS: plain white shapes everyone knows
-local function bar(parent: Instance, x: number, y: number, w: number, h: number, turn: number, color: Color3?): Frame
-	local new = Instance.new("Frame")
-	new.AnchorPoint = MIDDLE
-	new.Position = UDim2.fromScale(x, y)
-	new.Size = UDim2.fromScale(w, h)
-	new.Rotation = turn
-	new.BackgroundColor3 = color or Ui.White
-	new.BorderSizePixel = 0
-	new.Parent = parent
-	return new
-end
-local function head(parent: Instance, x: number, y: number, size: number, turn: number)
-	local new = Ui.text("Head", "▲", UDim2.fromScale(x - size / 2, y - size / 2), UDim2.fromScale(size, size), 20, parent)
-	new.TextScaled = true
-	new.Rotation = turn;
-	(new:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
-end
-
--- The rebirth circle: two arrows chasing each other
-local function rebirthIcon(parent: Frame, back: Color3)
-	local ring = bar(parent, 0.5, 0.5, 0.62, 0.62, 0)
-	ring.BackgroundTransparency = 1
-	Ui.round(ring, 100)
-	local line = Ui.edge(ring, 6, Ui.White)
-	line.Name = "Ring"
-	bar(parent, 0.86, 0.42, 0.3, 0.17, 0, back) -- the gaps
-	bar(parent, 0.14, 0.58, 0.3, 0.17, 0, back)
-	head(parent, 0.81, 0.56, 0.36, 180)
-	head(parent, 0.19, 0.44, 0.36, 0)
-end
--- Two arrows, one each way
-local function tradeIcon(parent: Frame)
-	bar(parent, 0.42, 0.34, 0.5, 0.13, 0)
-	head(parent, 0.76, 0.34, 0.4, 90)
-	bar(parent, 0.58, 0.68, 0.5, 0.13, 0)
-	head(parent, 0.24, 0.68, 0.4, -90)
-end
--- An open book
-local function indexIcon(parent: Frame)
-	for _, s in { -1, 1 } do
-		local page = bar(parent, 0.5 + s * 0.2, 0.5, 0.36, 0.6, s * -5)
-		Ui.round(page, 4)
-		for i = 0, 2 do
-			bar(page, 0.5, 0.25 + i * 0.24, 0.62, 0.08, 0, Ui.Blue)
-		end
-	end
-end
-
-local function sideButton(name: string, order: number, color: Color3, icon: (Frame, Color3) -> ())
-	local button = Ui.button(name, "", UDim2.fromOffset(0, (order - 1) * 104), UDim2.fromOffset(84, 84), Vector2.zero, color, side)
-	local art = Ui.group("Icon", UDim2.fromScale(0.5, 0.42), UDim2.fromScale(0.62, 0.62), MIDDLE, button)
-	icon(art, color)
-	local words = button:FindFirstChild("Words") :: TextLabel
-	words.Text = name
-	words.TextSize = 21
-	words.Position, words.Size = UDim2.new(0, -10, 1, -18), UDim2.new(1, 20, 0, 26)
-	button.Activated:Connect(function()
+-- One of the big pictures on the left or right
+local function iconButton(name: string, words: string, picture: string, x: number, y: number, size: number, parent: Instance)
+	Ui.icon(name, words, picture, UDim2.fromOffset(x, y), size, parent).Activated:Connect(function()
 		local act = Hud.onButton[name]
 		if act then
 			act()
@@ -217,7 +163,7 @@ function Hud.husatron(gap: number, mode: string, band: string, after: string?)
 	local near = 1 - math.clamp(gap / 60, 0, 1)
 	dangerFill.Size = UDim2.new(math.max(0.04, near), 0, 1, 0)
 	dangerFill.BackgroundColor3 = Ui.Green:Lerp(Ui.Red, near)
-	dangerWords.Text = if mode == "sleep" then "HUSATRON: warming up"
+	dangerWords.Text = if mode == "sleep" then "HUSATRON: waiting for you..."
 		elseif mode == "dance" then "HUSATRON: dancing"
 		elseif mode == "snack" or mode == "bait" then "HUSATRON: eating"
 		elseif mode == "leap" then "HUSATRON: jumping!"
@@ -225,25 +171,30 @@ function Hud.husatron(gap: number, mode: string, band: string, after: string?)
 		else `HUSATRON: {math.floor(gap)}m  {band}`
 end
 
-export type Row = { name: string, meters: number, you: boolean }
+export type Row = { name: string, meters: number, you: boolean, home: boolean? }
 function Hud.standings(list: { Row })
 	for i, label in rows do
 		local row = list[i]
 		label.Visible = row ~= nil
 		if row then
-			label.Text = `{i}. {row.name}  {math.floor(row.meters)}m`
+			label.Text = `{i}. {row.name}  {math.floor(row.meters)}m{if row.home then "  HOME" else ""}`
 			label.TextColor3 = if row.you then Ui.Yellow else Ui.White
 		end
 	end
 end
 
 function Hud.racing(on: boolean)
-	race.Visible, side.Visible = on, not on
-	raceButton.Visible = not on
+	race.Visible, side.Visible, go.Visible = on, not on, not on
 	dash.Visible = on
+	hold.Visible = false
 	purse.Visible = not on
 	center.Visible = false
 	tip.Visible = false
+end
+
+-- Next to a brainrot or not. On a computer the E beside it is enough.
+function Hud.canHold(can: boolean)
+	hold.Visible = can and touch
 end
 
 function Hud.start()
@@ -267,20 +218,40 @@ function Hud.start()
 	RunService.Heartbeat:Connect(fit)
 
 	-- Money, bottom left, or higher up on a phone so the thumbstick has room
-	purse = Ui.group("Purse", if touch then UDim2.new(0, 14, 0, 56) else UDim2.new(0, 18, 1, -18), UDim2.fromOffset(340, 76), if touch then Vector2.zero else Vector2.new(0, 1), gui)
-	money = Ui.text("Money", "$0", UDim2.new(), UDim2.new(1, 0, 0, 50), 48, purse, Ui.Money)
-	income = Ui.text("Income", "", UDim2.fromOffset(2, 48), UDim2.new(1, 0, 0, 26), 22, purse, Ui.White)
-	money.TextXAlignment, income.TextXAlignment = Enum.TextXAlignment.Left, Enum.TextXAlignment.Left
+	purse = Ui.group("Purse", if touch then UDim2.new(0, 14, 0, 56) else UDim2.new(0, 24, 1, -14), UDim2.fromOffset(420, 140), if touch then Vector2.zero else Vector2.new(0, 1), gui)
+	pace = Ui.text("Speed", "", UDim2.new(), UDim2.new(1, 0, 0, 50), 44, purse, Color3.fromRGB(110, 230, 255))
+	money = Ui.text("Money", "$0", UDim2.fromOffset(0, 50), UDim2.new(1, 0, 0, 60), 58, purse, Ui.Money)
+	income = Ui.text("Income", "", UDim2.fromOffset(2, 110), UDim2.new(1, 0, 0, 28), 22, purse, Ui.White)
+	for _, label in { pace, money, income } do
+		label.TextXAlignment = Enum.TextXAlignment.Left
+	end
+	for _, label in { pace, money } do
+		label.FontFace = Font.new(Ui.Font.Family, Enum.FontWeight.Regular, Enum.FontStyle.Italic)
+	end
 
-	side = Ui.group("Side", UDim2.new(0, 22, 0.5, 10), UDim2.fromOffset(84, 292), LEFT, gui)
-	sideButton("Rebirth", 1, Ui.Orange, rebirthIcon)
-	sideButton("Trade", 2, Ui.Green, tradeIcon)
-	sideButton("Index", 3, Ui.Blue, indexIcon)
-
-	raceButton = Ui.button("Race", "RACE!", UDim2.new(0.5, 0, 1, -24), UDim2.fromOffset(210, 70), Vector2.new(0.5, 1), Ui.Red, gui, 42)
-	raceButton.Activated:Connect(function()
-		Ask:FireServer("race")
+	-- Left: Slow Mode, and four pictures two by two
+	side = Ui.group("Side", UDim2.new(0, 24, 0.5, if touch then 60 else 20), UDim2.fromOffset(236, 236), LEFT, gui)
+	for i, one in { { "Shop", "basket" }, { "Index", "book" }, { "Rebirth", "rebirth" }, { "Trade", "trade" } } do
+		iconButton(one[1], string.upper(one[1]), one[2], (i - 1) % 2 * 126, (i - 1) // 2 * 126, 104, side)
+	end
+	Ui.text("SlowWords", "Slow Mode", UDim2.fromOffset(-4, -92), UDim2.fromOffset(130, 30), 24, side)
+	local switch = Ui.button("SlowMode", "", UDim2.fromOffset(4, -60), UDim2.fromOffset(100, 44), Vector2.zero, Ui.Grey, side)
+	Ui.round(switch, 22)
+	local knob = Ui.box("Knob", UDim2.fromOffset(4, 4), UDim2.fromOffset(36, 36), Vector2.zero, Ui.White, switch, 18)
+	switch.Activated:Connect(function()
+		Runner.slow = not Runner.slow
+		switch.BackgroundColor3 = if Runner.slow then Ui.Green else Ui.Grey
+		TweenService:Create(knob, TweenInfo.new(0.15), { Position = UDim2.fromOffset(if Runner.slow then 60 else 4, 4) }):Play()
 	end)
+
+	-- Right: the race, with a shop on each side
+	go = Ui.group("Go", UDim2.new(1, -28, 0.5, 40), UDim2.fromOffset(364, 130), Vector2.new(1, 0.5), gui)
+	iconButton("Strength", "STRENGTH", "dumbbell", 0, 24, 96, go)
+	iconButton("Race", "JOIN RACE", "flag", 118, 0, 126, go)
+	iconButton("Speed", "SPEED", "shoe", 266, 24, 96, go)
+	Hud.onButton.Race = function()
+		Ask:FireServer("race")
+	end
 
 	local mute = Ui.button("Sound", "♪", UDim2.new(1, -16, 0, 10), UDim2.fromOffset(44, 44), Vector2.new(1, 0), Ui.Panel, gui, 28)
 	mute.Activated:Connect(function()
@@ -324,6 +295,23 @@ function Hud.start()
 	Ui.round(dash, 55)
 	dash.Visible = false
 	dash.Activated:Connect(Runner.dash)
+	-- Phones get a big button to hold. It shows up next to a brainrot.
+	hold = Ui.button("Hold", "HOLD TO\nPICK UP", UDim2.new(1, -170, 1, -190), UDim2.fromOffset(130, 130), Vector2.new(1, 1), Ui.Green, gui, 25)
+	Ui.round(hold, 65)
+	hold.Visible = false
+	local finger: InputObject? = nil
+	hold.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			finger = input
+			Hud.onHold(true)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input == finger then
+			finger = nil
+			Hud.onHold(false)
+		end
+	end)
 
 	toasts = Ui.group("Toasts", UDim2.new(0.5, 0, 1, -170), UDim2.fromOffset(900, 220), Vector2.new(0.5, 1), gui)
 	local pile = Instance.new("UIListLayout")
@@ -339,6 +327,7 @@ function Hud.start()
 	center.Visible = false
 
 	State.watch(function(state)
+		pace.Text = `Speed: {math.floor(state.runSpeed + 0.5)}`
 		income.Text = `+${Economy.short(state.income)}/s`
 	end)
 	RunService.Heartbeat:Connect(function(dt)

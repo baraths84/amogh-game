@@ -3,19 +3,27 @@
 local Config = {
 	-- The race
 	RaceSeconds = 120, -- a race always lasts exactly this long
-	CountdownSeconds = 3, -- 3, 2, 1 before the clock starts
+	LineUpSeconds = 2.5, -- a look at everyone on the line, with the Husatron waiting behind them...
+	CountdownSeconds = 3, -- ...then 3, 2, 1. The clock starts after both
+	StartD = 18, -- studs past the entrance where everyone lines up
+	Lanes = { 10, -10, 20, -20, 30 }, -- where the bots stand. You get the middle.
 	StudsPerMeter = 4,
 	TrackMeters = 1600,
 	TrackHalfWidth = 38, -- studs from the middle to the edge you can run on
 	Bots = 5,
 	PickupEveryMeters = 5, -- one brainrot about this often
 	PickupReturns = 14, -- seconds until something new appears where one was taken
-	GrabReach = 8, -- studs
+	GrabReach = 10, -- studs
+	HoldSeconds = { 0.35, 0.45, 0.55, 0.7, 0.85, 1 }, -- how long you hold E, from Common to Fantastic
+	HoldSlows = 0.3, -- your speed while you hold it
+	-- First one back through the entrance with at least one brainrot gets this
+	HomeBonus = 50,
+	BotsHome = { from = 32, to = 62, share = 0.5 }, -- seconds until a bot turns back, and how many of them do
 	RacerPrize = { 1, 0.6, 0.4, 0.25, 0.15, 0.1 }, -- share of the prize for 1st, 2nd, 3rd...
 
 	-- Running
 	BaseSpeed = 20, -- studs a second with no upgrades
-	SpeedPerLevel = 1.5,
+	SpeedPerLevel = 1,
 	MaxSpeed = 82,
 	MinSpeedShare = 0.35, -- never slower than this, however much you carry
 	-- The HUSS: a quick burst sideways, or forward if you run straight
@@ -37,7 +45,7 @@ local Config = {
 			{ from = 1000, speed = 50, name = "NIGHTMARE" },
 			{ from = 1300, speed = 57, name = "NIGHTMARE" },
 		},
-		StartBehind = 30, -- studs behind the start line
+		StartBehind = 32, -- studs outside the entrance, where he waits
 		Sleeps = 4, -- seconds before he sets off
 		CatchReach = 8,
 		CatchUpGap = 200, -- farther behind than this, it runs a bit faster...
@@ -80,7 +88,7 @@ local Config = {
 
 	-- Upgrades: price = first * growth ^ level
 	Upgrades = {
-		speed = { max = 30, first = 25, growth = 1.85 },
+		speed = { max = 45, first = 15, growth = 1.507 },
 		strength = { max = 20, first = 60, growth = 2.45 },
 		backpack = { max = 7, first = 500, growth = 13 },
 	},

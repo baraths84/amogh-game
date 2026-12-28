@@ -180,11 +180,35 @@ end
 -- Someone who plays fairly well: runs, picks up what's near, and sidesteps things
 local function runner(world, player, root, humanoid, wish)
 	local Course = world.server("Course")
+	local held, since
 	return function()
 		local session = world.session(player)
 		local race = session.race
 		if not race then return "stop" end
 		local d, x = -root.Position.Z, root.Position.X
+		-- Holds E at what's near, standing still for it
+		if held then
+			local one = race.pickups[held]
+			if not one or clock - since > 1.2 or clock + 1000000 < race.flungUntil then
+				held = nil
+			else
+				humanoid.MoveDirection = Vector3.zero
+				if clock - since >= world.shared("Config").HoldSeconds[world.shared("Brainrots").RarityById[world.shared("Brainrots").ById[one.kind].rarity].order] then
+					world.ask(player, "grab", held)
+					held = nil
+				end
+				return
+			end
+		elseif #race.carry < world.server("Sessions").capacity(session) and clock + 1000000 > race.start then
+			for id, one in race.pickups do
+				if (one.d - d) ^ 2 + (one.x - x) ^ 2 < 49 then
+					held, since = id, clock
+					world.ask(player, "hold", id)
+					humanoid.MoveDirection = Vector3.zero
+					return
+				end
+			end
+		end
 		local aim = x
 		local room = world.server("Sessions").capacity(session)
 		if wish and wish.toss and race.hus.mode == "chase" and #race.carry > 1 and math.abs(race.hus.d - d) < 24 then

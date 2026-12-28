@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Bases = require(script.Parent.Bases)
@@ -21,7 +22,7 @@ local Sessions = require(script.Parent.Sessions)
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 
 local STEP = 1 / 15
-local START_D = 18 -- where the player lines up, just past the line
+local START_D = Config.StartD
 local HEIGHT = 3.5
 local EXIT_D = 11 -- back here, by the entrance, you leave the race
 local AWAY_D = 40 -- but only after getting at least this far
@@ -44,6 +45,8 @@ export type Race = {
 	safeUntil: number,
 	boostUntil: number,
 	away: boolean, -- has left the start area, so coming back means leaving
+	holdId: number, holdAt: number, -- the brainrot they hold E at, and since when
+	firstHome: number?, -- which bot was back first
 	random: Random,
 	over: boolean,
 }
@@ -107,16 +110,17 @@ function Race.begin(session: Sessions.Session): boolean
 	end
 	local now = Workspace:GetServerTimeNow()
 	local random = Random.new(math.floor(now * 1000) % 2 ^ 31 + player.UserId % 1000)
-	local start = now + Config.CountdownSeconds
+	local start = now + Config.LineUpSeconds + Config.CountdownSeconds
 	local race: Race = {
 		session = session, start = start, pickups = {}, coming = {}, nextPickup = 1, bots = {},
 		hus = Husatron.new(start), guard = Guard.new(START_D, 0), carry = {}, best = 0, bestAt = start, caught = 0,
-		flungUntil = 0, safeUntil = 0, boostUntil = 0, away = false, random = random, over = false,
+		flungUntil = 0, safeUntil = 0, boostUntil = 0, away = false, firstHome = nil, holdId = 0, holdAt = 0, random = random, over = false,
 	}
 	local roll = roller(race)
 	for i = 1, session.friends do
 		race.bots[i] = Racers.new(i, Sessions.speed(session), session.data.strength, Sessions.capacity(session), roll)
 		race.bots[i].tripAt += start
+		race.bots[i].homeAt += start
 	end
 	for meters = 12, Config.TrackMeters - 6, Config.PickupEveryMeters do
 		spawnAt(race, meters * Config.StudsPerMeter)
@@ -185,6 +189,14 @@ local function catch(race: Race, who: number, now: number)
 end
 
 -- The player says they touched a brainrot. Only counts if they could have.
+-- Started holding E at one. Picking it up only works after holding long enough.
+function Race.hold(session: Sessions.Session, id: any)
+	local race = session.race :: Race?
+	if race and type(id) == "number" and race.pickups[id] then
+		race.holdId, race.holdAt = id, Workspace:GetServerTimeNow()
+	end
+end
+
 function Race.grab(session: Sessions.Session, id: any)
 	local race = session.race :: Race?
 	if not race or race.over or type(id) ~= "number" then
@@ -193,6 +205,11 @@ function Race.grab(session: Sessions.Session, id: any)
 	local now = Workspace:GetServerTimeNow()
 	local pickup = race.pickups[id]
 	if not pickup or now < race.start or now < race.flungUntil then
+		return
+	end
+	-- A little less than on screen, as messages don't all take equally long
+	local order = Brainrots.RarityById[Brainrots.ById[pickup.kind].rarity].order
+	if race.holdId ~= id or now - race.holdAt < Config.HoldSeconds[order] * 0.7 then
 		return
 	end
 	local reach = Config.GrabReach + 4 + Race.carrySpeed(race) * 0.35
@@ -241,7 +258,9 @@ local function leave(race: Race)
 	if character and rootOf(player) then
 		character:PivotTo(CFrame.lookAt(Vector3.new(0, HEIGHT, 18), Vector3.new(0, HEIGHT, 60)))
 	end
-	Remotes.Race:FireClient(player, "left", race.carry)
+	local bonus = if #race.carry > 0 and not race.firstHome then Config.HomeBonus else 0
+	Sessions.earn(session, bonus)
+	Remotes.Race:FireClient(player, "left", race.carry, bonus)
 end
 
 local function finish(race: Race)
@@ -290,7 +309,7 @@ local function snapshot(race: Race)
 	for _, bot in race.bots do
 		table.insert(out, math.floor(bot.d * 10) / 10)
 		table.insert(out, math.floor(bot.x * 10) / 10)
-		table.insert(out, if bot.state == "run" then 1 elseif bot.state == "trip" then 2 else 3)
+		table.insert(out, if bot.state == "run" then 1 elseif bot.state == "trip" then 2 elseif bot.state == "home" then 4 else 3)
 		table.insert(out, math.floor(bot.best))
 	end
 	Remotes.Snap:FireClient(race.session.player, out)
@@ -360,6 +379,14 @@ local function step(race: Race, now: number, dt: number)
 			table.insert(who.carry, pickup.kind)
 			taken(race, pickup, who.index)
 		end)
+		if bot.state == "home" and not bot.told then
+			bot.told = true
+			if hus.target == bot.index then
+				hus.target = 0
+			end
+			Remotes.Race:FireClient(session.player, "botHome", bot.index, race.firstHome == nil)
+			race.firstHome = race.firstHome or bot.index
+		end
 	end
 	local runners: { [number]: Husatron.Runner } = { [0] = { d = guard.d, x = guard.x, safeUntil = race.safeUntil, best = race.best } }
 	for i, bot in race.bots do

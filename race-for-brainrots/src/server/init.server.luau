@@ -40,7 +40,16 @@ Trades.save = function(session)
 end
 Bases.onUpgrade = Shop.base
 
--- Players walk through each other, and start in front of their base after the first time
+-- Puts someone somewhere, and turns their camera the same way
+local function send(player: Player, to: CFrame)
+	local character = player.Character
+	if character and character:FindFirstChild("HumanoidRootPart") then
+		character:PivotTo(to)
+		Remotes.Race:FireClient(player, "moved", to)
+	end
+end
+
+-- Players walk through each other, and spawn on their own COLLECT ZONE
 local function onCharacter(player: Player, character: Model)
 	local function ghost(part: Instance)
 		if part:IsA("BasePart") then
@@ -57,8 +66,8 @@ local function onCharacter(player: Player, character: Model)
 		task.wait() -- after Roblox has put them at the spawn
 		if session.race then
 			Race.returned(session)
-		elseif session.data.races > 0 then -- they know the way to the race, so they start at home
-			character:PivotTo(Bases.front(session.plot))
+		else
+			send(player, Bases.home(session.plot))
 		end
 	end
 end
@@ -126,6 +135,14 @@ local ACTIONS: { [string]: (Sessions.Session, any, any) -> () } = {
 			Race.begin(session)
 		end
 	end,
+	go = function(session, where) -- the SPEED and STRENGTH buttons take you to that shop
+		if (where == "SpeedShop" or where == "StrengthShop") and not session.race and not Trades.busy(session.player) then
+			local pad = ((Workspace :: any).Map[where].Zone :: BasePart).Position
+			local at = Vector3.new(pad.X, 3.8, pad.Z)
+			send(session.player, CFrame.lookAt(at, at - Vector3.zAxis))
+		end
+	end,
+	hold = Race.hold,
 	grab = Race.grab,
 	toss = Race.toss,
 	upgrade = Shop.upgrade,

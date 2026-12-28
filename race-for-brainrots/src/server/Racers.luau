@@ -21,7 +21,7 @@ export type Racer = {
 	carry: { string },
 	best: number, -- farthest so far, in studs
 	bestAt: number, -- when it got there, to settle ties
-	state: string, -- run, trip, flung
+	state: string, -- run, trip, flung, home
 	busyUntil: number,
 	safeUntil: number,
 	aim: number, -- which way across the track it's heading
@@ -29,6 +29,8 @@ export type Racer = {
 	thinkAt: number,
 	tripAt: number,
 	pace: number, -- builds up while running
+	homeAt: number, -- when it turns around and runs home with what it has
+	told: boolean, -- the player knows it is home
 	fromD: number, fromX: number, toD: number, toX: number, -- while being flung
 }
 export type Pickup = { id: number, d: number, x: number, kind: string }
@@ -39,29 +41,27 @@ local Racers = {}
 local PACES = { 0.76, 0.87, 0.95, 1.03, 1.12, 0.82, 1.07, 0.9 }
 
 function Racers.new(index: number, playerSpeed: number, strength: number, room: number, roll: () -> number): Racer
-	local lane = (index - (Config.Bots + 1) / 2) * 11
-	if lane >= 0 then
-		lane += 5.5 -- leaves the middle for the player
-	else
-		lane -= 5.5
-	end
+	local lane = Config.Lanes[(index - 1) % #Config.Lanes + 1]
 	return {
-		index = index, d = 16, x = math.clamp(lane, -32, 32),
+		index = index, d = Config.StartD, x = lane,
 		speed = playerSpeed * PACES[(index - 1) % #PACES + 1] * (0.96 + roll() * 0.08),
 		strength = math.max(0, strength + math.floor(roll() * 5) - 2),
 		room = math.clamp(math.floor(1.5 + roll() * room), 1, 8),
 		greed = 0.25 + roll() * 0.75,
 		carry = {}, best = 0, bestAt = 0, state = "run", busyUntil = 0, safeUntil = 0,
 		aim = lane, want = nil, thinkAt = 0, tripAt = 12 + roll() * 25, pace = 0.3,
-		fromD = 0, fromX = 0, toD = 0, toX = 0,
+		-- The first one always goes home, so there is always someone to beat
+		homeAt = if index == 1 or roll() < Config.BotsHome.share then Config.BotsHome.from + roll() * (Config.BotsHome.to - Config.BotsHome.from) else math.huge,
+		told = false, fromD = 0, fromX = 0, toD = 0, toX = 0,
 	}
 end
 
 -- Picks the brainrot most worth the trip
-local function choose(racer: Racer, pickups: { [number]: Pickup }): number?
+-- way is 1 on the way out and -1 on the way home
+local function choose(racer: Racer, pickups: { [number]: Pickup }, way: number): number?
 	local best, bestScore = nil, 0
 	for id, pickup in pickups do
-		local ahead = pickup.d - racer.d
+		local ahead = (pickup.d - racer.d) * way
 		if ahead > 3 and ahead < 90 then
 			local across = math.abs(pickup.x - racer.x)
 			if across < ahead * (0.35 + racer.greed * 0.5) then
@@ -79,7 +79,9 @@ end
 -- Moves one racer by dt. grab is called when it reaches a brainrot. chased is
 -- true while the Husatron is after this one and close.
 function Racers.step(racer: Racer, now: number, dt: number, pickups: { [number]: Pickup }, chased: boolean, roll: () -> number, grab: (Racer, Pickup) -> ())
-	if racer.state == "flung" then
+	if racer.state == "home" then
+		return
+	elseif racer.state == "flung" then
 		local share = 1 - math.clamp((racer.busyUntil - now) / Config.Husatron.FlingSeconds, 0, 1)
 		racer.d = racer.fromD + (racer.toD - racer.fromD) * share
 		racer.x = racer.fromX + (racer.toX - racer.fromX) * share
@@ -93,8 +95,9 @@ function Racers.step(racer: Racer, now: number, dt: number, pickups: { [number]:
 		end
 		racer.state = "run"
 	end
+	local way = if now >= racer.homeAt and #racer.carry > 0 then -1 else 1
 	local finish = Config.TrackMeters * Config.StudsPerMeter - 24
-	if racer.d >= finish then
+	if racer.d >= finish and way == 1 then
 		return -- made it to the end, and enjoys the view
 	end
 	if now >= racer.tripAt then
@@ -104,7 +107,7 @@ function Racers.step(racer: Racer, now: number, dt: number, pickups: { [number]:
 	end
 	if now >= racer.thinkAt then
 		racer.thinkAt = now + 0.25 + roll() * 0.35
-		racer.want = if #racer.carry < racer.room then choose(racer, pickups) else nil
+		racer.want = if #racer.carry < racer.room then choose(racer, pickups, way) else nil
 		if chased then
 			racer.aim = math.clamp(racer.x + (if roll() < 0.5 then -16 else 16), -33, 33) -- zigzags in a panic
 		elseif roll() < 0.12 then
@@ -115,19 +118,25 @@ function Racers.step(racer: Racer, now: number, dt: number, pickups: { [number]:
 	if want then
 		racer.aim = want.x
 	end
-	local target = Course.dodge(racer.x, racer.d) or racer.aim
+	local target = Course.dodge(racer.x, if way == 1 then racer.d else racer.d - 27) or racer.aim
 	racer.pace = math.min(1, racer.pace + dt * 0.8)
 	local speed = racer.speed * racer.pace * Economy.weightShare(Economy.weights(racer.carry), racer.strength) * (if chased then 1.06 else 1)
 	local side = math.clamp(target - racer.x, -speed * dt * 0.7, speed * dt * 0.7)
 	racer.x = math.clamp(racer.x + side, -36, 36)
-	racer.d = math.min(finish, racer.d + math.sqrt(math.max(0, (speed * dt) ^ 2 - side ^ 2)))
+	racer.d = math.min(finish, racer.d + way * math.sqrt(math.max(0, (speed * dt) ^ 2 - side ^ 2)))
+	if way == -1 and racer.d < Config.StartD - 7 then
+		racer.state = "home"
+		racer.safeUntil = math.huge
+		return
+	end
 	if racer.d > racer.best then
 		racer.best, racer.bestAt = racer.d, now
 	end
 	if want and math.abs(want.x - racer.x) < 3.5 and math.abs(want.d - racer.d) < 4 then
 		racer.want = nil
+		racer.pace = math.min(racer.pace, 0.4) -- slows down to pick it up, like you
 		grab(racer, want)
-	elseif want and want.d < racer.d - 3 then
+	elseif want and (want.d - racer.d) * way < -3 then
 		racer.want = nil
 	end
 end

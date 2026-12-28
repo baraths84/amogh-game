@@ -179,7 +179,7 @@ end
 
 local EVENTS = { "Activated", "MouseClick", "InputBegan", "InputEnded", "AttributeChanged", "CharacterAdded", "PlayerAdded",
 	"PlayerRemoving", "OnServerEvent", "OnClientEvent", "WindowFocusReleased", "Completed", "PreSimulation", "PreRender",
-	"PromptGamePassPurchaseFinished", "JumpRequest", "Triggered", "MouseEnter", "MouseLeave", "Idled", "MenuClosed", "Destroying", "DescendantAdded", "ChildAdded", "Heartbeat" }
+	"PromptGamePassPurchaseFinished", "JumpRequest", "Triggered", "PromptShown", "PromptHidden", "PromptButtonHoldBegan", "PromptButtonHoldEnded", "MouseEnter", "MouseLeave", "Idled", "MenuClosed", "Destroying", "DescendantAdded", "ChildAdded", "Heartbeat" }
 local function typeof(value) return if getmetatable(value) == v3 then "Vector3" else type(value) end
 local RaycastParams = { new = function() return {} end }
 local PARTS = { Part = true, SpawnLocation = true, WedgePart = true }
@@ -256,6 +256,8 @@ function methods:SetAttribute(key, value)
 	end
 end
 function methods:GetAttribute(key) return self.attrs[key] end
+function methods:InputHoldBegin() self.PromptButtonHoldBegan:Fire() end
+function methods:InputHoldEnd() self.PromptButtonHoldEnded:Fire() end
 function methods:GetPropertyChangedSignal() return Signal() end
 function methods:GetAttributeChangedSignal(name)
 	local signal = Signal()

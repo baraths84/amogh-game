@@ -22,6 +22,8 @@ Runner.share = 1 -- what's left of your speed after the weight
 Runner.speed = 0 -- right now, for the screen
 Runner.dashAt = 0 -- when you can dash again
 Runner.flying = false -- being flung
+Runner.slow = false -- Slow Mode: a normal walk around the bases, however fast you are
+Runner.grabbing = false -- holding E at a brainrot, which slows you down
 
 local slow: { Patch }, boosts: { Patch } = {}, {}
 local pace, boostUntil, dashUntil = 0, 0, 0
@@ -136,6 +138,7 @@ end
 
 function Runner.reset()
 	pace, boostUntil, dashUntil, Runner.dashAt = 0, 0, 0, 0
+	Runner.grabbing = false
 end
 
 function Runner.start()
@@ -165,7 +168,7 @@ function Runner.start()
 		end
 		local now = os.clock()
 		if not Runner.racing then
-			humanoid.WalkSpeed = math.clamp(state.runSpeed, 24, 44) -- the plaza is no place to go too fast
+			humanoid.WalkSpeed = if Runner.slow then 16 else math.clamp(state.runSpeed, 24, 44) -- the plaza is no place to go too fast
 			Runner.speed = humanoid.WalkSpeed
 			return
 		end
@@ -197,6 +200,9 @@ function Runner.start()
 			speed *= Config.BoostTimes
 		elseif grounded and over(slow, root.Position) then
 			speed *= Config.SlowTimes
+		end
+		if Runner.grabbing then
+			speed *= Config.HoldSlows
 		end
 		humanoid.WalkSpeed = speed
 		Runner.speed = if way.Magnitude > 0.1 then speed else 0

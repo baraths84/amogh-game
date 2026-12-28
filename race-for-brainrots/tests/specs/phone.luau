@@ -12,7 +12,7 @@ local closest = 1e9
 for i = 1, 8 do for j = i + 1, 8 do closest = math.min(closest, (plots.place(i).Position - plots.place(j).Position).Magnitude) end end
 check("bases don't touch", closest > plots.Width + 12)
 for player, session in w.server("Sessions").all do w.server("Race").begin(session) end
-w.run(4)
+w.run(6.5)
 check("eight races at once", w.session(p).race ~= nil)
 check("the HUSS button is there", gui.Dash.Visible)
 hum.MoveDirection = Vector3.new(1, 0, 0)

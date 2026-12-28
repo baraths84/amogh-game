@@ -12,11 +12,14 @@ check("all 8 bases stand there, also the empty ones", #w.workspace.Bases:GetChil
 check("yours is marked", w.workspace.Bases.Base1.Sign:FindFirstChild("Yours") ~= nil)
 check("the base has 10 open slots from the start", w.shared("Economy").slots(0) == 10 and w.workspace.Bases.Base1.Slots:FindFirstChild("Pad10") ~= nil and not w.workspace.Bases.Base1.Slots:FindFirstChild("Pad11"))
 check("the sign has their name", w.workspace.Bases.Base1.Sign.SurfaceGui.Words.Text == "Tester7's Base")
+local home = w.workspace.Bases.Base1.CollectMat.Position
+check("they spawn on their COLLECT ZONE", (Vector3.new(root.Position.X, 0, root.Position.Z) - Vector3.new(home.X, 0, home.Z)).Magnitude < 1)
+check("and look at their base", (w.workspace.CurrentCamera.CFrame.LookVector - (w.shared("Plots").place(1).LookVector * -1)).Magnitude < 0.5)
 local arrow = w.workspace:FindFirstChild("Arrow")
 check("an arrow shows the way to the race", arrow ~= nil)
 local side = {}
 for _, one in gui.Side:GetChildren() do if one:IsA("TextButton") then table.insert(side, one.Name) end end
-check("the side menu has only Rebirth, Trade and Index", table.concat(side, ",") == "Rebirth,Trade,Index")
+check("on the left are Shop, Index, Rebirth, Trade and Slow Mode", table.concat(side, ",") == "Shop,Index,Rebirth,Trade,SlowMode")
 
 root.Position = Vector3.new(0, 3, 6)
 w.run(0.3)
@@ -67,9 +70,10 @@ check("it earns money", cash > 0)
 check("the green pad shows the money", string.find(w.workspace.Bases.Base1.Slots.Pad1.Money.Words.Text, "%$%d") ~= nil)
 local money = s.data.money
 local pad = w.workspace.Bases.Base1.Slots.Pad1.Position
+local had = s.data.items[1].cash
 root.Position = Vector3.new(pad.X, 4, pad.Z)
 w.run(0.5)
-check("stepping on the pad collects it", s.data.money > money and s.data.items[1].cash < 3)
+check("stepping on the pad collects it", s.data.money > money and s.data.items[1].cash < had)
 
 -- The second race has no hints
 root.Position = Vector3.new(0, 3, 6)

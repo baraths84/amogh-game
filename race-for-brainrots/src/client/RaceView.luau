@@ -29,17 +29,17 @@ local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Ask = Remotes:WaitForChild("Ask") :: RemoteEvent
 
 local AHEAD, BEHIND = 260, 50 -- studs around you where brainrots are drawn
-local TOUCH = 5.6 -- how near you pick one up
 local MODES = { "sleep", "chase", "leap", "dance", "bait", "snack" }
 local HUSATRON_SIZE = 2.2
 local RUN = "rbxassetid://913376220" -- Roblox's own running animation
 
-type Pickup = { id: number, d: number, x: number, kind: string, rig: Rig.Rig?, askedAt: number }
+type Pickup = { id: number, d: number, x: number, kind: string, rig: Rig.Rig? }
 type Mover = { d: number, x: number, vd: number, vx: number, at: number, seenD: number, seenX: number } -- where something is, guessed between updates
 type Bot = {
 	index: number, friend: Friends.Friend, move: Mover, state: number, best: number,
 	rig: Rig.Rig?, avatar: Model?, feet: number, track: AnimationTrack?,
 	carry: { string }, stack: Stack.Stack, phase: number, arc: { from: Vector3, to: Vector3, at: number }?, tag: BillboardGui?,
+	face: number, home: boolean,
 }
 
 local RaceView = {}
@@ -191,6 +191,9 @@ local function dress(bot: Bot)
 end
 
 local function drawBot(bot: Bot, dt: number, time: number)
+	if bot.home then
+		return
+	end
 	local d, x = follow(bot.move, dt)
 	local y, turn = 0, CFrame.identity
 	local arc = bot.arc
@@ -205,7 +208,10 @@ local function drawBot(bot: Bot, dt: number, time: number)
 	end
 	local speed = math.sqrt(bot.move.vd ^ 2 + bot.move.vx ^ 2)
 	local lean = math.clamp(-bot.move.vx * 0.012, -0.4, 0.4)
-	local at = CFrame.new(x, y, -d) * CFrame.Angles(0, lean, 0)
+	-- Turns around on the way home
+	local back = bot.move.vd < -4 and bot.state == 1 and not arc
+	bot.face += ((if back then math.pi else 0) - bot.face) * math.min(1, dt * 7)
+	local at = CFrame.new(x, y, -d) * CFrame.Angles(0, bot.face + (if back then -lean else lean), 0)
 	if bot.state == 2 and not arc then
 		turn = CFrame.Angles(-1.3, 0, 0) -- flat on the ground
 	end
@@ -305,9 +311,11 @@ local function drawHusatron(dt: number, time: number, you: Vector3)
 			h.beat = beat
 			Sounds.play("Munch", loud)
 		end
-	else
+	else -- waiting outside, slapping his bat into his hand
 		pose = Rig.idle(time)
-		h.bubble.Text = ""
+		pose.armR = CFrame.Angles(1.1 + math.abs(math.sin(time * 4)) * 0.7, 0, -0.35)
+		pose.armL = CFrame.Angles(1.1, 0, 0.35)
+		h.bubble.Text = if Workspace:GetServerTimeNow() < start then "I'M WAITING..." else ""
 	end
 	if sinceSwing < 0.45 then -- the big swing
 		pose.armR = CFrame.Angles(2.6 - sinceSwing / 0.45 * 3.4, 0, 0)
@@ -351,6 +359,57 @@ local function onSnap(snap: { number })
 end
 
 -- PICKUPS
+local near: ProximityPrompt? = nil -- the one you can pick up right now
+
+-- "Hold E", or a button to hold on a phone
+local function addPrompt(one: Pickup, rig: Rig.Rig, order: number)
+	local spot = Instance.new("Attachment")
+	spot.Position = Vector3.new(0, rig.height * 0.45, 0)
+	spot.Parent = rig.spot
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "PickUp"
+	prompt.ActionText = "Pick up"
+	prompt.ObjectText = ""
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.HoldDuration = Config.HoldSeconds[order]
+	prompt.MaxActivationDistance = Config.GrabReach
+	prompt.RequiresLineOfSight = false
+	prompt.PromptShown:Connect(function()
+		near = prompt
+		Hud.canHold(true)
+	end)
+	prompt.PromptHidden:Connect(function()
+		if near == prompt then
+			near = nil
+			Runner.grabbing = false
+			Hud.canHold(false)
+		end
+	end)
+	prompt.PromptButtonHoldBegan:Connect(function()
+		local state = State.now
+		if state and #carry >= state.capacity then
+			if os.clock() - fullAt > 1 then
+				fullAt = os.clock()
+				Hud.toast("Your backpack is full! Tap one to toss it", "bad")
+			end
+		elseif not Runner.flying then
+			Runner.grabbing = true
+			Ask:FireServer("hold", one.id)
+		end
+	end)
+	prompt.PromptButtonHoldEnded:Connect(function()
+		Runner.grabbing = false
+	end)
+	prompt.Triggered:Connect(function()
+		Runner.grabbing = false
+		local state = State.now
+		if not Runner.flying and not (state and #carry >= state.capacity) then
+			Ask:FireServer("grab", one.id)
+		end
+	end)
+	prompt.Parent = spot
+end
+
 local function showPickup(one: Pickup)
 	local kind = Brainrots.ById[one.kind]
 	local order = Brainrots.RarityById[kind.rarity].order
@@ -359,6 +418,7 @@ local function showPickup(one: Pickup)
 	one.rig = rig
 	local tag = Displays.tag(one.kind, kind.income * (if State.now then State.now.bonus else 1), rig.height, rig.spot)
 	tag.MaxDistance = 130
+	addPrompt(one, rig, order)
 	if order >= 3 then -- a ring of light under the good ones
 		local ring = Instance.new("Part")
 		ring.Shape = Enum.PartType.Cylinder
@@ -374,13 +434,18 @@ end
 
 local function hidePickup(one: Pickup)
 	if one.rig then
+		if near and near:IsDescendantOf(one.rig.folder) then
+			near = nil
+			Runner.grabbing = false
+			Hud.canHold(false)
+		end
 		Rig.remove(one.rig)
 		one.rig = nil
 	end
 end
 
 local function drawPickups(root: BasePart, time: number)
-	local d, x = -root.Position.Z, root.Position.X
+	local d = -root.Position.Z
 	local made = 0
 	for _, one in pickups do
 		local gap = one.d - d
@@ -393,18 +458,6 @@ local function drawPickups(root: BasePart, time: number)
 			elseif gap < 110 then
 				local pose = Rig.idle(time + one.id)
 				Rig.pose(one.rig :: Rig.Rig, CFrame.new(one.x, 0, -one.d) * CFrame.Angles(0, math.pi + math.sin(time + one.id) * 0.5, 0), pose)
-			end
-			if (one.d - d) ^ 2 + (one.x - x) ^ 2 < TOUCH ^ 2 and root.Position.Y < 12 and not Runner.flying and time - one.askedAt > 0.4 then
-				local state = State.now
-				if state and #carry >= state.capacity then
-					if time - fullAt > 2.5 then
-						fullAt = time
-						Hud.toast("Your backpack is full! Tap one to toss it", "bad")
-					end
-				else
-					one.askedAt = time
-					Ask:FireServer("grab", one.id)
-				end
 			end
 		elseif one.rig then
 			hidePickup(one)
@@ -436,7 +489,7 @@ end
 local function tips(state: State.State)
 	-- The whole tutorial: two short hints, one time only
 	if not state.tips.far then
-		task.delay(3, function()
+		task.delay(3 + Config.LineUpSeconds, function()
 			if running then
 				Hud.tip("The farther you get, the rarer the brainrots, but the harder it is!", 8)
 				Ask:FireServer("tip", "far")
@@ -444,12 +497,34 @@ local function tips(state: State.State)
 		end)
 	end
 	if not state.tips.heavy then
-		task.delay(12.5, function()
+		task.delay(12.5 + Config.LineUpSeconds, function()
 			if running then
 				Hud.tip("The more brainrots you carry, the heavier you are!", 8)
 				Ask:FireServer("tip", "heavy")
 			end
 		end)
+	end
+end
+
+-- Before 3, 2, 1: the camera looks back at everyone on the line, and at who's waiting
+-- outside behind them. Then it goes behind you.
+local lining = false
+local portal: BasePart? = nil
+local function lineUp()
+	local camera = Workspace.CurrentCamera
+	if not lining or not camera then
+		return
+	end
+	local left = start - Config.CountdownSeconds - Workspace:GetServerTimeNow()
+	if left > 0 then
+		local share = 1 - left / Config.LineUpSeconds
+		local line = Config.StartD
+		camera.CameraType = Enum.CameraType.Scriptable
+		camera.CFrame = CFrame.lookAt(Vector3.new(15 - share * 30, 9.5 - share * 2, -line - 33 + share * 5), Vector3.new(0, 6, -line + 14))
+	else
+		lining = false
+		camera.CameraType = Enum.CameraType.Custom
+		camera.CFrame = CFrame.lookAt(Vector3.new(0, 12, -Config.StartD + 15), Vector3.new(0, 4, -Config.StartD - 26))
 	end
 end
 
@@ -461,6 +536,7 @@ local function frame(dt: number)
 	local time = os.clock()
 	local left = start + Config.RaceSeconds - Workspace:GetServerTimeNow()
 	Hud.clock(left)
+	lineUp()
 	drawPickups(root, time)
 	for _, bot in bots do
 		drawBot(bot, dt, time)
@@ -496,8 +572,8 @@ local function slowFrame()
 	Hud.husatron(gap, h.mode, band.name, if h.target > 0 and bots[h.target] then bots[h.target].friend.name else nil)
 	local list: { Hud.Row } = { { name = "You", meters = best, you = true } }
 	for _, bot in bots do
-		table.insert(list, { name = bot.friend.name, meters = bot.best / Config.StudsPerMeter, you = false })
-		if not bot.avatar and bot.friend.model then
+		table.insert(list, { name = bot.friend.name, meters = bot.best / Config.StudsPerMeter, you = false, home = bot.home })
+		if not bot.home and not bot.avatar and bot.friend.model then
 			dress(bot) -- their avatar has arrived
 		end
 	end
@@ -510,6 +586,16 @@ end
 
 local function stop()
 	running = false
+	if lining then
+		lining = false
+		local camera = Workspace.CurrentCamera
+		if camera then
+			camera.CameraType = Enum.CameraType.Custom
+		end
+	end
+	if portal then
+		portal.LocalTransparencyModifier = 0
+	end
 	for _, one in pickups do
 		hidePickup(one)
 	end
@@ -541,7 +627,7 @@ function EVENTS.start(info: any)
 	start = info.start
 	best = 0
 	for _, one in info.pickups do
-		pickups[one.id] = { id = one.id, d = one.d, x = one.x, kind = one.kind, rig = nil, askedAt = 0 }
+		pickups[one.id] = { id = one.id, d = one.d, x = one.x, kind = one.kind, rig = nil }
 		kinds[one.id] = one.kind
 	end
 	local friends = Friends.pick(#info.bots)
@@ -549,6 +635,7 @@ function EVENTS.start(info: any)
 		local bot: Bot = {
 			index = i, friend = friends[i], move = mover(one.d, one.x), state = 1, best = 0, rig = nil, avatar = nil, feet = 3, track = nil,
 			carry = {}, stack = Stack.new(0.5, 3), phase = i, arc = nil, tag = nil,
+			face = 0, home = false,
 		}
 		bots[i] = bot
 		dress(bot)
@@ -558,9 +645,12 @@ function EVENTS.start(info: any)
 	Runner.racing, Runner.held = true, true
 	setCarry({})
 	Hud.racing(true)
-	local camera = Workspace.CurrentCamera
-	if camera then -- look down the track
-		camera.CFrame = CFrame.lookAt(Vector3.new(0, 12, -3), Vector3.new(0, 4, -44))
+	lining = true
+	if not portal then
+		portal = Workspace:WaitForChild("Map"):WaitForChild("Gate"):WaitForChild("Portal") :: BasePart
+	end
+	if portal then
+		portal.LocalTransparencyModifier = 1 -- so you can see him through the entrance
 	end
 	if State.now then
 		tips(State.now)
@@ -574,10 +664,13 @@ function EVENTS.start(info: any)
 			if wait <= 0 then
 				break
 			end
-			if wait ~= last then
+			if wait ~= last and wait <= Config.CountdownSeconds then
 				last = wait
 				Hud.shout(tostring(wait), Ui.Yellow, 0.95)
 				Sounds.play("Tick", 1, 1.2)
+				if hus then
+					Sounds.play("Tung", 0.7, 0.9 + (3 - wait) * 0.12)
+				end
 			end
 			task.wait()
 		end
@@ -610,7 +703,7 @@ function EVENTS.took(by: number, id: number)
 end
 
 function EVENTS.new(one: any)
-	pickups[one.id] = { id = one.id, d = one.d, x = one.x, kind = one.kind, rig = nil, askedAt = 0 }
+	pickups[one.id] = { id = one.id, d = one.d, x = one.x, kind = one.kind, rig = nil }
 	kinds[one.id] = one.kind
 end
 
@@ -688,6 +781,25 @@ function EVENTS.caughtBot(who: number, count: number, toD: number, toX: number)
 	Hud.toast(`{bot.friend.name} got bonked!`, "info")
 end
 
+-- A bot ran back out with its brainrots
+function EVENTS.botHome(who: number, first: boolean)
+	local bot = bots[who]
+	if not bot then
+		return
+	end
+	bot.home = true
+	Stack.clear(bot.stack)
+	if bot.avatar then
+		bot.avatar:Destroy()
+		bot.avatar = nil
+	end
+	if bot.rig then
+		Rig.remove(bot.rig)
+		bot.rig = nil
+	end
+	Hud.toast(if first then `{bot.friend.name} was first back to base and got ${Config.HomeBonus}!` else `{bot.friend.name} is back at base`, if first then "bad" else "info")
+end
+
 function EVENTS.tossed(kind: string, d: number, x: number, fooled: boolean)
 	tumble(kind, Vector3.new(x, 4, -d))
 	Sounds.play("Whoosh", 0.6, 1.2)
@@ -718,11 +830,22 @@ function EVENTS.finish(info: any)
 	lookAhead()
 end
 
+-- Spawned at home, or sent to a shop
+function EVENTS.moved(to: CFrame)
+	local camera = Workspace.CurrentCamera
+	if camera and not running then
+		camera.CFrame = CFrame.lookAt(to.Position - to.LookVector * 16 + Vector3.new(0, 8, 0), to.Position + to.LookVector * 12)
+	end
+end
+
 -- Walked back out through the entrance
-function EVENTS.left(list: { string })
+function EVENTS.left(list: { string }, bonus: number)
 	stop()
 	Sounds.play("Win")
 	Stack.set(mine, list)
+	if bonus > 0 then
+		Hud.toast(`FIRST ONE BACK! +${bonus}`, "good")
+	end
 	Hud.toast(if #list > 0 then `You got out with {#list} brainrot{if #list > 1 then "s" else ""}!` else "You left the race", if #list > 0 then "big" else "info")
 	lookAhead()
 end
@@ -778,6 +901,13 @@ function RaceView.results(info: any, names: { [number]: string })
 end
 
 function RaceView.begin()
+	Hud.onHold = function(down: boolean)
+		if near and down then
+			near:InputHoldBegin()
+		elseif near then
+			near:InputHoldEnd()
+		end
+	end
 	Runner.onHuss = function()
 		local root = Runner.body()
 		if root then

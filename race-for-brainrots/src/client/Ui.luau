@@ -27,6 +27,7 @@ local Ui = {
 	Money = rgb(110, 255, 120),
 }
 Ui.Font = Font.new("rbxasset://fonts/families/FredokaOne.json")
+Ui.Fat = Font.new("rbxasset://fonts/families/LuckiestGuy.json") -- titles and the names of buttons
 
 function Ui.round(parent: Instance, radius: number)
 	local corner = Instance.new("UICorner")
@@ -116,6 +117,29 @@ Ui.click = nil :: (() -> ())?
 
 function Ui.say(button: TextButton, words: string)
 	(button:FindFirstChild("Words") :: TextLabel).Text = words
+end
+
+-- A big picture with a bold name over its lower edge, and no box
+function Ui.icon(name: string, words: string, picture: string, position: UDim2, size: number, parent: Instance): TextButton
+	local new = Instance.new("TextButton")
+	new.Name = name
+	new.Text = ""
+	new.BackgroundTransparency = 1
+	new.Position, new.Size = position, UDim2.fromOffset(size, size)
+	-- A slightly bigger dark copy behind it makes the outline
+	Ui.model(picture, UDim2.fromScale(-0.05, -0.1), UDim2.fromScale(1.1, 1.1), new, true)
+	Ui.model(picture, UDim2.fromScale(0, -0.05), UDim2.fromScale(1, 1), new)
+	local label = Ui.text("Words", words, UDim2.new(0, -7, 1, -size * 0.32), UDim2.new(1, 14, 0, size * 0.34), 30, new)
+	label.FontFace = Ui.Fat
+	label.TextScaled, label.TextWrapped = true, false
+	new.Parent = parent
+	new.Activated:Connect(function()
+		Ui.bounce(new)
+		if Ui.click then
+			Ui.click()
+		end
+	end)
+	return new
 end
 
 -- A quick squash and stretch

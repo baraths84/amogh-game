@@ -14,11 +14,17 @@ end
 Race.begin(s)
 local r = s.race
 w.run(1)
+local level = true
+for _, bot in r.bots do level = level and bot.d == r.guard.d and math.abs(bot.x) >= 10 end
+check("everyone is lined up", level)
+check("the Husatron waits outside behind them", r.hus.mode == "sleep" and r.hus.d < -20)
+local back = w.workspace.CurrentCamera.CFrame.LookVector.Z
+check("the camera looks back at them first", back > 0.5)
 check("no early starts", w.screen("Runner").held)
 root.Position = Vector3.new(0, 3, -200)
 w.run(0.5)
 check("running ahead before GO is undone", -root.Position.Z < 30)
-w.run(3)
+w.run(5.5)
 local names = {}
 for _, label in p.PlayerGui.Game.RaceInfo.Standings:GetChildren() do table.insert(names, label.Text) end
 check("someone without friends races made-up racers", not string.find(table.concat(names), "Friend"))
@@ -34,7 +40,7 @@ end
 setUp(1200, { "egg", "king", "cube" })
 r.hus.mode, r.hus.target, r.hus.d, r.hus.x, r.hus.rethinkAt = "chase", 0, 1150, 0, 1e12
 local dBefore, all = 1200, 0
-for _, bot in r.bots do all += #bot.carry end
+for _, bot in r.bots do bot.room = 0 all += #bot.carry end
 w.remotes.Race:FireClient(p, "carry", r.carry)
 local function onHead()
 	local count = 0

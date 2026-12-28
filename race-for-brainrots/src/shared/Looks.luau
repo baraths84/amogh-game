@@ -1110,6 +1110,90 @@ function MAKE.baby(b)
 	end
 	b.look.height = 5.3
 end
+-- PICTURES FOR THE SHOPS
+function MAKE.shoe(b)
+	b:box(0, 0.62, 0, 3.5, 0.34, 1.3, WHITE, 0, 0, 12)
+	b:ball(-0.95, 1, 0, 2, 1.15, 1.3, RED, 0, 0, 12)
+	b:box(0.45, 1.35, 0, 1.9, 1.15, 1.2, RED, 0, 0, 12)
+	b:box(1.1, 2.05, 0, 0.95, 0.9, 1.15, RED, 0, 0, 12)
+	b:box(0.35, 1.4, -0.62, 0.5, 1.1, 0.12, WHITE, 0, 0, -28)
+	for i = 0, 2 do
+		b:box(-0.45 + i * 0.36, 1.62 + i * 0.22, 0, 0.14, 0.2, 1, WHITE, 0, 0, 40)
+	end
+	b.look.height = 3
+end
+function MAKE.dumbbell(b)
+	b:add("Cylinder", 0, 1.4, 0, 3.4, 0.4, 0.4, STEEL, 0, 0, 24)
+	for _, side in { -1, 1 } do
+		b:add("Cylinder", side * 0.95, 1.4 + side * 0.42, 0, 0.6, 2, 2, rgb(60, 66, 84), 0, 0, 24)
+		b:add("Cylinder", side * 1.45, 1.4 + side * 0.65, 0, 0.45, 1.4, 1.4, RED, 0, 0, 24)
+	end
+	b.look.height = 3
+end
+function MAKE.basket(b)
+	b:box(0, 1, 0, 2.7, 1.3, 1.7, RED)
+	b:box(0, 1.7, 0, 3, 0.3, 2, rgb(255, 110, 100))
+	for i = -2, 2 do
+		b:box(i * 0.5, 0.95, -0.88, 0.16, 0.9, 0.06, rgb(170, 30, 34))
+	end
+	for _, side in { -1, 1 } do
+		b:box(side * 1.05, 2.25, 0, 0.2, 1, 0.24, STEEL)
+	end
+	b:box(0, 2.75, 0, 2.3, 0.2, 0.24, STEEL)
+	b.look.height = 3.1
+end
+function MAKE.book(b)
+	b:box(0, 1.5, 0, 2.2, 2.8, 0.7, rgb(44, 158, 70), 0, 0, 6)
+	b:box(0.14, 1.5, 0, 2.1, 2.55, 0.5, WHITE, 0, 0, 6)
+	b:box(0, 1.5, -0.32, 2.2, 2.8, 0.14, rgb(62, 190, 88), 0, 0, 6)
+	b:box(-0.95, 1.42, -0.36, 0.3, 2.8, 0.14, rgb(34, 128, 56), 0, 0, 6)
+	b:disc(0.15, 1.55, -0.42, 1.1, 0.1, YELLOW)
+	b.look.height = 3.1
+end
+-- Two arrows chasing each other around a circle
+function MAKE.rebirth(b)
+	for half = 0, 1 do
+		local color = if half == 0 then rgb(255, 96, 160) else rgb(120, 220, 255)
+		for i = 0, 5 do
+			local a = half * math.pi + math.rad(12 + i * 22)
+			b:box(math.cos(a) * 1.1, 1.5 + math.sin(a) * 1.1, 0, 0.56, 0.56, 0.5, color, 0, 0, math.deg(a))
+		end
+		local a = half * math.pi + math.rad(150)
+		for _, side in { -1, 1 } do -- the head
+			local r = 1.1 + side * 0.3
+			b:box(math.cos(a) * r, 1.5 + math.sin(a) * r, 0, 0.95, 0.42, 0.5, color, 0, 0, math.deg(a) + 90 + side * 42)
+		end
+	end
+	b.look.height = 3
+end
+function MAKE.trade(b)
+	for _, way in { -1, 1 } do
+		local color = if way > 0 then rgb(80, 220, 100) else rgb(255, 176, 50)
+		local y = 1.5 + way * 0.72
+		b:box(-way * 0.35, y, 0, 2.1, 0.5, 0.5, color)
+		for _, side in { -1, 1 } do
+			b:box(way * 1.02, y + side * 0.3, 0, 1.05, 0.45, 0.5, color, 0, 0, -way * side * 42)
+		end
+	end
+	b.look.height = 3
+end
+function MAKE.flag(b)
+	b:post(-1.3, 1.5, 0, 0.22, 3.1, STEEL)
+	for x = 0, 3 do
+		for y = 0, 2 do
+			b:box(-0.85 + x * 0.66, 1.35 + y * 0.6, 0, 0.66, 0.6, 0.2, if (x + y) % 2 == 0 then BLACK else WHITE)
+		end
+	end
+	b.look.height = 3.1
+end
+function MAKE.backpack(b)
+	b:box(0, 1.3, 0, 2, 2.2, 1.1, rgb(66, 150, 80))
+	b:ball(0, 2.35, 0, 2, 1, 1.1, rgb(66, 150, 80))
+	b:box(0, 0.95, -0.65, 1.5, 1.1, 0.4, rgb(48, 118, 62))
+	b:box(0, 1.5, -0.7, 1.6, 0.25, 0.45, YELLOW)
+	b:box(0, 2.95, 0, 0.8, 0.2, 0.25, BROWN)
+	b.look.height = 3
+end
 function MAKE.husatron(b)
 	husatron(b, false)
 end
