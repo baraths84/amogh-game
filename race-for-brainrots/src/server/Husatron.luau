@@ -96,7 +96,10 @@ function Husatron.step(hus: Husatron, now: number, dt: number, runners: { [numbe
 	-- A bot that is right in his way gets bonked too
 	for index = 0, bots do
 		local other = runners[index]
-		if now >= other.safeUntil and (other.d - hus.d) ^ 2 + (other.x - hus.x) ^ 2 < RULES.CatchReach ^ 2 then
+		-- The player's own screen says when he touches them. That is what they see, so here
+		-- he has to be much closer, or he'd hit from far away on a slow connection.
+		local reach = if index == 0 then RULES.CatchReach * 0.55 else RULES.CatchReach
+		if now >= other.safeUntil and (other.d - hus.d) ^ 2 + (other.x - hus.x) ^ 2 < reach ^ 2 then
 			caught(index)
 			return
 		end

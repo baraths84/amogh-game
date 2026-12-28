@@ -38,6 +38,7 @@ function Panels.close()
 	if open then
 		panels[open].frame.Visible = false
 		open = nil
+		Hud.window(false)
 	end
 end
 
@@ -49,6 +50,7 @@ function Panels.show(name: string)
 	local panel = panels[name]
 	open = name
 	panel.frame.Visible = true
+	Hud.window(true)
 	Ui.bounce(panel.frame)
 	local state = State.now
 	if panel.draw and state then

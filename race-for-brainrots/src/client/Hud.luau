@@ -77,6 +77,11 @@ function Hud.goal(words: string?)
 	(goal:FindFirstChild("Words") :: TextLabel).Text = words or ""
 end
 
+-- News sits lower while a window is open, so it doesn't cover the prices
+function Hud.window(on: boolean)
+	toasts.Position = UDim2.new(0.5, 0, 1, if on then -4 else -170)
+end
+
 -- Dark in the middle, gone at the ends
 local function fade(strip: Frame)
 	local shade = Instance.new("UIGradient")
@@ -471,6 +476,9 @@ function Hud.start()
 	race = Ui.group("RaceInfo", UDim2.new(), UDim2.fromScale(1, 1), Vector2.zero, gui)
 	race.Visible = false
 	-- Small and at the very top, so it never covers what's ahead
+	local plate = Ui.group("Plate", UDim2.new(0.5, 0, 0, -6), UDim2.fromOffset(210, 74), TOP, race) -- so signs behind it don't mix with the words
+	plate.BackgroundTransparency, plate.BackgroundColor3 = 0.12, Color3.fromRGB(14, 16, 24)
+	Ui.round(plate, 12)
 	clock = Ui.text("Clock", "3:00", UDim2.new(0.5, -60, 0, 0), UDim2.fromOffset(120, 32), 30, race)
 	place = Ui.text("Place", "", UDim2.new(0.5, -160, 0, 31), UDim2.fromOffset(320, 20), 17, race)
 	danger = Ui.box("Husatron", UDim2.new(0.5, 0, 0, 55), UDim2.fromOffset(150, 8), TOP, Ui.Panel, race, 4)

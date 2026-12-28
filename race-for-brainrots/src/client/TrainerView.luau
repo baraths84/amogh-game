@@ -76,8 +76,8 @@ function TrainerView.start()
 	-- Your huss, over the treadmill
 	local board = Instance.new("BillboardGui")
 	board.Name = "Huss"
-	board.Size = UDim2.fromScale(15, 4.4)
-	board.StudsOffsetWorldSpace = Vector3.new(0, 7, 0)
+	board.Size = UDim2.fromScale(12, 3.5)
+	board.StudsOffsetWorldSpace = Vector3.new(0, 4.2, 0)
 	board.LightInfluence = 0
 	board.MaxDistance = 130
 	local level = Ui.text("Level", "", UDim2.new(), UDim2.fromScale(1, 0.36), 40, board)

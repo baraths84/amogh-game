@@ -59,6 +59,9 @@ local function guide()
 	if not state or player:GetAttribute("Racing") then
 		Arrow.to(nil)
 		Hud.goal(nil)
+	elseif player:GetAttribute("Trained") then -- the words over the treadmill are enough
+		Arrow.to(nil)
+		Hud.goal(nil)
 	elseif #state.holding > 0 then
 		Hud.goal("Put your brainrots in your base!")
 		Arrow.to((Plots.place(state.plot) * CFrame.new(Plots.CollectZone)).Position, "COLLECT ZONE")

@@ -193,6 +193,11 @@ function Runner.start()
 		if push and (os.clock() >= dashUntil or Runner.flying) then
 			push:Destroy()
 			push = nil
+			local old, legs = body() -- stops the burst here, or they would slide on for as far again
+			if old and legs and not Runner.flying then
+				local go = legs.MoveDirection * legs.WalkSpeed
+				old.AssemblyLinearVelocity = Vector3.new(go.X, old.AssemblyLinearVelocity.Y, go.Z)
+			end
 		end
 		local root, humanoid = body()
 		if push and root and math.abs(root.Position.X) > EDGE and push.PlaneVelocity.X * root.Position.X > 0 then

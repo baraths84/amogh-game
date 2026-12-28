@@ -399,7 +399,7 @@ def track():
         rooms.extend(vip_room(middle))
         valleys.append(folder(f"Valley{n + 1}", scenery))
         # The name of each valley hangs over its start and lies on the ground
-        at = z0 if n else -70
+        at = z0 if n else -110
         arches.extend(banner(f"Name{n + 1}", name.upper(), 48, at, wide, 74, 11))
         arches.append(part(f"Advice{n + 1}", (0, 39.4, at), (58, 5.6, 2.6), "2B3266", shadow=False, children=[text_face(f"RECOMMENDED SPEED: {SPEEDS[n]:,}", "Back", scale=24)]))
         if n:  # the road before it, where a truck comes out of the wall. Trucks.luau has the same place.
