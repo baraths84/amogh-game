@@ -275,7 +275,7 @@ local function start(player: Player, session: Sessions.Session, root: BasePart)
 		not trial
 		or plays[player]
 		or os.clock() < (again[player] or 0)
-		or session.data.rebirths < trial.rebirths
+		or session.data.top < trial.rebirths
 		or session.station
 		or session.flyUntil > 0
 		or Combat.fighterOf(player)

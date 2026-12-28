@@ -9,6 +9,8 @@ export type Data = {
 	stamina: number,
 	aura: number,
 	rebirths: number,
+	top: number, -- the most rebirths you've ever had. What it opened stays open
+	ultimates: number, -- Ultimate Rebirths
 	timePlayed: number,
 	cash: number,
 	cashEarned: number, -- won in battles, for the leaderboard
@@ -101,6 +103,8 @@ function Stats.new(): Data
 		stamina = 0,
 		aura = 0,
 		rebirths = 0,
+		top = 0,
+		ultimates = 0,
 		timePlayed = 0,
 		cash = 0,
 		cashEarned = 0,
@@ -186,8 +190,20 @@ function Stats.new(): Data
 	}
 end
 
-function Stats.multiplier(rebirths: number): number
-	return Config.RebirthMultiplier ^ rebirths
+function Stats.multiplier(rebirths: number, ultimates: number?): number
+	return Config.RebirthMultiplier ^ rebirths * Config.UltimateMultiplier ^ (ultimates or 0)
+end
+
+-- How many times more of one thing your rebirths have earned you
+function Stats.bonus(top: number, what: string): number
+	local total = 1
+	for _, perk in Config.Perks do
+		local more = perk.bonus and (perk.bonus :: any)[what]
+		if more and top >= perk.rebirths then
+			total *= more
+		end
+	end
+	return total
 end
 
 -- 2x for any workout, rising to 3x with a full combo
@@ -196,23 +212,45 @@ function Stats.training(combo: number): number
 end
 
 -- Strength and stamina must both reach this number to rebirth.
-function Stats.rebirthNeed(rebirths: number): number
-	return math.floor(Config.RebirthBaseNeed * Config.RebirthNeedGrowth ^ rebirths / 10 + 0.5) * 10
+function Stats.rebirthNeed(rebirths: number, ultimates: number?): number
+	return math.floor(Config.RebirthBaseNeed * Config.RebirthNeedGrowth ^ rebirths * Config.UltimateNeed ^ (ultimates or 0) / 10 + 0.5) * 10
 end
 
-function Stats.canRebirth(strength: number, stamina: number, rebirths: number): boolean
-	local need = Stats.rebirthNeed(rebirths)
+function Stats.canRebirth(strength: number, stamina: number, rebirths: number, ultimates: number?): boolean
+	local need = Stats.rebirthNeed(rebirths, ultimates)
 	return strength >= need and stamina >= need
 end
 
+-- Rebirths needed for your next Ultimate Rebirth
+function Stats.ultimateNeed(ultimates: number): number
+	return Config.UltimateAt + Config.UltimateMore * ultimates
+end
+
+-- Strength, stamina and rebirths go back to 0. Nothing else does.
+function Stats.ultimate(data: Data): boolean
+	if data.rebirths < Stats.ultimateNeed(data.ultimates) then
+		return false
+	end
+	data.top = math.max(data.top, data.rebirths)
+	data.strength, data.stamina, data.rebirths = 0, 0, 0
+	data.ultimates += 1
+	return true
+end
+
 function Stats.rebirth(data: Data): boolean
-	if not Stats.canRebirth(data.strength, data.stamina, data.rebirths) then
+	if not Stats.canRebirth(data.strength, data.stamina, data.rebirths, data.ultimates) then
 		return false
 	end
 	data.strength = 0
 	data.stamina = 0
 	data.rebirths += 1
+	data.top = math.max(data.top, data.rebirths)
 	return true
+end
+
+-- Hours of time away that the spirit jar can hold
+function Stats.jarHours(bigger: boolean, top: number): number
+	return (if bigger then Config.BigJarHours else Config.JarHours) + (Stats.bonus(top, "jar") - 1) * 2
 end
 
 function Stats.level(strength: number, stamina: number): number
@@ -310,6 +348,10 @@ end
 
 -- 950 -> "950", 1234 -> "1.23K", 5600000 -> "5.6M"
 function Stats.format(value: number): string
+	if value >= 1e39 then -- past the names people know: 4.2e45
+		local power = math.floor(math.log10(value))
+		return `{string.format("%.1f", value / 10 ^ power)}e{power}`
+	end
 	local suffixes = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc" }
 	local index = 1
 	while value >= 1000 and index < #suffixes do
@@ -322,6 +364,18 @@ function Stats.format(value: number): string
 	local text = string.format("%.2f", math.floor(value * 100) / 100)
 	text = string.gsub(text, "%.?0+$", "")
 	return text .. suffixes[index]
+end
+
+-- Leaderboards only hold whole numbers up to about 9 followed by 15 zeros. Bigger
+-- ones are squeezed so they still sort the right way, and opened again to show.
+local SQUEEZE, ROOM = 1e15, 1e12
+
+function Stats.pack(value: number): number
+	return if value < SQUEEZE then math.floor(value) else math.floor(SQUEEZE + math.min(math.log10(value / SQUEEZE), 7000) * ROOM)
+end
+
+function Stats.unpack(value: number): number
+	return if value < SQUEEZE then value else SQUEEZE * 10 ^ math.min(290, (value - SQUEEZE) / ROOM)
 end
 
 return Stats

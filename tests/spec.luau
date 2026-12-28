@@ -197,7 +197,7 @@ do
 	local server = newServer({})
 	local Stats, Track, Config = server.shared("Stats"), server.shared("Track"), server.shared("Config")
 	check("multiplier compounds by 1.5x", Stats.multiplier(0) == 1 and Stats.multiplier(2) == 2.25)
-	check("rebirth need grows", Stats.rebirthNeed(0) == 400 and Stats.rebirthNeed(1) == 880)
+	check("rebirth need grows", Stats.rebirthNeed(0) == 400 and Stats.rebirthNeed(1) == 660)
 	check("both stats needed to rebirth", not Stats.canRebirth(1000, 399, 0) and Stats.canRebirth(400, 400, 0))
 	check("training is 2x, and 3x with a full combo", Stats.training(0) == 2 and near(Stats.training(10), 3, 1e-9) and near(Stats.training(99), 3, 1e-9))
 	check("numbers shorten", Stats.format(950.9) == "950" and Stats.format(1000) == "1K" and Stats.format(1234) == "1.23K"
@@ -773,12 +773,12 @@ do
 	check("it adds Ryo", player:GetAttribute("Cash") >= 5000)
 	hud.Tests.Powers.Activated:Fire()
 	server.frames(30)
-	check("it unlocks every power", hud:FindFirstChild("Clone").Visible and hud.Slam.Visible and hud.Warp.Visible and player:GetAttribute("Rebirths") == 2)
+	check("it unlocks every power", hud:FindFirstChild("Clone").Visible and hud.Slam.Visible and hud.Warp.Visible and player:GetAttribute("Top") == 2)
 	check("with one message for them all", hud.Speech.Visible and string.find(hud.Speech.Text.Text, "new powers!") ~= nil)
 	hud.Tests.Pets.Activated:Fire()
 	hud.Tests.Rebirth.Activated:Fire()
 	server.fire(player, "Rebirth")
-	check("it gets you ready to rebirth", player:GetAttribute("Rebirths") == 3)
+	check("it gets you ready to rebirth", player:GetAttribute("Rebirths") == 1)
 	hud.Tests.Boss.Activated:Fire()
 	server.frames(60)
 	check("it wakes the boss", server.workspace:GetAttribute("GuardianUntil") ~= nil)
@@ -1359,12 +1359,12 @@ do
 	hud.Left.Spirits.Activated:Fire()
 	server.frames(70)
 	local Pets = server.shared("Pets")
-	check("the Index opens", hud.Spirits.Visible and #Pets.List == 46)
+	check("the Index opens", hud.Spirits.Visible and #Pets.List == 67)
 	local pictures = {}
 	for _, group in Pets.Groups do
 		hud.Spirits[group.id .. "Tab"].Activated:Fire()
 		for i, pet in Pets.of(group.id) do
-			local card = hud.Spirits["Card" .. i]
+			local card = hud.Spirits.Shelf["Card" .. i]
 			card.Activated:Fire()
 			local body = hud.Spirits.Detail.Picture.View:FindFirstChild("Pet_" .. pet.id)
 			check(`{group.name} has a picture of {pet.name}`, body ~= nil and #body:GetChildren() > 20)
@@ -1544,6 +1544,7 @@ do
 	player:SetAttribute("Flying", 1e9)
 	check("not while flying", press(2) == 0)
 	player:SetAttribute("Flying", nil)
+	session.data.top = 0
 	set(251, 0)
 	local lx, lz = zoneCenter("Arena1")
 	root.Position = Vector3.new(lx, 30, lz)
@@ -2498,6 +2499,188 @@ do
 	end
 end
 
+-- The Under's story, from the first echo to the ending
+do
+	local server = newServer({})
+	local player, root = server.join(78, 0, 0)
+	local hud = server.client(player)
+	local Worlds, Pets, Deep, List = server.shared("Worlds"), server.shared("Pets"), server.shared("Deep"), server.shared("Trials")
+	local sessions, Combat = server.server("Sessions"), server.server("Combat")
+	local session = sessions.all[player]
+	local data = session.data
+	data.rebirths = 5
+	sessions.publish(player)
+	advance(60)
+	hud.Rewards.Visible = false
+	root.Position = Worlds.Rift
+	server.frames(20)
+	server.fire(player, "World", "Enter")
+	server.frames(20)
+	local function at(place) root.Position = place + Vector3.new(0, 3, 0) end
+	local function begin(number)
+		advance(4)
+		local echo = Deep.Echoes[number]
+		root.Position = echo.at + Vector3.new(0, 3, 0)
+		advance(0.3)
+		server.fire(player, "Trial", "Start")
+		advance(0.1)
+		check(`{echo.name}'s game starts`, player:GetAttribute("Trial") == echo.trial)
+	end
+	local function free(number, cash)
+		local echo = Deep.Echoes[number]
+		check(`{echo.name} is free, and their spirit comes along`, data.echoes[echo.id] == 1 and data.found["of_" .. echo.id] ~= nil and data.cash > cash)
+	end
+
+	at(Deep.Memories[1].at)
+	advance(1)
+	check("a letter is kept once you find it", Deep.count(data.letters) == 1)
+
+	local song
+	server.remote("Trial").OnClientEvent:Connect(function(what, _, notes) if what == "Song" then song = notes end end)
+	local cash = data.cash
+	begin(1)
+	for _ = 1, 3 do
+		advance(1.2 + #song * List.BellGap)
+		for _, bell in song do
+			root.Position = List.Bells[bell] + Vector3.new(0, 3, 0)
+			advance(0.4)
+			root.Position = Deep.Echoes[1].at + Vector3.new(0, 3, 0)
+			advance(0.4)
+		end
+		advance(1.7)
+	end
+	check("ringing the song back counts", player:GetAttribute("TrialScore") == 3)
+	advance(1.2 + #song * List.BellGap)
+	root.Position = List.Bells[song[1] % 5 + 1] + Vector3.new(0, 3, 0)
+	advance(0.4)
+	free(1, cash)
+	advance(2)
+	check("the first echo ends chapter one", data.deep == 1)
+
+	cash = data.cash
+	begin(2)
+	for i in List.Steps do
+		root.Position = List.spot("climb", Vector3.zero, i)
+		advance(0.4)
+	end
+	advance(0.5)
+	free(2, cash)
+
+	cash = data.cash
+	begin(3)
+	for number = 1, 3 do
+		local student
+		for _, one in Combat.inArena("Echo78") do if one.bot then student = one end end
+		check(`student {number} steps up`, student ~= nil)
+		if student then student.onDown(student, Combat.fighterOf(player)) end
+		advance(2)
+	end
+	free(3, cash)
+	check("and the dojo is quiet", #Combat.inArena("Echo78") == 0)
+
+	cash = data.cash
+	begin(4)
+	for _ = 1, 10 do
+		root.Position = List.light(player:GetAttribute("Petal") or 1)
+		advance(0.3)
+	end
+	if player:GetAttribute("Trial") then
+		server.fire(player, "Trial", "Stop")
+		root.Position = Vector3.new(3000, 5, 60)
+		advance(50)
+	end
+	free(4, cash)
+	advance(2)
+	check("four echoes end chapter two", data.deep == 2)
+
+	for _, letter in Deep.Memories do
+		at(letter.at)
+		advance(0.6)
+	end
+	advance(2)
+	check("all the letters give their own spirit", Deep.count(data.letters) == 8 and data.found.inkling ~= nil)
+	check("and end chapter three", data.deep == 3)
+
+	server.fire(player, "World", "home")
+	check("nobody can choose before the Hollow", data.deepEnd == "")
+	for _, place in Worlds.Lanterns do
+		root.Position = place + Vector3.new(4, 3, 0)
+		advance(2)
+	end
+	root.Position = Worlds.Heart + Vector3.new(0, 3, 20)
+	server.frames(20)
+	local boss
+	for _, one in Combat.inArena("Under") do if one.bot then boss = one end end
+	local me = Combat.fighterOf(player)
+	local function wait(seconds)
+		for _ = 1, seconds do
+			me.health, me.maxHealth = 1e6, 1e6
+			root.Position = Worlds.Heart + Vector3.new(0, 3, 20)
+			advance(1)
+		end
+	end
+	boss.shieldUntil = 0
+	Combat.hurt(boss, me, boss.maxHealth * 0.4)
+	wait(7)
+	check("the Hollow changes once it's hurt", server.workspace:GetAttribute("HollowPhase") == 2)
+	boss.shieldUntil = 0
+	Combat.hurt(boss, me, boss.maxHealth * 0.35)
+	wait(7)
+	check("and again near the end", server.workspace:GetAttribute("HollowPhase") == 3)
+	boss.shieldUntil = 0
+	Combat.hurt(boss, me, boss.maxHealth)
+	advance(2)
+	check("winning ends chapter four", data.deep == 4 and data.hollows == 1)
+	root.Position = Worlds.Under.start
+	server.fire(player, "World", "home")
+	check("Suri has to be there to be asked", data.deepEnd == "")
+	root.Position = Deep.SuriAt + Vector3.new(0, 3, 6)
+	server.fire(player, "World", "nonsense")
+	check("and only the two endings exist", data.deepEnd == "")
+	server.fire(player, "World", "home")
+	check("she comes home, with an aura and a spirit", data.deepEnd == "home" and data.deep == 5 and data.owned.homeward == true and data.found.vow ~= nil)
+	server.fire(player, "World", "light")
+	check("asked once", data.deepEnd == "home" and not data.owned.lastlight)
+	server.frames(120)
+end
+
+-- Ultimate Rebirths
+do
+	local server = newServer({})
+	local player = server.join(79, 0, 0)
+	server.client(player)
+	local Config, Stats = server.shared("Config"), server.shared("Stats")
+	local sessions = server.server("Sessions")
+	local data = sessions.all[player].data
+	data.rebirths, data.cash, data.owned.wisps = Config.UltimateAt - 1, 777, true
+	data.strength, data.stamina, data.aura = 1e40, 1e40, 5000
+	sessions.publish(player)
+	server.fire(player, "Rebirth", true)
+	check("an Ultimate needs thirty rebirths", data.ultimates == 0 and data.rebirths == 29)
+	server.fire(player, "Rebirth")
+	check("the thirtieth is a normal one", data.rebirths == 30 and data.top == 30)
+	data.strength, data.stamina = 1e40, 1e40
+	local pets = {}
+	for id in data.found do pets[id] = true end
+	advance(3)
+	server.fire(player, "Rebirth", true)
+	check("then it starts the count again", data.ultimates == 1 and data.rebirths == 0)
+	check("what you've unlocked stays", data.top == 30 and player:GetAttribute("Top") == 30)
+	local kept = true
+	for id in pets do kept = kept and data.found[id] ~= nil end
+	check("and so does everything you own", kept and data.cash >= 777 and data.owned.wisps == true)
+	check("one Ultimate is worth five times", near(Stats.multiplier(3, 1), Stats.multiplier(3, 0) * 5, 1e-6))
+	server.fire(player, "Rebirth", true)
+	check("not twice in a row", data.ultimates == 1)
+	check("the next needs more", Stats.ultimateNeed(1) > Stats.ultimateNeed(0) and Stats.ultimateNeed(50) < math.huge)
+	for _, value in { 0, 7, 999, 1.25e6, 3.4e12, 9.9e30, 1e200 } do
+		local back = Stats.unpack(Stats.pack(value))
+		check(`a leaderboard can hold {value}`, near(back, value, math.max(1, value * 0.001)))
+	end
+	check("and keeps them in order", Stats.pack(1e6) < Stats.pack(1.1e6) and Stats.pack(9e30) < Stats.pack(1e31))
+	server.frames(30)
+end
+
 -- Trading, the season track, bundles and extra spins
 do
 	local store = {}
@@ -2566,7 +2749,7 @@ do
 	-- Auras from rebirths
 	server.fire(a, "Item", "moonlit")
 	check("rebirth auras wait for the rebirth", a:GetAttribute("Style") ~= "moonlit")
-	one.data.rebirths = 1
+	one.data.rebirths, one.data.top = 1, 1
 	server.fire(a, "Item", "moonlit")
 	check("and are free then", a:GetAttribute("Style") == "moonlit")
 

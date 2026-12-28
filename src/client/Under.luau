@@ -122,7 +122,7 @@ local function weather(): (boolean) -> ()
 		if clouds and clouds:IsA("Clouds") then
 			clouds.Enabled = not dark
 		end
-		Sunset.show(not dark)
+		Sunset.under(dark, Deep.light())
 	end
 end
 
@@ -207,7 +207,7 @@ end
 function Under.update(free: boolean): boolean
 	local root = rootOf()
 	near = ""
-	if root and free and not Panels.isOpen() and Worlds.knows(Panels.stat("Rebirths")) then
+	if root and free and not Panels.isOpen() and Worlds.knows(Panels.stat("Top")) then
 		if under() and (root.Position - Worlds.WayBack).Magnitude < 12 then
 			near = "Leave"
 		elseif not under() and (root.Position - Worlds.Rift).Magnitude < Worlds.RiftReach then
@@ -278,7 +278,7 @@ function Under.start(gui: Instance)
 	-- haven't been down there.
 	local told = false
 	local function check()
-		if told or not player:GetAttribute("Loaded") or not Worlds.knows(Panels.stat("Rebirths")) then
+		if told or not player:GetAttribute("Loaded") or not Worlds.knows(Panels.stat("Top")) then
 			return
 		end
 		told = true
@@ -298,7 +298,7 @@ function Under.start(gui: Instance)
 			task.wait(Kairo.say(line) + 0.4)
 		end
 	end
-	for _, name in { "Loaded", "Rebirths" } do
+	for _, name in { "Loaded", "Top" } do
 		player:GetAttributeChangedSignal(name):Connect(check)
 	end
 	task.spawn(check)

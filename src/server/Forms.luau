@@ -30,7 +30,7 @@ formRemote.OnServerEvent:Connect(function(player: Player)
 	then
 		return
 	end
-	local lasts, rest = Stats.formSeconds(session.data.rebirths), Stats.formCooldown(session.data.rebirths)
+	local lasts, rest = Stats.formSeconds(session.data.top), Stats.formCooldown(session.data.top)
 	session.formUntil = now + lasts
 	session.formReady = now + lasts + rest
 	session.data.forms += 1

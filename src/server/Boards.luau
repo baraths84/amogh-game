@@ -74,7 +74,7 @@ local function rows(board: Board): { Row }
 		end)
 		if ok then
 			for _, entry in page do
-				table.insert(found, { name = nameOf(tonumber(entry.key) or 0), value = entry.value })
+				table.insert(found, { name = nameOf(tonumber(entry.key) or 0), value = Stats.unpack(entry.value) })
 			end
 			return found
 		end
@@ -158,7 +158,7 @@ local Boards = {}
 
 function Boards.submit(userId: number, data: Stats.Data)
 	for _, board in BOARDS do
-		local value = math.floor(math.min(board.stat(data), 2 ^ 53))
+		local value = Stats.pack(board.stat(data))
 		local store = if value >= 1 and (not board.weekly or data.week == thisWeek()) then storeFor(board) else nil
 		if store then
 			pcall(function()

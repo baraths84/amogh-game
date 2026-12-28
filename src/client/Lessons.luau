@@ -82,12 +82,12 @@ function Lessons.status(): string?
 end
 
 function Lessons.start()
-	local aura, rebirths = nil :: number?, stat("Rebirths")
+	local aura, rebirths = nil :: number?, stat("Top")
 	local function check()
 		if not player:GetAttribute("Loaded") then
 			return
 		end
-		local nowAura, nowRebirths = stat("Aura"), stat("Rebirths")
+		local nowAura, nowRebirths = stat("Aura"), stat("Top")
 		if aura then
 			for _, skill in Skills.List do
 				local new = Skills.has(skill, nowAura, nowRebirths) and not Skills.has(skill, aura, rebirths)
@@ -110,7 +110,7 @@ function Lessons.start()
 	end
 	player:GetAttributeChangedSignal("Loaded"):Connect(check)
 	player:GetAttributeChangedSignal("Aura"):Connect(check)
-	player:GetAttributeChangedSignal("Rebirths"):Connect(check)
+	player:GetAttributeChangedSignal("Top"):Connect(check)
 	check()
 end
 

@@ -285,7 +285,7 @@ function Fight.blast()
 		if best.shielded then
 			Popup.world(best.position, "BLOCKED", BLUE)
 		else
-			Popup.world(best.position, `-{math.floor(Stats.damage(stat("Strength"), stat("Rebirths")) * (if player:GetAttribute("FormUntil") then Config.FormDamage else 1))}`, YELLOW)
+			Popup.world(best.position, `-{math.floor(Stats.damage(stat("Strength"), stat("Top")) * (if player:GetAttribute("FormUntil") then Config.FormDamage else 1))}`, YELLOW)
 			hitSound()
 		end
 		fireRemote:FireServer(best.key, best.position)

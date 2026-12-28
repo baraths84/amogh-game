@@ -20,7 +20,7 @@ local Powers = {}
 local hop: () -> ()
 
 local function rebirths(): number
-	return player:GetAttribute("Rebirths") :: number? or 0
+	return player:GetAttribute("Top") :: number? or 0
 end
 
 local function body(): (Humanoid?, BasePart?)
@@ -113,7 +113,7 @@ end
 function Powers.start()
 	hop = Sounds.phonk("Jump", player:WaitForChild("PlayerGui"))
 	RunService.PreSimulation:Connect(watchGround)
-	player:GetAttributeChangedSignal("Rebirths"):Connect(openGates)
+	player:GetAttributeChangedSignal("Top"):Connect(openGates)
 	openGates()
 end
 

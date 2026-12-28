@@ -140,7 +140,7 @@ function Combat.join(player: Player, arena: string, team: number, frozen: boolea
 	if not session or not root then
 		return nil
 	end
-	local health = Stats.maxHealth(session.data.stamina, session.data.rebirths)
+	local health = Stats.maxHealth(session.data.stamina, session.data.top)
 	local fighter: Fighter = {
 		key = "p" .. player.UserId,
 		arena = arena,
@@ -151,7 +151,7 @@ function Combat.join(player: Player, arena: string, team: number, frozen: boolea
 		velocity = Vector3.zero,
 		health = health,
 		maxHealth = health,
-		damage = Stats.damage(session.data.strength, session.data.rebirths),
+		damage = Stats.damage(session.data.strength, session.data.top),
 		charge = 0,
 		tokens = 2,
 		lastShot = 0,

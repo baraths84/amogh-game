@@ -186,6 +186,26 @@ local LOOKS: { [string]: { count: number, wide: number, tall: number, corner: nu
 	Wisps = { count = 5, wide = 11, tall = 15, corner = 7, out = 28 },
 	Roots = { count = 7, wide = 24, tall = 6, corner = 3, out = 27 },
 	Ink = { count = 10, wide = 16, tall = 7, corner = 4, out = 28 },
+	Fireflies = { count = 11, wide = 5, tall = 5, corner = 3, out = 29 },
+	Masks = { count = 3, wide = 16, tall = 21, corner = 8, out = 27 },
+	Kites = { count = 3, wide = 17, tall = 17, corner = 1, out = 28 },
+	Snowfall = { count = 8, wide = 10, tall = 3, corner = 1, out = 27 },
+	Doorway = { count = 4, wide = 30, tall = 5, corner = 1, out = 26 },
+	Guidelight = { count = 9, wide = 10, tall = 5, corner = 3, out = 28 },
+	Cranes = { count = 6, wide = 18, tall = 6, corner = 1, out = 28 },
+	Dragonbone = { count = 14, wide = 9, tall = 9, corner = 5, out = 28 },
+	Calligraphy = { count = 4, wide = 7, tall = 26, corner = 4, out = 27 },
+	Pages = { count = 6, wide = 12, tall = 15, corner = 1, out = 28 },
+	Clockwork = { count = 12, wide = 8, tall = 8, corner = 1, out = 27 },
+	Throne = { count = 5, wide = 22, tall = 8, corner = 1, out = 27 },
+	Blades = { count = 10, wide = 22, tall = 4, corner = 2, out = 28 },
+	Mountain = { count = 3, wide = 24, tall = 24, corner = 2, out = 20 },
+	Phoenix = { count = 14, wide = 22, tall = 7, corner = 4, out = 28 },
+	Colossus = { count = 4, wide = 22, tall = 22, corner = 6, out = 26 },
+	Singularity = { count = 16, wide = 5, tall = 14, corner = 3, out = 28 },
+	Shattered = { count = 9, wide = 20, tall = 10, corner = 1, out = 27 },
+	Serpent = { count = 16, wide = 12, tall = 12, corner = 6, out = 28 },
+	Creation = { count = 5, wide = 14, tall = 14, corner = 7, out = 30 },
 }
 
 local function buildItems(whole: Frame)
@@ -195,25 +215,42 @@ local function buildItems(whole: Frame)
 	page.BackgroundTransparency = 1
 	page.BorderSizePixel = 0
 	page.ScrollBarThickness = 6
-	page.CanvasSize = UDim2.fromOffset(0, 718)
 	page.Parent = whole
-	heading("AURA COLORS", 0, Ui.Orange, page)
-	heading("SPECIAL AURAS", 178, Ui.Orange, page)
-	heading("REBIRTH AURAS: EARNED, NEVER SOLD", 356, Ui.Orange, page)
-	heading("NAME TAGS", 534, Ui.Orange, page)
-	local deep = Ui.frame("Deep", UDim2.fromOffset(0, 712), UDim2.new(1, 0, 0, 176), Vector2.zero, page)
-	deep.BackgroundTransparency = 1
-	heading("AURAS FROM THE UNDER", 0, Ui.Orange, deep)
+	-- Each shelf holds as many rows of five as it needs. The ones you haven't heard of
+	-- yet stay away.
+	local SHELVES = {
+		{ id = "Color", title = "AURA COLORS" },
+		{ id = "Special", title = "SPECIAL AURAS" },
+		{ id = "Rebirth", title = "REBIRTH AURAS: EARNED, NEVER SOLD" },
+		{ id = "Ultimate", title = "ULTIMATE AURAS: FROM ULTIMATE REBIRTHS" },
+		{ id = "Under", title = "AURAS FROM THE UNDER" },
+		{ id = "Title", title = "NAME TAGS" },
+	}
+	local shelves: { [string]: Frame } = {}
+	local places: { [string]: number } = {}
+	for _, shelf in SHELVES do
+		local new = Ui.frame(shelf.id, UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 178), Vector2.zero, page)
+		new.BackgroundTransparency = 1
+		heading(shelf.title, 0, Ui.Orange, new)
+		shelves[shelf.id], places[shelf.id] = new, 0
+	end
 	Panels.onRefresh(function()
-		deep.Visible = Worlds.knows(stat("Rebirths"))
-		page.CanvasSize = UDim2.fromOffset(0, if deep.Visible then 896 else 718)
+		local y = 0
+		for _, shelf in SHELVES do
+			local one = shelves[shelf.id]
+			one.Visible = shelf.id ~= "Under" or Worlds.knows(stat("Top"))
+			if one.Visible then
+				one.Position = UDim2.fromOffset(0, y)
+				y += 28 + math.ceil(places[shelf.id] / 5) * 152
+			end
+		end
+		page.CanvasSize = UDim2.fromOffset(0, y)
 	end)
-	local rows = { Color = 22, Special = 200, Rebirth = 378, Title = 556, Under = 22 }
-	local places = { Color = 0, Special = 0, Rebirth = 0, Title = 0, Under = 0 }
 	for i, item in Items.Cash do
-		local row = if item.kind == "Title" then "Title" elseif item.under then "Under" elseif item.rebirths then "Rebirth" elseif item.look then "Special" else "Color"
+		local row = if item.kind == "Title" then "Title" elseif item.under then "Under" elseif item.ultimates then "Ultimate" elseif item.rebirths then "Rebirth" elseif item.look then "Special" else "Color"
 		places[row] += 1
-		local new = card("Card" .. i, places[row], rows[row], item.color, if item.under then deep else page)
+		local place = places[row] - 1
+		local new = card("Card" .. i, place % 5 + 1, 22 + place // 5 * 152, item.color, shelves[row])
 		if item.kind == "Style" then
 			new.name.Text = string.gsub(item.name, " Aura", "")
 			for ring = 3, 1, -1 do -- a soft glowing ball
@@ -251,9 +288,13 @@ local function buildItems(whole: Frame)
 			local wearing = player:GetAttribute(item.kind) == item.id
 			if wearing then
 				setTag(new.tag, "WEARING", Ui.Green)
-			elseif item.rebirths and stat("Rebirths") < item.rebirths then
+			elseif item.rebirths and stat("Top") < item.rebirths then
 				setTag(new.tag, `REBIRTH {item.rebirths}`, Ui.Panel)
-			elseif item.rebirths or Panels.has("Owned", item.id) then
+			elseif item.ultimates and stat("Ultimates") < item.ultimates then
+				setTag(new.tag, `ULTIMATE {item.ultimates}`, Ui.Panel)
+			elseif item.won and not Panels.has("Owned", item.id) then
+				setTag(new.tag, item.won, Ui.Panel)
+			elseif item.rebirths or item.ultimates or Panels.has("Owned", item.id) then
 				setTag(new.tag, "WEAR", Ui.Blue)
 			else
 				setTag(new.tag, Stats.format(item.price) .. " Ryo", Ui.Gold)
@@ -446,7 +487,7 @@ end
 
 -- Everything about rebirth: what it takes, what you lose, and what you get
 local function buildRebirth(gui: Instance)
-	local frame = panel("Rebirth", "REBIRTH", 452, gui)
+	local frame = panel("Rebirth", "REBIRTH", 536, gui)
 
 	-- Left: your spirit tree, growing with both stats
 	local left = Ui.frame("Left", UDim2.fromOffset(18, 58), UDim2.fromOffset(232, 306), Vector2.zero, frame)
@@ -499,17 +540,62 @@ local function buildRebirth(gui: Instance)
 	cost.Text = "Strength and stamina start again from 0. You keep your aura, Ryo, spirits, items and powers."
 	cost.TextColor3 = SOFT
 
-	local go = Ui.button("Button", UDim2.new(0.5, 0, 1, -16), UDim2.fromOffset(588, 56), Vector2.new(0.5, 1), Ui.Orange, frame)
+	local go = Ui.button("Button", UDim2.new(0.5, 0, 0, 376), UDim2.fromOffset(588, 56), Vector2.new(0.5, 0), Ui.Orange, frame)
 	go.TextSize = 24
 	go.Activated:Connect(function()
-		if Stats.canRebirth(stat("Strength"), stat("Stamina"), stat("Rebirths")) then
+		if Stats.canRebirth(stat("Strength"), stat("Stamina"), stat("Rebirths"), stat("Ultimates")) then
 			rebirthRemote:FireServer()
 			frame.Visible = false
 		end
 	end)
+
+	-- The bigger step, in its own strip, so nobody mixes the two up
+	local strip = Ui.frame("Ultimate", UDim2.new(0.5, 0, 0, 444), UDim2.fromOffset(588, 76), Vector2.new(0.5, 0), frame)
+	strip.BackgroundTransparency, strip.BackgroundColor3 = 0, Ui.White
+	Ui.round(strip, 14)
+	Lettering.shade(strip, { { at = 0, color = Color3.fromRGB(96, 26, 52) }, { at = 1, color = Color3.fromRGB(40, 22, 66) } })
+	Ui.outline(strip, Ui.Gold)
+	local grand = Ui.label("Title", UDim2.fromOffset(16, 8), UDim2.fromOffset(360, 24), 19, strip)
+	grand.TextXAlignment, grand.TextColor3 = Enum.TextXAlignment.Left, Ui.Gold
+	local grandAbout = Ui.label("About", UDim2.fromOffset(16, 32), UDim2.fromOffset(366, 38), 14, strip)
+	grandAbout.TextXAlignment, grandAbout.TextWrapped = Enum.TextXAlignment.Left, true
+	local leap = Ui.button("Leap", UDim2.new(1, -12, 0.5, 0), UDim2.fromOffset(184, 54), Vector2.new(1, 0.5), Ui.Red, strip)
+	leap.TextSize = 18
+	local sure = 0
+	leap.Activated:Connect(function()
+		if stat("Rebirths") < Stats.ultimateNeed(stat("Ultimates")) then
+			return
+		elseif os.clock() > sure then
+			sure = os.clock() + 5
+			Panels.refresh()
+		else
+			sure = 0
+			rebirthRemote:FireServer(true)
+			frame.Visible = false
+		end
+	end)
+	Panels.onRefresh(function()
+		local done = stat("Ultimates")
+		local need = Stats.ultimateNeed(done)
+		local ready = stat("Rebirths") >= need
+		local prize = nil
+		for _, one in Config.Ultimates do
+			if one.rebirths == done + 1 then
+				prize = one.name
+			end
+		end
+		grand.Text = `ULTIMATE REBIRTH {done + 1}:  {Config.UltimateMultiplier}x all training`
+		grandAbout.Text = if ready and os.clock() < sure
+			then "Rebirths, strength and stamina go back to 0. Aura, Ryo, spirits, auras, powers, islands and everything you bought stay yours."
+			elseif prize then `Brings {prize}. Rebirths start again from 0. Everything you unlocked stays.`
+			else "Rebirths start again from 0. Everything you unlocked stays."
+		leap.Text = if not ready then `REBIRTHS {stat("Rebirths")}/{need}` elseif os.clock() < sure then "TAP AGAIN" else "GO ULTIMATE"
+		Panels.dim(leap, not ready, Ui.Red)
+	end)
 	Panels.onRefresh(function()
 		local strength, stamina, rebirths = stat("Strength"), stat("Stamina"), stat("Rebirths")
-		local need = Stats.rebirthNeed(rebirths)
+		local ultimates = stat("Ultimates")
+		local need = Stats.rebirthNeed(rebirths, ultimates)
 		local function progress(name: string, value: number, fill: Frame, text: TextLabel)
 			fill.Size = UDim2.fromScale(math.clamp(value / need, 0, 1), 1)
 			text.Text = `{name} {Stats.format(math.min(value, need))} / {Stats.format(need)}{if value >= need then "  ✓" else ""}`
@@ -518,22 +604,24 @@ local function buildRebirth(gui: Instance)
 		progress("Stamina", stamina, staminaFill, staminaText)
 		local grown = (math.min(strength, need) + math.min(stamina, need)) / (need * 2)
 		grow(rebirths + math.min(grown, 0.99))
-		setNow(Reborn.words(Stats.multiplier(rebirths)))
-		setNext(Reborn.words(Stats.multiplier(rebirths + 1)))
+		setNow(Reborn.words(Stats.multiplier(rebirths, ultimates)))
+		setNext(Reborn.words(Stats.multiplier(rebirths + 1, ultimates)))
 
 		local prizes = {}
 		for _, perk in Config.Perks do
-			if perk.rebirths == rebirths + 1 then
-				table.insert(prizes, { `New power: {perk.name}`, perk.how })
+			if perk.rebirths == rebirths + 1 and stat("Top") <= rebirths then
+				table.insert(prizes, { perk.name, perk.how })
 			end
 		end
 		for _, arena in Config.Arenas do
-			if arena.rebirths == rebirths + 1 then
+			if arena.rebirths == rebirths + 1 and stat("Top") <= rebirths then
 				local trial = Trials.at(arena.zone)
 				table.insert(prizes, { `{arena.name} gets built`, `{if trial then `Play {trial.name}, and ` else ""}{arena.bonus}x aura there` })
 			end
 		end
-		if rebirths + 1 >= #Config.Arenas then
+		if stat("Top") > rebirths then
+			table.insert(prizes, { `{Config.RebirthMultiplier}x more training`, `Your best is rebirth {stat("Top")}. Everything it opened is still open` })
+		elseif rebirths + 1 >= 5 then
 			table.insert(prizes, { "New aura colors", "A color mix nobody has before this rebirth" })
 		end
 		for i, row in rows do
@@ -543,7 +631,7 @@ local function buildRebirth(gui: Instance)
 				row.name.Text, row.about.Text = prize[1], prize[2]
 			end
 		end
-		local ready = Stats.canRebirth(strength, stamina, rebirths)
+		local ready = Stats.canRebirth(strength, stamina, rebirths, ultimates)
 		go.Text = if ready then "REBIRTH NOW" else `KEEP TRAINING   {math.floor(grown * 100)}%`
 		Panels.dim(go, not ready, Ui.Red)
 	end)
@@ -653,13 +741,13 @@ local function buildWarp(gui: Instance)
 		button.TextSize = 12
 		button.TextWrapped = true
 		button.Activated:Connect(function()
-			if stat("Rebirths") >= place.rebirths then
+			if stat("Top") >= place.rebirths then
 				warpRemote:FireServer(number)
 				frame.Visible = false
 			end
 		end)
 		Panels.onRefresh(function()
-			local open = stat("Rebirths") >= place.rebirths
+			local open = stat("Top") >= place.rebirths
 			button.Text = if open then place.name else `{place.name}\nRebirth {place.rebirths}`
 			Panels.dim(button, not open, Ui.Blue)
 			Ui.outline(button, if open then Ui.Orange else Ui.Rim)
@@ -718,7 +806,7 @@ local function buildGuide(gui: Instance)
 		end
 		local faded = false
 		Panels.onRefresh(function()
-			local has = Skills.has(skill, stat("Aura"), stat("Rebirths"))
+			local has = Skills.has(skill, stat("Aura"), stat("Top"))
 			local coming = Skills.next(stat("Aura")) == skill
 			how.Text = if has
 				then (if UserInputService.TouchEnabled then skill.touch else skill.key)
@@ -753,6 +841,7 @@ local TESTS = {
 	{ "Powers", "UNLOCK ALL POWERS" },
 	{ "Pets", "UNLOCK ALL PETS" },
 	{ "Rebirth", "GET READY TO REBIRTH" },
+	{ "Ultimate", "GET READY TO GO ULTIMATE" },
 	{ "Boss", "WAKE THE NEXT BOSS" },
 	{ "Wild", "CALL A WILD SPIRIT" },
 	{ "Keys", "+10 KEYS" },
@@ -765,7 +854,7 @@ local TESTS = {
 	{ "Reset", "BE A NEW PLAYER" },
 }
 local function buildTest(gui: Instance)
-	local frame = panel("Tests", "TEST MENU", 500, gui)
+	local frame = panel("Tests", "TEST MENU", 456, gui)
 	for i, test in TESTS do
 		local column, row = (i - 1) % 2, (i - 1) // 2
 		local button = Ui.button(test[1], UDim2.fromOffset(20 + column * 296, 56 + row * 43), UDim2.fromOffset(284, 38), Vector2.zero, Ui.Panel, frame)

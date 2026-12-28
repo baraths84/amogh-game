@@ -55,7 +55,7 @@ function Ranks.build(gui: Instance)
 	Panels.onRefresh(function()
 		local list: { { who: Player, value: number } } = {}
 		for _, who in Players:GetPlayers() do
-			table.insert(list, { who = who, value = who:GetAttribute(on.stat) :: number? or 0 } :: { who: Player, value: number })
+			table.insert(list, { who = who, value = (who:GetAttribute(on.stat) :: number? or 0) + (if on.stat == "Rebirths" then (who:GetAttribute("Ultimates") :: number? or 0) * 1000 else 0) } :: { who: Player, value: number })
 		end
 		table.sort(list, function(a: { who: Player, value: number }, b: { who: Player, value: number }): boolean
 			return a.value > b.value
@@ -69,7 +69,7 @@ function Ranks.build(gui: Instance)
 			if one then
 				slot.row.BackgroundColor3 = if one.who == player then Ui.Orange:Lerp(Ui.Panel, 0.55) else Panels.Card
 				slot.name.Text = one.who.DisplayName
-				slot.value.Text = Stats.format(one.value)
+				slot.value.Text = if on.stat == "Rebirths" and one.value >= 1000 then `★{one.value // 1000}  {one.value % 1000}` else Stats.format(one.value)
 			end
 		end
 	end)

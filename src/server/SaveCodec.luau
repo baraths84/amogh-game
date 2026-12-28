@@ -53,6 +53,8 @@ function SaveCodec.sanitize(raw: any): Stats.Data
 		end
 	end
 	data.rebirths = math.floor(data.rebirths)
+	data.top = math.max(math.floor(data.top), data.rebirths) -- saves from before Ultimate Rebirths don't have one
+	data.ultimates = math.floor(data.ultimates)
 	data.owned = flags(source.owned)
 	data.codes = flags(source.codes)
 	data.petXp = numbers(source.petXp)

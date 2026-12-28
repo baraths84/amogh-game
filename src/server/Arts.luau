@@ -67,7 +67,7 @@ end
 warpRemote.OnServerEvent:Connect(function(player: Player, number: unknown)
 	local session, root = ready(player, Config.WarpAura, "WarpReadyAt")
 	local place = if type(number) == "number" then Skills.Places[number] else nil
-	if session and root and place and session.data.rebirths >= place.rebirths and not Combat.fighterOf(player) then
+	if session and root and place and session.data.top >= place.rebirths and not Combat.fighterOf(player) then
 		recharge(player, "WarpReadyAt", Config.WarpCooldown)
 		travel(player, session, root, place)
 	end

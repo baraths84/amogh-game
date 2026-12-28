@@ -41,6 +41,19 @@ local savesInProgress = 0
 local TOUR_SECONDS = 45 -- nobody can really finish the tour faster than this
 local FRIENDS_SECONDS = 600 -- how long an answer about two friends is kept
 
+-- Pays every rebirth prize you've earned and don't have. Run when you join too, so
+-- people who rebirthed before a prize existed get it.
+local function prizes(player: Player, session: Sessions.Session)
+	local data = session.data
+	for list, reached in { [Config.Perks] = data.top, [Config.Ultimates] = data.ultimates } do
+		for _, perk in list do
+			if perk.pet and reached >= perk.rebirths and not data.found[perk.pet] then
+				Rewards.give(player, session, { pet = perk.pet })
+			end
+		end
+	end
+end
+
 local function onCharacter(player: Player, character: Model)
 	local fighter = Combat.fighterOf(player)
 	if fighter then
@@ -163,6 +176,7 @@ local function onPlayer(player: Player)
 		Live.step(player, 1, "Joined")
 	end
 	Rewards.catchUp(session)
+	prizes(player, session)
 	Store.welcome(player, session)
 	Sessions.publish(player)
 	player:SetAttribute("Loaded", true)
@@ -262,9 +276,19 @@ task.spawn(function()
 	end
 end)
 
-rebirthRemote.OnServerEvent:Connect(function(player: Player)
+rebirthRemote.OnServerEvent:Connect(function(player: Player, ultimate: unknown)
 	local session = Sessions.all[player]
-	if not session or not Stats.rebirth(session.data) then
+	if session and ultimate == true and Stats.ultimate(session.data) then
+		session.energy = Stats.maxEnergy(0)
+		Sessions.publish(player)
+		Live.count(player, "Ultimate", session.data.ultimates)
+		Sessions.notify(player, `ULTIMATE REBIRTH {session.data.ultimates}! All training is {Config.UltimateMultiplier}x faster, forever`, Color3.fromRGB(255, 120, 110))
+		Rewards.announce(player, `{player.DisplayName} did Ultimate Rebirth {session.data.ultimates}!`)
+		prizes(player, session)
+		Sessions.publish(player)
+		return
+	end
+	if not session or ultimate == true or not Stats.rebirth(session.data) then
 		return
 	end
 	session.energy = Stats.maxEnergy(0)
@@ -276,9 +300,11 @@ rebirthRemote.OnServerEvent:Connect(function(player: Player)
 	local message = `Rebirth {session.data.rebirths}!`
 	for _, perk in Config.Perks do
 		if perk.rebirths == session.data.rebirths then
-			message ..= ` New power: {perk.name}. {perk.how}`
+			message ..= ` {perk.name}: {perk.how}`
 		end
 	end
+	prizes(player, session)
+	Sessions.publish(player)
 	Sessions.notify(player, message, Color3.fromRGB(190, 140, 255))
 end)
 

@@ -1,6 +1,7 @@
 --!strict
 -- The Under's story, as you see it: the echoes and what they say, Suri's
 -- letters, tall lights to walk to, and rivers that shine again as you free people.
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -16,6 +17,7 @@ local Panels = require(script.Parent.Panels)
 local People = require(script.Parent.People)
 local Sounds = require(script.Parent.Sounds)
 local Speech = require(script.Parent.Speech)
+local Sunset = require(script.Parent.Sunset)
 local Ui = require(script.Parent.Ui)
 
 local rgb = Color3.fromRGB
@@ -168,6 +170,11 @@ local function beam(name: string, at: Vector3, color: Color3): BasePart
 	return new
 end
 
+-- From 0 to 1: how much of the Under shines again
+function Deep.light(): number
+	return math.min(1, #string.split(player:GetAttribute("Echoes") :: string? or "", ",") * 0.15 * (if player:GetAttribute("Echoes") == "" then 0 else 1) + chapter() * 0.08)
+end
+
 -- What shines, and how bright the whole place is, depends on who's free.
 local function shine()
 	local map = Workspace:FindFirstChild("Map")
@@ -176,6 +183,8 @@ local function shine()
 		return
 	end
 	local slow = TweenInfo.new(4, Enum.EasingStyle.Sine)
+	Sunset.under(true, Deep.light())
+	TweenService:Create(Lighting, slow, { Brightness = 1.2 + Deep.light() * 0.9, ExposureCompensation = 0.35 + Deep.light() * 0.2 }):Play()
 	for i, echo in List.Echoes do
 		local on = free(echo.id)
 		for _, part in place:GetChildren() do

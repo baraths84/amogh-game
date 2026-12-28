@@ -73,7 +73,7 @@ function actions.Powers(_, session)
 	data.awake = 1
 	for _, skill in Skills.List do
 		data.aura = math.max(data.aura, skill.aura)
-		data.rebirths = math.max(data.rebirths, skill.rebirths)
+		data.top = math.max(data.top, skill.rebirths)
 	end
 	return "Every power is unlocked"
 end
@@ -87,10 +87,15 @@ function actions.Pets(_, session)
 end
 
 function actions.Rebirth(_, session)
-	local need = Stats.rebirthNeed(session.data.rebirths)
+	local need = Stats.rebirthNeed(session.data.rebirths, session.data.ultimates)
 	session.data.strength = math.max(session.data.strength, need)
 	session.data.stamina = math.max(session.data.stamina, need)
 	return "Ready to rebirth"
+end
+
+function actions.Ultimate(_, session)
+	session.data.rebirths = math.max(session.data.rebirths, Stats.ultimateNeed(session.data.ultimates))
+	return "Open REBIRTH. The way to Ultimate is at the bottom"
 end
 
 function actions.Under(_, session)

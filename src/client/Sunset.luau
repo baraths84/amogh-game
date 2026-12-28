@@ -1,6 +1,6 @@
 --!strict
--- The sunset behind the islands: a painted sky that goes wherever you look from,
--- with a low sun and long bands of cloud. The real sun is in the same place, so
+-- The sky behind the islands: it goes wherever you look from, with a low sun and
+-- long bands of cloud. The Under has its own, with no sun at all. The real sun is in the same place, so
 -- the shadows agree with it.
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
@@ -25,6 +25,17 @@ local PAINT = {
 	{ at = 600, color = rgb(158, 82, 136) },
 	{ at = 1000, color = rgb(86, 66, 130) },
 }
+-- Down below: black water light at the bottom, a cold green glow far away, then night
+local DEEP = {
+	{ at = -700, color = rgb(8, 14, 30) },
+	{ at = -260, color = rgb(14, 34, 58) },
+	{ at = -40, color = rgb(46, 116, 124) },
+	{ at = 40, color = rgb(58, 128, 138) },
+	{ at = 170, color = rgb(42, 76, 124) },
+	{ at = 360, color = rgb(44, 42, 98) },
+	{ at = 600, color = rgb(24, 22, 60) },
+	{ at = 1000, color = rgb(10, 10, 30) },
+}
 local GLOW_RINGS, GLOW_WIDEST, GLOW_STEP = 16, 960, 50 -- circles that add up to a soft glow
 -- Thin clouds: side to side, up, width, height
 local BANDS = {
@@ -35,7 +46,8 @@ local BANDS = {
 local Sunset = {}
 local parts: { BasePart } = {}
 local homes: { CFrame } = {}
-local shown = true
+local gradients: { UIGradient } = {}
+local sun: SurfaceGui? = nil
 local last: Vector3? = nil
 
 local function panel(name: string, size: Vector3, home: CFrame): SurfaceGui
@@ -57,26 +69,30 @@ local function panel(name: string, size: Vector3, home: CFrame): SurfaceGui
 	return gui
 end
 
+local function sequence(from: { { at: number, color: Color3 } }): ColorSequence
+	local colors = {}
+	for i = #from, 1, -1 do -- a gradient runs from the top down
+		table.insert(colors, ColorSequenceKeypoint.new(1 - (from[i].at - LOW) / (HIGH - LOW), from[i].color))
+	end
+	return ColorSequence.new(colors)
+end
+
 local function paint(gui: SurfaceGui)
 	gui.CanvasSize = Vector2.new(8, 512)
 	local sheet = Instance.new("Frame")
 	sheet.Size = UDim2.fromScale(1, 1)
 	sheet.BorderSizePixel = 0
 	sheet.BackgroundColor3 = Color3.new(1, 1, 1)
-	local colors = {}
-	for i = #PAINT, 1, -1 do -- a gradient runs from the top down
-		local along = 1 - (PAINT[i].at - LOW) / (HIGH - LOW)
-		table.insert(colors, ColorSequenceKeypoint.new(along, PAINT[i].color))
-	end
 	local gradient = Instance.new("UIGradient")
 	gradient.Rotation = 90
-	gradient.Color = ColorSequence.new(colors)
+	gradient.Color = sequence(PAINT)
 	gradient.Transparency = NumberSequence.new({ -- its top melts into the sky above
 		NumberSequenceKeypoint.new(0, 1),
 		NumberSequenceKeypoint.new(0.22, 0),
 		NumberSequenceKeypoint.new(1, 0),
 	})
 	gradient.Parent = sheet
+	table.insert(gradients, gradient)
 	sheet.Parent = gui
 end
 
@@ -94,23 +110,27 @@ local function round(gui: SurfaceGui, x: number, y: number, wide: number, tall: 
 	shape.Parent = gui
 end
 
--- Hidden while you're somewhere with a sky of its own
-function Sunset.show(on: boolean)
-	shown = on
-	last = nil
-	local sky = Workspace:FindFirstChild("PaintedSky")
-	if sky then
-		for _, gui in sky:GetDescendants() do
-			if gui:IsA("SurfaceGui") then
-				gui.Enabled = on
-			end
+-- Changes the sky for the Under, and back. light is from 0 to 1: how much of the
+-- Under shines again.
+function Sunset.under(on: boolean, light: number)
+	local look = PAINT
+	if on then
+		look = {}
+		for i, step in DEEP do
+			look[i] = { at = step.at, color = step.color:Lerp(PAINT[i].color, light * 0.4) }
 		end
+	end
+	for _, gradient in gradients do
+		gradient.Color = sequence(look)
+	end
+	if sun then
+		sun.Enabled = not on
 	end
 end
 
 local function follow()
 	local camera = Workspace.CurrentCamera
-	if not shown or not camera then
+	if not camera then
 		return
 	end
 	local at = camera.CFrame.Position
@@ -138,6 +158,7 @@ function Sunset.start()
 	local turn = math.atan2(-real.X, -real.Z) + SUN_SIDE
 	local near = FAR - 210 -- so its edges stay in front of the panels too
 	local gui = panel("SkySun", Vector3.new(1000, 1000, 1), CFrame.Angles(0, turn, 0) * CFrame.new(0, math.tan(SUN_UP) * near, -near))
+	sun = gui
 	gui.CanvasSize = Vector2.new(1000, 1000)
 	for i = 0, GLOW_RINGS - 1 do
 		local across = GLOW_WIDEST - i * GLOW_STEP

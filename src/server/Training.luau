@@ -91,7 +91,7 @@ local function train(player: Player, session: Session, elapsed: number)
 	end
 
 	-- Your first visit to an aura place wakes your aura up. It's saved, so this happens once.
-	if session.data.awake == 0 and Stats.givesAura(zone, session.data.rebirths) then
+	if session.data.awake == 0 and Stats.givesAura(zone, session.data.top) then
 		session.data.awake = 1
 		Sessions.notify(player, "YOUR AURA IS AWAKE! Now you can meditate anywhere", Color3.fromRGB(120, 230, 220))
 	elseif session.data.awake == 0 and meditating and zone ~= "Afk" and not session.toldAsleep and session.data.tutorial == 1 then
@@ -128,7 +128,7 @@ local function train(player: Player, session: Session, elapsed: number)
 	elseif zone == "Afk" and meditating then
 		rest(session, elapsed)
 	elseif meditating and session.data.awake == 1 then
-		Sessions.addAura(session, Config.AuraPerSecond * elapsed * Stats.arenaBonus(zone, session.data.rebirths))
+		Sessions.addAura(session, Config.AuraPerSecond * elapsed * Stats.arenaBonus(zone, session.data.top))
 	end
 	Sessions.publish(player)
 end

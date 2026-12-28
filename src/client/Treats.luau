@@ -8,7 +8,6 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Config = require(Shared:WaitForChild("Config"))
 local Items = require(Shared:WaitForChild("Items"))
 local Lettering = require(Shared:WaitForChild("Lettering"))
 local Missions = require(Shared:WaitForChild("Missions"))
@@ -41,7 +40,7 @@ local stat = Panels.stat
 local Treats = {}
 
 local function jarHours(): number
-	return if Panels.pass("BigJar") then Config.BigJarHours else Config.JarHours
+	return Stats.jarHours(Panels.pass("BigJar"), stat("Top"))
 end
 local turning, again = false, 0 -- is the wheel turning, and when it can turn again at the latest
 local shownJar, shownDays = false, false

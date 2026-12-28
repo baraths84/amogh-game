@@ -253,7 +253,7 @@ function Rewards.fillJar(session: Sessions.Session, now: number)
 	if away < Config.JarMinutes * 60 then
 		return
 	end
-	local seconds = math.min(away, (if session.passes.BigJar then Config.BigJarHours else Config.JarHours) * 3600)
+	local seconds = math.min(away, Stats.jarHours(session.passes.BigJar == true, data.top) * 3600)
 	local function fill(rate: number, have: number): number
 		return math.floor(math.min(seconds * rate * Config.JarRate, math.max(Config.JarSmallest, have)))
 	end

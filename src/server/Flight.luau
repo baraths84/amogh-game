@@ -43,7 +43,7 @@ flyRemote.OnServerEvent:Connect(function(player: Player, wants: unknown)
 		end
 		return
 	end
-	local seconds = Stats.flySeconds(session.data.aura, session.data.rebirths)
+	local seconds = Stats.flySeconds(session.data.aura, session.data.top)
 	if seconds == 0 or session.flyUntil > 0 or now < session.flyReady or session.station or Combat.fighterOf(player) then
 		return
 	end
@@ -88,7 +88,7 @@ function Flight.start()
 				if session.flyUntil > 0 and (os.clock() >= session.flyUntil or not root or session.station or Combat.fighterOf(player)) then
 					Flight.land(player, session)
 				end
-				local locked = root and lockedOut(root.Position, session.data.rebirths)
+				local locked = root and lockedOut(root.Position, session.data.top)
 				if root and locked then
 					if session.flyUntil > 0 then
 						Flight.land(player, session)

@@ -5,8 +5,9 @@
 -- hidden from players until it is set up (see LAUNCH.md).
 -- look is the shape around you (src/client/Looks.luau). rebirths is how many it
 -- takes, for auras that are earned and never sold. under means it stays off the
--- shelf until you know about the Under.
-export type Item = { id: string, kind: "Style" | "Title", name: string, price: number, color: Color3, look: string?, rebirths: number?, under: boolean? }
+-- shelf until you know about the Under. ultimates is how many Ultimate Rebirths it takes, and
+-- won is how you get one that nothing else gives.
+export type Item = { id: string, kind: "Style" | "Title", name: string, price: number, color: Color3, look: string?, rebirths: number?, ultimates: number?, under: boolean?, won: string? }
 -- What an upgrade is for
 export type Line = "Aura" | "Ryo" | "Keys"
 export type Pass = { key: string, name: string, about: string, robux: number, id: number, line: Line?, times: number?, gives: { string }?, cash: number? }
@@ -34,6 +35,28 @@ local Items = {
 		{ id = "wisps", kind = "Style", name = "Grave Lights", price = 15000, color = Color3.fromRGB(120, 236, 214), look = "Wisps", under = true },
 		{ id = "roots", kind = "Style", name = "Old Roots", price = 30000, color = Color3.fromRGB(196, 150, 255), look = "Roots", under = true },
 		{ id = "blackwater", kind = "Style", name = "Black Water", price = 60000, color = Color3.fromRGB(96, 128, 220), look = "Ink", under = true },
+		{ id = "homeward", kind = "Style", name = "The Way Home", price = 0, color = Color3.fromRGB(255, 196, 120), look = "Doorway", under = true, won = "FINISH THE STORY" },
+		{ id = "lastlight", kind = "Style", name = "Last Light", price = 0, color = Color3.fromRGB(150, 236, 255), look = "Guidelight", under = true, won = "FINISH THE STORY" },
+		{ id = "fireflies", kind = "Style", name = "Firefly Field", price = 3000, color = Color3.fromRGB(196, 255, 120), look = "Fireflies" },
+		{ id = "masks", kind = "Style", name = "Three Masks", price = 18000, color = Color3.fromRGB(230, 70, 60), look = "Masks" },
+		{ id = "kites", kind = "Style", name = "Kite Day", price = 40000, color = Color3.fromRGB(255, 110, 100), look = "Kites" },
+		{ id = "snowfall", kind = "Style", name = "First Snow", price = 80000, color = Color3.fromRGB(166, 224, 255), look = "Snowfall" },
+		{ id = "cranes", kind = "Style", name = "Paper Cranes", price = 0, color = Color3.fromRGB(255, 176, 190), look = "Cranes", rebirths = 7 },
+		{ id = "dragonbone", kind = "Style", name = "Sleeping Dragon", price = 0, color = Color3.fromRGB(110, 236, 200), look = "Dragonbone", rebirths = 13 },
+		{ id = "calligraphy", kind = "Style", name = "One Brushstroke", price = 0, color = Color3.fromRGB(230, 60, 60), look = "Calligraphy", rebirths = 17 },
+		{ id = "pages", kind = "Style", name = "Open Books", price = 0, color = Color3.fromRGB(130, 190, 255), look = "Pages", rebirths = 19 },
+		{ id = "clockwork", kind = "Style", name = "Clockwork", price = 0, color = Color3.fromRGB(255, 190, 90), look = "Clockwork", rebirths = 23 },
+		{ id = "throne", kind = "Style", name = "Dawn Throne", price = 0, color = Color3.fromRGB(255, 170, 110), look = "Throne", rebirths = 25 },
+		{ id = "blades", kind = "Style", name = "Sword Wheel", price = 0, color = Color3.fromRGB(150, 200, 255), look = "Blades", rebirths = 28 },
+		{ id = "mountain", kind = "Style", name = "The Summit", price = 0, color = Color3.fromRGB(255, 200, 130), look = "Mountain", rebirths = 30 },
+		{ id = "phoenix", kind = "Style", name = "Phoenix", price = 0, color = Color3.fromRGB(255, 96, 60), look = "Phoenix", ultimates = 1 },
+		{ id = "colossus", kind = "Style", name = "Guardian Giant", price = 0, color = Color3.fromRGB(140, 160, 255), look = "Colossus", ultimates = 2 },
+		{ id = "singularity", kind = "Style", name = "Black Hole", price = 0, color = Color3.fromRGB(255, 160, 80), look = "Singularity", ultimates = 3 },
+		{ id = "shattered", kind = "Style", name = "Broken Sky", price = 0, color = Color3.fromRGB(180, 130, 255), look = "Shattered", ultimates = 5 },
+		{ id = "serpent", kind = "Style", name = "World Serpent", price = 0, color = Color3.fromRGB(60, 190, 160), look = "Serpent", ultimates = 7 },
+		{ id = "creation", kind = "Style", name = "Creation", price = 0, color = Color3.fromRGB(255, 220, 150), look = "Creation", ultimates = 10 },
+		{ id = "summit", kind = "Title", name = "THE SUMMIT", price = 0, color = Color3.fromRGB(255, 190, 120), rebirths = 30 },
+		{ id = "ultimate", kind = "Title", name = "ULTIMATE", price = 0, color = Color3.fromRGB(255, 110, 110), ultimates = 1 },
 		{ id = "rookie", kind = "Title", name = "ROOKIE", price = 100, color = Color3.fromRGB(190, 200, 215) },
 		{ id = "farmer", kind = "Title", name = "AURA FARMER", price = 750, color = Color3.fromRGB(120, 230, 130) },
 		{ id = "boss", kind = "Title", name = "FINAL BOSS", price = 3000, color = Color3.fromRGB(255, 90, 90) },

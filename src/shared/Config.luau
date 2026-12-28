@@ -12,7 +12,9 @@ export type Meditation = {
 }
 export type AuraTier = { name: string, min: number, color: Color3, rate: number, meditation: Meditation }
 export type Arena = { zone: string, name: string, rebirths: number, bonus: number }
-export type Perk = { rebirths: number, name: string, how: string }
+-- What a rebirth brings. bonus is how many times more of one thing you earn from
+-- then on, pet and style are given to you, and the rest are powers.
+export type Perk = { rebirths: number, name: string, how: string, pet: string?, style: string?, bonus: { strength: number?, stamina: number?, aura: number?, ryo: number?, jar: number? }? }
 
 local Config = {
 	-- Strength: stand on a gym mat, then pop bubbles before they vanish.
@@ -65,7 +67,17 @@ local Config = {
 	-- Rebirth: resets strength and stamina, keeps aura and cash.
 	RebirthMultiplier = 1.5,
 	RebirthBaseNeed = 400, -- strength AND stamina needed the first time
-	RebirthNeedGrowth = 2.2,
+	RebirthNeedGrowth = 1.65, -- a bit faster than the multiplier, so each one takes a little longer
+
+	-- Ultimate Rebirth: a bigger step for people who reach the summit. Rebirths start
+	-- again from 0, and it never runs out. Everything you unlocked stays unlocked.
+	UltimateAt = 30, -- rebirths for the first one
+	UltimateMore = 5, -- and this many more for each one after
+	UltimateMultiplier = 5, -- all training, forever, on top of everything else
+	UltimateNeed = 3, -- strength and stamina needed grow by this each time
+
+	TradeRebirths = 3, -- for both players
+
 
 	-- Sprinting
 	WalkSpeed = 16,
@@ -246,14 +258,46 @@ local Config = {
 	Perks = {
 		{ rebirths = 1, name = "Aura Dash", how = "Press Q to dash" },
 		{ rebirths = 2, name = "Extra Jump", how = "Jump one more time in the air" },
-		{ rebirths = 3, name = "Aura Dragon", how = "A dragon circles you" },
+		{ rebirths = 3, name = "Aura Dragon", how = "A dragon circles you, and you can trade" },
 		{ rebirths = 4, name = "Rainbow Aura", how = "Your aura changes color" },
+		{ rebirths = 5, name = "Tumble", how = "A pangolin joins you", pet = "tumble" },
 		{ rebirths = 6, name = "Second Wind", how = "Every flight lasts 3 seconds longer" },
+		{ rebirths = 7, name = "Paper Cranes", how = "An aura of folded cranes", style = "cranes" },
 		{ rebirths = 8, name = "Long Form", how = "Your aura form lasts half as long again" },
+		{ rebirths = 9, name = "Iron Hands", how = "A quarter more strength, forever", bonus = { strength = 1.25 } },
 		{ rebirths = 10, name = "Golden Hands", how = "A quarter more Ryo from everything you do" },
+		{ rebirths = 11, name = "Truffle", how = "A dream tapir joins you", pet = "truffle" },
 		{ rebirths = 12, name = "Cloud Step", how = "One more jump in the air" },
+		{ rebirths = 13, name = "Sleeping Dragon", how = "An aura of old bones that still fly", style = "dragonbone" },
+		{ rebirths = 14, name = "Runner's Lungs", how = "A quarter more stamina, forever", bonus = { stamina = 1.25 } },
 		{ rebirths = 15, name = "Quick Form", how = "Your aura form comes back twice as fast" },
+		{ rebirths = 16, name = "Marble", how = "A snow leopard joins you", pet = "marble" },
+		{ rebirths = 17, name = "One Brushstroke", how = "An aura that paints itself", style = "calligraphy" },
+		{ rebirths = 18, name = "Deep Pockets", how = "A quarter more Ryo again", bonus = { ryo = 1.25 } },
+		{ rebirths = 19, name = "Open Books", how = "An aura of turning pages", style = "pages" },
 		{ rebirths = 20, name = "Master's Touch", how = "A quarter more of all training" },
+		{ rebirths = 21, name = "Sherbet", how = "A chameleon joins you", pet = "sherbet" },
+		{ rebirths = 22, name = "Still Mind", how = "A quarter more aura, forever", bonus = { aura = 1.25 } },
+		{ rebirths = 23, name = "Clockwork", how = "An aura of brass gears", style = "clockwork" },
+		{ rebirths = 24, name = "Anvil", how = "An iron rhino joins you", pet = "anvil" },
+		{ rebirths = 25, name = "Dawn Throne", how = "An aura fit for a king", style = "throne" },
+		{ rebirths = 26, name = "Night Shift", how = "Your spirit jar fills for 2 hours longer", bonus = { jar = 2 } },
+		{ rebirths = 27, name = "Lotus", how = "A temple elephant joins you", pet = "lotus" },
+		{ rebirths = 28, name = "Sword Wheel", how = "An aura of sixteen swords", style = "blades" },
+		{ rebirths = 29, name = "Cobble", how = "A crab with a shrine for a shell joins you", pet = "cobble" },
+		{ rebirths = 30, name = "The Summit", how = "The mountain aura, and the way to an Ultimate Rebirth", style = "mountain" },
+	} :: { Perk },
+
+	-- What each Ultimate Rebirth brings, besides 5x training
+	Ultimates = {
+		{ rebirths = 1, name = "Phoenix and Genesis", how = "The Phoenix aura, and a kirin joins you", pet = "genesis", style = "phoenix" },
+		{ rebirths = 2, name = "Guardian Giant and Paradox", how = "A giant stands behind you, and a two-headed hound beside you", pet = "paradox", style = "colossus" },
+		{ rebirths = 3, name = "Black Hole", how = "An aura that bends light", style = "singularity" },
+		{ rebirths = 4, name = "Orbit", how = "A star whale joins you", pet = "orbit" },
+		{ rebirths = 5, name = "Broken Sky", how = "An aura with another sky inside", style = "shattered" },
+		{ rebirths = 6, name = "Eon", how = "A sand sphinx joins you", pet = "eon" },
+		{ rebirths = 7, name = "World Serpent", how = "An aura three times round you", style = "serpent" },
+		{ rebirths = 10, name = "Creation", how = "An aura with its own planets", style = "creation" },
 	} :: { Perk },
 
 	AuraTiers = {

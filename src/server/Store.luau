@@ -55,14 +55,21 @@ itemRemote.OnServerEvent:Connect(function(player: Player, id: unknown)
 		return
 	end
 	local data = session.data
-	if item.rebirths and data.rebirths < item.rebirths then
+	if item.rebirths and data.top < item.rebirths then
 		Sessions.notify(player, `Unlocks at rebirth {item.rebirths}`)
 		return
 	end
-	if item.under and not Worlds.knows(data.rebirths) then
+	if item.under and not Worlds.knows(data.top) then
 		return
 	end
-	if not item.rebirths and not data.owned[item.id] then
+	if item.ultimates and data.ultimates < item.ultimates then
+		Sessions.notify(player, `Unlocks at Ultimate Rebirth {item.ultimates}`)
+		return
+	end
+	if item.won and not data.owned[item.id] then
+		return
+	end
+	if not item.rebirths and not item.ultimates and not data.owned[item.id] then
 		if data.cash < item.price then
 			Sessions.notify(player, "Win aura battles to get more Ryo")
 			return

@@ -23,7 +23,7 @@ def rgb(r, g, b):
 
 INK, STONE, MOSS, PALE = rgb(52, 58, 88), rgb(98, 106, 140), rgb(62, 132, 130), rgb(196, 214, 222)
 GLOW, VIOLET, BONE, RED, ROOT = rgb(126, 236, 214), rgb(160, 132, 230), rgb(214, 214, 204), rgb(184, 74, 80), rgb(98, 78, 112)
-WATER, GOLD, WOOD = rgb(18, 26, 46), rgb(222, 178, 92), rgb(84, 62, 66)
+WATER, GOLD, WOOD = rgb(26, 58, 82), rgb(222, 178, 92), rgb(84, 62, 66)
 rng = random.Random(5)
 items = []
 
@@ -122,7 +122,7 @@ def strut(name, one, two, thick, color):
 
 
 # The water, with nothing under it that you can see
-disc("Water", 0, 0, -2.4, 380, 1, WATER, Reflectance=0.12)
+disc("Water", 0, 0, -2.4, 380, 1, WATER, Reflectance=0.22, Material="Glass", Transparency=0.1)
 disc("Deep", 0, 0, -14, 380, 1, rgb(8, 10, 22))
 
 isle(*START, 1)

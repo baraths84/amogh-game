@@ -348,7 +348,7 @@ end
 function Trials.update(zone: string?, free: boolean): boolean
 	local id = player:GetAttribute("Trial")
 	local trial = List.at(zone)
-	here = if trial and free and not id and Panels.stat("Rebirths") >= trial.rebirths then trial else nil
+	here = if trial and free and not id and Panels.stat("Top") >= trial.rebirths then trial else nil
 	playButton.Visible = here ~= nil and not Panels.isOpen()
 	if here then
 		local best = Panels.count("TrialBest", here.id)

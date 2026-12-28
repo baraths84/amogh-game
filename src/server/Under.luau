@@ -99,7 +99,7 @@ end
 
 local function enter(player: Player, session: Sessions.Session, root: BasePart)
 	if
-		not Worlds.knows(session.data.rebirths)
+		not Worlds.knows(session.data.top)
 		or visits[player]
 		or (root.Position - Worlds.Rift).Magnitude > Worlds.RiftReach + 4
 		or session.station

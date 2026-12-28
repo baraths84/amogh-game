@@ -199,6 +199,9 @@ function Sessions.publish(player: Player)
 	player:SetAttribute("Stamina", data.stamina)
 	player:SetAttribute("Aura", data.aura)
 	player:SetAttribute("Rebirths", data.rebirths)
+	data.top = math.max(data.top, data.rebirths)
+	player:SetAttribute("Top", data.top)
+	player:SetAttribute("Ultimates", data.ultimates)
 	player:SetAttribute("Level", Stats.level(data.strength, data.stamina))
 	player:SetAttribute("MaxEnergy", Stats.maxEnergy(data.stamina))
 	player:SetAttribute("Energy", session.energy)
@@ -270,8 +273,8 @@ end
 
 -- Everything that speeds up one stat, except combos and arenas
 local function rate(session: Session, pass: string?): number
-	local total = Stats.multiplier(session.data.rebirths)
-	if session.data.rebirths >= Config.MasterRebirths then
+	local total = Stats.multiplier(session.data.rebirths, session.data.ultimates)
+	if session.data.top >= Config.MasterRebirths then
 		total *= Config.MasterBonus
 	end
 	total *= 1 + math.min(Config.MaxFriendBonus, session.friends * Config.FriendBonus)
@@ -298,12 +301,12 @@ end
 
 function Sessions.addStrength(session: Session, amount: number)
 	session.petFed = 2
-	session.data.strength += amount * rate(session, "DoubleStrength") * Live.times("StrengthTimes")
+	session.data.strength += amount * rate(session, "DoubleStrength") * Stats.bonus(session.data.top, "strength") * Live.times("StrengthTimes")
 end
 
 function Sessions.addStamina(session: Session, amount: number)
 	session.petFed = 2
-	session.data.stamina += amount * rate(session, "DoubleStamina") * Live.times("StaminaTimes")
+	session.data.stamina += amount * rate(session, "DoubleStamina") * Stats.bonus(session.data.top, "stamina") * Live.times("StaminaTimes")
 end
 
 local function upgrade(session: Session, line: Items.Line): number
@@ -321,7 +324,7 @@ function Sessions.addAura(session: Session, amount: number)
 	end
 	session.petFed = math.max(session.petFed, 1)
 	amount *= upgrade(session, "Aura")
-	session.data.aura += amount * rate(session) * Live.times("AuraTimes")
+	session.data.aura += amount * rate(session) * Stats.bonus(session.data.top, "aura") * Live.times("AuraTimes")
 end
 
 -- Ryo earned by playing, with the Ryo upgrade. Returns how much it came to.
@@ -332,9 +335,9 @@ function Sessions.earnCash(player: Player, amount: number): number
 	if not session then
 		return 0
 	end
-	local gold = if session.data.rebirths >= Config.GoldRebirths then Config.GoldBonus else 1
+	local gold = if session.data.top >= Config.GoldRebirths then Config.GoldBonus else 1
 	local group = if session.member then 1 + Config.GroupBonus else 1
-	amount = math.floor(amount * upgrade(session, "Ryo") * gold * group * Live.times("RyoTimes") + 0.001)
+	amount = math.floor(amount * upgrade(session, "Ryo") * gold * group * Stats.bonus(session.data.top, "ryo") * Live.times("RyoTimes") + 0.001)
 	session.data.cash += amount
 	Live.earned(player, "Ryo", amount, session.data.cash)
 	return amount

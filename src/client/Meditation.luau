@@ -400,7 +400,7 @@ local function update(player: Player, elapsed: number)
 
 	local aura = player:GetAttribute("Aura") :: number? or 0
 	local style = player:GetAttribute("Style") :: string? or ""
-	local rebirths = player:GetAttribute("Rebirths") :: number? or 0
+	local rebirths = player:GetAttribute("Top") :: number? or 0
 	local tier, rank = Stats.auraTier(aura)
 	local color = Stats.auraColor(aura, style)
 	local rainbow = rebirths >= RAINBOW_REBIRTHS and style == ""

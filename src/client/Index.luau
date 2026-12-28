@@ -13,7 +13,10 @@ local Panels = require(script.Parent.Panels)
 local Sale = require(script.Parent.Sale)
 local Ui = require(script.Parent.Ui)
 
-local MOST = 6 -- pets on the biggest page
+local MOST = 0 -- pets on the biggest page
+for _, group in Pets.Groups do
+	MOST = math.max(MOST, #Pets.of(group.id))
+end
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local petRemote = remotes:WaitForChild("Pet") :: RemoteEvent
 local buyRemote = remotes:WaitForChild("Buy") :: RemoteEvent
@@ -101,9 +104,14 @@ function Index.build(gui: Instance)
 
 	-- The page
 	local cards = {}
+	local shelf = Instance.new("ScrollingFrame")
+	shelf.Name = "Shelf"
+	shelf.Position, shelf.Size = UDim2.fromOffset(12, 104), UDim2.fromOffset(396, 304)
+	shelf.BackgroundTransparency, shelf.BorderSizePixel, shelf.ScrollBarThickness = 1, 0, 6
+	shelf.Parent = frame
 	for i = 1, MOST do
 		local column, row = (i - 1) % 3, (i - 1) // 3
-		local card = Panels.card("Card" .. i, UDim2.fromOffset(18 + column * 130, 100 + row * 154), Vector2.new(122, 146), Ui.Panel, frame)
+		local card = Panels.card("Card" .. i, UDim2.fromOffset(6 + column * 128, 2 + row * 152), Vector2.new(120, 146), Ui.Panel, shelf)
 		local draw = Panels.petView(card.picture)
 		card.button.Activated:Connect(function()
 			local pet = Pets.of(page.id)[i]
@@ -216,19 +224,22 @@ function Index.build(gui: Instance)
 	Panels.onRefresh(function()
 		local pages = 0
 		for i, group in Pets.Groups do
-			tabs[i].Visible = not group.rebirths or Panels.stat("Rebirths") >= group.rebirths
+			tabs[i].Visible = not group.rebirths or Panels.stat("Top") >= group.rebirths
 			pages += if tabs[i].Visible then 1 else 0
 		end
-		local step = 626 / pages
+		local across = math.ceil(pages / 2) -- two rows of tabs
+		local step, nth = 626 / across, 0
 		for i, group in Pets.Groups do
-			tabs[i].Position = UDim2.fromOffset(18 + (i - 1) * step, 56)
-			tabs[i].Size = UDim2.fromOffset(step - 4, 34)
+			tabs[i].Position = UDim2.fromOffset(18 + nth % across * step, 54 + nth // across * 24)
+			tabs[i].Size = UDim2.fromOffset(step - 4, 21)
+			nth += if tabs[i].Visible then 1 else 0
 			local on = group == page
 			tabs[i].BackgroundColor3 = if on then group.color else group.color:Lerp(Ui.Panel, 0.72)
 			tabs[i].TextColor3 = if on then Ui.Panel else Ui.White
 			Ui.outline(tabs[i], if on then Ui.White else Panels.Rim)
 		end
 		local list = Pets.of(page.id)
+		shelf.CanvasSize = UDim2.fromOffset(0, math.ceil(#list / 3) * 152 + 2)
 		for i, slot in cards do
 			local pet = list[i]
 			local shown = pet ~= nil and onSale(pet)

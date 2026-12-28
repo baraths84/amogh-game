@@ -89,7 +89,7 @@ local function refresh()
 		return
 	end
 	local strength, stamina, rebirths = stat("Strength"), stat("Stamina"), stat("Rebirths")
-	local need = Stats.rebirthNeed(rebirths)
+	local need = Stats.rebirthNeed(rebirths, stat("Ultimates"))
 
 	local progress = Stats.levelProgress(strength, stamina)
 	hud.levelText.Text = `LEVEL {stat("Level")}   {math.floor(progress * 100)}%`
@@ -112,7 +112,7 @@ local function refresh()
 	hud.energyFill.Size = UDim2.new(energy, -6 * energy, 0, 3)
 	local grown = (math.min(strength, need) + math.min(stamina, need)) / (need * 2)
 	hud.growTree(rebirths + math.min(grown, 0.99))
-	hud.rebirthWord.Text = `REBIRTH {rebirths}  •  {Reborn.words(Stats.multiplier(rebirths))}`
+	hud.rebirthWord.Text = `{if stat("Ultimates") > 0 then `★{stat("Ultimates")}  ` else ""}REBIRTH {rebirths}  •  {Reborn.words(Stats.multiplier(rebirths, stat("Ultimates")))}`
 	hud.rebirthFill.Size = UDim2.new(grown, -12 * grown, 0, 4)
 
 	hud.healthFill.Size = UDim2.fromScale(math.clamp(stat("Health") / math.max(1, stat("MaxHealth")), 0, 1), 1)
@@ -534,7 +534,7 @@ while true do
 		hud.lanterns.Spirits.alert(if spirits then "!" else nil)
 		hud.lanterns.Rewards.alert(if Treats.waiting() > 0 then tostring(Treats.waiting()) else nil)
 		hud.showOffers(if fighting or gym or Panels.isOpen() or Guide.touring() then {} else forSale())
-		local ready = Stats.canRebirth(stat("Strength"), stat("Stamina"), stat("Rebirths"))
+		local ready = Stats.canRebirth(stat("Strength"), stat("Stamina"), stat("Rebirths"), stat("Ultimates"))
 		hud.lanterns.Rebirth.alert(if ready then "!" else nil)
 		if ready and not toldReady and not fighting and not gym then
 			toldReady = true

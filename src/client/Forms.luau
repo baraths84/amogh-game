@@ -81,7 +81,7 @@ end
 function Forms.button(): Chrome.PowerState
 	local active, wait = left("FormUntil"), left("FormReadyAt")
 	if active > 0 then
-		return { word = "POWER", seconds = active, share = active / Stats.formSeconds(player:GetAttribute("Rebirths") :: number? or 0), active = true }
+		return { word = "POWER", seconds = active, share = active / Stats.formSeconds(player:GetAttribute("Top") :: number? or 0), active = true }
 	elseif wait > 0 then
 		return { word = "FORM", seconds = wait, share = wait / Config.FormCooldown }
 	end
@@ -104,7 +104,7 @@ function Forms.use()
 end
 
 local function lookFor(who: Player): (number, Look)
-	local rebirths = who:GetAttribute("Rebirths") :: number? or 0
+	local rebirths = who:GetAttribute("Top") :: number? or 0
 	local number = rebirths % #LOOKS + 1
 	local look = LOOKS[number]
 	local first, second = Stats.rebirthColors(rebirths)

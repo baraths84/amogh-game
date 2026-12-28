@@ -90,7 +90,7 @@ function Builds.start()
 	local waiting: { Island } = {}
 	for _, arena in Config.Arenas do
 		local folder, zone = arenas:FindFirstChild(arena.zone), zones:FindFirstChild(arena.zone)
-		if arena.rebirths > Panels.stat("Rebirths") and folder and zone and zone:IsA("BasePart") then
+		if arena.rebirths > Panels.stat("Top") and folder and zone and zone:IsA("BasePart") then
 			table.insert(waiting, { rebirths = arena.rebirths, center = zone.Position, pieces = takeDown(folder, zone.Position) })
 		end
 	end
@@ -99,7 +99,7 @@ function Builds.start()
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		local island = waiting[1]
-		if root and root:IsA("BasePart") and Panels.stat("Rebirths") >= island.rebirths and (root.Position - island.center).Magnitude < NEAR then
+		if root and root:IsA("BasePart") and Panels.stat("Top") >= island.rebirths and (root.Position - island.center).Magnitude < NEAR then
 			table.remove(waiting, 1)
 			build(island)
 		end

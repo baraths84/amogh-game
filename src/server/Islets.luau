@@ -231,7 +231,7 @@ local function explore(player: Player, session: Sessions.Session, play: Play, ro
 			session.flyReady = 0
 			player:SetAttribute("FlyReadyAt", 0)
 			if session.flyUntil > 0 then
-				local seconds = Stats.flySeconds(data.aura, data.rebirths)
+				local seconds = Stats.flySeconds(data.aura, data.top)
 				session.flyUntil = now + seconds
 				player:SetAttribute("Flying", Workspace:GetServerTimeNow() + seconds)
 			end

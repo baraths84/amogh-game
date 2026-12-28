@@ -52,7 +52,7 @@ end
 function Flight.button(): Chrome.PowerState
 	local flying, wait = left("Flying"), left("FlyReadyAt")
 	if flying > 0 then
-		return { word = "LAND", seconds = flying, share = flying / Stats.flySeconds(stat("Aura"), stat("Rebirths")), active = true }
+		return { word = "LAND", seconds = flying, share = flying / Stats.flySeconds(stat("Aura"), stat("Top")), active = true }
 	elseif wait > 0 then
 		return { word = "FLY", seconds = wait, share = wait / Config.FlyCooldown }
 	end
