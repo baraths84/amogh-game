@@ -99,7 +99,10 @@ local function put(player: Player, at: Vector3)
 	local character, root = player.Character, Sessions.rootOf(player)
 	if character and root then
 		root.AssemblyLinearVelocity = Vector3.zero
-		character:PivotTo(CFrame.lookAt(at, Vector3.new(at.X, at.Y, 0)))
+		-- Facing the middle, or straight ahead when you're already there: looking at
+		-- the very spot you stand on throws you out of the world.
+		local ahead = if math.abs(at.Z) < 1 then at.Z - 10 else 0
+		character:PivotTo(CFrame.lookAt(at, Vector3.new(at.X, at.Y, ahead)))
 	end
 end
 

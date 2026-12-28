@@ -1809,7 +1809,7 @@ do
 	advance(0.6)
 	server.frames(40)
 	local tags = {}
-	for _, card in hud.Shop.Robux.List:GetChildren() do tags[card:FindFirstChild("Name").Text] = card.Tag.Text end
+	for _, card in hud.Shop.Robux.List:GetChildren() do if card.Name ~= "Thanks" then tags[card:FindFirstChild("Name").Text] = card.Tag.Text end end
 	check("a pass that's off sale says so", tags.VIP == "NOT ON SALE YET")
 	check("the price is the one set on Roblox", tags["2x Strength"] == "R$ 12")
 	check("and the listed one if Roblox gives none", tags["Bigger Jar"] == "R$ 25")
@@ -2716,6 +2716,7 @@ do
 		own.aura = had
 		server.fire(player, "World", "Home")
 		check("MAIN WORLD takes you up from anywhere", player:GetAttribute("World") == nil and root.Position.X < 1000)
+			check("and puts you on solid ground, not out of the world", root.Position.Magnitude < 200 and root.CFrame.LookVector.Magnitude > 0.9)
 		root.Position = Worlds.Rift
 		advance(1)
 		server.fire(player, "World", "Enter")

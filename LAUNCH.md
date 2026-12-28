@@ -40,6 +40,8 @@ The aura button on the main screen offers 2x, then 4x, then 8x. Each one replace
 
 Spirit Crates (Ryo, which Robux can buy), Mythic Crates and extra wheel spins (Robux) are [paid random items](https://create.roblox.com/docs/production/monetization/paid-random-items). The game shows every prize and its chance before you open one, and turns them off for players Roblox says can't buy them. The 2x Keys pass is hidden from those players too, because keys open crates. Say yes to paid random items in the content questionnaire.
 
+The first thing a player buys each week, whatever it costs, also brings a limited thank-you spirit. There are no prizes for spending the most.
+
 Ryo bought with Robux, and the extra from the 2x Ryo pass, doesn't count on the Ryo leaderboard.
 
 **The easy way:** send the id numbers to Claude in the project. They get saved in the code, so every new file has them.
@@ -66,7 +68,7 @@ Roblox's rules as of December 2026, from [Roblox Kids and Select](https://create
 - Reaching players under 16 also needs 2-step verification, a refundable fee or an active Roblox Plus or Premium subscription for two months in a row, and enough engaged players in a trial period.
 
 ## 6. Get players
-- Upload an icon and thumbnails from the `art` folder. There are three icons and four thumbnails. Roblox recommends games partly by how many people play after seeing them.
+- Upload an icon and thumbnails from the `art` folder. There is one icon and four thumbnails. Roblox recommends games partly by how many people play after seeing them.
 - Put the codes in the description: `RELEASE`, `AURA`, `SKY`.
 - Set the genre in the game's settings, so the right players find it.
 - Look at **Analytics** once a week. The first steps of new players are counted there (joined, first power, end of the tour, first rebirth). If many stop at one step, tell Claude which.

@@ -11,6 +11,8 @@ local TITLE, NAME, AURA, GAP = 0.85, 1.25, 1.55, 1.1
 local WIDE = 6.6 -- times as wide as the aura's line is tall
 local PLAIN, MOST = 100, 2.3 -- it grows from this much aura, up to this many times bigger
 
+local MOST_SPARKS = 16 -- a second
+
 local Overhead = {}
 
 -- How many times bigger the number above your head is
@@ -90,7 +92,10 @@ function Overhead.attach(player: Player, character: Model)
 	particles.Speed = NumberRange.new(2, 4)
 	particles.Lifetime = NumberRange.new(0.8, 1.4)
 	particles.SpreadAngle = Vector2.new(180, 180)
-	particles.LightEmission = 1
+	-- Small, soft and see-through, so a big aura never hides the player in it
+	particles.LightEmission = 0.25
+	particles.Size = NumberSequence.new(0.32, 0)
+	particles.Transparency = NumberSequence.new(0.35, 1)
 	particles.Rate = 0
 	particles.Parent = root
 
@@ -140,7 +145,7 @@ function Overhead.refresh(character: Model, player: Player)
 	end
 	local particles = character:FindFirstChild("AuraParticles", true)
 	if particles and particles:IsA("ParticleEmitter") then
-		particles.Rate = if training then 0 else tier.rate
+		particles.Rate = if training then 0 else math.min(MOST_SPARKS, tier.rate * 0.4)
 		particles.Color = ColorSequence.new(color)
 	end
 	local light = character:FindFirstChild("AuraLight", true)

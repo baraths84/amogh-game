@@ -532,9 +532,7 @@ end
 -- Shows what's waiting when you join, one window at a time. Runs while nothing
 -- else needs the screen.
 function Treats.greet()
-	if stat("Tutorial") == 0 then
-		newcomer = true
-	end
+	Treats.notice()
 	if newcomer or Panels.isOpen() then
 		return
 	elseif not shownJar and stat("JarSeconds") > 0 then
@@ -543,6 +541,13 @@ function Treats.greet()
 	elseif not shownDays and Treats.dayReady() then
 		shownJar, shownDays = true, true
 		Panels.open("Daily")
+	end
+end
+
+-- Call this all the time, even in the tutorial: it's how a first visit is known.
+function Treats.notice()
+	if player:GetAttribute("Loaded") and stat("Tutorial") == 0 then
+		newcomer = true
 	end
 end
 

@@ -115,7 +115,7 @@ function Speech.start(gui: Instance)
 	box.BackgroundColor3 = Ui.Paper
 	box.BackgroundTransparency = 0
 	box.Visible = false
-	box.ZIndex = 9
+	box.ZIndex = 69 -- over any open window, so nothing he says is missed
 	Ui.outline(box, Ui.Ink)
 	window = Instance.new("ViewportFrame")
 	window.Name = "Face"
@@ -126,21 +126,21 @@ function Speech.start(gui: Instance)
 	window.Ambient = Color3.fromRGB(190, 180, 190)
 	window.LightColor = Color3.fromRGB(255, 236, 214)
 	window.LightDirection = Vector3.new(0.4, -1, 0.8)
-	window.ZIndex = 10
+	window.ZIndex = 70
 	window.Parent = box
 	tab = Ui.frame("Tab", UDim2.fromOffset(112, 2), UDim2.fromOffset(112, 30), Vector2.new(0, 0.5), box)
 	tab.BackgroundColor3 = Ui.Red
 	tab.BackgroundTransparency = 0
-	tab.ZIndex = 11
+	tab.ZIndex = 71
 	Ui.round(tab, 8)
 	Ui.outline(tab, Ui.Ink)
 	nameText = Ui.label("Name", UDim2.fromOffset(0, 0), UDim2.fromScale(1, 1), 20, tab)
-	nameText.ZIndex = 12
+	nameText.ZIndex = 72
 	words = Ui.label("Text", UDim2.fromOffset(112, 18), UDim2.new(1, -132, 1, -28), 21, box)
 	words.TextColor3 = Ui.Ink
 	words.TextWrapped = true
 	words.TextXAlignment = Enum.TextXAlignment.Left
-	words.ZIndex = 10
+	words.ZIndex = 70
 	words.TextScaled = true
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MaxTextSize = 21
@@ -149,13 +149,13 @@ function Speech.start(gui: Instance)
 	more.AnchorPoint = Vector2.new(1, 1)
 	more.Text, more.TextColor3, more.TextTransparency = "TAP TO CONTINUE  >", Ui.Ink, 0.3
 	more.TextXAlignment = Enum.TextXAlignment.Right
-	more.ZIndex = 11
+	more.ZIndex = 71
 	local press = Instance.new("TextButton")
 	press.Name = "Press"
 	press.Size = UDim2.fromScale(1, 1)
 	press.BackgroundTransparency = 1
 	press.Text = ""
-	press.ZIndex = 13
+	press.ZIndex = 73
 	press.Activated:Connect(function()
 		presses += 1
 		Speech.stop()

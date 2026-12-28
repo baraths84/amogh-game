@@ -108,7 +108,7 @@ check("the tutorial's spots are clear", not bad, bad)
 skills = open(os.path.join(HERE, "..", "src", "shared", "Skills.luau")).read()
 places = {n: (float(x), float(y), float(z)) for n, x, y, z in re.findall(r'name = "([^"]+)", x = (-?[\d.]+), y = (-?[\d.]+), z = (-?[\d.]+)', skills)}
 bad = [n for n, (x, y, z) in places.items() if (g := floor_under(x, y, z)) is None or blockers(x, g, z)]
-check("you can teleport to every island safely", len(places) == 16 and not bad, bad)
+check("you can teleport to every island safely", len(places) == 17 and not bad, bad)
 walks = [[(-108, 98), (-222, 98), (-236, -12), (-252, -134)], [(110, -98), (118, -92), (216, -92), (232, -118), (302, -124), (306, -4)]]
 bad = []
 for walk in walks:

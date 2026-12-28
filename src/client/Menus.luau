@@ -406,8 +406,11 @@ local function buildRobux(whole: Frame, robux: { RobuxItem })
 	page.BackgroundTransparency = 1
 	page.BorderSizePixel = 0
 	page.ScrollBarThickness = 6
-	page.CanvasSize = UDim2.fromOffset(0, math.ceil(#robux / 3) * 122 + 8)
+	page.CanvasSize = UDim2.fromOffset(0, math.ceil(#robux / 3) * 122 + 48)
 	page.Parent = whole
+	local thanks = Ui.label("Thanks", UDim2.fromOffset(20, math.ceil(#robux / 3) * 122 + 8), UDim2.fromOffset(580, 30), 15, page)
+	thanks.TextColor3 = Ui.Gold
+	thanks.Text = "Your first purchase each week also brings that week's thank-you spirit"
 	for i, item in robux do
 		local column, row = (i - 1) % 3, (i - 1) // 3
 		local button = Ui.button("Card" .. i, UDim2.fromOffset(20 + column * 196, 4 + row * 122), UDim2.fromOffset(188, 114), Vector2.zero, CARD_COLOR, page)
@@ -799,7 +802,7 @@ local function buildWarp(gui: Instance)
 					from = other
 				end
 			end
-			local a, b = spot(from.x, from.z), spot(place.x, place.z)
+			local a, b = spot(from.x, from.z), if place.drawn then place.drawn else spot(place.x, place.z)
 			local gap = b - a
 			local bridge = Ui.frame("Bridge", UDim2.fromOffset((a.X + b.X) / 2, (a.Y + b.Y) / 2), UDim2.fromOffset(gap.Magnitude, 5), Vector2.new(0.5, 0.5), sea)
 			bridge.BackgroundColor3 = Color3.fromRGB(255, 226, 180)
@@ -808,7 +811,7 @@ local function buildWarp(gui: Instance)
 		end
 	end
 	for number, place in Skills.Places do
-		local at = spot(place.x, place.z)
+		local at = if place.drawn then place.drawn else spot(place.x, place.z)
 		local button = Ui.button("Place" .. number, UDim2.fromOffset(at.X, at.Y), UDim2.fromOffset(74, 42), Vector2.new(0.5, 0.5), Ui.Panel, sea)
 		button.TextSize = 12
 		button.TextWrapped = true
@@ -836,10 +839,15 @@ local TIPS = {
 	{ "Duels", "Stand near a player and press DUEL, or pick one from the BATTLE menu." },
 	{ "Rebirth", "Resets strength and stamina for faster training. There's always another one." },
 	{ "Bosses", "Five of them take turns waking up. The element bosses drop their own spirits." },
-	{ "Spirits", "Find, win, hatch or fuse them. Wild ones turn up on the islands every 5 minutes." },
+	{ "Spirits", "Find, win, hatch or fuse them. Wild ones live in the Whisper Grove and wander the islands." },
+	{ "Level up", "Spirits you have out level up by themselves while you train and win fights." },
 	{ "Rewards", "A lantern, an egg and a free spin every day. Missions, bosses and the tower give keys." },
 	{ "AFK Island", "Stand there to keep earning. Away from the game, your spirit jar fills at half speed." },
 	{ "Aura Storm", "Every 10 minutes, everyone earns double aura for a minute." },
+	{ "Disasters", "After your first rebirth, one hits every 10 minutes. Survive it for a training bonus." },
+	{ "Every day", "Each day of the week has its own bonus. Sunday is Boss Day." },
+	{ "Every week", "Finish in the top 50 of a weekly board for a spirit that never comes back." },
+	{ "Endless", "Past 50,000 aura there's a new aura to wear every 10,000. It never ends." },
 }
 local function buildGuide(gui: Instance)
 	local frame = panel("Guide", "GUIDE", 500, gui)
@@ -891,12 +899,20 @@ local function buildGuide(gui: Instance)
 			Ui.outline(card, if coming then Ui.Gold elseif has then Ui.Green else Ui.Rim).Transparency = 0
 		end)
 	end
+	local tips = Instance.new("ScrollingFrame")
+	tips.Name = "Tips"
+	tips.Size = UDim2.new(1, 0, 1, -10)
+	tips.BackgroundTransparency = 1
+	tips.BorderSizePixel = 0
+	tips.ScrollBarThickness = 6
+	tips.CanvasSize = UDim2.fromOffset(0, #TIPS * 38 + 6)
+	tips.Parent = pages["How to play"]
 	for i, tip in TIPS do
-		local y = 2 + (i - 1) * 35
-		local name = Ui.label("Name" .. i, UDim2.fromOffset(20, y), UDim2.fromOffset(110, 36), 16, pages["How to play"])
+		local y = 2 + (i - 1) * 38
+		local name = Ui.label("Name" .. i, UDim2.fromOffset(20, y), UDim2.fromOffset(110, 36), 16, tips)
 		name.Text = tip[1]
 		name.TextColor3 = Ui.Orange
-		local line = Ui.label("Tip" .. i, UDim2.fromOffset(134, y), UDim2.fromOffset(466, 36), 14, pages["How to play"])
+		local line = Ui.label("Tip" .. i, UDim2.fromOffset(134, y), UDim2.fromOffset(456, 36), 14, tips)
 		line.Text = tip[2]
 		line.TextWrapped = true
 		name.TextXAlignment, line.TextXAlignment = Enum.TextXAlignment.Left, Enum.TextXAlignment.Left
@@ -929,7 +945,7 @@ local TESTS = {
 	{ "Reset", "BE A NEW PLAYER" },
 }
 local function buildTest(gui: Instance)
-	local frame = panel("Tests", "TEST MENU", 542, gui)
+	local frame = panel("Tests", "TEST MENU", 112 + math.ceil(#TESTS / 2) * 43, gui)
 	for i, test in TESTS do
 		local column, row = (i - 1) % 2, (i - 1) // 2
 		local button = Ui.button(test[1], UDim2.fromOffset(20 + column * 296, 56 + row * 43), UDim2.fromOffset(284, 38), Vector2.zero, Ui.Panel, frame)
@@ -942,7 +958,7 @@ local function buildTest(gui: Instance)
 			end
 		end)
 	end
-	local note = Ui.label("Note", UDim2.fromOffset(20, 532), UDim2.new(1, -40, 0, 40), 14, frame)
+	local note = Ui.label("Note", UDim2.fromOffset(20, 62 + math.ceil(#TESTS / 2) * 43), UDim2.new(1, -40, 0, 40), 14, frame)
 	note.Text = "Only in Roblox Studio. Players never see this. Nothing here is saved: press Play again to get your real progress back."
 	note.TextWrapped = true
 end

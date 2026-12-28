@@ -88,7 +88,7 @@ local turn = 0
 function Spirits.showWild()
 	turn += 1
 	local pet = Pets.find(Config.WildPets[turn % #Config.WildPets + 1]) :: Pets.Pet
-	local place = Skills.WildPlaces[math.random(#Skills.WildPlaces)]
+	local place = if math.random() < 0.45 then Skills.WildHome else Skills.WildPlaces[math.random(#Skills.WildPlaces)]
 	local new = { pet = pet, at = Skills.wildSpot(place), caught = {} }
 	wild = new
 	Workspace:SetAttribute("Wild", `{pet.id},{place}`)

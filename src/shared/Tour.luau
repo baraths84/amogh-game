@@ -62,9 +62,9 @@ Tour.Stops = {
 	},
 	{
 		name = "Stamina Track",
-		guide = { 84, 2 },
-		spot = { 90, 4 },
-		look = { 103, 0 },
+		guide = { 113, -2 },
+		spot = { 103, 6 },
+		look = { 103, -20 },
 		goal = { text = "STAMINA! Run on the track, and dodge the runners", stat = "Stamina", need = 12, zone = "Stamina", seconds = 20 },
 		praise = { text = "Fast! Now the good part." },
 	},
@@ -92,6 +92,9 @@ Tour.Stops = {
 		praise = { text = "Ha! They felt that." },
 	},
 } :: { Stop }
+
+-- When you didn't get it done in time
+Tour.Later = { text = "Takes practice. You can come back to this any time." } :: Line
 
 -- After the glimpse of what's to come
 Tour.Last = { text = "Start small. Go stand under the Spirit Tree until something happens. You'll know when." } :: Line

@@ -13,7 +13,7 @@ START = (0, -20)
 # Each walk goes on from another one, so they all share the same bridges.
 PLACES = [
     ("Rift", None, (0, -34)),
-    ("Plaza", None, (2, 104)), ("Afk", None, (-90, 90)), ("Stone", "Afk", (-192, 98)), ("Fire", "Stone", (-212, -12)), ("Wind", "Fire", (-228, -134)),
+    ("Plaza", None, (2, 104)), ("Grove", "Plaza", (-58, 197)), ("Afk", None, (-90, 90)), ("Stone", "Afk", (-192, 98)), ("Fire", "Stone", (-212, -12)), ("Wind", "Fire", (-228, -134)),
     ("Track", None, (88, 6)), ("Arena", None, (110, -96)), ("Storm", "Arena", (280, -120)), ("Water", "Storm", (296, -28)), ("Gym", None, (-91, 0)), ("Brawl", None, (-110, -100)),
 ]
 

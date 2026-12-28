@@ -556,6 +556,7 @@ while true do
 		local free = not fighting and not gym and not Guide.touring() and not Speech.busy() and player:GetAttribute("Queue") == nil
 		local playing = Trials.update(zone, free) or Under.update(free)
 		Duels.update(free and not playing)
+		Treats.notice()
 		if free then
 			Treats.greet()
 		end

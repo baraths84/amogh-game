@@ -1751,6 +1751,11 @@ ARX, ARR = 224, 21
 arenas, gates = [], []
 
 
+rolled = rng.getstate()  # so everything after this stays where it was
+exec(compile((Path(__file__).parent / "grove.py").read_text(), "grove.py", "exec"))
+rng.setstate(rolled)
+
+
 def petal_tree(x, z, h, color):
     return [column("Trunk", x, z, 0.6, h, 0.6, WOOD, "Wood"),
             part("Blossom", (x, h + 2, z), (8, 6, 8), color, "Grass", "Ball", CanCollide=False),
@@ -2352,7 +2357,7 @@ for group in (ground, bridges, trees, track, aura, elder, brawl, arena_lot, afk,
     group[:] = unlit(group)
 
 model = {"className": "Folder", "children": [
-    folder("Islands", ground), folder("Bridges", bridges), folder("Waterfalls", falls), folder("Trees", trees), folder("Sky", sky),
+    folder("Islands", ground), folder("Grove", grove), folder("Bridges", bridges), folder("Waterfalls", falls), folder("Trees", trees), folder("Sky", sky),
     folder("IronGym", gym), folder("Equipment", equipment), folder("Weights", weights), folder("Coach", coach),
     folder("StaminaTrack", track), folder("AuraPlaza", aura), folder("SpiritTree", elder), folder("Arenas", arenas), folder("Gates", gates),
     folder("BotBattle", brawl), folder("Cover", cover), folder("AuraArena", arena_lot), folder("Tower", tower), folder("Boards", boards),

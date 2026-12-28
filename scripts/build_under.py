@@ -273,6 +273,7 @@ for n in range(9):  # chains that hang from the dark, some still holding a cage
         disc("CageBand", px, pz, low - 4.6, 2.6, 0.6, rgb(66, 58, 60))
 
 exec(compile((Path(__file__).parent / "under_lands.py").read_text(), "under_lands.py", "exec"))
+exec(compile((Path(__file__).parent / "under_ruins.py").read_text(), "under_ruins.py", "exec"))
 
 real(items)
 out = Path(__file__).resolve().parent.parent / "map" / "Under.model.json"

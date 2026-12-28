@@ -109,6 +109,21 @@ local function hush(): Vector3?
 	return nil
 end
 
+-- Turns the camera to the Hush, once the server has put you on the rock
+local function face(at: Vector3, stillWanted: () -> boolean)
+	local camera, deadline = Workspace.CurrentCamera, os.clock() + 2
+	while stillWanted() and os.clock() < deadline do
+		local root = rootOf()
+		if root and (root.Position - at).Magnitude < WIDE * 2 then
+			local foe = at + v(0, 6, -11)
+			local back = root.Position - v(foe.X, root.Position.Y, foe.Z)
+			camera.CFrame = CFrame.lookAt(root.Position + back.Unit * 12 + v(0, 5, 0), foe)
+			return
+		end
+		task.wait()
+	end
+end
+
 -- The Hush stops being gentle: the camera is dragged toward it, and it swallows the light.
 local function swallow(screen: ScreenGui, at: Vector3, stillWanted: () -> boolean)
 	deep()
@@ -163,9 +178,12 @@ function Opening.play(screen: ScreenGui, shade: Frame, stillWanted: () -> boolea
 		local words = Ui.frame("Battle", UDim2.fromScale(0.5, 0.2), UDim2.fromOffset(900, 130), Vector2.new(0.5, 0.5), screen)
 		words.BackgroundTransparency, words.ZIndex = 1, 7
 		Chrome.line("Name", UDim2.fromOffset(0, 0), UDim2.fromOffset(900, 80), 62, words)("THE LAST BATTLE")
-		local how = Ui.label("How", UDim2.fromOffset(0, 84), UDim2.fromOffset(900, 34), 26, words)
-		how.TextColor3, how.TextStrokeTransparency = GOLD, 0.2
+		local how = Ui.label("How", UDim2.fromOffset(220, 84), UDim2.fromOffset(460, 40), 26, words)
+		how.TextColor3, how.TextStrokeTransparency = PALE, 0.2
 		how.Text = if UserInputService.TouchEnabled then "TAP TO BLAST THE HUSH!" elseif UserInputService.GamepadEnabled and not UserInputService.MouseEnabled then "R2 TO BLAST THE HUSH!" else "CLICK TO BLAST THE HUSH!"
+		how.BackgroundColor3, how.BackgroundTransparency = Ui.Ink, 0.3 -- so it reads over the sunset
+		Ui.round(how, 8)
+		face(place, stillWanted)
 		TweenService:Create(shade, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
 		local began = os.clock()
 		while not cutNow and stillWanted() and os.clock() - began < LONGEST do

@@ -16,7 +16,7 @@ export type Skill = {
 	tease: string?, -- what Kairo hints at when it is the next one
 	used: string, -- an attribute that changes when you use it
 }
-export type Place = { name: string, x: number, y: number, z: number, rebirths: number, from: string? }
+export type Place = { name: string, x: number, y: number, z: number, rebirths: number, from: string?, drawn: Vector2? }
 
 local Skills = {}
 
@@ -163,10 +163,12 @@ Skills.Places = {
 	{ name = "Gale Isle", x = -222, y = 4, z = -134, rebirths = 0, from = "Ember Isle" },
 	{ name = "Storm Isle", x = 272, y = 4, z = -124, rebirths = 0, from = "Aura Arena" },
 	{ name = "Tide Isle", x = 276, y = 4, z = -4, rebirths = 0, from = "Storm Isle" },
+	{ name = "Whisper Grove", x = -58, y = 4, z = 197, rebirths = 0, from = "Aura Plaza", drawn = Vector2.new(98, 330) }, -- drawn aside, since the rebirth islands float over it
 } :: { Place }
 
 -- Where wild spirits turn up: these places, by number, a few steps from where you land
 Skills.WildPlaces = { 2, 3, 4, 5, 6, 7, 13, 14, 15, 16 }
+Skills.WildHome = 17 -- the grove they live in, where they are most often
 
 function Skills.wildSpot(number: number): Vector3
 	local place = Skills.Places[number]

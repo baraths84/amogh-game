@@ -207,7 +207,8 @@ local function visit(id: number, number: number, stop: Tour.Stop): boolean
 	end
 	route = {}
 	over = nil
-	return quip(id, stop.praise, 0.6 + #stop.praise.text * 0.035)
+	local line = if stat(goal.stat) - before >= goal.need then stop.praise else Tour.Later
+	return quip(id, line, 0.6 + #line.text * 0.035)
 end
 
 -- Kairo hands you a spark of his aura, which is enough for your first power.
