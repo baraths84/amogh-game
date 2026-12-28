@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Config = require(Shared:WaitForChild("Config"))
+local Days = require(Shared:WaitForChild("Days"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Items = require(Shared:WaitForChild("Items"))
 local Zones = require(Shared:WaitForChild("Zones"))
@@ -17,6 +18,7 @@ local Hud = require(script.Parent.Hud)
 local Storms = require(Shared:WaitForChild("Storms"))
 local Skins = require(Shared:WaitForChild("Skins"))
 local Stock = require(Shared:WaitForChild("Stock"))
+local Themes = require(Shared:WaitForChild("Themes"))
 local Runner = require(script.Parent.Runner)
 local Rig = require(script.Parent.Rig)
 local Sounds = require(script.Parent.Sounds)
@@ -40,6 +42,10 @@ function Panels.close()
 		open = nil
 		Hud.window(false)
 	end
+end
+
+function Panels.opened(): string?
+	return open
 end
 
 function Panels.show(name: string)
@@ -84,6 +90,8 @@ local function window(name: string, title: string, wide: number, tall: number, c
 	panels[name] = panel
 	return panel
 end
+
+Panels.window = window
 
 local function grid(name: string, position: UDim2, size: UDim2, cell: number, parent: Instance): ScrollingFrame
 	local list = Instance.new("ScrollingFrame")
@@ -610,7 +618,7 @@ end
 local STORE = {
 	{ keys = { "juice", "helmet", "bat", "pack" }, across = 2 },
 	{ keys = { "money", "speed", "bag", "cash", "speed10", "strength10" }, across = 3 },
-	{ keys = { "vip", "limited" }, across = 2 },
+	{ keys = { "vip", "block" }, across = 2 }, -- the limited brainrot is only sold on its pedestal
 }
 local function buildStore()
 	local GREEN = Color3.fromRGB(58, 172, 28)
@@ -641,19 +649,23 @@ local function buildStore()
 			local most = Instance.new("UITextSizeConstraint")
 			most.MaxTextSize = 25
 			most.Parent = name
-			local size = if part.across == 2 then 106 else 92
+			local size = if part.across < 3 then 106 else 92
 			Ui.model(item.icon, UDim2.new(0.5, -size * 0.7, 0, 33), UDim2.fromOffset(size * 1.4, size), box)
 			local badge = Ui.text("Badge", item.badge, UDim2.new(1, -96, 1, -110), UDim2.fromOffset(90, 28), 25, box)
 			badge.TextXAlignment = Enum.TextXAlignment.Right
-			Ui.fit(Ui.text("About", item.about, UDim2.new(0, 8, 1, if part.across == 2 then -74 else -84), UDim2.new(1, -16, 0, if part.across == 2 then 22 else 32), 14, box), 14)
+			Ui.fit(Ui.text("About", item.about, UDim2.new(0, 8, 1, if part.across < 3 then -74 else -84), UDim2.new(1, -16, 0, if part.across < 3 then 22 else 32), 14, box), 14)
 			local buy = Ui.button("Buy", `\u{E002} {item.robux}`, UDim2.new(0.5, 0, 1, -8), UDim2.new(1, -28, 0, 42), BOTMID, GREEN, box, 28)
 			buy.Activated:Connect(function()
-				Ask:FireServer("buy", key)
+				if key == "block" then
+					Panels.show("Block") -- first the chances, then the price
+				else
+					Ask:FireServer("buy", key)
+				end
 			end)
 			local price = item.robux
 			table.insert(draws, function(state: State.State)
 				local yours = pass ~= nil and state.passes[key] == true
-				Ui.say(buy, if yours then "YOURS" else `\u{E002} {price}`)
+				Ui.say(buy, if yours then "YOURS" elseif key == "block" then "SEE THE ODDS" else `\u{E002} {price}`)
 				buy.BackgroundColor3 = if yours then Ui.Grey else GREEN
 			end)
 			if item.id ~= 0 then
@@ -701,6 +713,61 @@ local function buildStore()
 	end
 end
 
+-- THE LUCKY BLOCK: what can be in it this week, with every chance, before anyone can buy one
+local function buildBlock()
+	local PURPLE = Color3.fromRGB(140, 60, 210)
+	local panel = tabbed("Block", "LUCKY BLOCK", "cart", 640, 640, PURPLE)
+	local field = panel.body
+	local product = Items.Products.block
+	local price = product.robux
+	local title = Ui.text("Week", "", UDim2.fromOffset(16, 8), UDim2.new(1, -32, 0, 32), 27, field, Ui.Yellow)
+	local time = Ui.text("Time", "", UDim2.fromOffset(16, 38), UDim2.new(1, -32, 0, 24), 18, field)
+	local buy = Ui.button("Buy", "", UDim2.new(0.5, 0, 1, -12), UDim2.new(1, -32, 0, 56), BOTMID, Ui.Green, field, 30)
+	buy.Activated:Connect(function()
+		Ask:FireServer("buy", "block")
+	end)
+	local list = Ui.group("Odds", UDim2.fromOffset(16, 68), UDim2.new(1, -32, 0, 400), Vector2.zero, field)
+	local shown = ""
+	local function draw()
+		local now = Workspace:GetServerTimeNow()
+		local theme = Themes.at(now)
+		time.Text = `New theme in {Themes.countdown(now)}`
+		if shown ~= theme.id then
+			shown = theme.id
+			title.Text = string.upper(theme.name)
+			list:ClearAllChildren()
+			for n, prize in theme.block do
+				local kind = Brainrots.ById[Themes.kind(theme, n)]
+				local row = Ui.box(kind.id, UDim2.fromOffset(0, (n - 1) * 80), UDim2.new(1, 0, 0, 72), Vector2.zero, theme.colors[1]:Lerp(Color3.fromRGB(20, 24, 40), 0.25), list, 12)
+				Ui.model(kind.id, UDim2.fromOffset(6, 4), UDim2.fromOffset(86, 64), row, false, 1.34)
+				Ui.fit(Ui.text("Name", prize.name, UDim2.fromOffset(98, 6), UDim2.new(1, -220, 0, 32), 23, row), 23).TextXAlignment = Enum.TextXAlignment.Left
+				Ui.text("Income", `${Economy.rate(kind.income)}/s`, UDim2.fromOffset(98, 38), UDim2.new(1, -220, 0, 26), 20, row, Ui.Money).TextXAlignment = Enum.TextXAlignment.Left
+				Ui.text("Chance", `{prize.chance}%`, UDim2.new(1, -116, 0, 14), UDim2.fromOffset(104, 44), 34, row, Ui.Yellow).TextXAlignment = Enum.TextXAlignment.Right
+			end
+		end
+	end
+	panel.draw = function(state)
+		draw()
+		Ui.say(buy, if state.maySpin or product.id == 0 then `BUY 1 FOR \u{E002} {price}` else "NOT ALLOWED WHERE YOU LIVE")
+		buy.BackgroundColor3 = if state.maySpin or product.id == 0 then Ui.Green else Ui.Grey
+	end
+	RunService.Heartbeat:Connect(function()
+		if open == "Block" then
+			draw()
+		end
+	end)
+	if product.id ~= 0 then
+		task.spawn(function()
+			local ok, info = pcall(function()
+				return MarketplaceService:GetProductInfoAsync(product.id, Enum.InfoType.Product)
+			end)
+			if ok and info and info.PriceInRobux then
+				price = info.PriceInRobux
+			end
+		end)
+	end
+end
+
 -- A colored card with a name on top, like the ones in the Robux shop
 local function card(name: string, title: string, color: Color3, position: UDim2, size: UDim2, parent: Instance): Frame
 	local box = Ui.box(name, position, size, Vector2.zero, color, parent, 14)
@@ -724,8 +791,8 @@ local function buildSkins()
 	local best = Ui.text("Best", "", UDim2.fromOffset(0, 8), UDim2.new(1, 0, 0, 30), 21, field, Ui.Money)
 	local draws: { (State.State) -> () } = {}
 	for i, skin in Skins.List do
-		local box = card(skin.id, string.upper(skin.name), skin.sign, UDim2.fromOffset(16 + (i - 1) % 4 * 211, 44 + (i - 1) // 4 * 226), UDim2.fromOffset(199, 214), field)
-		Ui.model("skin_" .. skin.id, UDim2.fromOffset(8, 34), UDim2.new(1, -16, 0, 104), box, false, 1.76)
+		local box = card(skin.id, string.upper(skin.name), skin.sign, UDim2.fromOffset(16 + (i - 1) % 5 * 169, 44 + (i - 1) // 5 * 226), UDim2.fromOffset(160, 214), field)
+		Ui.model("skin_" .. skin.id, UDim2.fromOffset(8, 34), UDim2.new(1, -16, 0, 104), box, false, 1.38)
 		Ui.text("Earns", `Earns {skin.bonus}x`, UDim2.fromOffset(6, 138), UDim2.new(1, -12, 0, 24), 19, box, Ui.Money)
 		if skin.needs then
 			Ui.text("Rarest", "RAREST", UDim2.new(1, -78, 0, 32), UDim2.fromOffset(72, 22), 17, box, Ui.Yellow)
@@ -828,12 +895,14 @@ local function buildItems()
 	end
 	-- Trails they have, to put on or take off
 	Ui.text("TrailWords", "YOUR TRAILS", UDim2.fromOffset(0, 402), UDim2.new(1, 0, 0, 26), 20, field)
-	local none = Ui.text("None", "Buy a rare trail and it shows up here", UDim2.fromOffset(0, 444), UDim2.new(1, 0, 0, 30), 18, field, Color3.fromRGB(190, 196, 214))
+	local none = Ui.text("None", "Trails you get show up here", UDim2.fromOffset(0, 444), UDim2.new(1, 0, 0, 30), 18, field, Color3.fromRGB(190, 196, 214))
 	local n = 0
-	for _, good in Stock.Rare do
+	local trails = table.clone(Stock.Rare)
+	table.move(Stock.Prizes, 1, #Stock.Prizes, #trails + 1, trails)
+	for _, good in trails do
 		if good.trail then
-			local chip = Ui.button("Trail_" .. good.id, "", UDim2.fromOffset(16 + n * 151, 432), UDim2.fromOffset(142, 92), Vector2.zero, good.color, field, 18)
-			Ui.model(good.icon, UDim2.fromOffset(16, 2), UDim2.fromOffset(110, 58), chip, false, 1.9)
+			local chip = Ui.button("Trail_" .. good.id, "", UDim2.fromOffset(14 + n * 101, 432), UDim2.fromOffset(95, 92), Vector2.zero, good.color, field, 18)
+			Ui.model(good.icon, UDim2.fromOffset(3, 2), UDim2.fromOffset(89, 58), chip, false, 1.53)
 			local words = Ui.text("On", "", UDim2.fromOffset(0, 60), UDim2.new(1, 0, 0, 26), 19, chip)
 			chip.Activated:Connect(function()
 				Ask:FireServer("coin", good.id)
@@ -1018,9 +1087,86 @@ local function buildTrade()
 	end)
 end
 
+-- 7-DAY PRIZES
+local function buildPrizes()
+	local GOLD = Color3.fromRGB(226, 150, 20)
+	local panel = tabbed("Prizes", "7-DAY PRIZES", "cash", 850, 624, GOLD)
+	local field = panel.body
+	Ui.text("Note", "One prize every day. If you miss a day, it waits for you!", UDim2.fromOffset(0, 10), UDim2.new(1, 0, 0, 26), 20, field, Ui.Yellow)
+	local claim = Ui.button("Claim", "", UDim2.new(0.5, 0, 1, -12), UDim2.new(1, -32, 0, 54), BOTMID, Ui.Green, field, 32)
+	local draws: { (State.State, number, boolean) -> () } = {}
+	for i, day in Days.List do
+		local wide = if i == 7 then 390 else 190
+		local box = card(`Day{i}`, `DAY {i}`, day.color, UDim2.fromOffset(16 + (i - 1) % 4 * 200, 44 + (i - 1) // 4 * 196), UDim2.fromOffset(wide, 186), field)
+		local edge = box:FindFirstChildOfClass("UIStroke") :: UIStroke
+		local plain = edge.Color
+		Ui.model(day.icon, UDim2.fromOffset(10, 36), UDim2.new(1, -20, 0, 96), box, false, (wide - 20) / 96)
+		local words = Ui.fit(Ui.text("Prize", day.name, UDim2.new(0, 6, 1, -50), UDim2.new(1, -12, 0, 42), 21, box), 21)
+		local done = Ui.text("Done", "GOT IT!", UDim2.fromScale(0, 0.36), UDim2.fromScale(1, 0.26), 34, box, Ui.Money)
+		done.Rotation = -8
+		done.ZIndex = 4
+		table.insert(draws, function(state, had, ready)
+			local got, next = i <= had, i == had + 1 and ready
+			done.Visible = got
+			box.BackgroundColor3 = if got then day.color:Lerp(Color3.fromRGB(20, 24, 36), 0.65) else day.color
+			edge.Color = if next then Ui.Yellow else plain
+			edge.Thickness = if next then 7 else 4
+			if day.coins and not got and ((not day.trail and not day.skin) or Days.had(day, state.trails, state.skins)) then
+				words.Text = `${Economy.short(Days.coins(day, state.peak))}`
+			else
+				words.Text = day.name
+			end
+		end)
+	end
+	claim.Activated:Connect(function()
+		local state = State.now
+		if state and Days.today(Workspace:GetServerTimeNow()) > state.prizeDay then
+			Ask:FireServer("prize")
+		end
+	end)
+	local seen: number? = nil
+	panel.draw = function(state)
+		local ready = Days.today(Workspace:GetServerTimeNow()) > state.prizeDay
+		-- After day 7 the week stays full until the next prize is ready
+		local had = if not ready and state.prizes > 0 then (state.prizes - 1) % 7 + 1 else state.prizes % 7
+		for _, act in draws do
+			act(state, had, ready)
+		end
+		claim.BackgroundColor3 = if ready then Ui.Green else Ui.Grey
+		if ready then
+			Ui.say(claim, `CLAIM DAY {had + 1}!`)
+		end
+		if seen and state.prizes > seen then -- just got one: look at it, and on with the game
+			Sounds.play("Win")
+			task.delay(1.8, function()
+				if open == "Prizes" then
+					Panels.close()
+				end
+			end)
+		end
+		seen = state.prizes
+	end
+	local was = false
+	RunService.Heartbeat:Connect(function()
+		local state = State.now
+		if open ~= "Prizes" or not state then
+			return
+		end
+		local now = Workspace:GetServerTimeNow()
+		local ready = Days.today(now) > state.prizeDay
+		if not ready then
+			local left = math.ceil(Stock.left(now))
+			Ui.say(claim, string.format("NEXT PRIZE IN %02d:%02d:%02d", left // 3600, left // 60 % 60, left % 60))
+		elseif not was and panel.draw then
+			panel.draw(state)
+		end
+		was = ready
+	end)
+end
+
 -- SETTINGS: the gear next to Roblox's chat button
 local function buildSettings()
-	local panel = window("Settings", "SETTINGS", 400, 220, Ui.Blue)
+	local panel = window("Settings", "SETTINGS", 400, 288, Ui.Blue)
 	local function row(name: string, words: string, y: number, on: boolean, change: (boolean) -> ())
 		local label = Ui.text(name .. "Words", words, UDim2.fromOffset(8, y), UDim2.fromOffset(220, 52), 28, panel.body)
 		label.TextXAlignment = Enum.TextXAlignment.Left
@@ -1039,6 +1185,10 @@ local function buildSettings()
 	end)
 	row("SlowMode", "Slow Mode", 76, false, function(on)
 		Runner.slow = on
+	end)
+	Ui.text("PrizesWords", "7-Day Prizes", UDim2.fromOffset(8, 144), UDim2.fromOffset(220, 52), 28, panel.body).TextXAlignment = Enum.TextXAlignment.Left
+	Ui.button("Prizes", "OPEN", UDim2.new(1, -6, 0, 148), UDim2.fromOffset(94, 44), Vector2.new(1, 0), Ui.Green, panel.body, 22).Activated:Connect(function()
+		Panels.show("Prizes")
 	end)
 end
 
@@ -1062,10 +1212,12 @@ function Panels.start()
 	buildShop("StrengthShop", "STRENGTH UPGRADES", "dumbbell", strength)
 	-- Everything for Robux
 	buildStore()
+	buildBlock()
 	-- And everything for game money
 	buildItems()
 	buildSkins()
 	buildSettings()
+	buildPrizes()
 	Hud.onButton.Settings = function()
 		toggle("Settings")
 	end

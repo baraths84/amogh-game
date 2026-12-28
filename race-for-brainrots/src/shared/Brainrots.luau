@@ -2,10 +2,11 @@
 -- Every brainrot in the game: name, rarity, income a second,
 -- weight, and the number of the valley it lives in (see Zones.luau).
 -- How each one looks is in Looks.luau or MoreLooks.luau, under the same id.
-export type Kind = { id: string, name: string, rarity: string, income: number, weight: number, home: number, limited: boolean? }
+export type Kind = { id: string, name: string, rarity: string, income: number, weight: number, home: number, limited: boolean?, bound: boolean? } -- bound: can't be traded
 export type Rarity = { id: string, color: Color3, order: number }
 
 local Storms = require(script.Parent:WaitForChild("Storms"))
+local Themes = require(script.Parent:WaitForChild("Themes"))
 
 local Brainrots = {}
 
@@ -173,6 +174,17 @@ end
 
 -- The one on the pedestal in the safe zone. Only for sale, so it isn't on the track or in the index.
 Brainrots.ById.supremo = { id = "supremo", name = "Cristallino Supremo", rarity = "Fantastic", income = 1.5e6, weight = 1, home = 27, limited = true }
+-- From the egg on the very first visit. One for each player, and there is no other way to get it.
+Brainrots.ById.rainbow = { id = "rainbow", name = "Arcobalino Nuvoletto", rarity = "Legendary", income = 5, weight = 1, home = 1, limited = true, bound = true }
+-- From the wheel and the lucky blocks. Those can cost Robux, so none of these can be traded.
+for _, theme in Themes.List do
+	local id = Themes.wheelKind(theme)
+	Brainrots.ById[id] = { id = id, name = theme.wheel, rarity = "Secret", income = Themes.WheelIncome, weight = 1, home = 1, bound = true }
+	for n, prize in theme.block do
+		id = Themes.kind(theme, n)
+		Brainrots.ById[id] = { id = id, name = prize.name, rarity = Themes.Rarity[n], income = Themes.Income[n], weight = 1.2, home = 1, bound = true }
+	end
+end
 
 -- Mutated ones, such as "egg+lava", are worked out when something asks for them
 local mutated: { [string]: Kind } = {}
@@ -185,7 +197,7 @@ setmetatable(Brainrots.ById, { __index = function(_, id: any): Kind?
 	if not one or not storm then
 		return nil
 	end
-	mutated[id] = mutated[id] or { id = id, name = `{storm.name} {one.name}`, rarity = one.rarity, income = one.income * storm.bonus, weight = one.weight, home = one.home, limited = one.limited }
+	mutated[id] = mutated[id] or { id = id, name = `{storm.name} {one.name}`, rarity = one.rarity, income = one.income * storm.bonus, weight = one.weight, home = one.home, limited = one.limited, bound = one.bound }
 	return mutated[id]
 end } :: any)
 

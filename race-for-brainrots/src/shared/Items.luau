@@ -13,6 +13,9 @@ return {
 	Products = {
 		-- Only this many exist, in all servers together (see src/server/Limited.luau)
 		limited = { id = 0, name = "Cristallino Supremo", about = "Only 10 will ever exist. $1.5M a second!", robux = 199, kind = "supremo", stock = 10, badge = "1/10", icon = "supremo", color = Color3.fromRGB(150, 50, 200) },
+		-- A paid random item: only sold to players Roblox allows it for, with the odds next to the wheel
+		spin = { id = 0, name = "Wheel Spin", about = "One more spin of the wheel", robux = 25, random = true, spins = 1, badge = "+1", icon = "wheely", color = Color3.fromRGB(236, 84, 180) },
+		block = { id = 0, name = "Lucky Block", about = "A random brainrot. See the odds!", robux = 49, random = true, block = true, badge = "?", icon = "block_candy", color = Color3.fromRGB(190, 90, 230) },
 		juice = { id = 0, name = "Huss Juice", about = "Run 1.5x faster for 10 minutes", robux = 49, boosts = { "juice" }, badge = "x1.5", icon = "juice", color = Color3.fromRGB(30, 104, 206) },
 		helmet = { id = 0, name = "Bonk Helmet", about = "Keep your brainrots through 3 bonks", robux = 59, helmets = 3, badge = "x3", icon = "helmet", color = Color3.fromRGB(128, 48, 206) },
 		bat = { id = 0, name = "Golden Bat", about = "2x money for 10 minutes", robux = 49, boosts = { "bat" }, badge = "x2", icon = "bonkbat", color = Color3.fromRGB(206, 142, 22) },

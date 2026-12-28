@@ -33,7 +33,7 @@ local shown: { [BasePart]: Shown } = {}
 local slabs: { [BasePart]: boolean } = {} -- every open slot in every base
 
 local function rank(kind: string, level: number): string
-	return Brainrots.ById[kind].rarity .. (if level > 1 then `  Lv {level}` else "")
+	return (if Brainrots.ById[kind].limited then "LIMITED" else Brainrots.ById[kind].rarity) .. (if level > 1 then `  Lv {level}` else "")
 end
 
 local function tag(kind: string, income: number, height: number, parent: BasePart, level: number?): BillboardGui

@@ -74,6 +74,17 @@ def plaza():
     for side in (-1, 1):
         out.extend(wall(side * 352, 160, 5, 366))
     out.extend(wall(0, 341, 709, 5))
+    # The next world, against the back wall. Shut for everyone: it leads nowhere yet.
+    out.append(part("World2Frame", (0, 17, 337.5), (62, 34, 3), "7A80A8", solid=True, shadow=False))
+    for s in (-1, 1):
+        out.append(part("World2Door", (s * 13.2, 13, 335.6), (26, 26, 1.4), "3A2F6B", solid=True, shadow=False))
+        for y in (7, 19):
+            out.append(part("World2Bar", (s * 13.2, y, 334.8), (24, 1.6, 0.6), "6A58C0", shadow=False))
+    out.append(part("World2Lock", (0, 12.4, 334.2), (6, 5.4, 1.4), "FFD23F", shadow=False))
+    out.append(part("World2Hole", (0, 12.2, 333.4), (1.2, 2.4, 0.3), "2A2350", shadow=False))
+    for x, y, w, h in ((-1.9, 16.4, 1, 3), (1.9, 16.4, 1, 3), (0, 18, 4.8, 1)):
+        out.append(part("World2Shackle", (x, y, 334.2), (w, h, 1), "D8DCE8", shadow=False))
+    out.append(part("World2Sign", (0, 31, 335.4), (60, 8, 1.4), "2A2350", shadow=False, children=[text_face("WORLD 2 COMING SOON", "Front", color="FFE03A", scale=20)]))
     # The countdown to the next calamity. The screen writes the words.
     out.extend(banner("EventBoard", "", 66, 44, 350, 92, 13))
     return folder("Plaza", out)
@@ -171,65 +182,6 @@ def boards():
         out.append(part(name, (x, 41.3, 5), (30, 19, 0.4), "1B2140", children=[rows], shadow=False))
         out.append(part("Title", (x, 53, 5), (30, 3.6, 0.4), "FFC930", children=[text_face(words, "Back", scale=40)], shadow=False))
     return folder("Boards", out)
-
-
-def trainer(x, z):
-    """The huss trainer: a tiled court with a lock, a screen to buy it at, and a treadmill."""
-    out = []
-    for i in range(4):  # the grey tiles
-        for k in range(3):
-            out.append(part("Tile", (x - 10.5 + i * 7, 0.3, z - 7 + k * 7), (7, 0.6, 7), ("C6C9D2", "B4B8C4")[(i + k) % 2], solid=True, shadow=False))
-    out.append(part("Mark", (x + 3, 0.62, z - 2), (12, 0.12, 15), "5B86C8", shadow=False))
-    # The treadmill. The screens color Frame, and show Glow on the better ones.
-    tx, tz = x + 3, z - 2
-    out.append(part("Base", (tx, 0.95, tz), (7, 0.7, 13), "2A2E3A", solid=True))
-    out.append(part("Belt", (tx, 1.36, tz), (5, 0.14, 12.4), "3A3F4E", shadow=False))
-    for i in range(6):
-        out.append(part("Stripe", (tx, 1.45, tz - 6.2 + i * 2), (5, 0.06, 0.4), "8A92A6", shadow=False))
-    for s in (-1, 1):
-        out.append(part("Frame", (tx + s * 3, 1.5, tz), (1, 0.5, 13), "969EB0"))
-        out.append(part("Frame", (tx + s * 3, 4, tz - 5.6), (0.8, 5.4, 0.8), "969EB0"))
-        out.append(part("Frame", (tx + s * 3, 4.6, tz - 3), (0.7, 0.7, 5.6), "969EB0"))
-        out.append(part("Glow", (tx + s * 3.6, 1.5, tz), (0.3, 0.3, 13), "FFFFFF", material="Neon", shadow=False))
-    out.append(part("Frame", (tx, 6.8, tz - 5.8), (6.8, 2.6, 0.8), "969EB0"))
-    out.append(part("Glow", (tx, 6.8, tz - 5.3), (5.4, 1.4, 0.3), "FFFFFF", material="Neon", shadow=False))
-    out.append(part("Zone", (tx, 5.4, tz), (6, 8, 12.6), "FFFFFF", clear=1, shadow=False))
-    # The lock
-    out.append(part("Lock", (tx, 4.4, z + 6), (4, 3.4, 1.2), "FFC930", shadow=False))
-    out.append(part("Lock", (tx, 4.6, z + 6.65), (0.8, 1.2, 0.2), "1A1C24", shadow=False))
-    for s in (-1, 1):
-        out.append(part("Lock", (tx + s * 1.2, 7, z + 6), (0.7, 2.4, 0.7), "8A92A6", shadow=False))
-    out.append(part("Lock", (tx, 8.3, z + 6), (3.1, 0.7, 0.7), "8A92A6", shadow=False))
-    # The screen, on a stand in a ring
-    sx, sz = x - 20, z + 8
-    out.append(post("Ring", sx, 0.02, sz, 11, 0.16, "B4B8C4", shadow=False))
-    out.append(post("RingMiddle", sx, 0.03, sz, 8, 0.2, GREEN, shadow=False))
-    out.append(part("Stand", (sx, 1.6, sz), (3, 3.2, 1.2), "20242F", solid=True))
-    out.append(part("Rim", (sx, 7.4, sz - 0.2), (15.6, 9.2, 0.9), "0E1016", solid=True, shadow=False))
-    for i in range(6):  # black checks
-        for k in range(4):
-            out.append(part("Check", (sx - 6.25 + i * 2.5, 4.15 + k * 2.17, sz + 0.3), (2.5, 2.17, 0.3), ("23262F", "1A1C24")[(i + k) % 2], shadow=False))
-    out.append(part("Screen", (sx, 7.4, sz + 0.5), (15, 8.7, 0.12), "1A1C24", clear=0.99, shadow=False))
-    # The arrow over it, white with a black edge
-    for grow, color, front in ((0.9, "14161C", 0), (0, "FFFFFF", 0.3)):
-        out.append(part("Arrow", (sx, 21 + grow * 0.3, sz + front), (3.6 + grow * 2, 4.4 + grow, 1), color, shadow=False))
-        wide, tall = 4.2 + grow * 1.7, 4.6 + grow * 1.6
-        for s in (-1, 1):  # a wedge is highest at its back, so these hang upside down
-            out.append(part("Arrow", (sx + s * wide / 2, 18.9 - tall / 2 + grow * 0.5, sz + front), (1, tall, wide), color, (180, s * -90, 0), kind="WedgePart", shadow=False))
-    # The fence around it
-    wood, top = "A4622F", "C98148"
-    def rail(x1, z1, x2, z2):
-        for y in (2, 3.8):
-            out.append(part("Rail", ((x1 + x2) / 2, y, (z1 + z2) / 2), (abs(x2 - x1) or 0.8, 0.9, abs(z2 - z1) or 0.8), wood, solid=True, shadow=False))
-    left, right, back, front = x - 29.5, x + 15, z - 13, z + 9
-    spots = [(left + i * 11.125, back) for i in range(5)] + [(left, back + 7.33 * i) for i in (1, 2, 3)] + [(right, back + 7.33 * i) for i in (1, 2, 3)]
-    for px, pz in spots:
-        out.append(part("Post", (px, 2.6, pz), (2, 5.2, 2), wood, solid=True))
-        out.append(part("PostTop", (px, 5.5, pz), (2.6, 0.8, 2.6), top, shadow=False))
-    rail(left, back, right, back)
-    rail(left, back, left, front)
-    rail(right, back, right, front)
-    return folder("Trainer", out)
 
 
 SPEEDS = [int(n) for n in re.findall(r"speed = (\d+)", (OUT.parent.parent / "src/shared/Zones.luau").read_text())]
@@ -335,26 +287,52 @@ for new in NEW:
     GROWN.append(new["props"])
 
 
+VIP = 15  # half as long as the piece of wall a V.I.P room is in
+
+
 def vip_room(z):
-    """A glass room against the right wall. Going in sends the Husatron after someone else."""
-    x0, x1, deep, tall = HALF - 13, HALF + ROOM, 18, 17
-    glass = dict(material="Glass", clear=0.55, shadow=False)
-    sign = lambda side: part("Words", (x0 - 0.3, 11, z), (0.2, 7, 16), "FFFFFF", clear=1, shadow=False, children=[text_face("V.I.P", side, color="FFE03A", scale=30)])
-    return [part("Floor", ((x0 + x1) / 2, 0.1, z), (x1 - x0, 0.2, deep), "FFD23F", shadow=False),
-            part("Glass", (x0, tall / 2, z), (0.6, tall, deep), "C4DCFF", **glass),
-            part("Glass", ((x0 + x1) / 2, tall / 2, z - deep / 2), (x1 - x0, tall, 0.6), "C4DCFF", **glass),
-            part("Glass", ((x0 + x1) / 2, tall / 2, z + deep / 2), (x1 - x0, tall, 0.6), "C4DCFF", **glass),
-            sign("Left"),
-            part("Front", ((x0 + HALF) / 2, 11, z + deep / 2 + 0.5), (13, 7, 0.2), "FFFFFF", clear=1, shadow=False, children=[text_face("V.I.P", "Back", color="FFE03A", scale=30)]),
-            part("Zone", ((x0 + HALF + 2) / 2, 6, z), (15, 12, deep), "FFFFFF", clear=1, shadow=False)]
+    """A room inside the right wall. The wall comes forward to the lane here, with a solid door in it."""
+    x0, x1, half, door, high = HALF + 1.2, HALF + ROOM, VIP, 6, 13
+    middle, wide = (x0 + x1) / 2, x1 - x0
+    out = [part("Floor", (middle, 0.1, z), (wide, 0.2, half * 2), "FFD23F", shadow=False),
+           part("Wall", (x0 + 1, (TALL + high) / 2 - 0.5, z), (2, TALL - high - 1, door * 2), ORANGE, solid=True, shadow=False),
+           part("Ceiling", (middle + 1, 20, z), (wide - 2, 1, half * 2 - 2), ORANGE, solid=True, shadow=False),
+           part("WallTop", (middle - 0.7, TALL + 0.5, z), (wide + 1.5, 5, half * 2 + 1.5), "45B04C", shadow=False),
+           part("Zone", (middle + 1, 7, z), (wide - 2, 14, half * 2 - 4), "FFFFFF", clear=1, shadow=False)]
+    for s in (-1, 1):
+        long = half - door
+        out.append(part("Wall", (x0 + 1, TALL / 2 - 1, z + s * (door + long / 2)), (2, TALL, long), ORANGE, solid=True, shadow=False))
+        out.append(part("Wall", (middle, TALL / 2 - 1, z + s * (half - 1)), (wide, TALL, 2), ORANGE, solid=True, shadow=False))
+        out.append(part("WallFoot", (x0 + 0.6, 1.2, z + s * (door + long / 2)), (2.4, 2.4, long + 0.6), "7D8098", shadow=False))
+    out.append(part("Door", (x0 + 0.8, high / 2, z), (1.4, high, door * 2), "A9C8F0", solid=True, material="Glass", clear=0.35, shadow=False,
+                    children=[text_face("V.I.P", "Left", color="FFE03A", scale=30)]))
+    return out
 
 
 def limited(x, z):
-    """The pedestal of the brainrot that only ten players can own."""
+    """The pedestal of the brainrot that only ten players can own, in a quiet corner."""
     return folder("Limited", [
-        part("Foot", (x, 0.7, z), (15, 1.4, 15), "7A80A8", solid=True),
-        part("Shine", (x, 1.9, z), (13.6, 1, 13.6), "FF9CF2", material="Neon", shadow=False),
-        part("Stand", (x, 3, z), (15, 1.2, 15), "7A80A8", solid=True)])
+        part("Foot", (x, 0.5, z), (10, 1, 10), "7A80A8", solid=True),
+        part("Shine", (x, 1.4, z), (9, 0.8, 9), "FF9CF2", material="Neon", shadow=False),
+        part("Stand", (x, 2.2, z), (10, 0.8, 10), "7A80A8", solid=True)])
+
+
+def wheel(x, z):
+    """Where the wheel turns. The screens draw the wheel itself, its prizes and the words."""
+    out = [part("Floor", (x, 0.25, z + 2), (40, 0.5, 18), "C9CDD8", solid=True)]
+    for s in (-1, 1):
+        out.append(part("Leg", (x - 7 + s * 5.5, 5.6, z - 2.4), (1.8, 11.2, 1.8), "BC6430", solid=True))
+    out.append(part("Axle", (x - 7, 12, z - 1.4), (12.8, 2.2, 1.6), "BC6430", shadow=False))
+    out.append(part("Hub", (x - 7, 12, z), (1, 1, 1), "FFFFFF", clear=1, shadow=False))
+    out.append(part("Rim", (x - 7, 12, z - 0.55), (0.5, 18.4, 18.4), "FFFFFF", (0, 90, 0), shadow=False, shape="Cylinder"))
+    out.append(part("Cap", (x - 7, 12, z + 0.6), (1, 3, 3), "FFFFFF", (0, 90, 0), shadow=False, shape="Cylinder"))
+    for s in (-1, 1):  # the pointer at the top
+        out.append(part("Arrow", (x - 7 + s * 0.7, 20.9, z + 1.7), (0.8, 2.6, 1.4), "FF3C46", (180, s * -90, 0), kind="WedgePart", shadow=False))
+    out.append(part("OddsFrame", (x + 10.5, 9, z - 1.4), (15.6, 15, 1), "BC6430", solid=True))
+    out.append(part("Odds", (x + 10.5, 9, z - 0.7), (14, 13.6, 0.4), "1B2140", shadow=False))
+    out.append(post("Pad", x - 7, 0.5, z + 7, 5, 0.14, "FFFFFF", shadow=False))
+    out.append(post("PadMiddle", x - 7, 0.5, z + 7, 4.2, 0.2, "FF7ABE", shadow=False))
+    return folder("Wheel", out)
 
 
 def track():
@@ -367,7 +345,9 @@ def track():
         ground.append(part("Ground", (0, -2, middle), (wide * 2 + 4, 4, long), FLOORS[n], solid=True, shadow=False))
         for side in (-1, 1):
             ground.extend(wall(side * (wide + 2.5), middle, 5, long))
-            ground.append(part("Edge", (side * (HALF + 2.6), 40, middle), (2, 80, long), "FFFFFF", solid=True, clear=1, shadow=False))
+            pieces = [(middle, long)] if side < 0 else [(middle + (long / 2 + VIP) / 2, long / 2 - VIP), (middle - (long / 2 + VIP) / 2, long / 2 - VIP)]
+            for at, size in pieces:  # the V.I.P room stands in between
+                ground.append(part("Edge", (side * (HALF + 2.6), 40, at), (2, 80, size), "FFFFFF", solid=True, clear=1, shadow=False))
             # A few big things from this valley along the wall. The rest stays open.
             z, k = z0 - (96 if side < 0 else 190), n
             while z > z1 + 58:
@@ -430,8 +410,8 @@ spawn["properties"].update(Neutral=True, Duration=0, Enabled=True)
 everything = {"className": "Folder", "children": [
     plaza(), gate(),
     shop("SpeedShop", "SPEED", "Upgrade Speed", -72, 16, "FFC930", "FFF2C0", "speed"), shop("StrengthShop", "STRENGTH", "Upgrade Strength", 72, 16, "3F9DF5", "CFE6FF", "strength"),
-    shop("ItemShop", "ITEMS", "Item Shop", 112, 16, "A45CF0", "E8D4FF", "items"),
-    boards(), trainer(-104, 18), limited(-48, 62), track(), spawn]}
+    shop("ItemShop", "ITEMS", "Item Shop", 118, 16, "A45CF0", "E8D4FF", "items"),
+    boards(), wheel(-118, 16), limited(-322, 314), track(), spawn]}
 
 
 SMOOTH = ("Shield", "Star", "Chevron", "Line", "Arrow", "LaneSide", "LaneFront", "StartLine", "Boost", "Pad", "Dash", "Tunnel", "Kerb")

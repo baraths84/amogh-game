@@ -16,7 +16,7 @@ local function rgb(r: number, g: number, b: number): Color3
 end
 
 local Skins = {}
--- needs is how many meters someone must have run. limited ones only come from the item shop.
+-- needs is how many meters someone must have run. limited ones come from the item shop or the 7-day prizes.
 Skins.List = {
 	{ id = "classic", name = "Classic", bonus = 1, price = 0, wall = rgb(158, 166, 184), floor = rgb(176, 180, 192), trim = rgb(44, 65, 82), carpet = rgb(240, 62, 48), sign = rgb(224, 162, 118), glass = rgb(214, 226, 236), wallMade = "Plastic", trimMade = "SmoothPlastic", floorMade = "Plastic" },
 	{ id = "candy", name = "Candy", bonus = 1.25, price = 5e3, wall = rgb(255, 150, 204), floor = rgb(255, 232, 244), trim = rgb(255, 196, 226), carpet = rgb(126, 220, 255), sign = rgb(255, 84, 160), glass = rgb(255, 206, 236), wallMade = "SmoothPlastic", trimMade = "SmoothPlastic", floorMade = "SmoothPlastic" },
@@ -26,6 +26,7 @@ Skins.List = {
 	{ id = "galaxy", name = "Galaxy", bonus = 3, price = 25e9, wall = rgb(58, 34, 132), floor = rgb(88, 66, 176), trim = rgb(38, 24, 92), carpet = rgb(255, 86, 206), sign = rgb(96, 52, 214), glass = rgb(150, 110, 255), wallMade = "SmoothPlastic", trimMade = "SmoothPlastic", floorMade = "SmoothPlastic" },
 	{ id = "husatron", name = "Husatron", bonus = 4, price = 1e15, needs = 2600, wall = rgb(140, 88, 48), floor = rgb(214, 168, 112), trim = rgb(170, 112, 64), carpet = rgb(86, 50, 28), sign = rgb(112, 66, 34), glass = rgb(255, 226, 170), wallMade = "Wood", trimMade = "WoodPlanks", floorMade = "WoodPlanks" },
 	{ id = "rainbow", name = "Rainbow", bonus = 1, price = 0, limited = true, wall = rgb(255, 255, 255), floor = rgb(255, 250, 236), trim = rgb(255, 255, 255), carpet = rgb(160, 84, 236), sign = rgb(255, 92, 130), glass = rgb(220, 240, 255), wallMade = "SmoothPlastic", trimMade = "SmoothPlastic", floorMade = "SmoothPlastic" },
+	{ id = "party", name = "Party", bonus = 2, price = 0, limited = true, wall = rgb(104, 196, 255), floor = rgb(255, 250, 240), trim = rgb(255, 255, 255), carpet = rgb(255, 92, 158), sign = rgb(140, 84, 236), glass = rgb(255, 240, 180), wallMade = "Plastic", trimMade = "SmoothPlastic", floorMade = "SmoothPlastic" },
 } :: { Skin }
 Skins.ById = {} :: { [string]: Skin }
 for _, skin in Skins.List do
@@ -229,6 +230,35 @@ function DECOR.husatron(put, r)
 	bat(-3.8, 1, 2.8, light)
 	bat(9, 0.7, 3.1, rgb(226, 50, 44))
 	put("Ball", 13, r + 3, -16, 5, 4.6, 4.6, wood)
+end
+function DECOR.party(put, r) -- a cake with a candle for each of the seven days, and balloons
+	local pink, cream = rgb(255, 128, 184), rgb(255, 246, 226)
+	post(put, 0, r + 2.4, -10, 4.6, 24, cream)
+	post(put, 0, r + 4.9, -10, 1, 24.6, pink)
+	post(put, 0, r + 7.2, -10, 4, 16, rgb(255, 214, 92))
+	post(put, 0, r + 9.4, -10, 1, 16.6, WHITE)
+	for i = 0, 11 do -- icing running down
+		local a = i * math.pi / 6
+		put("Ball", math.cos(a) * 12, r + 4, -10 + math.sin(a) * 12, 2.6, 3 + i % 3, 2.6, pink)
+	end
+	for i = 0, 6 do
+		local a = i * math.pi * 2 / 7
+		local x, z = math.cos(a) * 5.6, -10 + math.sin(a) * 5.6
+		post(put, x, r + 11.9, z, 4, 1, RAINBOW[i % #RAINBOW + 1])
+		put("Ball", x, r + 14.8, z, 1.1, 1.9, 1.1, rgb(255, 196, 60), { made = "Neon" })
+	end
+	for _, side in { -1, 1 } do
+		post(put, side * 20.8, 7.3, -26.8, 12.6, 3.4, WHITE)
+		for i, one in { { 0, 5, 0 }, { 2.6, 7.4, 0.6 }, { -2.6, 7.8, 0.4 }, { 0.2, 9.8, -0.4 } } do -- balloons on strings
+			local x, y = side * 19.5 + one[1], r + one[2]
+			put("Block", (x + side * 19.5) / 2, r + one[2] / 2, -24, 0.16, one[2], 0.16, WHITE, { tz = -math.deg(math.atan2(one[1], one[2])) })
+			put("Ball", x, y, -24 + one[3], 3.6, 4.2, 3.6, RAINBOW[(i + (if side > 0 then 2 else 0)) % #RAINBOW + 1])
+		end
+	end
+	for i = 0, 8 do -- little flags along the front
+		put("Block", -20 + i * 5, r - 1, -30.4, 3, 3, 0.4, RAINBOW[i % #RAINBOW + 1], { tz = 45 })
+	end
+	put("Block", 0, r + 0.6, -29.6, 48, 1, 1.2, WHITE)
 end
 function DECOR.rainbow(put, r)
 	for _, side in { -1, 1 } do

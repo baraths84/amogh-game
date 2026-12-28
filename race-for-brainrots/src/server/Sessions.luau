@@ -24,7 +24,9 @@ export type Session = {
 	built: string, -- what their base looked like last time it was built
 	nextGate: number, -- when they may walk into the race again
 	friends: number, -- how many bots race them, one for each Roblox friend
-	fresh: boolean, -- the very first visit, until they have been put in front of the race
+	fresh: boolean, -- never raced yet, until they have been put in front of the race
+	blockWeek: string?, -- the theme they saw when they last asked for a lucky block
+	maySpin: boolean?, -- Roblox lets them buy random items
 	friendBoost: number, -- 0.1 is 10% more money
 	asked: number, -- for slowing down anyone who sends too much
 }
@@ -42,6 +44,7 @@ function Sessions.boost(session: Session, item: any)
 		session.data.boosts[key] += Items.BoostSeconds
 	end
 	session.data.helmets += item.helmets or 0
+	session.data.spins += item.spins or 0
 	session.dirty = true
 end
 
@@ -178,13 +181,13 @@ function Sessions.give(session: Session, kind: string, itsLevel: number?): Data.
 	local level = itsLevel or 1
 	local earns = Economy.earns(kind, level)
 	local data = session.data
-	-- A limited one always fits, and is never sold to make room
-	local limited = Brainrots.ById[kind].limited == true
+	-- A limited or bound one always fits, and is never sold to make room
+	local limited = Brainrots.ById[kind].limited == true or Brainrots.ById[kind].bound == true
 	if not limited and #data.items >= Economy.room(data.rebirths) then
 		-- No room at all, so the worst one is sold, which may be this one
 		local worst: Data.Item? = nil
 		for _, other in data.items do
-			if not Brainrots.ById[other.kind].limited and (not worst or Economy.earns(other.kind, other.level) < Economy.earns(worst.kind, worst.level)) then
+			if not Brainrots.ById[other.kind].limited and not Brainrots.ById[other.kind].bound and (not worst or Economy.earns(other.kind, other.level) < Economy.earns(worst.kind, worst.level)) then
 				worst = other
 			end
 		end
@@ -259,7 +262,8 @@ function Sessions.push(session: Session)
 		items = items, holding = data.holding, found = data.found, tips = data.tips,
 		speedShown = Sessions.speed(session), runSpeed = Sessions.running(session), capacity = Sessions.capacity(session),
 		income = Sessions.income(session), bonus = Sessions.bonus(session), passes = session.passes, friendBoost = session.friendBoost, plot = session.plot,
-		boosts = data.boosts, helmets = data.helmets, trainer = data.trainer, huss = data.huss,
+		boosts = data.boosts, helmets = data.helmets, trainer = data.trainer, huss = data.huss, egg = data.egg, prizeDay = data.prizeDay, prizes = data.prizes, games = data.games,
+		wheelDay = data.wheelDay, spins = data.spins, blocks = data.blocks, maySpin = session.maySpin == true,
 	})
 	local stats = session.player:FindFirstChild("leaderstats")
 	if stats then

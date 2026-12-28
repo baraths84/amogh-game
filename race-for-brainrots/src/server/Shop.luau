@@ -47,7 +47,7 @@ function Shop.skin(session: Sessions.Session, id: any)
 	end
 	if not data.skins[id] then
 		if skin.limited then
-			Sessions.note(session.player, "This one only comes to the item shop", "info")
+			Sessions.note(session.player, if id == "party" then "This one is the day 7 prize" else "This one only comes to the item shop", "info")
 			return
 		elseif skin.needs and data.best < skin.needs then
 			Sessions.note(session.player, `Run to valley {math.floor(skin.needs / 100) + 1} first`, "bad")
@@ -253,7 +253,7 @@ end
 function Shop.sell(session: Sessions.Session, id: any)
 	local one = if type(id) == "number" then (Sessions.item(session, id)) else nil
 	if one and Brainrots.ById[one.kind].limited then
-		Sessions.note(session.player, "Only 10 of these exist, so it can't be sold!", "info")
+		Sessions.note(session.player, if Brainrots.ById[one.kind].bound then "You only get one of these, so it can't be sold!" else "Only 10 of these exist, so it can't be sold!", "info")
 		return
 	end
 	local item = if one then Sessions.take(session, one.id) else nil

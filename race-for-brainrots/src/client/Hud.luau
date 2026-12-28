@@ -231,7 +231,7 @@ end
 
 function Hud.racing(on: boolean)
 	race.Visible, side.Visible, go.Visible = on, not on, not on
-	dash.Visible = on
+	dash.Visible = on and Runner.husses > 0
 	sprint.Visible = on or touch
 	hold.Visible = false
 	purse.Visible, low.Visible = not on, not on
@@ -343,11 +343,11 @@ function Hud.start()
 		local bounds, seen = label.TextBounds, label.AbsoluteSize
 		return if bounds and seen and bounds.X > 0 and seen.X > 0 then bounds.X * whole / seen.X else #label.Text * each
 	end
-	low = Ui.group("Low", UDim2.new(0, 14, 1, 0), UDim2.fromOffset(460, 92), Vector2.new(0, 1), gui)
+	low = Ui.group("Low", UDim2.new(0, if touch then 240 else 14, 1, 0), UDim2.fromOffset(460, 92), Vector2.new(0, 1), gui)
 	Ui.model("shoe", UDim2.fromOffset(-3, -5), UDim2.fromOffset(58, 58), low, true)
 	Ui.model("shoe", UDim2.fromOffset(0, -2), UDim2.fromOffset(52, 52), low)
 	pace = Ui.text("Speed", "", UDim2.fromOffset(60, 2), UDim2.fromOffset(200, 48), 44, low, Color3.fromRGB(255, 176, 44))
-	local more = Ui.plus("More", UDim2.fromOffset(100, 26), 36, Color3.fromRGB(255, 176, 44), low)
+	local more = Ui.plus("More", UDim2.fromOffset(100, 26), if touch then 44 else 36, Color3.fromRGB(255, 176, 44), low)
 	more.Activated:Connect(function()
 		if Hud.onButton.Speed then
 			Hud.onButton.Speed()
@@ -515,7 +515,7 @@ function Hud.start()
 	weight = Ui.text("Weight", "0 kg", UDim2.new(0.5, -170, 1, -126), UDim2.fromOffset(160, 30), 26, race)
 	speed = Ui.text("Speed", "", UDim2.new(0.5, 10, 1, -126), UDim2.fromOffset(160, 30), 26, race, Color3.fromRGB(130, 220, 255))
 	-- Q and Shift. On a phone they stay clear of Roblox's jump button in the corner.
-	dash = Ui.button("Dash", "HUSS", if touch then UDim2.new(1, -20, 1, -124) else UDim2.new(1, -24, 1, -84), UDim2.fromOffset(110, 110), Vector2.new(1, 1), Ui.Blue, gui, 24)
+	dash = Ui.button("Dash", "HUSS", if touch then UDim2.new(1, -20, 1, -226) else UDim2.new(1, -24, 1, -84), UDim2.fromOffset(110, 110), Vector2.new(1, 1), Ui.Blue, gui, 24)
 	Ui.round(dash, 55)
 	dash.Visible = false
 	dash.Activated:Connect(Runner.dash)
@@ -594,7 +594,8 @@ function Hud.start()
 			speed.Text = `{Hud.number(Runner.speed * (state.speedShown / state.runSpeed))} speed`
 			local now = os.clock()
 			local left = Runner.hussUntil - now
-			dash.BackgroundColor3 = if left > 0 then Ui.Green elseif Runner.husses > 0 then Ui.Blue else Ui.Grey
+			dash.BackgroundColor3 = if left > 0 then Ui.Green else Ui.Blue
+			dash.Visible = left > 0 or Runner.husses > 0 -- gone when they are used up, back in the next race
 			Ui.say(dash, (if touch then "HUSS\n" else "HUSS [Q]\n") .. if left > 0 then string.format("%.1f", left) else `{Runner.husses} left`)
 			sprint.BackgroundColor3 = if now < Runner.sprintUntil then Ui.Green elseif now < Runner.sprintAt then Ui.Grey else Ui.Orange
 		end
@@ -615,7 +616,7 @@ function Hud.tests()
 		open = not open
 		list.Visible = open
 	end)
-	for i, one in { { "10x money", "money" }, { "+5 levels", "levels" }, { "6 brainrots", "brainrots" }, { "Rebirth", "rebirth" }, { "Race +200m", "ahead" }, { "5 seconds left", "hurry" }, { "Next calamity", "storm" }, { "Huss Pack", "boosts" }, { "Next huss sound", "huss" } } do
+	for i, one in { { "10x money", "money" }, { "+5 levels", "levels" }, { "6 brainrots", "brainrots" }, { "Rebirth", "rebirth" }, { "Race +200m", "ahead" }, { "5 seconds left", "hurry" }, { "Next calamity", "storm" }, { "Huss Pack", "boosts" }, { "V.I.P on/off", "vip" }, { "Next huss sound", "huss" } } do
 		Ui.button(one[2], one[1], UDim2.fromOffset(0, (i - 1) * 40), UDim2.new(1, 0, 0, 34), Vector2.zero, Ui.Panel, list, 18).Activated:Connect(function()
 			if one[2] == "huss" then
 				Hud.toast(Sounds.nextHuss(), "info")

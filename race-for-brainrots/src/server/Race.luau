@@ -1,5 +1,5 @@
 --!strict
--- One player's race: exactly 240 seconds (60 for their first) against bots, with the Husatron behind.
+-- One player's race: exactly 240 seconds (30 for their first) against bots, with the Husatron behind.
 -- All of it happens here on the server, as plain numbers. The player's screen gets
 -- positions about 15 times a second and draws them, so races cost very little and
 -- other players never get in the way.
@@ -48,6 +48,7 @@ export type Race = {
 	flungTo: number?, -- where they should be when they land
 	safeUntil: number,
 	vipUntil: number, -- the Husatron leaves them alone until then
+	vipTold: number, -- when the door may say again that it is V.I.P only
 	vips: { [number]: boolean }, -- V.I.P rooms they have been in
 	swapAt: number, -- when to look again for brainrots whose time is up
 	boostUntil: number,
@@ -69,6 +70,7 @@ local function rootOf(player: Player): BasePart?
 	return character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 end
 
+local OUT_X = 50 -- where you are put when your time in a V.I.P room is over
 local function put(player: Player, d: number, x: number)
 	local character = player.Character
 	if character and rootOf(player) then
@@ -151,7 +153,7 @@ function Race.begin(session: Sessions.Session): boolean
 	local race: Race = {
 		session = session, start = start, seconds = if first then Config.First.seconds else Config.RaceSeconds, first = first, pickups = {}, coming = {}, nextPickup = 1, bots = {},
 		hus = Husatron.new(start, Sessions.running(session, true)), guard = Guard.new(START_D, 0), carry = {}, best = 0, bestAt = start, caught = 0,
-		flungUntil = 0, safeUntil = 0, vipUntil = 0, vips = {}, swapAt = start, boostUntil = 0, husses = husses, hussSeconds = hussSeconds, hussUntil = 0, sprintUntil = 0, away = false, firstHome = nil, holdId = 0, holdAt = 0, random = random, over = false,
+		flungUntil = 0, safeUntil = 0, vipUntil = 0, vips = {}, vipTold = 0, swapAt = start, boostUntil = 0, husses = husses, hussSeconds = hussSeconds, hussUntil = 0, sprintUntil = 0, away = false, firstHome = nil, holdId = 0, holdAt = 0, random = random, over = false,
 	}
 	local roll = roller(race)
 	for i = 1, session.friends do
@@ -317,7 +319,7 @@ function Race.truck(session: Sessions.Session, n: any)
 		toX = race.random:NextNumber() * 96 - 48
 	end
 	race.flungUntil = now + rules.FlingSeconds + 0.4
-	race.safeUntil = math.max(race.safeUntil, now + rules.FlingSeconds + 1.5) -- not bonked the moment they land
+	race.safeUntil = math.max(race.safeUntil, now + rules.FlingSeconds + 6) -- time to get away from the Husatron, who is behind them now
 	race.flungTo = toD
 	Remotes.Race:FireClient(session.player, "truck", toD, toX)
 	Guard.moved(race.guard, toD, toX, now + rules.FlingSeconds + 1.2)
@@ -329,10 +331,6 @@ local function vip(race: Race, room: number, now: number)
 		return
 	end
 	race.vips[room] = true
-	if not race.session.passes.vip then
-		Remotes.Race:FireClient(race.session.player, "vipOnly")
-		return
-	end
 	race.vipUntil = now + Config.VipSeconds
 	local target, gap = 0, math.huge
 	for i, bot in race.bots do
@@ -342,7 +340,7 @@ local function vip(race: Race, room: number, now: number)
 		end
 	end
 	race.hus.target = target
-	Remotes.Race:FireClient(race.session.player, "vip", target)
+	Remotes.Race:FireClient(race.session.player, "vip", target, room)
 end
 
 -- The player says they picked one up. Only counts if they could have.
@@ -412,7 +410,7 @@ local function leave(race: Race)
 		character:PivotTo(CFrame.lookAt(Vector3.new(0, HEIGHT, 18), Vector3.new(0, HEIGHT, 60)))
 	end
 	Sessions.earn(session, bonus)
-	Remotes.Race:FireClient(player, "left", race.carry, bonus, race.first)
+	Remotes.Race:FireClient(player, "left", race.carry, bonus)
 end
 
 local function finish(race: Race)
@@ -493,12 +491,23 @@ local function step(race: Race, now: number, dt: number)
 					d = landing
 				end
 			end
-			local inside = d > -10 and d < Config.TrackMeters * Config.StudsPerMeter + 4 and math.abs(x) < Config.TrackHalfWidth + 2 and root.Position.Y > -20 and root.Position.Y < 60
+			-- Only the pass opens the V.I.P rooms, each for one visit
+			local room = Course.vip(x, d)
+			if room and session.passes.vip and race.vips[room] and now >= race.vipUntil then
+				put(session.player, d, OUT_X)
+				Guard.moved(guard, d, OUT_X, now + 0.5)
+				room, x = nil, OUT_X
+			end
+			local within = Config.TrackHalfWidth + (if room and session.passes.vip then 20 else 2)
+			if not session.passes.vip and now >= race.vipTold and Course.vipDoor(x, d) then
+				race.vipTold = now + 30
+				Remotes.Race:FireClient(session.player, "vipOnly")
+			end
+			local inside = d > -10 and d < Config.TrackMeters * Config.StudsPerMeter + 4 and math.abs(x) < within and root.Position.Y > -20 and root.Position.Y < 60
 			if inside and Guard.allow(guard, now, dt, d, x, speed) then
 				if d > race.best then
 					race.best, race.bestAt = d, now
 				end
-				local room = Course.vip(x, d)
 				if room then
 					vip(race, room, now)
 				end

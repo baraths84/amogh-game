@@ -24,8 +24,13 @@ Stock.Rare = {
 	{ id = "slime", name = "Slime Trail", about = "Green goo behind you when you run", badge = "RARE", icon = "trail_slime", color = rgb(44, 150, 50), minutes = 120, least = 1e6, aDay = 1, trail = { rgb(220, 255, 90), rgb(90, 226, 70), rgb(20, 140, 60) } },
 	{ id = "rainbowtrail", name = "Rainbow Trail", about = "A rainbow behind you when you run", badge = "RARE", icon = "trail_rainbowtrail", color = rgb(140, 70, 220), minutes = 180, least = 2e6, aDay = 1, trail = { rgb(255, 74, 82), rgb(255, 222, 60), rgb(84, 214, 96), rgb(64, 160, 255), rgb(190, 92, 240) } },
 } :: { Good }
+-- Not for sale: from the 7-day prizes and the wheel
+Stock.Prizes = {
+	{ id = "gum", name = "Bubblegum Trail", about = "Bubblegum behind you when you run", badge = "PRIZE", icon = "trail_gum", color = rgb(226, 70, 150), minutes = 0, least = 0, aDay = 0, trail = { rgb(255, 255, 255), rgb(255, 140, 206), rgb(120, 236, 214) } },
+	{ id = "starry", name = "Starry Trail", about = "Night sky behind you when you run", badge = "PRIZE", icon = "trail_starry", color = rgb(74, 66, 190), minutes = 0, least = 0, aDay = 0, trail = { rgb(255, 240, 150), rgb(120, 110, 255), rgb(40, 34, 120) } },
+} :: { Good }
 Stock.ById = {} :: { [string]: Good }
-for _, list in { Stock.Daily, Stock.Rare } do
+for _, list in { Stock.Daily, Stock.Rare, Stock.Prizes } do
 	for _, good in list do
 		Stock.ById[good.id] = good
 	end

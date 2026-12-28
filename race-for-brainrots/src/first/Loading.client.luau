@@ -1,5 +1,5 @@
 --!strict
--- The loading screen. The bar shows what has really loaded: the game itself, the map, the
+-- The loading screen, for when the game really has to load. The bar shows what has really loaded: the game itself, the map, the
 -- menus, and every sound. When it is full you can press SKIP, or it goes by itself.
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 
 local WORDS = "BRAINROT 5 GAMES" -- the name on the screen. Change it here.
 local WAIT = 8 -- seconds until it goes by itself once everything is there
+local QUICK = 1.5 -- if everything is there within this many seconds, the screen never shows
 local LONGEST = 25 -- a sound that never arrives doesn't keep anyone waiting
 
 local camera = Workspace.CurrentCamera
@@ -105,8 +106,6 @@ edge(skip, 4, Enum.ApplyStrokeMode.Border)
 skip.Parent = back
 
 local player = Players.LocalPlayer
-screen.Parent = player:WaitForChild("PlayerGui")
-ReplicatedFirst:RemoveDefaultLoadingScreen()
 
 local done, all = 0, 4 -- the game, the map, the menus, the character. Sounds are added below.
 local shown, full, gone = 0, false, false
@@ -124,6 +123,56 @@ local function leave()
 end
 skip.Activated:Connect(leave)
 
+local function step(wait: () -> ())
+	task.spawn(function()
+		wait()
+		done += 1
+	end)
+end
+step(function()
+	while not game:IsLoaded() do
+		task.wait(0.1)
+	end
+end)
+step(function()
+	Workspace:WaitForChild("Map"):WaitForChild("Track")
+end)
+step(function()
+	player:WaitForChild("PlayerGui"):WaitForChild("Game")
+end)
+step(function()
+	if not player.Character then
+		player.CharacterAdded:Wait()
+	end
+end)
+-- Nobody has to look at this when there is hardly anything left to load
+while done < all and os.clock() - began < QUICK do
+	task.wait(0.05)
+end
+if done >= all then
+	ReplicatedFirst:RemoveDefaultLoadingScreen()
+	screen:Destroy()
+	return
+end
+-- The sounds
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any
+local sounds: { Instance } = {}
+for _, id in { Config.HussSound, table.unpack(Config.Music) } do
+	local sound = Instance.new("Sound")
+	sound.SoundId = `rbxassetid://{id}`
+	table.insert(sounds, sound)
+end
+all += #sounds
+for _, sound in sounds do
+	step(function()
+		pcall(function()
+			ContentProvider:PreloadAsync({ sound })
+		end)
+	end)
+end
+
+screen.Parent = player:WaitForChild("PlayerGui")
+ReplicatedFirst:RemoveDefaultLoadingScreen()
 local loop: RBXScriptConnection
 loop = RunService.PreRender:Connect(function(dt)
 	if not screen.Parent then
@@ -148,42 +197,3 @@ loop = RunService.PreRender:Connect(function(dt)
 		task.delay(WAIT, leave)
 	end
 end)
-
-local function step(wait: () -> ())
-	task.spawn(function()
-		wait()
-		done += 1
-	end)
-end
-step(function()
-	if not game:IsLoaded() then
-		game.Loaded:Wait()
-	end
-end)
-step(function()
-	Workspace:WaitForChild("Map"):WaitForChild("Track")
-end)
-step(function()
-	player:WaitForChild("PlayerGui"):WaitForChild("Game")
-end)
-step(function()
-	if not player.Character then
-		player.CharacterAdded:Wait()
-	end
-end)
--- The sounds
-local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any
-local sounds: { Instance } = {}
-for _, id in { Config.HussSound, table.unpack(Config.Music) } do
-	local sound = Instance.new("Sound")
-	sound.SoundId = `rbxassetid://{id}`
-	table.insert(sounds, sound)
-end
-all += #sounds
-for _, sound in sounds do
-	step(function()
-		pcall(function()
-			ContentProvider:PreloadAsync({ sound })
-		end)
-	end)
-end

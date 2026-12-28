@@ -8,9 +8,15 @@ local Config = {
 	CountdownSeconds = 3, -- ...then 3, 2, 1. The clock starts after both
 	StartD = 18, -- studs past the entrance where everyone lines up
 	Lanes = { 10, -10, 20, -20, 30 }, -- where the bots stand. You get the middle.
+	-- What happens after someone's very first race, once their brainrot is in the base. Change the order
+	-- here: the rainbow egg, the rarest brainrot over your head, and the 7-day prizes.
+	Opening = { "egg", "dream", "prizes" },
+	OpeningWait = 2.5, -- seconds before it begins
+	-- Look: seconds to look at what came out of the egg
+	Egg = { Kind = "rainbow", Look = 4.5 },
 	-- A player's very first race: short, with a nice brainrot close to the start that only they can
 	-- take. The Husatron jumps in when they grab it, and they always get home with one.
-	First = { seconds = 60, kind = "star", at = 125 },
+	First = { seconds = 30, kind = "star", at = 95 },
 	StudsPerMeter = 8,
 	TrackMeters = 2700,
 	PickupLasts = { 25, 60 }, -- seconds until one on the track leaves and another takes its place
@@ -54,8 +60,11 @@ local Config = {
 		moreEvery = 4, -- one more huss per race every so many levels
 		first = 15, growth = 1.5, -- seconds of training for level 1, and how much more each next one takes
 	},
-	-- The huss trainer costs game money. Every upgrade makes it train faster and look cooler.
-	Trainer = { first = 100, growth = 12, most = 10, faster = 1.8 },
+	-- The huss trainer is the basketball court in front of your base. Every upgrade makes it train
+	-- faster and look cooler.
+	Trainer = { first = 150, growth = 12, most = 10, faster = 1.8 },
+	Winter = true, -- snow on the whole map. false brings the green grass back
+	Games = { "bats", "row" }, -- what you can play on it, see Client > Arcade
 	-- Leveling up a brainrot: each level multiplies what it earns. The first one costs this
 	-- many seconds of its income, and the price climbs faster than what it earns.
 	Level = { times = 1.5, first = 120, growth = 3 },

@@ -39,6 +39,7 @@ local function newWorld(records, options)
 			if value ~= nil then records[key] = value end
 		end }
 	end
+	function methods:IsLoaded() return clock >= (options.loadedAt or 0) end
 	function methods:GetNameFromUserIdAsync(id) return "Name" .. id end
 	function methods:GetPlayerByUserId(id)
 		for _, player in self:GetChildren() do if player.UserId == id then return player end end
@@ -52,6 +53,7 @@ local function newWorld(records, options)
 		return { GetCurrentPage = function() return page end, IsFinished = true }
 	end
 	function methods:GetHumanoidDescriptionFromUserIdAsync() error("no avatars here") end
+	function methods:GetPolicyInfoForPlayerAsync() if options.policy == nil then error("no policy") end return { ArePaidRandomItemsRestricted = options.policy } end
 	function methods:Kick(why) self.kicked = why end
 	function methods:RegisterCollisionGroup() end
 	function methods:CollisionGroupSetCollidable() end
@@ -110,6 +112,12 @@ local function newWorld(records, options)
 	function world.shared(name) return require(storage.Shared:FindFirstChild(name)) end
 	function world.server(name) return require(server:FindFirstChild(name)) end
 	function world.screen(name) return require(game:FindFirstChild("Client"):FindFirstChild(name)) end
+	if not options.newcomer then -- most tests are about someone who has played before
+		local Data = world.server("Data")
+		local new = Data.new
+		Data.new = function() local data = new() data.egg = 2 for _, name in world.shared("Config").Opening do data.tips[name] = true end return data end
+	end
+	if not options.prizes then world.shared("Days").today = function() return 0 end end
 	function world.loading() SOURCES["first/Loading"](storage, game, function(module) return world.shared(module.Name) end, workspace) end
 	function world.close() for _, f in closers do task.spawn(f) end end
 	function world.body(player, x, z)

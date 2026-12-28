@@ -44,6 +44,10 @@ function TestMenu.start(actions: { [string]: (Sessions.Session, any, any) -> () 
 			Weather.begin(Storms.List[tried])
 		elseif what == "boosts" then -- everything in a Huss Pack
 			Sessions.boost(session, Items.Products.pack)
+		elseif what == "vip" then -- to look inside the V.I.P rooms without buying the pass
+			session.passes.vip = if session.passes.vip then nil else true :: any
+			session.dirty = true
+			Sessions.note(session.player, if session.passes.vip then "TEST: V.I.P is ON" else "TEST: V.I.P is OFF", "info")
 		elseif what == "hurry" then -- only 5 seconds left
 			local race = session.race :: Race.Race?
 			if race then

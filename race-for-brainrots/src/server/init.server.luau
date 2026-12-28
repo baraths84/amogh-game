@@ -9,11 +9,13 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Days = require(Shared:WaitForChild("Days"))
 local Bases = require(script.Bases)
 local Boards = require(script.Boards)
 local Course = require(script.Course)
 local Limited = require(script.Limited)
 local Party = require(script.Party)
+local Prizes = require(script.Prizes)
 local Race = require(script.Race)
 local Saves = require(script.Saves)
 local Sessions = require(script.Sessions)
@@ -22,6 +24,8 @@ local Store = require(script.Store)
 local Trainer = require(script.Trainer)
 local Trades = require(script.Trades)
 local Weather = require(script.Weather)
+local Wheel = require(script.Wheel)
+local Winter = require(script.Winter)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Entry = Workspace:WaitForChild("Map"):WaitForChild("Gate"):WaitForChild("Entry") :: BasePart
@@ -42,6 +46,7 @@ end
 Trades.save = function(session)
 	save(session, false)
 end
+Wheel.save = Trades.save
 
 -- Puts someone somewhere, and turns their camera the same way
 local function send(player: Player, to: CFrame)
@@ -104,10 +109,11 @@ local function onJoin(player: Player)
 	stats.Parent = player
 	local session: Sessions.Session = {
 		player = player, data = data, plot = Bases.claim(player), race = nil, passes = {},
-		dirty = true, built = "", nextGate = 0, friends = Config.Bots, asked = 0, friendBoost = 0, fresh = data.seen == 0,
+		dirty = true, built = "", nextGate = 0, friends = Config.Bots, asked = 0, friendBoost = 0, fresh = data.races == 0,
 	}
 	Sessions.all[player] = session
 	Store.check(session)
+	task.spawn(Wheel.check, session)
 	-- What the base made while they were away
 	local away = if data.seen > 0 then math.clamp(os.time() - data.seen, 0, Config.OfflineHours * 3600) else 0
 	local made = Sessions.income(session, true) * away * Config.OfflineShare
@@ -129,6 +135,7 @@ local function onLeave(player: Player)
 	if session then
 		Race.cancel(session)
 		Trades.left(player)
+		Wheel.left(player)
 		Sessions.all[player] = nil
 		Bases.release(session)
 		Boards.submit(session)
@@ -171,6 +178,27 @@ local ACTIONS: { [string]: (Sessions.Session, any, any) -> () } = {
 		end
 	end,
 	trainer = Trainer.buy,
+	hatch = function(session) -- the rainbow egg, after the first race. Everyone has one, once.
+		if session.data.egg == 1 and session.data.races > 0 and not session.race then
+			session.data.egg = 2
+			Sessions.give(session, Config.Egg.Kind)
+			Bases.show(session)
+			Remotes.Race:FireClient(session.player, "hatched", Config.Egg.Kind)
+			task.spawn(save, session, false)
+		end
+	end,
+	open = Wheel.open,
+	prize = function(session)
+		if Prizes.claim(session) then
+			task.spawn(save, session, false)
+		end
+	end,
+	score = function(session, id, points) -- it earns nothing, so a made-up score does no harm
+		if type(id) == "string" and table.find(Config.Games, id) and type(points) == "number" and points == points then
+			session.data.games[id] = math.max(session.data.games[id] or 0, math.clamp(math.floor(points), 0, 1e5))
+			session.dirty = true
+		end
+	end,
 	huss = Race.huss,
 	sprint = Race.sprint,
 	touched = Race.touched,
@@ -184,6 +212,11 @@ local ACTIONS: { [string]: (Sessions.Session, any, any) -> () } = {
 	tradeAsk = Trades.ask,
 	trade = Trades.act,
 	buy = Store.ask,
+	spin = function(session)
+		if not session.race and not Wheel.spin(session) and session.data.spins == 0 and Days.today(os.time()) <= session.data.wheelDay then
+			Store.ask(session, "spin")
+		end
+	end,
 	friends = function(session, count)
 		-- No friends at all means made-up racers, so nobody runs alone
 		if type(count) == "number" and count >= 1 then
@@ -191,7 +224,7 @@ local ACTIONS: { [string]: (Sessions.Session, any, any) -> () } = {
 		end
 	end,
 	tip = function(session, name)
-		if name == "race" or name == "far" or name == "heavy" then
+		if name == "race" or name == "far" or name == "heavy" or table.find(Config.Opening, name) then
 			session.data.tips[name] = true
 			session.dirty = true
 		end
@@ -213,6 +246,7 @@ if RunService:IsStudio() then
 	require(script.TestMenu).start(ACTIONS)
 end
 
+Winter.start()
 Bases.start()
 Store.start()
 Limited.start()

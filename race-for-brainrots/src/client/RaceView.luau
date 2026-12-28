@@ -47,7 +47,6 @@ type Bot = {
 local RaceView = {}
 local running = false
 RaceView.dreaming = false -- looking at the rarest brainrot, after that race
-RaceView.woke = nil :: (() -> ())?
 RaceView.pointing = nil :: string? -- what the arrow says in their first race
 local start, seconds = 0, Config.RaceSeconds
 local first = false -- their very first race
@@ -644,7 +643,23 @@ local function stop()
 	Valleys.show(1)
 end
 
-local dream: (() -> ()) -> ()
+-- The doors are solid. Yours opens for you if you have the pass, once a race.
+local doors: { BasePart } = {}
+local visited: { [number]: number } = {} -- until when
+local function openDoors()
+	if #doors == 0 then
+		for _, one in Workspace:WaitForChild("Map"):WaitForChild("Track"):WaitForChild("Vip"):GetChildren() do
+			if one.Name == "Door" then
+				table.insert(doors, one :: BasePart)
+			end
+		end
+	end
+	local pass = State.now ~= nil and State.now.passes.vip == true
+	for i, door in doors do
+		door.CanCollide = not (pass and running and (not visited[i] or os.clock() < visited[i]))
+	end
+end
+
 local EVENTS: { [string]: (...any) -> () } = {}
 local card: Frame? = nil -- the results of the last race
 
@@ -679,6 +694,8 @@ function EVENTS.start(info: any)
 	makeHusatron()
 	Runner.reset(info.husses, info.hussSeconds)
 	Runner.racing, Runner.held = true, true
+	table.clear(visited)
+	openDoors()
 	setCarry({})
 	Hud.racing(true)
 	lining = true
@@ -771,14 +788,16 @@ function EVENTS.truck(toD: number, toX: number)
 	Sounds.play("Whoosh", 1, 0.8)
 end
 
-function EVENTS.vip(who: number)
+function EVENTS.vip(who: number, room: number)
+	visited[room] = os.clock() + Config.VipSeconds
+	task.delay(Config.VipSeconds + 0.1, openDoors)
 	Sounds.play("Win")
 	local bot = bots[who]
 	Hud.toast(if bot then `V.I.P! The Husatron is after {bot.friend.name} now!` else "V.I.P! The Husatron leaves you alone!", "big")
 end
 
 function EVENTS.vipOnly()
-	Hud.toast("V.I.P only! Get the pass in the SHOP", "info")
+	Hud.toast("V.I.P only! You can get the pass in the SHOP", "info")
 end
 
 -- A calamity changed one
@@ -909,7 +928,7 @@ end
 
 -- After their first race: the rarest brainrot there is to find floats over them for a moment
 local DREAM_SECONDS = 7
-function dream(done: () -> ())
+function RaceView.dream()
 	RaceView.dreaming = true
 	Hud.quiet(true)
 	Arrow.to(nil)
@@ -950,12 +969,6 @@ function dream(done: () -> ())
 			Rig.remove(rig)
 			RaceView.dreaming = false
 			Hud.quiet(false)
-			if not running then
-				done()
-				if RaceView.woke then
-					RaceView.woke()
-				end
-			end
 			return
 		end
 		local grow = math.min(1, time / 0.5, (DREAM_SECONDS - time) / 0.5) -- comes down, and goes up again
@@ -976,16 +989,9 @@ function EVENTS.finish(info: any)
 	end
 	stop()
 	Sounds.play(if info.place <= 3 then "Win" else "Go")
-	if not info.first then
-		RaceView.results(info, names)
-	end
+	RaceView.results(info, names)
 	Stack.set(mine, info.kinds) -- still on your head until you're in the COLLECT ZONE
 	lookAhead()
-	if info.first then
-		dream(function()
-			RaceView.results(info, names)
-		end)
-	end
 end
 
 -- Spawned at home, or sent to a shop
@@ -997,7 +1003,7 @@ function EVENTS.moved(to: CFrame)
 end
 
 -- Walked back out through the entrance
-function EVENTS.left(list: { string }, bonus: number, wasFirst: boolean?)
+function EVENTS.left(list: { string }, bonus: number)
 	stop()
 	Sounds.play("Win")
 	Stack.set(mine, list)
@@ -1006,9 +1012,6 @@ function EVENTS.left(list: { string }, bonus: number, wasFirst: boolean?)
 	end
 	Hud.toast(if #list > 0 then `You got out with {#list} brainrot{if #list > 1 then "s" else ""}!` else "You left the race", if #list > 0 then "big" else "info")
 	lookAhead()
-	if wasFirst then
-		dream(function() end)
-	end
 end
 
 function EVENTS.home(list: { string })
@@ -1062,6 +1065,7 @@ function RaceView.results(info: any, names: { [number]: string })
 end
 
 function RaceView.begin()
+	State.watch(openDoors)
 	Runner.onHuss = function()
 		local root = Runner.body()
 		if root then
@@ -1070,7 +1074,7 @@ function RaceView.begin()
 		end
 	end
 	Runner.onEmpty = function()
-		Hud.toast("No husses left! The HUSS TRAINER by the shops gives you more.", "info")
+		Hud.toast("No husses left! The basketball court at your base gives you more.", "info")
 	end
 	folder = Instance.new("Folder")
 	folder.Name = "Race"

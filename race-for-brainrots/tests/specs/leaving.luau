@@ -43,6 +43,7 @@ hum.MoveDirection = Vector3.new(0.7, 0, -0.7)
 local x = root.Position.X
 local Runner = w.screen("Runner")
 w.shared("Config").SlowTimes, w.shared("Config").BoostTimes = 1, 1
+check("the HUSS button shows on a computer", gui.Dash.Visible)
 check("a beginner has one huss per race", Runner.husses == 1 and r.husses == 1)
 input:Fire({ KeyCode = Enum.KeyCode.Q }, false)
 w.run(0.25, nil, root, hum)
@@ -67,7 +68,7 @@ w.run(4, nil, root, hum)
 check("and comes back", hum.WalkSpeed > plain * 1.2)
 w.service("UserInputService").InputEnded:Fire({ KeyCode = Enum.KeyCode.LeftShift }, false)
 check("the server is fine with it", r.guard.strikes == 0)
-check("the HUSS button shows on a computer", gui.Dash.Visible)
+check("the HUSS button is gone when you have none left", not gui.Dash.Visible)
 r.carry = { "egg", "fox" }
 r.hus.mode, r.hus.busyUntil, r.hus.d = "sleep", 1e12, -200
 w.remotes.Race:FireClient(p, "carry", r.carry)

@@ -36,6 +36,15 @@ function Plots.place(index: number): CFrame
 	return CFrame.lookAt(at, Plots.Middle)
 end
 
+-- The basketball court in front of a base, beside the way in. -Z points at the race. The second
+-- answer is 1 or -1: the side of the base it's on, always the one away from the shops.
+Plots.Hoop = Vector3.new(5.7, 11.6, 0) -- the ring, seen from the middle of the court
+function Plots.court(index: number): (CFrame, number)
+	local frame = Plots.place(index)
+	local side = if frame.Position.X > 0 then -1 else 1
+	return frame * CFrame.new(14 * side, 0, -57), side
+end
+
 export type Spot = { floor: number, side: number, z: number, slot: Vector3, pad: Vector3 }
 
 local spots: { Spot } = {}

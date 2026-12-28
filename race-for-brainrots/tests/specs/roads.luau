@@ -105,12 +105,22 @@ check("a V.I.P room in every valley", #Course.vips == 27)
 local room = Course.vips[2]
 r.hus.mode, r.hus.d, r.hus.x = "chase", room.d - 120, 0
 for i, one in r.bots do one.d, one.state, one.homeAt = room.d - 60 - i * 5, "run", math.huge end
-put(room.d, room.x - 4)
+local doors = {}
+for _, one in w.workspace.Map.Track.Vip:GetChildren() do if one.Name == "Door" then table.insert(doors, one) end end
+check("every room has a solid door", #doors == 27 and doors[2].CanCollide)
+for _, spot in { { 0, 0 }, { 0, -5 }, { 9, 0 }, { -9, 3 } } do
+	root.Position = Vector3.new(room.x + spot[2], 3, -(room.d + spot[1]))
+	w.run(1)
+	check("without the pass nobody can be in it", r.vipUntil == 0 and r.hus.target == 0 and r.guard.x < 63 and root.Position.X < 63)
+end
+put(room.d, 56)
 w.run(0.3)
-check("without the pass nothing happens", r.vipUntil == 0 and r.hus.target == 0)
-s.passes.vip = true
+check("the door says so", table.concat(w.notes, "|"):find("V.I.P only") ~= nil or gui.Toasts:FindFirstChild("V.I.P", true) ~= nil or r.vipTold > now())
+s.passes.vip = true s.dirty = true
+w.run(0.2)
+check("the pass opens the doors", not doors[2].CanCollide)
 r.vips = {}
-put(room.d, room.x - 4)
+put(room.d, room.x)
 w.run(0.3)
 check("with it the Husatron goes after a bot", r.vipUntil > now() + 9 and r.hus.target > 0)
 r.hus.mode, r.hus.d, r.hus.x = "chase", r.guard.d, r.guard.x
@@ -122,12 +132,12 @@ r.hus.d = room.d - 300 r.hus.mode, r.hus.busyUntil = "sleep", math.huge
 r.vipUntil = now()
 w.run(0.3)
 check("until the time is up", r.hus.target == 0)
-put(room.d, room.x - 4)
+put(room.d, room.x)
 w.run(0.3)
-check("a room works once a race", r.vipUntil < now())
+check("a room works once a race", r.vipUntil < now() and r.guard.x < 60)
 r.vips, r.bots = {}, {}
 r.hus.mode, r.hus.d, r.hus.x = "chase", room.d - 60, 0
-put(room.d, room.x - 4)
+put(room.d, room.x)
 w.run(0.4)
 local stood = r.hus.d
 w.run(1)
@@ -191,12 +201,7 @@ check("it fits in a full storage", owned() == 2)
 Sessions.give(s, "goldbat", 30)
 check("and never makes room for others", owned() == 2)
 
--- The loading screen
+-- The loading screen, only when the game really has to load
 w.loading()
-local loading = p.PlayerGui:FindFirstChild("Loading")
-check("the loading screen is up", loading ~= nil and not loading.Back.Skip.Visible)
 w.run(3)
-check("the bar fills", loading.Back.Bar.Percent.Text == "100%" and loading.Back.Skip.Visible)
-loading.Back.Skip.Activated:Fire()
-w.run(1)
-check("SKIP closes it", p.PlayerGui:FindFirstChild("Loading") == nil)
+check("no loading screen when all is there", p.PlayerGui:FindFirstChild("Loading") == nil)

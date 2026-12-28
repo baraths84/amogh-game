@@ -353,29 +353,38 @@ for _, one in { { "Speed", "SpeedShop" }, { "Strength", "StrengthShop" } } do
 end
 w.ask(p, "go", "Gate") w.ask(p, "go", {})
 gui.StrengthShop.Close.Activated:Fire()
--- The huss trainer
-local court = map.Trainer
-s.data.money = 99
-court.Screen.Buy.Triggered:Fire() w.run(0.5)
-check("the huss trainer isn't free", s.data.trainer == 0)
-root.CFrame = CFrame.new(court.Zone.Position)
+-- The basketball court
+local courts = w.workspace.Courts
+local function court() return courts["Court" .. s.plot] end
+local function buy() court().Screen.Buy.Triggered:Fire() w.run(0.5) end
+s.data.money = 149
+buy()
+check("the court isn't free", s.data.trainer == 0 and court():FindFirstChild("Lock") ~= nil)
+root.CFrame = CFrame.new(court().Zone.Position)
 w.run(3)
 check("and does nothing before you buy it", s.data.huss == 0 and s.data.hussTrained == 0)
-s.data.money = 100
-court.Screen.Buy.Triggered:Fire() w.run(0.5)
-check("it costs $100", s.data.trainer == 1 and s.data.money < 100)
-check("the lock is gone", court.Lock.LocalTransparencyModifier == 1 and court.Arrow.LocalTransparencyModifier == 1)
+s.data.money = 150
+buy()
+check("it costs $150", s.data.trainer == 1 and s.data.money < 100)
+check("the lock and the arrow are gone", court():FindFirstChild("Lock") == nil and court():FindFirstChild("Arrow") == nil)
 w.run(18)
-check("standing on the treadmill trains your huss", s.data.huss >= 1)
+check("just standing on it trains your huss", s.data.huss >= 1)
+local play = gui:FindFirstChild("PlayGames", true)
+check("and you can play games meanwhile", play ~= nil and play.Visible)
 s.data.money = E.trainerPrice(1)
-court.Screen.Buy.Triggered:Fire() w.run(0.5)
-check("it can be upgraded", s.data.trainer == 2 and string.find(court.Screen.Words.Under.Text, "Level 2 > 3") ~= nil)
+buy()
+check("it can be upgraded", s.data.trainer == 2 and court():GetAttribute("Level") == 2)
 s.data.trainer, s.data.huss = 10, 19 s.data.hussTrained = E.training(19) - 1 s.dirty = true
 w.run(1)
 s.data.money = 1e30
 w.ask(p, "trainer") w.run(1)
 local long, many = E.huss(s.data.huss)
 check("the best huss lasts 6 seconds, six times a race", s.data.huss == 20 and math.abs(long - 6) < 0.01 and many == 6 and s.data.trainer == 10)
+for i = 1, w.shared("Plots").Count do -- the way from the race to the COLLECT ZONE stays free
+	local Plots = w.shared("Plots")
+	local at = Plots.place(i):PointToObjectSpace(Plots.court(i).Position)
+	check("court " .. i .. " isn't in the way", math.abs(at.X) - 9 > 4.5)
+end
 root.CFrame = CFrame.new(0, 3, 60) w.run(0.5)
 press("Go", "Race")
 w.run(0.3)

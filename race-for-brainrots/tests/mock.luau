@@ -102,7 +102,7 @@ function CFrame.lookAt(from, to)
 end
 cf.__sub = function(a, v) return cframe(a.Position - v, a.r) end
 CFrame.identity = CFrame.new()
-cf.__mul = function(a, b) return cframe(a.Position + rotate(a.r, b.Position), times(a.r, b.r)) end
+cf.__mul = function(a, b) if not rawget(b, "r") then return a.Position + rotate(a.r, b) end return cframe(a.Position + rotate(a.r, b.Position), times(a.r, b.r)) end
 cf.__add = function(a, v) return cframe(a.Position + v, a.r) end
 cf.__index = function(self, key)
 	if key == "UpVector" then return Vector3.new(self.r[2], self.r[5], self.r[8]) end
@@ -110,6 +110,8 @@ cf.__index = function(self, key)
 	if key == "LookVector" then return Vector3.new(-self.r[3], -self.r[6], -self.r[9]) end
 	if key == "Rotation" then return cframe(Vector3.zero, self.r) end
 	if key == "VectorToWorldSpace" then return function(a, v) return rotate(a.r, v) end end
+	if key == "PointToObjectSpace" then return function(a, v) return (a:Inverse() * CFrame.new(v)).Position end end
+	if key == "PointToWorldSpace" then return function(a, v) return (a * CFrame.new(v)).Position end end
 	if key == "Inverse" then
 		return function(a)
 			local r = a.r
@@ -157,7 +159,7 @@ end })
 local Font, ColorSequenceKeypoint = pass, { new = function(at, color) return { at, color } end }
 
 local Random = { new = function(seed)
-	local state = seed % 2147483646 + 1
+	local state = (seed or 5) % 2147483646 + 1
 	local self = {}
 	function self:NextNumber() state = state * 48271 % 2147483647; return state / 2147483647 end
 	function self:NextInteger(low, high) return low + math.floor(self:NextNumber() * (high - low + 1)) end
@@ -180,7 +182,7 @@ end
 
 local EVENTS = { "Activated", "MouseClick", "InputBegan", "InputEnded", "AttributeChanged", "CharacterAdded", "PlayerAdded",
 	"PlayerRemoving", "OnServerEvent", "OnClientEvent", "WindowFocusReleased", "Completed", "PreSimulation", "PreRender",
-	"PromptGamePassPurchaseFinished", "PromptProductPurchaseFinished", "JumpRequest", "Triggered", "PromptShown", "PromptHidden", "PromptButtonHoldBegan", "PromptButtonHoldEnded", "MouseEnter", "MouseLeave", "Idled", "MenuClosed", "Destroying", "DescendantAdded", "ChildAdded", "Heartbeat" }
+	"PromptGamePassPurchaseFinished", "PromptProductPurchaseFinished", "JumpRequest", "Triggered", "PromptShown", "PromptHidden", "PromptButtonHoldBegan", "PromptButtonHoldEnded", "MouseEnter", "MouseLeave", "Idled", "MenuClosed", "Destroying", "DescendantAdded", "ChildAdded", "ChildRemoved", "Heartbeat" }
 local function typeof(value) return if getmetatable(value) == v3 then "Vector3" else type(value) end
 local RaycastParams = { new = function() return {} end }
 local PARTS = { Part = true, SpawnLocation = true, WedgePart = true }

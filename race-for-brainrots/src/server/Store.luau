@@ -7,9 +7,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Items = require(Shared:WaitForChild("Items"))
+local Themes = require(Shared:WaitForChild("Themes"))
 local Bases = require(script.Parent.Bases)
 local Limited = require(script.Parent.Limited)
 local Sessions = require(script.Parent.Sessions)
+local Wheel = require(script.Parent.Wheel)
 
 local Store = {}
 Store.save = nil :: ((Sessions.Session) -> boolean)?
@@ -38,6 +40,13 @@ function Store.ask(session: Sessions.Session, key: any)
 	if item and item.id == 0 then
 		Sessions.note(session.player, `{item.name} isn't on sale yet`, "info")
 		return
+	end
+	if product and product.random and not session.maySpin then
+		Sessions.note(session.player, if key == "spin" then "You can spin for free once a day" else "Roblox doesn't allow lucky blocks where you live", "info")
+		return
+	end
+	if key == "block" then
+		session.blockWeek = Themes.at(os.time()).id -- they've read the chances of this one
 	end
 	if pass and not session.passes[key] then
 		MarketplaceService:PromptGamePassPurchase(session.player, pass.id)
@@ -88,11 +97,13 @@ function Store.start()
 			if bought.kind then
 				Sessions.give(session, bought.kind)
 				Bases.show(session)
+			elseif bought.block then
+				table.insert(session.data.blocks, session.blockWeek or Themes.at(os.time()).id)
 			elseif bought.which then
 				local data = session.data :: any
 				data[bought.which] += 10
 				data.paid[bought.which] += 10
-			elseif bought.boosts or bought.helmets then
+			elseif bought.boosts or bought.helmets or bought.spins then
 				Sessions.boost(session, bought)
 			else
 				-- Not counted as earned, so Robux can't buy a place on the leaderboard
@@ -105,7 +116,10 @@ function Store.start()
 				end
 			end
 			receipts[receipt.PurchaseId] = os.time()
-			Sessions.note(player, if bought == Items.Products.cash then "The Money Truck is here!" else `{bought.name}! Thank you!`, "big")
+			if bought.spins then
+				task.spawn(Wheel.spin, session) -- if they can't right now, it waits for them
+			end
+			Sessions.note(player, if bought == Items.Products.cash then "The Money Truck is here!" elseif bought.block then "Your Lucky Block is falling into your base!" else `{bought.name}! Thank you!`, "big")
 		end
 		-- Only settled once it's safely saved. Until then Roblox asks again.
 		if Store.save and Store.save(session) then

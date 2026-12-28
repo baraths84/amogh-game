@@ -8,6 +8,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Skins = require(Shared:WaitForChild("Skins"))
 local Stock = require(Shared:WaitForChild("Stock"))
+local Themes = require(Shared:WaitForChild("Themes"))
 
 export type Item = { id: number, kind: string, level: number, slot: number?, cash: number }
 export type Save = {
@@ -37,6 +38,13 @@ export type Save = {
 	trainer: number, -- 0 is not bought yet
 	huss: number, -- huss level
 	hussTrained: number, -- on the way to the next one
+	egg: number, -- the rainbow egg: 1 is waiting, 2 is hatched
+	prizeDay: number, -- the day of their last 7-day prize
+	prizes: number, -- how many they have had
+	games: { [string]: number }, -- best scores on the court, only for fun
+	wheelDay: number, -- the day of their last free spin
+	spins: number, -- paid for and not used yet
+	blocks: { string }, -- lucky blocks they still have to open, each with its theme
 	helmets: number, -- bonks that won't take their brainrots
 	paid: { speed: number, strength: number }, -- levels bought with Robux, which a rebirth keeps
 }
@@ -49,7 +57,7 @@ function Data.new(): Save
 		skins = { classic = true }, skin = "classic", trails = {}, trail = "", peak = 0, stock = { day = 0, bought = {} },
 		best = 0, races = 0, wins = 0, nextId = 1, items = {}, holding = {}, found = {}, tips = {}, seen = 0, receipts = {},
 		paid = { speed = 0, strength = 0 }, boosts = { juice = 0, bat = 0 }, helmets = 0,
-		trainer = 0, huss = 0, hussTrained = 0,
+		trainer = 0, huss = 0, hussTrained = 0, egg = 1, prizeDay = 0, prizes = 0, games = {}, wheelDay = 0, spins = 0, blocks = {},
 	}
 end
 
@@ -113,12 +121,34 @@ function Data.clean(raw: any): Save
 	data.trainer = math.floor(number(raw.trainer, Config.Trainer.most))
 	data.huss = math.floor(number(raw.huss, Config.Huss.most))
 	data.hussTrained = number(raw.hussTrained, 1e9)
+	data.egg = if raw.egg == 1 then 1 elseif raw.egg == nil and data.seen == 0 then 1 else 2 -- one each, ever
 	data.found = flags(raw.found)
 	data.tips = flags(raw.tips)
+	if raw.egg == nil and data.egg == 2 then -- they played before there was an opening
+		for _, name in Config.Opening do
+			data.tips[name] = true
+		end
+	end
+	if type(raw.games) == "table" then
+		for _, id in Config.Games do
+			data.games[id] = math.floor(number(raw.games[id], 1e5))
+		end
+	end
+	data.prizeDay = number(raw.prizeDay, 1e9)
+	data.wheelDay = number(raw.wheelDay, 1e9)
+	data.spins = math.floor(number(raw.spins, 1e5))
+	if type(raw.blocks) == "table" then
+		for _, id in raw.blocks do
+			if Themes.ById[id] then
+				table.insert(data.blocks, id)
+			end
+		end
+	end
+	data.prizes = math.floor(number(raw.prizes, 1e9))
 	local slots, taken, highest = Economy.slots(data.rebirths), {}, 0
 	if type(raw.items) == "table" then
 		for _, item in raw.items do
-			if type(item) == "table" and Brainrots.ById[item.kind] and #data.items < Economy.room(data.rebirths) then
+			if type(item) == "table" and Brainrots.ById[item.kind] and (#data.items < Economy.room(data.rebirths) or Brainrots.ById[item.kind].limited or Brainrots.ById[item.kind].bound) then
 				highest += 1
 				local slot = item.slot
 				if type(slot) ~= "number" or slot < 1 or slot > slots or slot % 1 ~= 0 or taken[slot] then

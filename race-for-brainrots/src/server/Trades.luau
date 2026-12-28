@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Bases = require(script.Parent.Bases)
@@ -136,6 +137,11 @@ function Trades.act(session: Sessions.Session, what: any, id: any)
 		if at then
 			table.remove(side.offer, at)
 		elseif #side.offer < Config.TradeSlots and Sessions.item(session, id) then
+			local item = Sessions.item(session, id) :: Data.Item
+			if Brainrots.ById[item.kind].bound then
+				Sessions.note(session.player, "This one can't be traded. It stays with you!", "info")
+				return
+			end
 			table.insert(side.offer, id)
 		else
 			return

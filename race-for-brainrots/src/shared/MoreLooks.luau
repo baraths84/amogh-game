@@ -1003,4 +1003,59 @@ return function(MAKE: { [string]: (any) -> () })
 		b:ball(0, 1, -0.4, 0.55, 0.55, 0.3, PURPLE)
 		b.look.height = 3.1
 	end
+	-- The first visit: an egg with rainbow stripes, and the little cloud that is in it
+	local RAINBOW = { rgb(255, 84, 84), rgb(255, 160, 50), rgb(255, 224, 70), rgb(96, 214, 96), rgb(80, 170, 255), rgb(176, 100, 240) }
+	function MAKE.rainbowegg(b)
+		local rows = 18
+		for i = 0, rows - 1 do
+			local t = (i + 0.5) / rows * 2 - 1 -- -1 at the bottom, 1 at the top
+			local wide = 4.6 * math.sqrt(1 - t * t) * (1 - t * 0.14)
+			b:post(0, (i + 0.5) * 5.8 / rows, 0, wide, 5.8 / rows + 0.02, RAINBOW[6 - i // 3])
+		end
+		for k = 0, 7 do -- white dots around the middle
+			local a = math.rad(k * 45)
+			b:ball(math.cos(a) * 2.27, 2.75 + (k % 2) * 0.9, math.sin(a) * 2.27, 0.55, 0.55, 0.55, WHITE)
+		end
+		b.look.height = 5.8
+	end
+	function MAKE.rainbow(b)
+		local SOFT = rgb(214, 232, 250)
+		b:legs(0.9, 1.3, 0.3, SKY, RAINBOW[6])
+		b:ball(0, 2, 0, 3, 2.3, 2, WHITE) -- the cloud
+		both(function(s)
+			b:ball(s * 1.3, 1.85, 0, 1.7, 1.5, 1.6, WHITE)
+			b:ball(s * 0.7, 2.75, 0.1, 1.5, 1.4, 1.5, WHITE)
+			b:ball(s * 1.05, 1.95, -0.88, 0.5, 0.3, 0.2, PINK)
+		end)
+		b:ball(0, 1.2, 0.1, 2.6, 0.7, 1.6, SOFT)
+		b:eyes(2.4, -0.98, 0.95, 0.8)
+		b:grin(1.62, -1, 0.8)
+		for i, color in RAINBOW do -- the rainbow over its head
+			local r = 2.75 - i * 0.24
+			for k = 0, 8 do
+				local a = math.rad(k * 22.5)
+				b:box(math.cos(a) * r, 2.9 + math.sin(a) * r, 0.25, r * 0.42, 0.27, 0.7, color, 0, 0, k * 22.5 + 90)
+			end
+		end
+		b:arms(2.2, 3.6, 0.24, 0.9, WHITE, WHITE, 50)
+		b.look.height = 5.5
+	end
+	-- The one on the wheel: a little fairground wheel on legs
+	function MAKE.wheely(b)
+		local GOLD, RED = rgb(255, 205, 56), rgb(236, 60, 70)
+		b:legs(0.9, 1.4, 0.34, RED, GOLD)
+		for i, color in RAINBOW do -- six parts around the middle
+			local a = math.rad(i * 60)
+			for k = -1, 1 do
+				b:box(math.cos(a + k * 0.33) * 1.25, 3.4 + math.sin(a + k * 0.33) * 1.25, 0, 1.5, 0.86, 0.9, color, 0, 0, math.deg(a + k * 0.33))
+			end
+			b:ball(math.cos(a + 0.52) * 2.15, 3.4 + math.sin(a + 0.52) * 2.15, 0, 0.6, 0.6, 0.6, GOLD)
+		end
+		b:ball(0, 3.4, 0, 2.5, 2.5, 1.5, WHITE)
+		b:eyes(3.65, -0.72, 0.9, 0.78)
+		b:grin(2.85, -0.7, 0.8)
+		b:box(0, 5.9, -0.2, 0.9, 0.9, 0.5, RED, 0, 0, 45)
+		b:arms(3.1, 4.4, 0.28, 1, RED, GOLD, 50)
+		b.look.height = 6.2
+	end
 end

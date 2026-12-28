@@ -17,6 +17,7 @@ export type Look = { pieces: { Piece }, joints: { [string]: Vector3 }, height: n
 local Skins = require(script.Parent:WaitForChild("Skins"))
 local Stock = require(script.Parent:WaitForChild("Stock"))
 local Storms = require(script.Parent:WaitForChild("Storms"))
+local Themes = require(script.Parent:WaitForChild("Themes"))
 
 local Looks = {}
 
@@ -1407,7 +1408,7 @@ for _, skin in Skins.List do
 		b.look.height = 3.6
 	end
 end
-for _, good in Stock.Rare do
+for _, good in Stock.ById do
 	local colors = good.trail
 	if colors then
 		(MAKE :: any)["trail_" .. good.id] = function(b)
@@ -1432,6 +1433,59 @@ local function paint(b: Builder, color: Color3, much: number)
 		end
 	end
 end
+-- The brainrots of a weekly theme: another one's shape in the colors of the theme, with
+-- a ring of the theme around its feet and little gems over its head
+for _, theme in Themes.List do
+	local material = if theme.neon then "Neon" else "SmoothPlastic"
+	local function themed(id: string, like: string, much: number)
+		(MAKE :: any)[id] = function(b: Builder)
+			local make: any = (MAKE :: any)[like]
+			make(b)
+			paint(b, theme.paint, much)
+			local w, h, d = 0 :: number, 0 :: number, 0 :: number
+			for _, piece in b.look.pieces do
+				local at, half = piece.place.Position, math.min(piece.size.X, piece.size.Y, piece.size.Z) / 2
+				w, h, d = math.max(w, math.abs(at.X) + half), math.max(h, at.Y + half), math.max(d, math.abs(at.Z) + half)
+			end
+			for i = 0, 9 do
+				local a: number = i * math.pi / 5
+				local deep: any, wide: any = d, w
+				b:ball(math.cos(a) * wide * 1.02, 0.18, math.sin(a) * (deep + 0.3), 0.62, 0.36, 0.62, if i % 2 == 0 then theme.glow else theme.colors[2], 0, 0, 0, material)
+			end
+			for i = 0, 4 do
+				local a = i * math.pi * 0.4 + 0.3
+				b:box(math.cos(a) * 0.95, h + 0.55 + i % 2 * 0.25, math.sin(a) * 0.95, 0.34, 0.34, 0.34, theme.glow, 45, 0, 45, material)
+			end
+		end
+	end
+	for n, prize in theme.block do
+		themed(Themes.kind(theme, n), prize.like, 0.62)
+	end
+	themed(Themes.wheelKind(theme), "wheely", 0.3);
+	-- The lucky block itself: it can't wait to be opened
+	(MAKE :: any)["block_" .. theme.id] = function(b: Builder)
+		local main, light, dark, gem = theme.colors[1], theme.colors[2], theme.colors[3], theme.glow
+		b:box(0, 2.1, 0, 3.4, 3.4, 3.4, main)
+		for _, x in { -1, 1 } do
+			for _, y in { -1, 1 } do
+				b:box(x * 1.62, 2.1 + y * 1.62, 0, 0.56, 0.56, 3.8, light)
+				b:box(x * 1.62, 2.1, y * 1.62, 0.56, 3.8, 0.56, light)
+				b:box(0, 2.1 + y * 1.62, x * 1.62, 3.8, 0.56, 0.56, light)
+			end
+			b:box(x * 0.7, 0.2, -0.5, 0.9, 0.44, 1.5, dark)
+		end
+		-- a big question mark
+		for _, one: any in { { -0.5, 3.0, 0.42, 0.42 }, { 0, 3.26, 1.0, 0.42 }, { 0.55, 2.85, 0.42, 0.8 }, { 0.22, 2.36, 0.8, 0.42 }, { 0, 2.02, 0.42, 0.5 }, { 0, 1.3, 0.46, 0.46 } } do
+			for _, z in { -1, 1 } do
+				b:box(one[1] * -z, one[2], z * 1.74, one[3], one[4], 0.24, gem, 0, 0, 0, material)
+			end
+		end
+		b:box(0, 4.3, 0, 1.5, 0.5, 1.5, dark)
+		b:ball(0, 4.85, 0, 0.9, 0.9, 0.9, gem, 0, 0, 0, material)
+		b.look.height = 5.3
+	end
+end
+
 -- w, h and d are how wide, tall and deep it is
 local MUTATE: { [string]: (Builder, number, number, number) -> () } = {
 	soaked = function(b, w, h, d)

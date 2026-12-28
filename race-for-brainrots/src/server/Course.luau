@@ -84,11 +84,21 @@ end
 -- Which V.I.P room this is in, if any
 function Course.vip(x: number, d: number): number?
 	for i, room in Course.vips do
-		if math.abs(d - room.d) < room.deep / 2 + 2 and math.abs(x - room.x) < room.wide / 2 + 1 then
+		if math.abs(d - room.d) < room.deep / 2 + 1 and math.abs(x - room.x) < room.wide / 2 + 1.5 then
 			return i
 		end
 	end
 	return nil
+end
+
+-- Standing against the door of one
+function Course.vipDoor(x: number, d: number): boolean
+	for _, room in Course.vips do
+		if math.abs(d - room.d) < 7 and x > room.x - room.wide / 2 - 7 then
+			return true
+		end
+	end
+	return false
 end
 
 function Course.onBoost(x: number, d: number, slack: number): boolean

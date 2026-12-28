@@ -8,21 +8,26 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Plots = require(Shared:WaitForChild("Plots"))
 local Zones = require(Shared:WaitForChild("Zones"))
+local Arcade = require(script.Arcade)
 local Arrow = require(script.Arrow)
 local Displays = require(script.Displays)
+local EggView = require(script.EggView)
 local Friends = require(script.Friends)
 local Hud = require(script.Hud)
 local LimitedView = require(script.LimitedView)
+local Opening = require(script.Opening)
 local Panels = require(script.Panels)
 local RaceView = require(script.RaceView)
 local Runner = require(script.Runner)
 local Valleys = require(script.Valleys)
+local SnowView = require(script.SnowView)
 local Sounds = require(script.Sounds)
 local StormView = require(script.StormView)
 local State = require(script.State)
 local TrainerView = require(script.TrainerView)
 local TruckView = require(script.TruckView)
 local Ui = require(script.Ui)
+local WheelView = require(script.WheelView)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local player = Players.LocalPlayer
@@ -40,7 +45,12 @@ RaceView.begin()
 StormView.start()
 task.spawn(TrainerView.start)
 task.spawn(LimitedView.start)
+task.spawn(WheelView.start)
+task.spawn(SnowView.start)
 TruckView.start()
+EggView.start()
+Opening.start()
+Arcade.start()
 task.spawn(Valleys.start);
 
 (Remotes:WaitForChild("State") :: RemoteEvent).OnClientEvent:Connect(State.set);
@@ -56,22 +66,28 @@ end)
 local entry = Workspace:WaitForChild("Map"):WaitForChild("Gate"):WaitForChild("EntryMat") :: BasePart
 local function guide()
 	local state = State.now
-	if not state or RaceView.dreaming then
+	if not state then
 		return
 	elseif player:GetAttribute("Racing") then
 		if not RaceView.pointing then
 			Arrow.to(nil)
 		end
 		Hud.goal(nil)
+	elseif Opening.busy then
+		Arrow.to(EggView.where, "HATCH IT!")
+		Hud.goal(if EggView.where then "Hatch your egg!" else nil)
+	elseif EggView.where then
+		Arrow.to(EggView.where, "OPEN IT!")
+		Hud.goal("Open your Lucky Block!")
 	elseif player:GetAttribute("Trained") then -- the words over the treadmill are enough
 		Arrow.to(nil)
 		Hud.goal(nil)
 	elseif #state.holding > 0 then
 		Hud.goal("Put your brainrots in your base!")
 		Arrow.to((Plots.place(state.plot) * CFrame.new(Plots.CollectZone)).Position, "COLLECT ZONE")
-	elseif not state.tips.race then
+	elseif not state.tips.race or state.races < 2 then
 		Arrow.to(entry.Position, "WALK IN TO RACE!")
-		Hud.goal("Race for your first brainrot!")
+		Hud.goal(if state.races == 0 then "Race for your first brainrot!" else "Race to get more of these!")
 	else
 		Arrow.to(nil)
 		local _, reached = Zones.at(state.best)
@@ -80,7 +96,8 @@ local function guide()
 	end
 end
 State.watch(guide)
-RaceView.woke = guide
+EggView.changed = guide
+Opening.changed = guide
 player:GetAttributeChangedSignal("Racing"):Connect(guide)
 
 task.spawn(function()

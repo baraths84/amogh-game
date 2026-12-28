@@ -1,5 +1,5 @@
 --!strict
--- The limited brainrot on its pedestal in the safe zone, and how many are left.
+-- The limited brainrot on its pedestal in a corner of the safe zone, and how many are left.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -21,14 +21,14 @@ local LimitedView = {}
 function LimitedView.start()
 	local stand = Workspace:WaitForChild("Map"):WaitForChild("Limited"):WaitForChild("Stand") :: BasePart
 	local kind = Brainrots.ById[ITEM.kind]
-	local rig = Rig.new(Looks.get(kind.id), Workspace, Looks.fit(kind.id, 11, 14))
-	local at = CFrame.new(stand.Position + Vector3.new(0, stand.Size.Y / 2, 0)) * CFrame.Angles(0, math.pi, 0)
+	local rig = Rig.new(Looks.get(kind.id), Workspace, Looks.fit(kind.id, 7.5, 9.5))
+	local at = CFrame.new(stand.Position + Vector3.new(0, stand.Size.Y / 2, 0)) * CFrame.Angles(0, -math.pi / 4, 0) -- looks out of its corner
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Limited"
-	gui.Size = UDim2.fromScale(17, 7.4)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, rig.height + 4.6, 0)
+	gui.Size = UDim2.fromScale(12, 5.2)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, rig.height + 3.4, 0)
 	gui.LightInfluence = 0
-	gui.MaxDistance = 230
+	gui.MaxDistance = 120
 	local function line(name: string, words: string, y: number, tall: number, color: Color3): TextLabel
 		local label = Ui.text(name, words, UDim2.fromScale(0, y), UDim2.fromScale(1, tall), 40, gui, color)
 		label.TextScaled = true
