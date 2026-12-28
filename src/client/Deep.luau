@@ -10,8 +10,10 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local List = require(Shared:WaitForChild("Deep"))
+local Worlds = require(Shared:WaitForChild("Worlds"))
 local Chrome = require(script.Parent.Chrome)
 local Faces = require(script.Parent.Faces)
+local Finale = require(script.Parent.Finale)
 local Glow = require(script.Parent.Glow)
 local Kairo = require(script.Parent.Kairo)
 local Panels = require(script.Parent.Panels)
@@ -24,6 +26,7 @@ local Ui = require(script.Parent.Ui)
 local rgb = Color3.fromRGB
 local GHOST, PAPER = rgb(150, 226, 230), rgb(255, 236, 196)
 local TALK_REACH = 17
+local SURI = 5 -- the chapter where you choose where she goes
 local AGAIN = 45 -- seconds before someone repeats themselves
 
 type Figure = { person: People.Person, at: Vector3, tag: TextLabel, seed: number, solid: boolean? }
@@ -74,11 +77,11 @@ local function tell(who: string, lines: { string }, after: (() -> ())?)
 				return
 			end
 			if who == Kairo.name() then
-				task.wait(Kairo.say(line) + 0.4)
+				Speech.wait(Kairo.say(line) + 0.4)
 			else
 				local seconds = Speech.readingTime(line)
 				Speech.say(who, line, seconds)
-				task.wait(seconds + 0.4)
+				Speech.wait(seconds + 0.4)
 			end
 		end
 		if after and telling == mine then
@@ -235,7 +238,7 @@ local function dress()
 			beams[echo.id] = nil
 		end
 	end
-	local waiting = chapter() == #List.Chapters - 1
+	local waiting = chapter() == SURI - 1
 	local ending = player:GetAttribute("DeepEnd")
 	if waiting or ending == "light" then
 		local figure = figures.suri or make("suri", "Suri", if waiting then "she remembers" else "the light keeper", List.SuriAt, rgb(255, 214, 150))
@@ -307,7 +310,7 @@ local function meet()
 	end
 	if figures.suri and (root.Position - List.SuriAt).Magnitude < 14 and os.clock() > (spoke.suri or 0) then
 		spoke.suri = os.clock() + AGAIN
-		if chapter() == #List.Chapters - 1 then
+		if chapter() == SURI - 1 then
 			tell("Suri", { "...Suri. You said Suri. That's me, isn't it?", "I was holding a door. I think I can let go of it now.", "What happens now? Nobody's asked me that in a hundred years." }, function()
 				choice.Visible = true
 				spoke.suri = os.clock() + 12
@@ -329,6 +332,43 @@ function Deep.goal(): string?
 		elseif number == 3 then `  {math.min(List.Enough, #string.split(player:GetAttribute("Letters") :: string? or "", ","))}/{List.Enough}`
 		else ""
 	return now.goal .. more
+end
+
+-- Where that is, for the arrow. here is where you are.
+function Deep.where(here: Vector3): Vector3?
+	local spots: { Vector3 } = {}
+	local now = chapter() + 1
+	if now <= 2 then
+		for _, echo in List.Echoes do
+			if not free(echo.id) then
+				table.insert(spots, echo.at)
+			end
+		end
+	elseif now == 3 then
+		for number, letter in List.Memories do
+			if Panels.count("Letters", tostring(number)) == 0 then
+				table.insert(spots, letter.at)
+			end
+		end
+	elseif now == 5 then
+		return List.SuriAt
+	elseif now == 6 or Workspace:GetAttribute("HollowUntil") then
+		return Worlds.Heart
+	else
+		local lit = "," .. (Workspace:GetAttribute("UnderLit") :: string? or "") .. ","
+		for number, at in Worlds.Lanterns do
+			if not string.find(lit, `,{number},`, 1, true) then
+				table.insert(spots, at)
+			end
+		end
+	end
+	local best: Vector3?, distance = nil, math.huge
+	for _, at in spots do
+		if (at - here).Magnitude < distance then
+			best, distance = at, (at - here).Magnitude
+		end
+	end
+	return best
 end
 
 local function buildChoice(gui: Instance)
@@ -420,7 +460,11 @@ function Deep.start(gui: Instance)
 			end
 		end
 		if known and now > known then
-			local lines = if now == #List.Chapters then List.Endings[player:GetAttribute("DeepEnd") :: string? or "home"].kairo else List.Chapters[now].after
+			local lines = List.Chapters[now].after
+			if now == SURI then
+				lines = table.clone(List.Endings[player:GetAttribute("DeepEnd") :: string? or "home"].kairo)
+				table.move(List.Stirring, 1, #List.Stirring, #lines + 1, lines)
+			end
 			task.spawn(function()
 				task.wait(0.5)
 				while Speech.busy() or busy() do -- let the echo finish
@@ -448,13 +492,32 @@ function Deep.start(gui: Instance)
 		if letter then
 			bell()
 			tell("Suri's letter", { letter.text })
+		elseif what == "Together" then -- the four of them, one after another
+			telling += 1
+			bell()
+			task.spawn(function()
+				for _, echo in List.Echoes do
+					Speech.say(echo.name, List.Together[echo.id], 1.5)
+					local root = rootOf()
+					if root then
+						Glow.ripple(root.Position - Vector3.new(0, 2.6, 0), echo.color, 16, 0.9, nil, 0.4)
+					end
+					Speech.wait(1.6)
+				end
+			end)
+		elseif what == "Finale" then
+			telling += 1
+			task.wait(1.6)
+			Finale.play()
+			tell(Kairo.name(), { "That's everyone. Every single one. I don't know how to thank you.", "Keep gaining aura, champion. Just in case." })
 		end
 	end)
 	Workspace:GetAttributeChangedSignal("HollowPhase"):Connect(function()
-		local line = List.Phases[Workspace:GetAttribute("HollowPhase") :: number? or 1]
+		local final = Workspace:GetAttribute("LastFight") == true
+		local line = (if final then List.LastWords else List.Phases)[Workspace:GetAttribute("HollowPhase") :: number? or 1]
 		if line and player:GetAttribute("Arena") == "Under" then
 			deep()
-			Speech.say("The Hollow", line, 3.4)
+			Speech.say(if final then "Echo of the Hush" else "The Hollow", line, 3.4)
 		end
 	end)
 

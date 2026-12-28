@@ -8,6 +8,8 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Items = require(Shared:WaitForChild("Items"))
+local Limited = require(Shared:WaitForChild("Limited"))
+local Stats = require(Shared:WaitForChild("Stats"))
 local Worlds = require(Shared:WaitForChild("Worlds"))
 local Rewards = require(script.Parent.Rewards)
 local Saves = require(script.Parent.Saves)
@@ -67,10 +69,14 @@ itemRemote.OnServerEvent:Connect(function(player: Player, id: unknown)
 		Sessions.notify(player, `Unlocks at Ultimate Rebirth {item.ultimates}`)
 		return
 	end
+	if item.aura and data.aura < item.aura then
+		Sessions.notify(player, `Unlocks at {Stats.format(item.aura)} aura`)
+		return
+	end
 	if item.won and not data.owned[item.id] then
 		return
 	end
-	if not item.rebirths and not item.ultimates and not data.owned[item.id] then
+	if not item.rebirths and not item.ultimates and not item.aura and not data.owned[item.id] then
 		if data.cash < item.price then
 			Sessions.notify(player, "Win aura battles to get more Ryo")
 			return
@@ -134,6 +140,16 @@ buyRemote.OnServerEvent:Connect(function(player: Player, key: unknown)
 	end
 end)
 
+-- Anyone who buys something gets the supporter pet of the week, once a week. Spending
+-- more never gives more.
+local function thank(player: Player, session: Sessions.Session)
+	local week = Limited.week(os.time())
+	if session.data.thanked < week then
+		session.data.thanked = week
+		Rewards.give(player, session, { pet = Limited.pet("fan", week) })
+	end
+end
+
 MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Player, id: number, bought: boolean)
 	local session = Sessions.all[player]
 	if not session or not bought then
@@ -145,6 +161,7 @@ MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Playe
 			session.data.robuxSpent += pass.robux
 			Sessions.notify(player, `Thank you! {pass.name} is yours`, GOLD)
 			Rewards.announce(player, `{player.DisplayName} got {pass.name}. Thank you!`)
+			thank(player, session)
 			Sessions.publish(player)
 		end
 	end
@@ -210,6 +227,7 @@ local function deliver(receipt: any): Enum.ProductPurchaseDecision
 			return later
 		end
 		Rewards.announce(player, `{player.DisplayName} got {bought}. Thank you!`)
+		thank(player, session)
 		data.receipts[receipt.PurchaseId] = os.time()
 		forgetOld(data.receipts)
 		Sessions.publish(player)

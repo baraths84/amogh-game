@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Bosses = require(Shared:WaitForChild("Bosses"))
+local Days = require(Shared:WaitForChild("Days"))
 local Items = require(Shared:WaitForChild("Items"))
 local Skills = require(Shared:WaitForChild("Skills"))
 local Stats = require(Shared:WaitForChild("Stats"))
@@ -20,6 +21,7 @@ local Duels = require(script.Duels)
 local Fight = require(script.Fight)
 local Flight = require(script.Flight)
 local Forms = require(script.Forms)
+local Calamity = require(script.Calamity)
 local Guardian = require(script.Guardian)
 local Guide = require(script.Guide)
 local Hud = require(script.Hud)
@@ -56,6 +58,9 @@ local Spirits = require(script.Spirits)
 local Tower = require(script.Tower)
 local Ui = require(script.Ui)
 local Voice = require(script.Voice)
+local Waypoint = require(script.Waypoint)
+
+local target: Waypoint.Goal? = nil -- where the arrow points
 local Workout = require(script.Workout)
 
 local player = Players.LocalPlayer
@@ -143,6 +148,7 @@ Rise.start()
 Finds.start()
 Reminders.start()
 Festival.start()
+Calamity.start(hud.gui)
 Pets.start()
 Meadow.start()
 Guardian.start()
@@ -409,11 +415,22 @@ local function statusText(): string
 	if boost > 0 then
 		table.insert(parts, `2x BOOST {boost // 60}:{string.format("%02d", boost % 60)}`)
 	end
-	local event = Workspace:GetAttribute("Event")
-	if event == "Aura" then
-		table.insert(parts, "AURA SATURDAY 2x aura")
-	elseif event == "Boss" then
-		table.insert(parts, "BOSS SUNDAY more spirits")
+	local now = Workspace:GetServerTimeNow()
+	local brave = stat("BraveUntil") - now
+	if brave > 0 then
+		table.insert(parts, 1, `SURVIVOR {player:GetAttribute("BraveTimes")}x {math.floor(brave / 60)}:{string.format("%02d", math.floor(brave % 60))}`)
+	end
+	if player:GetAttribute("World") == "Under" then
+		local comes, stays = (Workspace:GetAttribute("UnwriterAt") :: number? or 0) - now, (Workspace:GetAttribute("UnwriterUntil") :: number? or 0) - now
+		if stays > 0 then
+			table.insert(parts, 1, `THE UNWRITER IS HERE {math.ceil(stays)}s`)
+		elseif comes > 0 then
+			table.insert(parts, 1, `THE UNWRITER COMES IN {math.ceil(comes)}s`)
+		end
+	end
+	local day = Days.find(Workspace:GetAttribute("Event") :: string?)
+	if day and stat("Top") >= 1 then
+		table.insert(parts, `{day.title} {day.short}`)
 	end
 	return table.concat(parts, "\n")
 end
@@ -487,6 +504,7 @@ while true do
 	hud.queue.Visible = hud.queue.Visible and not menu and not gym
 	Fight.updateShields()
 	Workout.update()
+	Waypoint.update(target)
 	if holding and fighting then
 		Fight.blast()
 	end
@@ -507,7 +525,7 @@ while true do
 			else hintFor(zone)
 		local goal = guide or Lessons.status() or Story.status() or Guide.goal()
 		local round = Islets.status() -- a round has a clock, so it goes first
-		hud.status.Text = if gym then "" else round or Under.status() or goal or ""
+		hud.setStatus(if gym then "" else round or Under.status() or goal or "")
 		hud.news.Text = if gym then "" else statusText()
 		hud.status.TextColor3 = if goal or round then GOLD else Color3.new(1, 1, 1)
 		hud.sprint.Visible = UserInputService.TouchEnabled
@@ -545,7 +563,17 @@ while true do
 			Kairo.say(message)
 		end)
 		local spot = root()
-		Reminders.trail(if free and spot then spot.Position else nil)
+		target = nil
+		if free and spot then
+			if Guide.goal() then
+				target = { at = Vector3.new(0, 0.5, 118), way = "Plaza" }
+			else
+				target = Under.where(spot.Position) or (if Story.status() and player:GetAttribute("World") == nil and spot.Position.Y < 14 then Story.where() else nil)
+			end
+		end
+		if not target then
+			Reminders.trail(if free and spot then spot.Position else nil)
+		end
 		local spirits = Index.prizeReady()
 		hud.lanterns.Battle.alert(if Workspace:GetAttribute("GuardianUntil") then "!" else nil)
 		hud.lanterns.Shop.alert(if Menus.giftReady() or Crates.canOpenFree() then "!" else nil)

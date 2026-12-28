@@ -205,8 +205,77 @@ local LOOKS: { [string]: { count: number, wide: number, tall: number, corner: nu
 	Singularity = { count = 16, wide = 5, tall = 14, corner = 3, out = 28 },
 	Shattered = { count = 9, wide = 20, tall = 10, corner = 1, out = 27 },
 	Serpent = { count = 16, wide = 12, tall = 12, corner = 6, out = 28 },
+	Bamboo = { count = 6, wide = 6, tall = 26, corner = 3, out = 27 },
+	Starfall = { count = 8, wide = 18, tall = 6, corner = 3, out = 28 },
+	Cyclone = { count = 9, wide = 20, tall = 5, corner = 2, out = 26 },
+	Rainbow = { count = 12, wide = 14, tall = 7, corner = 3, out = 28 },
+	Seven = { count = 7, wide = 12, tall = 15, corner = 5, out = 28 },
+	Choir = { count = 5, wide = 14, tall = 20, corner = 7, out = 27 },
+	Unwritten = { count = 6, wide = 22, tall = 9, corner = 1, out = 28 },
+	Hushbreaker = { count = 10, wide = 24, tall = 5, corner = 2, out = 28 },
 	Creation = { count = 5, wide = 14, tall = 14, corner = 7, out = 30 },
 }
+
+-- Five of the endless auras at a time, starting where you are
+local function buildEndless(shelf: Frame)
+	local BITS = 10
+	local from: number? = nil -- nil follows the newest
+	local function first(): number
+		return from or math.max(1, Items.reached(stat("Aura")) - 2)
+	end
+	for i, turn in { { "Back", "<", -5 }, { "Newest", "NEWEST", 0 }, { "Next", ">", 5 } } :: { { any } } do
+		local button = Ui.button(turn[1], UDim2.new(1, ({ -190, -150, -46 })[i], 0, 0), UDim2.fromOffset(if i == 2 then 100 else 36, 22), Vector2.zero, Ui.Blue, shelf)
+		button.Text, button.TextSize = turn[2], 14
+		button.Activated:Connect(function()
+			from = if i == 2 then nil else math.max(1, first() + turn[3])
+			Panels.refresh()
+		end)
+	end
+	for place = 1, 5 do
+		local new = card("Endless" .. place, place, 22, Ui.White, shelf)
+		new.line.Text = "Everyone sees it"
+		local ball = Ui.frame("Ball", UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(34, 34), Vector2.new(0.5, 0.5), new.picture)
+		ball.BackgroundTransparency = 0
+		Ui.round(ball, 40)
+		local bits = {}
+		for n = 1, BITS do
+			local bit = Ui.frame("Look", UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(8, 8), Vector2.new(0.5, 0.5), new.picture)
+			bit.BackgroundTransparency, bit.ZIndex = 0, 3
+			Ui.round(bit, 3)
+			Ui.outline(bit, Ui.Panel)
+			bits[n] = bit
+		end
+		new.button.Activated:Connect(function()
+			itemRemote:FireServer(`endless_{first() + place - 1}`)
+		end)
+		Panels.onRefresh(function()
+			local number = first() + place - 1
+			local item = Items.endless(number)
+			new.name.Text = item.name
+			new.picture.BackgroundColor3 = item.color:Lerp(Ui.Panel, 0.6)
+			ball.BackgroundColor3 = item.color:Lerp(Ui.White, 0.3)
+			local count = 4 + number % 7
+			for n, bit in bits do
+				local angle = n / count * math.pi * 2
+				local out = 27 + (n % 2) * (number % 3) * 3
+				bit.Visible = n <= count
+				bit.Position = UDim2.new(0.5, math.cos(angle) * out, 0.5, math.sin(angle) * out)
+				bit.Size = UDim2.fromOffset(6 + number % 4 * 4, 5 + number % 5 * 3)
+				bit.Rotation = math.deg(angle) + number % 2 * 90
+				bit.BackgroundColor3 = if n % 2 == 0 then item.color:Lerp(Ui.White, 0.6) else item.color
+			end
+			local wearing = player:GetAttribute("Style") == item.id
+			if wearing then
+				setTag(new.tag, "WEARING", Ui.Green)
+			elseif stat("Aura") < (item.aura :: number) then
+				setTag(new.tag, `{Stats.format(item.aura :: number)} AURA`, Ui.Panel)
+			else
+				setTag(new.tag, "WEAR", Ui.Blue)
+			end
+			Ui.outline(new.button, if wearing then Ui.Green else RIM)
+		end)
+	end
+end
 
 local function buildItems(whole: Frame)
 	local page = Instance.new("ScrollingFrame")
@@ -221,6 +290,7 @@ local function buildItems(whole: Frame)
 	local SHELVES = {
 		{ id = "Color", title = "AURA COLORS" },
 		{ id = "Special", title = "SPECIAL AURAS" },
+		{ id = "Endless", title = "ENDLESS AURAS: ONE MORE EVERY 10K AURA" },
 		{ id = "Rebirth", title = "REBIRTH AURAS: EARNED, NEVER SOLD" },
 		{ id = "Ultimate", title = "ULTIMATE AURAS: FROM ULTIMATE REBIRTHS" },
 		{ id = "Under", title = "AURAS FROM THE UNDER" },
@@ -246,6 +316,8 @@ local function buildItems(whole: Frame)
 		end
 		page.CanvasSize = UDim2.fromOffset(0, y)
 	end)
+	places.Endless = 5
+	buildEndless(shelves.Endless)
 	for i, item in Items.Cash do
 		local row = if item.kind == "Title" then "Title" elseif item.under then "Under" elseif item.ultimates then "Ultimate" elseif item.rebirths then "Rebirth" elseif item.look then "Special" else "Color"
 		places[row] += 1
@@ -849,12 +921,15 @@ local TESTS = {
 	{ "NextDay", "SKIP TO TOMORROW" },
 	{ "Jar", "4 HOURS AWAY" },
 	{ "Spins", "+5 WHEEL SPINS" },
+	{ "Disaster", "START A DISASTER" },
+	{ "Unwriter", "UNDER: CALL THE UNWRITER" },
+	{ "LastFight", "UNDER: THE LAST FIGHT" },
 	{ "NoPasses", "OWN NO PASSES: ON / OFF" },
 	{ "Replay", "REPLAY THE OPENING" },
 	{ "Reset", "BE A NEW PLAYER" },
 }
 local function buildTest(gui: Instance)
-	local frame = panel("Tests", "TEST MENU", 456, gui)
+	local frame = panel("Tests", "TEST MENU", 542, gui)
 	for i, test in TESTS do
 		local column, row = (i - 1) % 2, (i - 1) // 2
 		local button = Ui.button(test[1], UDim2.fromOffset(20 + column * 296, 56 + row * 43), UDim2.fromOffset(284, 38), Vector2.zero, Ui.Panel, frame)
@@ -867,7 +942,7 @@ local function buildTest(gui: Instance)
 			end
 		end)
 	end
-	local note = Ui.label("Note", UDim2.fromOffset(20, 446), UDim2.new(1, -40, 0, 40), 14, frame)
+	local note = Ui.label("Note", UDim2.fromOffset(20, 532), UDim2.new(1, -40, 0, 40), 14, frame)
 	note.Text = "Only in Roblox Studio. Players never see this. Nothing here is saved: press Play again to get your real progress back."
 	note.TextWrapped = true
 end

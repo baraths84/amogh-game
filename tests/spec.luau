@@ -36,10 +36,11 @@ local function newServer(records, options)
 		records[key] = records[key] or {}
 		return {
 			SetAsync = function(_, id, value) records[key][id] = value end,
-			GetSortedAsync = function()
+			GetSortedAsync = function(_, _, most)
 				local page = {}
 				for id, value in records[key] do table.insert(page, { key = id, value = value }) end
 				table.sort(page, function(a, b) return a.value > b.value end)
+				while #page > most do table.remove(page) end
 				return { GetCurrentPage = function() return page end }
 			end,
 		}
@@ -559,6 +560,7 @@ do
 	check("then you're fighting, within seconds", until_(function() return player:GetAttribute("Arena") ~= nil end, 7) and hud.Enabled ~= false and root.Position.Y > 150)
 	fightAt = server.now()
 	server.frames(20)
+	check("with no aura over your head yet", (function() for _, one in root:GetDescendants() do if one.Name == "NameTag" or one.ClassName == "BillboardGui" then return one.Enabled == false end end return false end)())
 	local foe
 	for _, bot in server.workspace.Bots:GetChildren() do if bot:GetAttribute("Arena") == player:GetAttribute("Arena") then foe = bot end end
 	check("against the Hush, with what to press on screen", foe:GetAttribute("Name") == "THE HUSH" and string.find(gui.Intro.Battle.How.Text, "BLAST") ~= nil and server.workspace.OpeningRock ~= nil)
@@ -567,7 +569,7 @@ do
 		server.fire(player, "Fire", foe.Name, foe:GetAttribute("Position"))
 		server.frames(18)
 	end
-	check("halfway through, it cuts to the story", until_(function() return gui.Intro:FindFirstChild("Story") ~= nil end, 8) and foe.Parent == nil and foe:GetAttribute("Health") > 0)
+	check("a quarter of the way in, it cuts to the story", until_(function() return gui.Intro:FindFirstChild("Story") ~= nil end, 8) and foe.Parent == nil and foe:GetAttribute("Health") > foe:GetAttribute("MaxHealth") * 0.6)
 	server.frames(20)
 	check("and you're back on the ground, with nothing left behind", root.Position.Y < 20 and server.workspace:FindFirstChild("OpeningRock") == nil and player:GetAttribute("Arena") == nil)
 	check("the story starts far, far ago", string.find(gui.Intro.Story.Line.Text, "Far, far ago", 1, true) == 1 and server.workspace.CurrentCamera.CameraType == "CameraType.Scriptable" and not hud.Enabled)
@@ -585,6 +587,7 @@ do
 	server.frames(20)
 	check("the main buttons wait until after the tutorial", not hud.Left.Visible)
 	local choices = gui.TutorialGui.Choices
+	check("the main choice is recommended", choices.Basics:FindFirstChild("Recommended") ~= nil and choices.Quick:FindFirstChild("Recommended") == nil)
 	check("he asks how you want to start", choices.Visible and not gui.TutorialGui.Skip.Visible)
 	check("Kairo says hello", talking() and string.find(hud.Speech.Text.Text, "Kairo") ~= nil)
 	check("in a box on the screen, with his name on top", hud.Speech.Tab:FindFirstChild("Name").Text == "Kairo:" and gui:FindFirstChild("SpeechBubble") == nil)
@@ -1528,7 +1531,7 @@ do
 	hud.Left.Spirits.Activated:Fire()
 	server.frames(70)
 	local Pets = server.shared("Pets")
-	check("the Index opens", hud.Spirits.Visible and #Pets.List == 67)
+	check("the Index opens", hud.Spirits.Visible and #Pets.List == 75)
 	local pictures = {}
 	for _, group in Pets.Groups do
 		hud.Spirits[group.id .. "Tab"].Activated:Fire()
@@ -1845,6 +1848,14 @@ do
 	for i = 1, 5 do
 		check(`bought spin {i} turns the wheel`, press() and data.spins == 5 - i and go.Text ~= "")
 	end
+	data.spins = 1
+	server.server("Sessions").publish(player)
+	server.frames(20)
+	local before = turns
+	hud.Wheel.Side.Quick.Activated:Fire()
+	advance(0.6)
+	server.frames(60)
+	check("a quick spin is over right away, for one spin", turns == before + 1 and data.spins == 0 and hud.Wheel.Side.Go.Text ~= "TURNING...")
 	check("then there are none left, and it says so", not press() and data.spins == 0 and hud.Wheel.Side.Go.Text == "NO SPINS LEFT")
 	deliver({ PlayerId = 73, ProductId = 3753939424, PurchaseId = "w6", CurrencySpent = 35 })
 	hud.Wheel.Side.Go.Activated:Fire()
@@ -2880,7 +2891,206 @@ do
 	check("she comes home, with an aura and a spirit", data.deepEnd == "home" and data.deep == 5 and data.owned.homeward == true and data.found.vow ~= nil)
 	server.fire(player, "World", "light")
 	check("asked once", data.deepEnd == "home" and not data.owned.lastlight)
+
+	-- The Echo wakes up for the last fight
+	local paid = data.cash
+	root.Position = Worlds.Heart + Vector3.new(0, 3, 20)
+	check("then the last Echo wakes up", (function()
+		for _ = 1, 60 do
+			root.Position = Worlds.Heart + Vector3.new(0, 3, 20)
+			advance(1)
+			if server.workspace:GetAttribute("LastFight") and player:GetAttribute("Arena") == "Under" then return true end
+		end
+		return false
+	end)())
+	server.frames(20)
+	check("and the screen says who it is", string.find(hud.Status.Text, "LAST ECHO IS AWAKE") ~= nil)
+	boss = nil
+	for _, one in Combat.inArena("Under") do if one.bot and (not boss or one.maxHealth > boss.maxHealth) then boss = one end end
+	me = Combat.fighterOf(player)
+	for step = 1, 3 do
+		boss.shieldUntil = 0
+		Combat.hurt(boss, me, boss.maxHealth * 0.26)
+		wait(7)
+		check(`its strength changes {step}`, server.workspace:GetAttribute("HollowPhase") == step + 1)
+	end
+	boss.shieldUntil = 0
+	Combat.hurt(boss, me, boss.maxHealth * 2)
+	advance(2)
+	check("beating it finishes everything", data.deep == 6 and data.found.hark ~= nil and data.owned.hushbreaker == true and data.cash > paid)
+	server.frames(60)
+	check("a film says you completed everything", player.PlayerGui:FindFirstChild("Finale") ~= nil or #player.PlayerGui:GetChildren() > 0)
+	server.frames(60 * 40)
+	check("and it ends by itself", player.PlayerGui:FindFirstChild("Finale") == nil and hud.Enabled ~= false)
 	server.frames(120)
+end
+
+-- The Unwriter
+do
+	local server = newServer({})
+	local player, root = server.join(81, 0, 0)
+	local hud = server.client(player)
+	local Worlds, Deep, Config = server.shared("Worlds"), server.shared("Deep"), server.shared("Config")
+	local sessions, Under, Combat = server.server("Sessions"), server.server("Under"), server.server("Combat")
+	local data = sessions.all[player].data
+	data.tutorial, data.top, data.rebirths, data.deep = 1, 5, 5, 1
+	data.underSeen = 1
+	sessions.publish(player)
+	root.Position = Worlds.Rift
+	advance(1)
+	server.fire(player, "World", "Enter")
+	advance(3)
+	check("down in the Under", player:GetAttribute("World") == "Under")
+	data.echoes.mira, data.echoes.taro = 1, 1
+	local aura, cash, pets = data.aura, data.cash, 0
+	for _ in data.found do pets += 1 end
+	Under.unwrite(player)
+	check("it takes back the last echo you freed", Deep.count(data.echoes) == 1 and data.echoes.mira == 1)
+	check("and nothing you own", data.aura >= aura and data.cash == cash and data.top == 5 and (function() local n = 0 for _ in data.found do n += 1 end return n end)() == pets)
+	check("the lesson stays learned", Deep.ever(data.echoes) == 2)
+	Under.unwrite(player)
+	check("it always leaves you one", Deep.count(data.echoes) == 1)
+	data.deep, data.letters["1"], data.letters["2"] = 2, 1, 1
+	Under.unwrite(player)
+	check("later it takes a letter", Deep.count(data.letters) == 1 and data.letters["1"] == 1)
+	root.Position = Worlds.Under.start + Vector3.new(0, 0, -40)
+	for _ = 1, Config.UnwriterEvery + 12 do
+		if server.workspace:GetAttribute("UnwriterUntil") then break end
+		for _, one in Combat.inArena("Under") do if one.bot then one.health = one.maxHealth end end
+		local me = Combat.fighterOf(player)
+		if me then me.health, me.maxHealth = 1e9, 1e9 end
+		advance(1)
+	end
+	server.frames(20)
+	check("it comes by itself every five minutes", server.workspace:GetAttribute("UnwriterUntil") ~= nil)
+	check("with a message", string.find(hud.News.Text, "UNWRITER") ~= nil)
+end
+
+-- Disasters, the days of the week and the way to your goal
+do
+	local server = newServer({})
+	local player, root = server.join(82, 0, 0)
+	local new = server.join(83, 5, 0)
+	local hud = server.client(player)
+	local sessions, Calamity, Config = server.server("Sessions"), server.server("Calamity"), server.shared("Config")
+	local Days, Items = server.shared("Days"), server.shared("Items")
+	local data = sessions.all[player].data
+	data.tutorial, data.top, data.rebirths = 1, 1, 1
+	sessions.all[new].data.tutorial = 1
+	sessions.publish(player)
+	for number = 1, 3 do
+		local kind = ({ "Stars", "Wind", "Tide" })[number]
+		check(`{kind} can start`, Calamity.run(kind))
+		server.frames(10)
+		check("only for people who have rebirthed", player:GetAttribute("Hearts") == 3 and new:GetAttribute("Hearts") == nil)
+		for step = 1, Config.CalamityWarning + Config.CalamitySeconds + 2 do
+			if kind ~= "Tide" then root.Position = Vector3.new(step % 2 * 60, 3, step * 3 - 80) end
+			if step % 10 == 0 then server.frames(6) end
+			advance(1)
+		end
+		check(`{kind} ends`, server.workspace:GetAttribute("Calamity") == nil and player:GetAttribute("Hearts") == nil)
+	end
+	check("surviving pays a bonus", (data.meters.Survived or 0) >= 1 and player:GetAttribute("BraveTimes") == Config.BraveTimes and data.found.flurry ~= nil)
+	check("which makes you train faster for a while", (function()
+		local session = sessions.all[player]
+		local function gain() local before = data.strength sessions.addStrength(session, 10) return data.strength - before end
+		local fast = gain()
+		session.braveUntil = 0
+		return near(fast / gain(), Config.BraveTimes, 0.01)
+	end)())
+	check("Sunday is boss day", Days.List[Days.index(3 * 86400)].id == "Boss" and #Days.List == 7)
+
+	-- Endless auras
+	check("the first is at 60,000", Items.reached(59999) == 0 and Items.reached(60000) == 1 and Items.reached(1e9) == 99995)
+	local first = Items.find("endless_1")
+	data.aura = 60000
+	server.fire(player, "Item", "endless_2")
+	check("not before you've earned it", player:GetAttribute("Style") == "")
+	server.fire(player, "Item", "endless_1")
+	check("then it's yours to wear", player:GetAttribute("Style") == "endless_1" and first.name ~= Items.find("endless_2").name)
+	local looks, folder = server.screen("Looks"), Instance.new("Folder")
+	for number = 1, 80 do
+		local item = Items.endless(number)
+		local look = looks.build(item.look, item.color, folder)
+		check(`endless aura {number} has a shape`, look ~= nil and #look > 8 and #look < 90)
+		looks.move(look, Vector3.zero, CFrame.new(), true)
+	end
+	for _, item in Items.Cash do
+		if item.look then
+			local look = looks.build(item.look, item.color, folder)
+			check(`{item.name} has a shape`, look ~= nil and #look > 5)
+			looks.move(look, Vector3.zero, CFrame.new(), true)
+		end
+	end
+	check("nothing silly works", Items.find("endless_0") == nil and Items.find("endless_x") == nil)
+
+	-- The arrow
+	local Waypoint = server.screen("Waypoint")
+	local route = Waypoint.route and true
+	check("there's a way to walk to every goal", route)
+	server.screen("Panels").open("Shop")
+	server.frames(20)
+end
+
+-- The boards of the week and their pets
+do
+	local store = {}
+	local server = newServer(store)
+	local player, root = server.join(84, 0, 0)
+	local hud = server.client(player)
+	local Limited, Pets = server.shared("Limited"), server.shared("Pets")
+	local sessions, Boards = server.server("Sessions"), server.server("Boards")
+	local data = sessions.all[player].data
+	advance(25)
+	local week = Limited.week(os.time())
+	check("this week has begun", data.week == week and data.weekKind == 2)
+	local seen, bad = {}, 0
+	for w = week, week + 60 do
+		local animals = {}
+		for _, board in Limited.Boards do
+			local id = Limited.pet(board.id, w)
+			local pet = Pets.find(id)
+			if not pet or seen[id] or animals[pet.base] then bad += 1 else seen[id], animals[pet.base] = true, true end
+		end
+	end
+	check("more than a year of different pets", bad == 0)
+	for i = 1, 50 do store["Week_Aura_v1_" .. week - 1] = store["Week_Aura_v1_" .. week - 1] or {} store["Week_Aura_v1_" .. week - 1]["9" .. i] = 100 + i end
+	store["Week_Aura_v1_" .. week - 1]["84"] = 105.5
+	store["Week_Robux_v1_" .. week - 1] = { ["84"] = 900 }
+	data.week = week - 1
+	local cash = data.cash
+	advance(25)
+	check("the top 50 win the pet of their board", data.week == week and data.owned["pet_" .. Limited.pet("aura", week - 1)] == true)
+	check("spending wins nothing", data.cash == cash and not data.owned["pet_" .. Limited.pet("fan", week - 1)])
+	data.week = week - 1
+	store["Week_Aura_v1_" .. week - 1]["84"] = 1
+	data.owned["pet_" .. Limited.pet("aura", week - 1)] = nil
+	advance(25)
+	check("number 51 doesn't", data.week == week and not data.owned["pet_" .. Limited.pet("aura", week - 1)])
+	local deliver = server.game:GetService("MarketplaceService").ProcessReceipt
+	deliver({ PlayerId = 84, ProductId = 3753938013, PurchaseId = "f1", CurrencySpent = 9 })
+	deliver({ PlayerId = 84, ProductId = 3753938013, PurchaseId = "f2", CurrencySpent = 9 })
+	local fan = Limited.pet("fan", week)
+	check("anything you buy brings the thank-you pet, once a week", data.owned["pet_" .. fan] == true and (data.spares[fan] or 0) == 0)
+	player:SetAttribute("Tutorial", 1)
+	server.screen("Panels").open("Spirits")
+	hud.Spirits.LimitedTab.Activated:Fire()
+	server.frames(20)
+	check("the page of the week shows all six", hud.Spirits.Shelf.Card6.Visible and hud.Spirits.Detail:FindFirstChild("Name").Text ~= "???" and string.find(hud.Spirits.Prize.Text, "every Monday") ~= nil)
+	hud.Spirits.LightTab.Activated:Fire()
+	for _, pet in Pets.of("Light") do if pet.id == "sprout" then data.owned.pet_sprout, data.found.sprout = true, true end end
+	sessions.publish(player)
+	server.frames(20)
+	hud.Spirits.Shelf.Card1.Activated:Fire()
+	server.frames(20)
+	check("a pet you have says how to level it up", string.find(hud.Spirits.Detail.About.Text, "TO LEVEL UP") ~= nil)
+	-- Every costume on every animal
+	local bodies, made = Instance.new("Folder"), 0
+	for _, theme in Limited.Themes do
+		local pet = Pets.find(`lim_{theme.id}_puff`)
+		if pet and pet.costume then made += 1 end
+	end
+	check("eight costumes", made == 8)
 end
 
 -- Ultimate Rebirths

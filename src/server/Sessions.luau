@@ -59,6 +59,9 @@ export type Session = {
 	codeAgain: number, -- when another code can be tried
 	shrineUntil: number, -- calmed by the quiet shrine until then
 	treeReady: number,
+	nextEndless: number, -- when you can hear about new endless auras again
+	braveUntil: number, -- the bonus for surviving a disaster
+	braveTimes: number,
 	formUntil: number,
 	formReady: number,
 	petFed: number, -- how much your pet has grown since the last look
@@ -70,7 +73,7 @@ local Live = require(script.Parent.Live)
 local Sessions = {}
 Sessions.all = {} :: { [Player]: Session }
 Sessions.stormUntil = 0
-Sessions.event = "" -- "Aura" on Saturdays, "Boss" on Sundays
+Sessions.event = "" -- today's theme, from src/shared/Days.luau
 
 local remotes = Instance.new("Folder")
 remotes.Name = "Remotes"
@@ -154,6 +157,9 @@ function Sessions.create(data: Stats.Data, canSave: boolean): Session
 		codeAgain = 0,
 		shrineUntil = 0,
 		treeReady = 0,
+		nextEndless = 0,
+		braveUntil = 0,
+		braveTimes = 1,
 		formUntil = 0,
 		formReady = 0,
 		afk = nil,
@@ -186,6 +192,17 @@ local function countsOf(counts: { [string]: number }): string
 	end
 	table.sort(list)
 	return table.concat(list, ",")
+end
+
+-- Leaves out anything at zero
+local function held(counts: { [string]: number }): { [string]: number }
+	local list = {}
+	for id, count in counts do
+		if count > 0 then
+			list[id] = count
+		end
+	end
+	return list
 end
 
 -- Copies progress onto the player, where their screen can read it.
@@ -243,8 +260,8 @@ function Sessions.publish(player: Player)
 	player:SetAttribute("TrialBest", countsOf(data.trialBest))
 	player:SetAttribute("UnderSeen", data.underSeen)
 	player:SetAttribute("Deep", data.deep)
-	player:SetAttribute("Echoes", countsOf(data.echoes))
-	player:SetAttribute("Letters", countsOf(data.letters))
+	player:SetAttribute("Echoes", countsOf(held(data.echoes)))
+	player:SetAttribute("Letters", countsOf(held(data.letters)))
 	player:SetAttribute("DeepEnd", data.deepEnd)
 	player:SetAttribute("Hollows", data.hollows)
 	player:SetAttribute("UnderChests", countsOf(data.underChests))
@@ -292,10 +309,13 @@ local function rate(session: Session, pass: string?): number
 	if os.clock() < session.treeUntil then
 		total *= 2
 	end
+	if os.clock() < session.braveUntil then
+		total *= session.braveTimes
+	end
 	if os.clock() < session.shrineUntil then
 		total *= Config.ShrineBoost
 	end
-	total *= 1 + Deep.count(session.data.echoes) * Deep.Lesson
+	total *= 1 + Deep.ever(session.data.echoes) * Deep.Lesson
 	local helping = 0
 	for _, pet in Pets.out(session.data.pet) do
 		helping += Pets.boost(pet.id, (Pets.level(session.data.petXp[pet.id] or 0)), session.data.radiant[pet.id])
@@ -305,12 +325,12 @@ end
 
 function Sessions.addStrength(session: Session, amount: number)
 	session.petFed = 2
-	session.data.strength += amount * rate(session, "DoubleStrength") * Stats.bonus(session.data.top, "strength") * Live.times("StrengthTimes")
+	session.data.strength += amount * rate(session, "DoubleStrength") * Stats.bonus(session.data.top, "strength") * (if Sessions.event == "Strength" then 2 else 1) * Live.times("StrengthTimes")
 end
 
 function Sessions.addStamina(session: Session, amount: number)
 	session.petFed = 2
-	session.data.stamina += amount * rate(session, "DoubleStamina") * Stats.bonus(session.data.top, "stamina") * Live.times("StaminaTimes")
+	session.data.stamina += amount * rate(session, "DoubleStamina") * Stats.bonus(session.data.top, "stamina") * (if Sessions.event == "Stamina" then 2 else 1) * Live.times("StaminaTimes")
 end
 
 local function upgrade(session: Session, line: Items.Line): number
@@ -341,7 +361,7 @@ function Sessions.earnCash(player: Player, amount: number): number
 	end
 	local gold = if session.data.top >= Config.GoldRebirths then Config.GoldBonus else 1
 	local group = if session.member then 1 + Config.GroupBonus else 1
-	amount = math.floor(amount * upgrade(session, "Ryo") * gold * group * Stats.bonus(session.data.top, "ryo") * Live.times("RyoTimes") + 0.001)
+	amount = math.floor(amount * upgrade(session, "Ryo") * gold * group * Stats.bonus(session.data.top, "ryo") * (if Sessions.event == "Ryo" then 2 else 1) * Live.times("RyoTimes") + 0.001)
 	session.data.cash += amount
 	Live.earned(player, "Ryo", amount, session.data.cash)
 	return amount

@@ -117,7 +117,16 @@ local function tell(screen: ScreenGui, shade: Frame, stillWanted: () -> boolean)
 	ink.Thickness = 2.5
 	ink.Color = Color3.fromRGB(12, 12, 34)
 	ink.Parent = line
+	local onward = false -- a press anywhere goes to the next part
+	local press = Instance.new("TextButton")
+	press.Name, press.Size, press.Text = "Press", UDim2.fromScale(1, 1), ""
+	press.BackgroundTransparency, press.ZIndex = 1, 2
+	press.Activated:Connect(function()
+		onward = true
+	end)
+	press.Parent = film
 	for _, scene in STORY do
+		onward = false
 		-- The picture dims, changes, and comes back.
 		shot, started = scene, os.clock()
 		seconds = 1.9 + #scene.text * 0.03
@@ -128,11 +137,14 @@ local function tell(screen: ScreenGui, shade: Frame, stillWanted: () -> boolean)
 		tween(line, 0.7, Enum.EasingStyle.Quad, { TextTransparency = 0 })
 		tween(ink, 0.7, Enum.EasingStyle.Quad, { Transparency = 0 })
 		Voice.say("Story", scene.text)
-		if not hold(seconds - 0.5, stillWanted) then
-			return false
+		local stop = os.clock() + seconds - 0.5
+		while not onward and os.clock() < stop do
+			if not hold(0.1, stillWanted) then
+				return false
+			end
 		end
 		local cap = os.clock() + 2.5
-		while Voice.speaking() and os.clock() < cap do
+		while not onward and Voice.speaking() and os.clock() < cap do
 			if not hold(0.1, stillWanted) then
 				return false
 			end

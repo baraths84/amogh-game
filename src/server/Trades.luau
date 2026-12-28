@@ -256,7 +256,7 @@ tradeRemote.OnServerEvent:Connect(function(player: Player, what: unknown, value:
 	local side = sideOf(deal, player)
 	if what == "Add" and type(value) == "string" and #side.offer < MOST then
 		local pet = Pets.find(value)
-		if pet and not pet.pass and (session.data.spares[value] or 0) > countIn(side.offer, value) then
+		if pet and not pet.pass and not pet.costume and (session.data.spares[value] or 0) > countIn(side.offer, value) then
 			table.insert(side.offer, value)
 			changed(deal)
 		end

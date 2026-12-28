@@ -370,9 +370,16 @@ function Hud.build(parent: Instance)
 	local notice = Ui.label("Notice", UDim2.new(0.5, -350, 0, 8), UDim2.fromOffset(700, 26), 20, gui)
 	notice.TextStrokeTransparency = 0.3
 	notice.Text = ""
-	local status = Ui.label("Status", UDim2.new(0.5, -350, 0, 36), UDim2.fromOffset(700, 20), 16, gui)
+	local status = Ui.label("Status", UDim2.new(0.5, 0, 0, 38), UDim2.fromOffset(0, 26), 18, gui)
+	status.AnchorPoint = Vector2.new(0.5, 0)
+	status.AutomaticSize = Enum.AutomaticSize.X
 	status.TextStrokeTransparency = 0.4
+	status.BackgroundColor3 = Ui.Ink -- a dark band behind it, so it reads over anything
 	status.Text = ""
+	Ui.round(status, 8)
+	local room = Instance.new("UIPadding")
+	room.PaddingLeft, room.PaddingRight = UDim.new(0, 14), UDim.new(0, 14)
+	room.Parent = status
 
 	gui.Parent = parent
 	return {
@@ -436,6 +443,10 @@ function Hud.build(parent: Instance)
 		bossText = bossText,
 		notice = notice,
 		status = status,
+		setStatus = function(text: string)
+			status.Text = text
+			status.BackgroundTransparency = if text == "" then 1 else 0.35
+		end,
 		news = news,
 	}
 end

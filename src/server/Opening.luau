@@ -1,7 +1,7 @@
 --!strict
 -- The first thing a new player does: fight the Hush, on a rock high over the
--- islands, with all the power a champion had long ago. Halfway through it's cut
--- short, and the story begins. It pays nothing and can't be lost.
+-- islands, with all the power a champion had long ago. A quarter of the way in it's
+-- cut short, and the story begins. It pays nothing and can't be lost.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Combat = require(script.Parent.Combat)
@@ -12,8 +12,8 @@ local Sessions = require(script.Parent.Sessions)
 local STAND = 3.3
 local SLOTS = 8 -- rocks side by side, so new players don't share one
 local HITS = 34 -- blasts it could take, if you got to finish
-local HALF = 0.5
-local LEAST, MOST = 7, 15 -- seconds of fighting before the cut
+local LEFT = 0.75 -- how much health the Hush has left at the cut
+local LEAST, MOST = 4, 12 -- seconds of fighting before the cut
 local CUT_SECONDS = 6 -- the most the cut takes before you're put back anyway
 
 local remote = Sessions.remote("Opening")
@@ -94,7 +94,7 @@ local function fight(player: Player, play: Play)
 		while plays[player] == play and not play.cut do
 			task.wait(0.1)
 			local foe, time = play.foe, os.clock() - began
-			if time > MOST or (foe and time > LEAST and foe.health < foe.maxHealth * HALF) then
+			if time > MOST or (foe and time > LEAST and foe.health < foe.maxHealth * LEFT) then
 				over()
 			end
 		end

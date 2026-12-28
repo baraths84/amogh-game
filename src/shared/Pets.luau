@@ -16,12 +16,16 @@ export type Pet = {
 	at: Vector3?, -- where to find it. These match scripts/build_map.py
 	where: string, -- a clue for the Index
 	pass: string?, -- the Robux pass in Items.Passes that gives it
+	base: string?, -- a limited pet is this animal
+	costume: string?, -- wearing this
 }
 -- rebirths hides a page, and everyone on it, until you have that many
-export type Group = { id: string, name: string, color: Color3, prize: number, rebirths: number? }
+export type Group = { id: string, name: string, color: Color3, prize: number, rebirths: number?, weekly: boolean? }
 export type Recipe = { light: string, shadow: string, makes: string }
 
 local rgb = Color3.fromRGB
+
+local Limited = require(script.Parent.Limited)
 
 local Pets = {}
 
@@ -39,6 +43,7 @@ Pets.Groups = {
 	{ id = "Under", name = "UNDER", color = rgb(110, 206, 196), prize = 12000, rebirths = 5 },
 	{ id = "Summit", name = "SUMMIT", color = rgb(255, 190, 120), prize = 15000 },
 	{ id = "Ultimate", name = "ULTIMATE", color = rgb(255, 120, 120), prize = 50000, rebirths = 20 },
+	{ id = "Limited", name = "THIS WEEK", color = rgb(255, 96, 150), prize = 0, weekly = true }, -- from src/shared/Limited.luau
 } :: { Group }
 
 Pets.Rarities = {
@@ -46,6 +51,7 @@ Pets.Rarities = {
 	Rare = rgb(88, 170, 255),
 	Epic = rgb(190, 110, 255),
 	Mythic = rgb(255, 176, 60),
+	Limited = rgb(255, 96, 150),
 } :: { [string]: Color3 }
 
 local FIRE, WATER, WIND, STORM = "beat Emberjaw, the fire boss", "beat Tidemaw, the water boss", "beat Galewing, the wind boss", "beat Voltusk, the lightning boss"
@@ -118,6 +124,16 @@ Pets.List = {
 	{ id = "inkling", group = "Under", side = "Shadow", rarity = "Mythic", name = "Inkling", animal = "Little octopus", boost = 0.48, color = rgb(92, 62, 120), accent = rgb(255, 236, 196), where = "read all eight of Suri's letters" },
 	{ id = "vow", group = "Under", side = "Light", rarity = "Mythic", name = "Vow", animal = "Black swan", boost = 0.6, color = rgb(40, 38, 56), accent = rgb(255, 214, 150), where = "finish the Under's story" },
 
+	{ id = "lull", group = "Under", side = "Shadow", rarity = "Rare", name = "Lull", animal = "Glass bat", boost = 0.31, color = rgb(116, 170, 178), accent = rgb(206, 255, 244), where = UNDER },
+	{ id = "cairn", group = "Under", side = "Light", rarity = "Epic", name = "Cairn", animal = "Stone tortoise", boost = 0.42, color = rgb(118, 124, 128), accent = rgb(142, 232, 170), where = UNDER },
+	{ id = "blot", group = "Under", side = "Shadow", rarity = "Epic", name = "Blot", animal = "Ink hedgehog", boost = 0.46, color = rgb(52, 46, 72), accent = rgb(214, 66, 72), where = "beat the Unwriter 3 times" },
+	{ id = "hark", group = "Under", side = "Light", rarity = "Mythic", name = "Hark", animal = "Lyrebird", boost = 0.65, color = rgb(108, 78, 92), accent = rgb(255, 206, 120), where = "win the last fight under the roots" },
+
+	{ id = "flurry", group = "Quest", side = "Light", rarity = "Rare", name = "Flurry", animal = "Whirlwind weasel", boost = 0.16, color = rgb(214, 224, 220), accent = rgb(120, 214, 178), where = "survive a disaster" },
+	{ id = "comet", group = "Quest", side = "Light", rarity = "Epic", name = "Comet", animal = "Shooting-star hare", boost = 0.27, color = rgb(80, 86, 156), accent = rgb(255, 224, 132), where = "survive 8 disasters" },
+	{ id = "brolly", group = "Quest", side = "Light", rarity = "Epic", name = "Brolly", animal = "Umbrella frog", boost = 0.32, color = rgb(118, 192, 108), accent = rgb(74, 140, 80), where = "survive 20 disasters" },
+	{ id = "calico", group = "Quest", side = "Light", rarity = "Epic", name = "Calico", animal = "Festival cat", boost = 0.35, color = rgb(252, 244, 230), accent = rgb(232, 132, 60), where = "finish the daily missions on every day of the week" },
+
 	{ id = "tumble", group = "Summit", side = "Light", rarity = "Rare", name = "Tumble", animal = "Pangolin", boost = 0.22, color = rgb(196, 150, 104), accent = rgb(118, 82, 60), where = "rebirth 5 times to meet it" },
 	{ id = "truffle", group = "Summit", side = "Light", rarity = "Rare", name = "Truffle", animal = "Dream tapir", boost = 0.27, color = rgb(70, 64, 88), accent = rgb(244, 240, 250), where = "rebirth 11 times to meet it" },
 	{ id = "marble", group = "Summit", side = "Light", rarity = "Epic", name = "Marble", animal = "Snow leopard", boost = 0.33, color = rgb(232, 236, 242), accent = rgb(96, 104, 128), where = "rebirth 16 times to meet it" },
@@ -156,13 +172,40 @@ function Pets.of(group: string): { Pet }
 	return list
 end
 
+-- The pets of the week aren't in the list. They're put together from their id.
+local made: { [string]: Pet } = {}
+local function limited(id: string): Pet?
+	local base, theme = Limited.read(id)
+	if base and theme and not made[id] then
+		for _, pet in Pets.List do
+			if pet.id == base then
+				made[id] = {
+					id = id,
+					base = base,
+					costume = theme.id,
+					group = "Limited",
+					side = pet.side,
+					rarity = "Limited",
+					name = `{theme.name} {pet.name}`,
+					animal = pet.animal,
+					boost = 0.35,
+					color = pet.color:Lerp(theme.color, 0.78),
+					accent = theme.accent,
+					where = "won in an earlier week",
+				}
+			end
+		end
+	end
+	return made[id]
+end
+
 function Pets.find(id: string): Pet?
 	for _, pet in Pets.List do
 		if pet.id == id then
 			return pet
 		end
 	end
-	return nil
+	return limited(id)
 end
 
 -- Pets share the list of owned items, so their ids get a prefix there.

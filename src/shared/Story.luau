@@ -57,7 +57,7 @@ Story.Chapters = {
 	},
 	{
 		title = "FACE THE HUSH",
-		goal = "Beat the Hush in the tower",
+		goal = "Press BATTLE and beat the Hush in the tower",
 		cash = 1000,
 		after = {
 			"You did it! The Hush is quiet, and the Spirit Tree is in bloom!",

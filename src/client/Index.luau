@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Items = require(Shared:WaitForChild("Items"))
+local Limited = require(Shared:WaitForChild("Limited"))
 local Pets = require(Shared:WaitForChild("Pets"))
 local Prizes = require(Shared:WaitForChild("Prizes"))
 local Stats = require(Shared:WaitForChild("Stats"))
@@ -13,9 +14,40 @@ local Panels = require(script.Parent.Panels)
 local Sale = require(script.Parent.Sale)
 local Ui = require(script.Parent.Ui)
 
+local player = game:GetService("Players").LocalPlayer
 local MOST = 0 -- pets on the biggest page
 for _, group in Pets.Groups do
 	MOST = math.max(MOST, #Pets.of(group.id))
+end
+MOST = math.max(MOST, 30)
+
+-- The pets on a page. The page of the week has the ones you can win now, then the ones
+-- you've won before.
+local function pageOf(group: string): { Pets.Pet }
+	if group ~= "Limited" then
+		return Pets.of(group)
+	end
+	local list = {}
+	for _, board in Limited.Boards do
+		table.insert(list, Pets.find(Limited.pet(board.id, Limited.week(os.time()))) :: Pets.Pet)
+	end
+	for id in string.gmatch(player:GetAttribute("Found") :: string? or "", "lim_[%a_]+") do
+		local pet = Pets.find(id)
+		if pet and not table.find(list, pet) and #list < MOST then
+			table.insert(list, pet)
+		end
+	end
+	return list
+end
+
+-- The board that gives this pet right now
+local function boardOf(pet: Pets.Pet): Limited.Board?
+	for _, board in Limited.Boards do
+		if Limited.pet(board.id, Limited.week(os.time())) == pet.id then
+			return board
+		end
+	end
+	return nil
 end
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local petRemote = remotes:WaitForChild("Pet") :: RemoteEvent
@@ -24,7 +56,6 @@ local fuseRemote = remotes:WaitForChild("Fuse") :: RemoteEvent
 local radiantRemote = remotes:WaitForChild("MakeRadiant") :: RemoteEvent
 local prizeRemote = remotes:WaitForChild("IndexPrize") :: RemoteEvent
 
-local player = game:GetService("Players").LocalPlayer
 local Index = {}
 
 local function passOf(pet: Pets.Pet): Items.Pass?
@@ -75,7 +106,7 @@ end
 function Index.prizeReady(): boolean
 	for _, group in Pets.Groups do
 		local found, total = progress(group.id)
-		if found == total and not Panels.has("Prizes", group.id) then
+		if not group.weekly and found == total and not Panels.has("Prizes", group.id) then
 			return true
 		end
 	end
@@ -100,7 +131,7 @@ function Index.build(gui: Instance)
 		tab.TextSize = if #group.name > 7 then 10 else 13
 		tab.Activated:Connect(function()
 			page = group
-			chosen = Pets.of(group.id)[1]
+			chosen = pageOf(group.id)[1]
 			Panels.refresh()
 		end)
 		tabs[i] = tab
@@ -118,7 +149,7 @@ function Index.build(gui: Instance)
 		local card = Panels.card("Card" .. i, UDim2.fromOffset(6 + column * 128, 2 + row * 152), Vector2.new(120, 146), Ui.Panel, shelf)
 		local draw = Panels.petView(card.picture)
 		card.button.Activated:Connect(function()
-			local pet = Pets.of(page.id)[i]
+			local pet = pageOf(page.id)[i]
 			if pet then
 				chosen, sure = pet, 0
 				Panels.refresh()
@@ -142,7 +173,7 @@ function Index.build(gui: Instance)
 	local drawBig = Panels.petView(picture)
 	local title = Ui.label("Name", UDim2.fromOffset(0, 146), UDim2.new(1, 0, 0, 24), 21, side)
 	local kind = Ui.label("Kind", UDim2.fromOffset(0, 170), UDim2.new(1, 0, 0, 18), 14, side)
-	local about = Ui.label("About", UDim2.fromOffset(12, 192), UDim2.new(1, -24, 0, 66), 14, side)
+	local about = Ui.label("About", UDim2.fromOffset(12, 192), UDim2.new(1, -24, 0, 70), 13, side)
 	about.TextWrapped = true
 	about.TextColor3 = Panels.Soft
 	local radiant = Ui.button("Radiant", UDim2.fromOffset(12, 264), UDim2.new(1, -24, 0, 36), Vector2.zero, Ui.Purple, side)
@@ -172,20 +203,33 @@ function Index.build(gui: Instance)
 	local function detail()
 		local pet = chosen
 		local have, found = mine(pet), Panels.has("Found", pet.id)
-		local level = Pets.level(Panels.count("PetXp", pet.id))
+		local level, along = Pets.level(Panels.count("PetXp", pet.id))
 		local shines = Panels.has("Radiant", pet.id)
 		local spares = Panels.count("Spares", pet.id)
-		drawBig(pet, Pets.stage(level), shines, not found and not have)
+		local board = boardOf(pet)
+		drawBig(pet, Pets.stage(level), shines, not found and not have and not board)
 		picture.BackgroundColor3 = pet.accent:Lerp(Ui.Panel, 0.6)
 		rim.Color = Pets.Rarities[pet.rarity]
-		title.Text = if found or have then pet.name else "???"
-		kind.Text = `{string.upper(pet.rarity)}{if found or have then "  •  " .. pet.animal else ""}`
+		title.Text = if found or have or board then pet.name else "???"
+		kind.Text = `{string.upper(pet.rarity)}{if found or have or board then "  •  " .. pet.animal else ""}`
 		kind.TextColor3 = Pets.Rarities[pet.rarity]
 		local percent = math.floor(Pets.boost(pet.id, level, shines) * 100 + 0.5)
 		local recipe = recipeFor(pet)
 		local lines = {}
-		if have then
+		if board and not have then
+			local left = Limited.secondsLeft(os.time())
+			local place = string.match(player:GetAttribute("WeekPlaces") :: string? or "", board.id .. "=(%d+)")
+			table.insert(lines, `+{percent}% to all training`)
+			table.insert(lines, board.about .. ".")
+			table.insert(lines, (if place then `You're number {place} now. ` else "") .. `{left // 86400}d {left % 86400 // 3600}h left`)
+		elseif have then
 			table.insert(lines, `Level {level}  •  +{percent}% to all training`)
+			-- How to level it up, and how far it has to go
+			if level < Pets.MaxLevel then
+				table.insert(lines, `TO LEVEL UP: {if isOut(pet) then "" else "call it, then "}train while it's with you. {math.floor(along * 100)}% to level {level + 1}`)
+			else
+				table.insert(lines, "Top level!")
+			end
 			table.insert(lines, `{spares} {if spares == 1 then "spare" else "spares"}. {Pets.RadiantCost} make it Radiant`)
 		else
 			table.insert(lines, `+{percent}% to all training`)
@@ -242,7 +286,7 @@ function Index.build(gui: Instance)
 			tabs[i].TextColor3 = if on then Ui.Panel else Ui.White
 			Ui.outline(tabs[i], if on then Ui.White else Panels.Rim)
 		end
-		local list = Pets.of(page.id)
+		local list = pageOf(page.id)
 		shelf.CanvasSize = UDim2.fromOffset(0, math.ceil(#list / 3) * 152 + 2)
 		for i, slot in cards do
 			local pet = list[i]
@@ -253,20 +297,22 @@ function Index.build(gui: Instance)
 				local have = mine(pet)
 				local found = have or Panels.has("Found", pet.id)
 				local level = Pets.level(Panels.count("PetXp", pet.id))
-				slot.draw(pet, Pets.stage(level), Panels.has("Radiant", pet.id), not found)
+				slot.draw(pet, Pets.stage(level), Panels.has("Radiant", pet.id), not found and not pet.costume)
 				card.picture.BackgroundColor3 = pet.accent:Lerp(Ui.Panel, 0.6)
-				card.name.Text = if found then pet.name else "???"
+				card.name.Text = if found or pet.costume then pet.name else "???"
 				card.line.Text = pet.rarity
 				card.line.TextColor3 = Pets.Rarities[pet.rarity]
 				local out = isOut(pet)
-				local text = if out then "WITH YOU" elseif have then `LV {level}` elseif found then "FOUND" elseif pet.price then "FOR SALE" else "HIDDEN"
+				local text = if out then "WITH YOU" elseif have then `LV {level}` elseif found then "FOUND" elseif pet.costume then "WIN IT" elseif pet.price then "FOR SALE" else "HIDDEN"
 				Panels.setTag(card.tag, text, if out then Ui.Green elseif have then Ui.Blue elseif pet.price and not found then Ui.Gold else Ui.Panel)
 				Ui.outline(card.button, if pet == chosen then Ui.White elseif out then Ui.Green else Panels.Rim)
 			end
 		end
 		local found, total = progress(page.id)
 		local paid = Panels.has("Prizes", page.id)
-		prize.Text = if paid
+		prize.Text = if page.weekly
+			then "New pets every Monday. They can't be traded"
+			elseif paid
 			then "PAGE COMPLETE ✓"
 			elseif found == total then `CLAIM {Stats.format(page.prize)} RYO + 3 KEYS`
 			else `{found}/{total} found  •  Prize: {Stats.format(page.prize)} Ryo + 3 keys`

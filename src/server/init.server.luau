@@ -6,6 +6,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Days = require(Shared:WaitForChild("Days"))
 local Islets = require(script.Islets)
 local Live = require(script.Live)
 local Trials = require(script.Trials)
@@ -16,7 +17,9 @@ local Tour = require(Shared:WaitForChild("Tour"))
 local Arts = require(script.Arts)
 local Boards = require(script.Boards)
 local Brawl = require(script.Brawl)
+local Calamity = require(script.Calamity)
 local Combat = require(script.Combat)
+local Missions = require(script.Missions)
 local Duels = require(script.Duels)
 local Flight = require(script.Flight)
 local Forms = require(script.Forms)
@@ -237,6 +240,7 @@ TestMenu.start()
 Islets.start()
 Trials.start()
 Under.start()
+Calamity.start()
 Spirits.start()
 Forms.start()
 Matches.start()
@@ -389,12 +393,19 @@ task.spawn(function()
 	end
 end)
 
--- Weekends are special: 2x aura all Saturday, and on Sunday bosses wake twice as
--- often and drop more. Days change at midnight UTC.
+-- All of a day's missions done, on a new day of the week. All seven win something.
+Missions.onStamp = function(player: Player, session: Sessions.Session, stamped: number)
+	Sessions.notify(player, `{Days.List[Days.index(os.time())].title} stamp! {stamped} of 7`, Days.List[Days.index(os.time())].color)
+	if stamped == 7 then
+		Rewards.give(player, session, { pet = "calico" })
+		Rewards.style(player, session, "sevenlights")
+	end
+end
+
+-- Every day has its own theme (src/shared/Days.luau).
 task.spawn(function()
 	while true do
-		local day = (os.time() // 86400 + 4) % 7 -- 0 is Sunday
-		Sessions.event = if day == 6 then "Aura" elseif day == 0 then "Boss" else ""
+		Sessions.event = Days.List[Days.index(os.time())].id
 		Workspace:SetAttribute("Event", Sessions.event)
 		task.wait(30)
 	end

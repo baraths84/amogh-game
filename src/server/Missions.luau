@@ -3,12 +3,16 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Days = require(Shared:WaitForChild("Days"))
 local List = require(Shared:WaitForChild("Missions"))
 local Sessions = require(script.Parent.Sessions)
 
 local GOLD = Color3.fromRGB(255, 215, 70)
 
 local Missions = {}
+
+-- Set by src/server/init.server.luau: a new weekday with every mission done, and how many that makes
+Missions.onStamp = function(_: Player, _: Sessions.Session, _: number) end
 
 -- Runs twice a second for everyone.
 function Missions.update(player: Player, session: Sessions.Session)
@@ -42,6 +46,15 @@ function Missions.update(player: Player, session: Sessions.Session)
 	player:SetAttribute("MissionDay", today)
 	player:SetAttribute("MissionsDone", done)
 	if justDone and done == #list then
+		local weekday = "Day" .. Days.index(os.time())
+		local stamped = 1
+		for i = 1, 7 do
+			stamped += if weekday ~= "Day" .. i and data.meters["Day" .. i] then 1 else 0
+		end
+		if not data.meters[weekday] then
+			data.meters[weekday] = 1
+			Missions.onStamp(player, session, stamped)
+		end
 		local cash = Sessions.earnCash(player, List.AllReward)
 		data.boostUntil = math.max(os.time(), data.boostUntil) + List.AllBoostMinutes * 60
 		Sessions.notify(player, `ALL MISSIONS DONE! +{cash} Ryo and {List.AllBoostMinutes} minutes of 2x`, GOLD)

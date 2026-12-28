@@ -1,16 +1,17 @@
 --!strict
--- A small wooden sign near where you start, on days when something special is on.
+-- A small wooden sign near where you start, with today's theme. New players don't
+-- see it until they've rebirthed once.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local Days = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Days"))
 local Ui = require(script.Parent.Ui)
 
-local SIGNS = {
-	Aura = { title = "AURA SATURDAY", line = "Everyone earns 2x aura today!", color = Color3.fromRGB(255, 176, 74) },
-	Boss = { title = "BOSS SUNDAY", line = "Bosses wake twice as often and drop more spirits!", color = Color3.fromRGB(255, 110, 90) },
-}
 local WOOD = Color3.fromRGB(96, 58, 42)
 
 local Festival = {}
+local player = Players.LocalPlayer
 local shown: Model? = nil
 
 local function part(name: string, size: Vector3, where: CFrame, parent: Instance): Part
@@ -30,8 +31,8 @@ local function update()
 		shown:Destroy()
 		shown = nil
 	end
-	local sign = SIGNS[Workspace:GetAttribute("Event") :: string? or ""]
-	if not sign then
+	local sign = Days.find(Workspace:GetAttribute("Event") :: string?)
+	if not sign or (player:GetAttribute("Top") :: number? or 0) < 1 then
 		return
 	end
 	local model = Instance.new("Model")
@@ -63,6 +64,7 @@ end
 
 function Festival.start()
 	Workspace:GetAttributeChangedSignal("Event"):Connect(update)
+	player:GetAttributeChangedSignal("Top"):Connect(update)
 	update()
 end
 

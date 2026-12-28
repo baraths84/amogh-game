@@ -284,6 +284,79 @@ function BODIES.Knight(add: Add): BasePart
 	return helm
 end
 
+-- A tall clerk made of wet pages, with nothing written on its face, and a brush as
+-- long as a boat to paint people out of their own stories
+function BODIES.Scribe(add: Add): BasePart
+	local PAGE, STAIN, VIOLET = rgb(214, 204, 182), rgb(28, 22, 40), rgb(176, 140, 255)
+	local function middle(s: State): CFrame
+		return move(0, 0.5 + math.sin(s.time * 1.1) * 0.22, 0) * turn(-0.12 - s.pace * 0.14, math.sin(s.time * 0.5) * 0.08 - s.anger * 0.4, 0)
+	end
+	add("Robe", Vector3.new(1.5, 2.6, 1.1), STAIN, CLOTH, true, middle)
+	add("Collar", Vector3.new(1.9, 0.5, 1.4), PAGE, CLOTH, true, function(s: State)
+		return middle(s) * move(0, 1.25, 0)
+	end)
+	for i = 1, 14 do -- pages for a coat, each with a line or two left on it
+		local angle, row = i * 2.4, i % 3
+		local function sheet(s: State): CFrame
+			return middle(s) * turn(0, angle, 0) * move(0, 0.9 - row * 0.95, 0.62 + row * 0.16) * turn(0.22 + math.sin(s.time * 1.9 + i) * 0.1 + s.pace * 0.2, 0, math.sin(i * 1.7) * 0.18)
+		end
+		add("Page", Vector3.new(0.85, 1.15, 0.05), if i % 4 == 0 then OLD else PAGE, CLOTH, false, sheet)
+		add("Writing", Vector3.new(0.55, 0.06, 0.07), STAIN, CLOTH, false, function(s: State)
+			return sheet(s) * move(0, 0.25, 0.01)
+		end)
+		add("Writing", Vector3.new(0.4, 0.06, 0.07), STAIN, CLOTH, false, function(s: State)
+			return sheet(s) * move(-0.07, 0.02, 0.01)
+		end)
+	end
+	rags(add, 8, -0.8, 2.8, 0.8)
+	local function face(s: State): CFrame
+		return middle(s) * move(0, 2.15, -0.2) * turn(-s.anger * 0.25, math.sin(s.time * 0.7) * 0.2, math.sin(s.time * 0.45) * 0.12)
+	end
+	local head = add("Hood", Vector3.new(1.5, 1.8, 1.4), STAIN, CLOTH, true, face)
+	add("Mask", Vector3.new(1.05, 1.4, 0.3), PAGE, STONE, true, function(s: State)
+		return face(s) * move(0, 0, -0.62)
+	end)
+	for side = -1, 1, 2 do -- two strokes where the eyes were painted over
+		add("Stroke", Vector3.new(0.34, 0.09, 0.1), STAIN, CLOTH, false, function(s: State)
+			return face(s) * move(side * 0.26, 0.16, -0.79) * turn(0, 0, side * -0.2)
+		end)
+		add("Tear", Vector3.new(0.07, 0.6, 0.08), VIOLET, NEON, false, function(s: State)
+			return face(s) * move(side * 0.26, -0.2, -0.77)
+		end)
+		add("HatPin", Vector3.new(0.1, 1.5, 0.1), OLD, STONE, false, function(s: State)
+			return face(s) * move(side * 0.5, 1.05, 0.1) * turn(0, 0, -side * 0.7)
+		end)
+	end
+	add("Hat", Vector3.new(1.9, 0.25, 1.5), STAIN, CLOTH, false, function(s: State)
+		return face(s) * move(0, 0.8, 0)
+	end)
+	local function grip(s: State): CFrame -- swings the brush down as it lunges
+		return middle(s) * move(1.25, 0.7, -0.3) * turn(-0.5 + s.anger * 1.9, 0, -0.3)
+	end
+	add("BrushArm", Vector3.new(0.4, 0.4, 1.7), STAIN, CLOTH, false, function(s: State)
+		return grip(s) * move(0, 0, -0.7)
+	end)
+	add("Handle", Vector3.new(0.2, 5.4, 0.2), RUST, Enum.Material.Wood, false, function(s: State)
+		return grip(s) * move(0, 0.9, -1.55)
+	end)
+	add("Ferrule", Vector3.new(0.44, 0.5, 0.44), OLD, METAL, false, function(s: State)
+		return grip(s) * move(0, 3.7, -1.55)
+	end)
+	add("Bristles", Vector3.new(0.8, 1.3, 0.8), PITCH, HIDE, true, function(s: State)
+		return grip(s) * move(0, 4.4, -1.55)
+	end)
+	add("WetTip", Vector3.new(0.5, 0.7, 0.5), VIOLET, NEON, true, function(s: State)
+		return grip(s) * move(0, 5, -1.55)
+	end)
+	add("OffArm", Vector3.new(0.34, 1.8, 0.34), STAIN, CLOTH, false, function(s: State)
+		return middle(s) * move(-1.2, 0.1, -0.3) * turn(0.9 - s.anger * 0.4, 0, -0.35)
+	end)
+	add("Inkpot", Vector3.new(0.7, 0.7, 0.7), STEEL, METAL, true, function(s: State)
+		return middle(s) * move(-1.5, -0.9, -1) * turn(0, 0, math.sin(s.time * 1.5) * 0.2)
+	end)
+	return head
+end
+
 -- Builds one anywhere, for the fights and for the film when you first come down
 function Terrors.build(kind: Wilds.Kind, parent: Instance): ({ Piece }, BasePart, Folder)
 	local folder = Instance.new("Folder")

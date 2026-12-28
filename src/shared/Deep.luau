@@ -101,6 +101,10 @@ Deep.Chapters = {
 		title = "SURI", goal = "Talk to Suri at the Last Gate", cash = 3000,
 		after = {},
 	},
+	{
+		title = "THE LAST ECHO", goal = "Something woke up at the Last Gate. Finish it", cash = 10000,
+		after = {},
+	},
 } :: { Chapter }
 
 -- Both endings are happy ones.
@@ -116,6 +120,20 @@ Deep.Endings = {
 		kairo = { "She's staying? Of course she is. Stubborn.", "Then I'll visit. Every week. I'll bring terrible songs.", "Thank you. I got to say goodbye properly this time." },
 	},
 } :: { [string]: { name: string, about: string, style: string, lines: { string }, kairo: { string } } }
+
+-- What Kairo says once Suri is free, before the last fight
+Deep.Stirring = { "Wait. Did the water just stop moving?", "The Hush is gone. But it was down there a hundred years. A place that empty keeps an echo.", "It's waking up under the gate, and it knows your name. Finish this. I'm with you." }
+
+-- The Echo of the Hush, as it gets weaker
+Deep.LastWords = {
+	[1] = "I REMEMBER YOU.",
+	[2] = "Everyone you free will be forgotten again.",
+	[3] = "I am what is left when the last voice stops.",
+	[4] = "Then... be... quiet...",
+}
+-- And who answers it, right before the end
+Deep.Together = { mira = "Not this time.", taro = "We're all still here!", oren = "Stand up, champion.", ines = "Everybody, SING!" } :: { [string]: string }
+
 Deep.SuriAt = v(0, 1.4, -24)
 Deep.SuriHome = Vector3.new(-17, 0.6, -28) -- beside Kairo's camp
 
@@ -136,8 +154,18 @@ function Deep.find(id: string): Echo?
 	return nil
 end
 
--- How many are in a list like { mira = 1 }
-function Deep.count(list: { [string]: any }): number
+-- How many you have right now in a list like { mira = 1 }. The Unwriter can make
+-- someone forget again, which leaves them in the list as 0.
+function Deep.count(list: { [string]: number }): number
+	local count = 0
+	for _, have in list do
+		count += if have > 0 then 1 else 0
+	end
+	return count
+end
+
+-- How many you've ever had. What they taught you is never lost.
+function Deep.ever(list: { [string]: number }): number
 	local count = 0
 	for _ in list do
 		count += 1
@@ -145,7 +173,7 @@ function Deep.count(list: { [string]: any }): number
 	return count
 end
 
--- Has this chapter been done? The last two end with the Hollow, and with a choice.
+-- Has this chapter been done? The last three end with the Hollow, a choice, and the Echo.
 function Deep.done(number: number, echoes: number, letters: number): boolean
 	return if number == 1 then echoes >= 1 elseif number == 2 then echoes >= #Deep.Echoes elseif number == 3 then letters >= Deep.Enough else false
 end

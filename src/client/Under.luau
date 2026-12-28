@@ -19,9 +19,11 @@ local Sunset = require(script.Parent.Sunset)
 local Glow = require(script.Parent.Glow)
 local Guide = require(script.Parent.Guide)
 local Kairo = require(script.Parent.Kairo)
+local Speech = require(script.Parent.Speech)
 local Panels = require(script.Parent.Panels)
 local Sounds = require(script.Parent.Sounds)
 local Ui = require(script.Parent.Ui)
+local Waypoint = require(script.Parent.Waypoint)
 
 local rgb = Color3.fromRGB
 local TEAL, VIOLET, FLAME = rgb(126, 236, 214), rgb(160, 132, 230), rgb(255, 206, 140)
@@ -196,13 +198,25 @@ function Under.status(): string?
 	local awake = (Workspace:GetAttribute("HollowUntil") :: number? or 0) - now
 	local rest = (Workspace:GetAttribute("UnderRestUntil") :: number? or 0) - now
 	if awake > 0 then
-		return string.format("THE HOLLOW IS AWAKE under the roots  %d:%02d", awake // 60, awake % 60)
-	elseif rest > 0 then
+		return string.format("%s IS AWAKE under the roots  %d:%02d", if Workspace:GetAttribute("LastFight") then "THE LAST ECHO" else "THE HOLLOW", awake // 60, awake % 60)
+	elseif rest > 0 and Panels.stat("Deep") ~= 4 and Panels.stat("Deep") ~= 5 then
 		return string.format("The lanterns can be lit again in %d:%02d", rest // 60, rest % 60)
 	end
 	local lit = Workspace:GetAttribute("UnderLit") :: string? or ""
 	local count = if lit == "" then 0 else #string.split(lit, ",")
 	return if count > 0 then `Light the four lanterns: {count}/{#Worlds.Lanterns}` else Deep.goal() or `Light the four lanterns: {count}/{#Worlds.Lanterns}`
+end
+
+-- Where the arrow should point: your goal down there, or the way down if you've
+-- heard about it and never gone.
+function Under.where(here: Vector3): Waypoint.Goal?
+	if under() then
+		local at = Deep.where(here)
+		return if at then { at = at } else nil
+	elseif Worlds.knows(Panels.stat("Top")) and Panels.stat("UnderSeen") == 0 then
+		return { at = Worlds.Rift, way = "Rift" }
+	end
+	return nil
 end
 
 -- Runs a few times a second. True if its button is showing.
@@ -313,7 +327,7 @@ function Under.start(gui: Instance)
 			if under() then
 				return
 			end
-			task.wait(Kairo.say(line) + 0.4)
+			Speech.wait(Kairo.say(line) + 0.4)
 		end
 	end
 	for _, name in { "Loaded", "Top" } do

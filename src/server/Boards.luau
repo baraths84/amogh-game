@@ -1,13 +1,17 @@
 --!strict
--- The four leaderboards beside the spawn plaza. Two of them turn over now and then
--- to show the best of this week, which starts again every Monday.
+-- The four leaderboards beside the spawn plaza. They turn over now and then to show
+-- the best of this week, which starts again every Monday. The top 50 on each board of
+-- the week win its limited pet, from src/shared/Limited.luau.
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Pets = require(Shared:WaitForChild("Pets"))
 local Stats = require(Shared:WaitForChild("Stats"))
+local Limited = require(Shared:WaitForChild("Limited"))
+local Rewards = require(script.Parent.Rewards)
 local Sessions = require(script.Parent.Sessions)
 
 local ROWS = 10
@@ -17,8 +21,22 @@ local PAPER, RED = Color3.fromRGB(236, 220, 188), Color3.fromRGB(166, 44, 36)
 -- What you get when you join after a week you finished well
 local WEEK_PRIZES = { 3000, 2000, 1500, 750, 750, 750, 750, 750, 750, 750 }
 
-type Board = { part: string, title: string, key: string, weekly: boolean?, stat: (Stats.Data) -> number, text: (number) -> string }
+type Board = { part: string, title: string, key: string, weekly: string?, side: number?, stat: (Stats.Data) -> number, text: (number) -> string }
 type Row = { name: string, value: number }
+
+local places: { [number]: { [string]: number } } = {} -- where people here are on the boards of the week
+
+local function hours(value: number): string
+	return string.format("%dh %02dm", value // 3600, value % 3600 // 60)
+end
+
+local function bossWins(data: Stats.Data): number
+	local all = 0
+	for _, wins in data.bossWins do
+		all += wins
+	end
+	return all
+end
 
 local BOARDS: { Board } = {
 	{ part = "AuraBoard", title = "Most Aura", key = "Top_Aura_v1", stat = function(data) return data.aura end, text = Stats.format },
@@ -28,16 +46,19 @@ local BOARDS: { Board } = {
 		title = "Most Time Played",
 		key = "Top_Time_v1",
 		stat = function(data) return data.timePlayed end,
-		text = function(value) return string.format("%dh %02dm", value // 3600, value % 3600 // 60) end,
+		text = hours,
 	},
 	{ part = "RobuxBoard", title = "Top Robux", key = "Top_Robux_v1", stat = function(data) return data.robuxSpent end, text = function(value) return "R$ " .. Stats.format(value) end },
-	{ part = "AuraBoard", title = "This Week: Aura", key = "Week_Aura_v1_", weekly = true, stat = function(data) return data.aura - data.weekAura end, text = Stats.format },
-	{ part = "CashBoard", title = "This Week: Ryo", key = "Week_Cash_v1_", weekly = true, stat = function(data) return data.cashEarned - data.weekCash end, text = function(value) return Stats.format(value) .. " Ryo" end },
+	{ part = "AuraBoard", title = "This Week: Aura", key = "Week_Aura_v1_", weekly = "aura", side = 1, stat = function(data) return data.aura - data.weekAura end, text = Stats.format },
+	{ part = "CashBoard", title = "This Week: Ryo", key = "Week_Cash_v1_", weekly = "cash", side = 1, stat = function(data) return data.cashEarned - data.weekCash end, text = function(value) return Stats.format(value) .. " Ryo" end },
+	{ part = "TimeBoard", title = "This Week: Time", key = "Week_Time_v1_", weekly = "time", side = 1, stat = function(data) return data.timePlayed - data.weekTime end, text = hours },
+	{ part = "RobuxBoard", title = "This Week: Robux", key = "Week_Robux_v1_", weekly = "fan", side = 1, stat = function(data) return data.robuxSpent - data.weekRobux end, text = function(value) return "R$ " .. Stats.format(value) end },
+	{ part = "AuraBoard", title = "This Week: Bosses", key = "Week_Boss_v1_", weekly = "boss", side = 2, stat = function(data) return bossWins(data) - data.weekBosses end, text = function(value) return Stats.format(value) .. " wins" end },
+	{ part = "CashBoard", title = "This Week: Tower", key = "Week_Tower_v1_", weekly = "tower", side = 2, stat = function(data) return data.floors - data.weekFloors end, text = function(value) return Stats.format(value) .. " floors" end },
 }
 
--- Weeks change on Monday at midnight UTC. Day 0, in 1970, was a Thursday.
 local function thisWeek(): number
-	return (os.time() // 86400 + 3) // 7
+	return Limited.week(os.time())
 end
 
 local names: { [number]: string } = {}
@@ -70,11 +91,18 @@ local function rows(board: Board): { Row }
 	local store = storeFor(board)
 	if store then
 		local ok, page = pcall(function()
-			return store:GetSortedAsync(false, ROWS):GetCurrentPage()
+			return store:GetSortedAsync(false, if board.weekly then Limited.Places else ROWS):GetCurrentPage()
 		end)
 		if ok then
-			for _, entry in page do
-				table.insert(found, { name = nameOf(tonumber(entry.key) or 0), value = Stats.unpack(entry.value) })
+			for place, entry in page do
+				local id = tonumber(entry.key) or 0
+				if board.weekly and places[id] then
+					places[id][board.weekly] = place
+				end
+				if place > ROWS then
+					continue -- on the board of the week, but there's no room to write it
+				end
+				table.insert(found, { name = nameOf(id), value = Stats.unpack(entry.value) })
 			end
 			return found
 		end
@@ -91,6 +119,7 @@ local function rows(board: Board): { Row }
 	return found
 end
 
+local KIND = 2 -- goes up when a board of the week is added
 local drawn: { [Board]: string } = {}
 
 local function read(board: Board)
@@ -101,6 +130,10 @@ local function read(board: Board)
 		end
 	end
 	drawn[board] = if #lines > 0 then table.concat(lines, "\n") else "Nobody yet. Be the first!"
+	if board.weekly then
+		local pet = Pets.find(Limited.pet(board.weekly, thisWeek())) :: Pets.Pet
+		drawn[board] ..= if board.weekly == "fan" then `\nEvery supporter gets {pet.name}` else `\nTop {Limited.Places} win {pet.name}`
+	end
 end
 
 local function draw(board: Board)
@@ -124,21 +157,29 @@ end
 local function newWeek(player: Player, session: Sessions.Session)
 	local data, now = session.data, thisWeek()
 	if data.week == now then
+		if data.weekKind < KIND then -- a save from before there were more boards
+			data.weekKind = KIND
+			data.weekTime, data.weekRobux, data.weekBosses, data.weekFloors = data.timePlayed, data.robuxSpent, bossWins(data), data.floors
+		end
 		return
 	end
 	local won = 0
+	local pets = {}
 	for _, board in BOARDS do
 		local store = if board.weekly and data.week > 0 then storeFor(board, data.week) else nil
 		if store then
 			local ok, page = pcall(function()
-				return store:GetSortedAsync(false, #WEEK_PRIZES):GetCurrentPage()
+				return store:GetSortedAsync(false, Limited.Places):GetCurrentPage()
 			end)
 			if not ok then
 				return
 			end
 			for place, entry in page do
 				if entry.key == tostring(player.UserId) then
-					won += WEEK_PRIZES[place]
+					won += if board.weekly == "fan" then 0 else WEEK_PRIZES[place] or 0 -- nothing is won by spending
+					if board.weekly ~= "fan" then
+						table.insert(pets, Limited.pet(board.weekly :: string, data.week))
+					end
 				end
 			end
 		end
@@ -146,7 +187,12 @@ local function newWeek(player: Player, session: Sessions.Session)
 	if Sessions.all[player] ~= session or data.week == now then
 		return -- they left, or this ran twice
 	end
-	data.week, data.weekAura, data.weekCash = now, data.aura, data.cashEarned
+	data.week, data.weekAura, data.weekCash, data.weekKind = now, data.aura, data.cashEarned, KIND
+	data.weekTime, data.weekRobux, data.weekBosses, data.weekFloors = data.timePlayed, data.robuxSpent, bossWins(data), data.floors
+	for _, pet in pets do
+		Sessions.notify(player, `You finished last week in the top {Limited.Places}!`, Color3.fromRGB(255, 200, 70))
+		Rewards.give(player, session, { pet = pet })
+	end
 	if won > 0 then
 		data.cash += won
 		Sessions.publish(player)
@@ -171,12 +217,23 @@ end
 function Boards.start()
 	task.spawn(function()
 		while true do
+			places = {}
+			for player in Sessions.all do
+				places[player.UserId] = {}
+			end
 			for _, board in BOARDS do
 				read(board)
 			end
-			for turn = 0, 3 do
+			for player in Sessions.all do
+				local list = {}
+				for board, place in places[player.UserId] or {} do
+					table.insert(list, `{board}={place}`)
+				end
+				player:SetAttribute("WeekPlaces", table.concat(list, ","))
+			end
+			for turn = 0, 3 do -- all time, the week, all time, the week's other boards
 				for _, board in BOARDS do
-					if (board.weekly == true) == (turn % 2 == 1) then
+					if (board.side or 0) == (if turn % 2 == 0 then 0 else (turn + 1) // 2) then
 						draw(board)
 					end
 				end

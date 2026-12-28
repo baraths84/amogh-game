@@ -19,7 +19,7 @@ local CALM_AFTER = 4 -- seconds with nothing near before the fight is over
 export type World = {
 	players: () -> { Player },
 	lit: (number) -> boolean,
-	down: (Player) -> (),
+	down: (Player, List.Kind?) -> (), -- and what it was that beat them
 }
 type Beast = {
 	kind: List.Kind,
@@ -31,6 +31,9 @@ type Beast = {
 	to: Vector3, -- where it's wandering or lunging
 	bit: boolean, -- this lunge has already hit someone
 	turns: number, -- attacks so far
+	leash: number,
+	sent: ((helpers: { [Player]: boolean }?) -> ())?, -- for one that was sent: called when it's beaten, or gives up
+	leaveAt: number,
 }
 
 local Wilds = {}
@@ -47,9 +50,24 @@ local function wander(beast: Beast): Vector3
 	return beast.den + Vector3.new(math.cos(angle) * far, 0, math.sin(angle) * far)
 end
 
+-- One that was sent goes for good
+local function retire(beast: Beast, helpers: { [Player]: boolean }?)
+	local i = table.find(beasts, beast)
+	if i then
+		table.remove(beasts, i)
+	end
+	if beast.fighter then
+		Combat.remove(beast.fighter)
+		beast.fighter = nil
+	end
+	if beast.sent then
+		beast.sent(helpers)
+	end
+end
+
 local function spawn(beast: Beast)
 	local kind = beast.kind
-	local reach = Vector3.new(List.Leash, 0, List.Leash)
+	local reach = Vector3.new(beast.leash, 0, beast.leash)
 	beast.doing, beast.to = "roam", wander(beast)
 	local new = Combat.addBot({
 		arena = List.Arena,
@@ -63,8 +81,13 @@ local function spawn(beast: Beast)
 		damage = 1,
 		skill = 0,
 	}, function(down)
+		local helpers = table.clone(down.helpers)
 		Combat.remove(down) -- and that's all. They pay nothing
 		beast.fighter = nil
+		if beast.sent then
+			retire(beast, helpers)
+			return
+		end
 		beast.backAt = os.clock() + BACK_AFTER
 	end)
 	local folder = (new.bot :: Combat.Bot).folder
@@ -100,7 +123,7 @@ local function prey(beast: Beast, from: Vector3): (Combat.Fighter?, number)
 	for _, one in Combat.inArena(List.Arena) do
 		if one.player then
 			local gap = flat(one.position - from).Magnitude
-			if gap < distance and flat(one.position - beast.den).Magnitude < List.Leash then
+			if gap < distance and flat(one.position - beast.den).Magnitude < beast.leash then
 				best, distance = one, gap
 			end
 		end
@@ -110,7 +133,10 @@ end
 
 local function think(beast: Beast, lit: (number) -> boolean)
 	local now, fighter, kind = os.clock(), beast.fighter, beast.kind
-	if not fighter then
+	if beast.sent and now > beast.leaveAt then
+		retire(beast)
+		return
+	elseif not fighter then
 		if now >= beast.backAt then
 			spawn(beast)
 		end
@@ -215,9 +241,15 @@ local function watch(player: Player, world: World)
 	if not me then
 		if near < List.Notice and not safe and not Sessions.flying(player) and player:GetAttribute("Trial") == nil and not root.Anchored then
 			calm[player] = nil
-			Combat.join(player, List.Arena, 1, false, function(down)
+			Combat.join(player, List.Arena, 1, false, function(down, by)
+				local kind: List.Kind? = nil
+				for _, beast in beasts do
+					if by and beast.fighter == by then
+						kind = beast.kind
+					end
+				end
 				Combat.remove(down)
-				world.down(player)
+				world.down(player, kind)
 			end)
 		end
 		return
@@ -236,6 +268,11 @@ local function watch(player: Player, world: World)
 end
 
 local function clear()
+	for _, beast in table.clone(beasts) do
+		if beast.sent then
+			retire(beast)
+		end
+	end
 	for _, beast in beasts do
 		if beast.fighter then
 			Combat.remove(beast.fighter)
@@ -254,6 +291,24 @@ function Wilds.forget(player: Player)
 	end
 end
 
+-- Sends one after somebody. It comes up out of the water a little way off, and
+-- stays until it's beaten or its time is up.
+function Wilds.send(kind: string, near: Vector3, seconds: number, lit: (number) -> boolean, over: (helpers: { [Player]: boolean }?) -> ())
+	local den = Vector3.new(near.X, 4.7, near.Z)
+	for try = 0, 23 do
+		local angle, far = try * 2.4 + math.random(), 30 + try * 2.5
+		local at = Vector3.new(near.X + math.cos(angle) * far, 4.7, near.Z + math.sin(angle) * far)
+		if not List.safe(at, lit) then
+			den = at
+			break
+		end
+	end
+	local beast: Beast = { kind = List.Kinds[kind], den = den, fighter = nil, backAt = 0, doing = "roam", untilTime = 0, to = den, bit = false, turns = 0, leash = List.HuntLeash, sent = over, leaveAt = os.clock() + seconds }
+	table.insert(beasts, beast)
+	spawn(beast)
+	beast.to = Vector3.new(near.X, 4.7, near.Z)
+end
+
 -- Runs for as long as someone is down there
 function Wilds.start(world: World)
 	if running then
@@ -262,12 +317,12 @@ function Wilds.start(world: World)
 	running = true
 	if #beasts == 0 then
 		for _, den in List.Dens do
-			table.insert(beasts, { kind = List.Kinds[den.kind], den = den.at, fighter = nil, backAt = 0, doing = "roam", untilTime = 0, to = den.at, bit = false, turns = 0 })
+			table.insert(beasts, { kind = List.Kinds[den.kind], den = den.at, fighter = nil, backAt = 0, doing = "roam", untilTime = 0, to = den.at, bit = false, turns = 0, leash = List.Leash, sent = nil, leaveAt = 0 })
 		end
 	end
 	task.spawn(function()
 		while #world.players() > 0 do
-			for _, beast in beasts do
+			for _, beast in table.clone(beasts) do
 				think(beast, world.lit)
 			end
 			for _, player in world.players() do

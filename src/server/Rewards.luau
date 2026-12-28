@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Items = require(Shared:WaitForChild("Items"))
 local Pets = require(Shared:WaitForChild("Pets"))
 local Prizes = require(Shared:WaitForChild("Prizes"))
 local Combat = require(script.Parent.Combat)
@@ -18,6 +19,7 @@ local Stats = require(Shared:WaitForChild("Stats"))
 
 local GOLD, PINK = Color3.fromRGB(255, 215, 70), Color3.fromRGB(255, 170, 214)
 local SPIN_SECONDS = 4.6 -- the wheel in src/client/Treats.luau stops just before
+local QUICK_SECONDS = 0.4 -- a quick spin only shows where it landed
 local SPIN_AGAIN = 4 -- a little sooner, so a press right after it stops always counts
 local DAY = 86400
 local CHAT_GAP = 4 -- seconds between chat messages, so it never fills up
@@ -82,7 +84,7 @@ function Rewards.givePet(player: Player, session: Sessions.Session, id: string):
 		player:SetAttribute("NewPet", `{id},{Workspace:GetServerTimeNow()}`)
 	end
 	-- The Under stays a secret for everyone who hasn't found it.
-	if pet.group ~= "Under" and (radiant or pet.rarity == "Epic" or pet.rarity == "Mythic") then
+	if pet.group ~= "Under" and (radiant or pet.rarity == "Epic" or pet.rarity == "Mythic" or pet.rarity == "Limited") then
 		Rewards.announce(player, `{player.DisplayName} found {pet.name}, {if radiant then "a Radiant" else "a"} {pet.rarity} {pet.animal}!`)
 	end
 	return `{if radiant then "RADIANT! " else ""}You got {pet.name} the {pet.animal}! +{math.floor(Pets.boost(id, 1, radiant) * 100 + 0.5)}% training`
@@ -110,6 +112,19 @@ function Rewards.give(player: Player, session: Sessions.Session, prize: Prizes.D
 	Sessions.publish(player)
 	Sessions.notify(player, message, color)
 	return message
+end
+
+-- An aura you win, and put on
+function Rewards.style(player: Player, session: Sessions.Session, id: string)
+	local data = session.data
+	if data.owned[id] then
+		return
+	end
+	data.owned[id] = true
+	data.style = id
+	local item = Items.find(id)
+	Sessions.publish(player)
+	Sessions.notify(player, `NEW AURA! {if item then item.name else id}`, if item then item.color else GOLD)
 end
 
 -- Random prizes ---------------------------------------------------------------
@@ -184,7 +199,7 @@ function Rewards.finishSpins(player: Player, session: Sessions.Session)
 end
 
 -- Always answers: with the prize the wheel lands on, or with why it won't turn.
-spinRemote.OnServerEvent:Connect(function(player: Player)
+spinRemote.OnServerEvent:Connect(function(player: Player, quick: unknown)
 	local session = Sessions.all[player]
 	if not session then
 		return
@@ -202,13 +217,13 @@ spinRemote.OnServerEvent:Connect(function(player: Player)
 		spinRemote:FireClient(player, nil, "No spins left")
 		return
 	end
-	session.spinUntil = os.clock() + SPIN_AGAIN
+	session.spinUntil = os.clock() + (if quick == true then QUICK_SECONDS else SPIN_AGAIN)
 	Sessions.publish(player)
 	local prize, index = Prizes.pick(Prizes.Wheel, math.random())
 	table.insert(session.spinPrizes, prize)
-	spinRemote:FireClient(player, index)
+	spinRemote:FireClient(player, index, nil, quick == true)
 	-- The wheel turns first, then you get it.
-	task.delay(SPIN_SECONDS, function()
+	task.delay(if quick == true then QUICK_SECONDS else SPIN_SECONDS, function()
 		if Sessions.all[player] == session then
 			Rewards.finishSpins(player, session)
 		end
@@ -337,7 +352,7 @@ end)
 pageRemote.OnServerEvent:Connect(function(player: Player, id: unknown)
 	local session = Sessions.all[player]
 	for _, group in Pets.Groups do
-		if session and group.id == id and not session.data.prizes[group.id] then
+		if session and group.id == id and not group.weekly and not session.data.prizes[group.id] then
 			for _, pet in Pets.of(group.id) do
 				-- The one you can only get with Robux doesn't count.
 				if not session.data.found[pet.id] and not pet.pass then

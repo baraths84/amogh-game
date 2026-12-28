@@ -67,7 +67,7 @@ Tips.List = {
 	},
 	{
 		id = "spirits",
-		text = "Spirits hide on these islands. If one likes you, it follows you around and helps you train. You can have three out at once.",
+		text = "Spirits hide on these islands. If one likes you, it follows you and helps you train. Keep training with it beside you and it levels up, and helps even more.",
 		point = "Spirits",
 		ready = function(see)
 			return see("Level") >= 4
@@ -186,6 +186,14 @@ Tips.List = {
 		end,
 		known = function(see)
 			return see("TowerBest") > 0
+		end,
+	},
+	{
+		id = "endless",
+		text = "You've gone past every aura I have a name for. From here the islands make up new ones, just for you. They never stop. Look in the SHOP, under ITEMS.",
+		point = "Shop",
+		ready = function(see)
+			return see("Aura") >= 60000
 		end,
 	},
 } :: { Tip }

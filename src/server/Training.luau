@@ -6,6 +6,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Items = require(Shared:WaitForChild("Items"))
 local Stats = require(Shared:WaitForChild("Stats"))
 local Track = require(Shared:WaitForChild("Track"))
 local Zones = require(Shared:WaitForChild("Zones"))
@@ -15,6 +16,7 @@ local Season = require(script.Parent.Season)
 local Story = require(script.Parent.Story)
 local Sessions = require(script.Parent.Sessions)
 
+local ENDLESS_QUIET = 240 -- seconds between messages about new auras
 type Session = Sessions.Session
 
 local map = Workspace:WaitForChild("Map")
@@ -52,9 +54,23 @@ local function crownOf(): BasePart?
 	return if crown and crown:IsA("BasePart") then crown else nil
 end
 
+-- Tells you about new endless auras, however many came at once, and not too often.
+local function newAuras(player: Player, session: Session)
+	local data, now = session.data, os.clock()
+	local reached = Items.reached(data.aura)
+	if reached <= data.endless or now < session.nextEndless or Combat.fighterOf(player) then
+		return
+	end
+	local more = reached - data.endless
+	data.endless, session.nextEndless = reached, now + ENDLESS_QUIET
+	local item = Items.endless(reached)
+	Sessions.notify(player, if more == 1 then `NEW AURA! {item.name} is in SHOP > ITEMS` else `{Stats.format(more)} NEW AURAS! The newest is {item.name}, in SHOP > ITEMS`, item.color)
+end
+
 local function train(player: Player, session: Session, elapsed: number)
 	session.data.timePlayed += elapsed
 	Missions.update(player, session)
+	newAuras(player, session)
 	Story.update(player, session)
 	Season.update(player, session)
 	local root = Sessions.rootOf(player)

@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Skills = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Skills"))
+local Speech = require(script.Parent.Speech)
 local Guide = require(script.Parent.Guide)
 local Kairo = require(script.Parent.Kairo)
 
@@ -59,7 +60,7 @@ local function teach(skill: Skills.Skill)
 	local praise = if used then PRAISE[math.random(#PRAISE)] else "Try it whenever you like."
 	local done = Skills.next(stat("Aura")) == nil
 	local more = if done then "That's every aura power I know." else hint()
-	task.wait(Kairo.say(if more then `{praise} {more}` else praise) + 0.5)
+	Speech.wait(Kairo.say(if more then `{praise} {more}` else praise) + 0.5)
 end
 
 local function work()

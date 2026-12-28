@@ -225,7 +225,7 @@ end
 -- and a peg between every two prizes. The server has already picked the prize.
 local SLICES = { Color3.fromRGB(196, 52, 62), Color3.fromRGB(44, 54, 112), Color3.fromRGB(222, 140, 52), Color3.fromRGB(96, 56, 142) }
 local WHEEL, BULBS, STRIPES = 396, 16, 9 -- how wide, lights in the rim, and strips of paint in a slice
-local SPIN_TIME = 4.5
+local SPIN_TIME, QUICK_TIME = 4.5, 0.35
 
 local function buildWheel(gui: Instance)
 	local count = #Prizes.Wheel
@@ -323,19 +323,22 @@ local function buildWheel(gui: Instance)
 	local ready = Ui.label("Ready", UDim2.fromOffset(8, 136), UDim2.new(1, -16, 0, 42), 17, side)
 	ready.TextWrapped = true
 	ready.TextColor3 = Ui.Gold
-	local press = Ui.button("Go", UDim2.new(0.5, 0, 0, 182), UDim2.fromOffset(188, 50), Vector2.new(0.5, 0), Ui.Red, side)
+	local press = Ui.button("Go", UDim2.new(0.5, 0, 0, 178), UDim2.fromOffset(188, 42), Vector2.new(0.5, 0), Ui.Red, side)
+	local quick = Ui.button("Quick", UDim2.new(0.5, 0, 0, 225), UDim2.fromOffset(188, 32), Vector2.new(0.5, 0), Ui.Blue, side)
+	quick.Text, quick.TextSize = "QUICK SPIN", 16
 	local told, toldUntil = "", 0
 	local function tell(message: string)
 		told, toldUntil = message, os.clock() + 2.5
 		ready.Text = message
 	end
-	-- The middle of the wheel and the big button both turn it.
-	for _, button in { go, press } do
+	-- The middle of the wheel and the big button both turn it. A quick spin goes
+	-- straight to the prize, with the same chances.
+	for _, button in { go, press, quick } do
 		button.Activated:Connect(function()
 			if busy() then
 				tell("Let the wheel stop first")
 			elseif maySpin() then
-				spinRemote:FireServer()
+				spinRemote:FireServer(button == quick)
 			elseif player:GetAttribute("MayBuyRandom") == true then
 				tell("No spins left. Get more below!")
 			else
@@ -346,7 +349,7 @@ local function buildWheel(gui: Instance)
 	local more = {}
 	for _, product in Items.Products do
 		if product.spins then
-			local buy = Ui.button(product.key, UDim2.new(0.5, 0, 0, 246 + #more * 54), UDim2.fromOffset(188, 48), Vector2.new(0.5, 0), Panels.Robux, side)
+			local buy = Ui.button(product.key, UDim2.new(0.5, 0, 0, 264 + #more * 47), UDim2.fromOffset(188, 42), Vector2.new(0.5, 0), Panels.Robux, side)
 			buy.TextSize = 17
 			buy.Activated:Connect(function()
 				buyRemote:FireServer(product.key)
@@ -372,19 +375,20 @@ local function buildWheel(gui: Instance)
 	end
 	light(0)
 	turnTo(0)
-	spinRemote.OnClientEvent:Connect(function(index: number?, why: string?)
+	spinRemote.OnClientEvent:Connect(function(index: number?, why: string?, fast: boolean?)
 		if not index then
 			tell(why or "Try again in a moment")
 			return
 		end
-		turning, again = true, os.clock() + SPIN_TIME + 0.5 -- never locked for longer than this, whatever happens
+		local seconds = if fast then QUICK_TIME else SPIN_TIME
+		turning, again = true, os.clock() + seconds + 0.5 -- never locked for longer than this, whatever happens
 		task.spawn(function()
 			local from = disc.Rotation % 360
 			-- Stops somewhere on the slice, never right on a line
 			local stop = TURNS * 360 - (index - 1) * slice + (math.random() - 0.5) * slice * 0.6
 			local started, last = os.clock(), 0
-			while os.clock() - started < SPIN_TIME do
-				local along = (os.clock() - started) / SPIN_TIME
+			while not fast and os.clock() - started < seconds do
+				local along = (os.clock() - started) / seconds
 				local angle = from + (stop - from) * (1 - (1 - along) ^ 3)
 				turnTo(angle)
 				local passed = math.floor(angle / slice + 0.5)
@@ -399,6 +403,9 @@ local function buildWheel(gui: Instance)
 				task.wait()
 			end
 			turnTo(stop)
+			if fast then
+				task.wait(seconds)
+			end
 			turning = false
 			pointer.Rotation = 45
 			win()
@@ -418,6 +425,7 @@ local function buildWheel(gui: Instance)
 		Panels.dim(go, not (maySpin() or busy()), Ui.Red)
 		press.Text = if busy() then "TURNING..." elseif left > 1 then `SPIN  ({left} left)` elseif left == 1 then "SPIN" else "NO SPINS LEFT"
 		Panels.dim(press, not maySpin(), Ui.Red)
+		Panels.dim(quick, not maySpin(), Ui.Blue)
 		ready.Text = if os.clock() < toldUntil
 			then told
 			elseif free

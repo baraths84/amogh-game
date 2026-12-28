@@ -49,9 +49,10 @@ function Ranks.build(gui: Instance)
 		value.TextColor3 = Ui.Gold
 		rows[i] = { row = row, name = name, value = value }
 	end
-	local foot = Ui.label("Foot", UDim2.new(0, 20, 1, -44), UDim2.new(1, -40, 0, 28), 14, frame)
+	local foot = Ui.label("Foot", UDim2.new(0, 20, 1, -50), UDim2.new(1, -40, 0, 40), 14, frame)
 	foot.TextColor3 = Panels.Soft
-	foot.Text = "This server. The world's best are on the boards by the start."
+	foot.Text = "This server. The world's best are on the boards by the start. Each week's top 50 win a limited pet: see SPIRITS > THIS WEEK."
+	foot.TextWrapped = true
 	Panels.onRefresh(function()
 		local list: { { who: Player, value: number } } = {}
 		for _, who in Players:GetPlayers() do

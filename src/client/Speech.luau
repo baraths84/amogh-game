@@ -1,6 +1,7 @@
 --!strict
 -- What people say, in one box at the bottom of your own screen, with who's
--- talking on top. In the gym it moves up, clear of the bubbles.
+-- talking on top. Pressing it goes straight to the next line. In the gym it moves
+-- up, clear of the bubbles.
 local Players = game:GetService("Players")
 local Ui = require(script.Parent.Ui)
 local Voice = require(script.Parent.Voice)
@@ -20,6 +21,7 @@ local faces: { [string]: Model } = {}
 local current = 0
 local began = 0
 local talking = false
+local presses = 0 -- how often the box was pressed
 
 -- Runs every frame: the words write themselves out.
 function Speech.update()
@@ -91,6 +93,18 @@ function Speech.stop()
 	Speech.update()
 end
 
+-- Waits while a line is read. A press on the box ends the wait.
+function Speech.wait(seconds: number)
+	local before, stop = presses, os.clock() + seconds
+	while presses == before and os.clock() < stop do
+		task.wait(0.05)
+	end
+end
+
+function Speech.presses(): number
+	return presses
+end
+
 -- How long a line needs to stay up to be read comfortably
 function Speech.readingTime(message: string): number
 	return 1.8 + #message * 0.055
@@ -131,6 +145,22 @@ function Speech.start(gui: Instance)
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MaxTextSize = 21
 	limit.Parent = words
+	local more = Ui.label("More", UDim2.new(1, -12, 1, -3), UDim2.fromOffset(200, 16), 13, box)
+	more.AnchorPoint = Vector2.new(1, 1)
+	more.Text, more.TextColor3, more.TextTransparency = "TAP TO CONTINUE  >", Ui.Ink, 0.3
+	more.TextXAlignment = Enum.TextXAlignment.Right
+	more.ZIndex = 11
+	local press = Instance.new("TextButton")
+	press.Name = "Press"
+	press.Size = UDim2.fromScale(1, 1)
+	press.BackgroundTransparency = 1
+	press.Text = ""
+	press.ZIndex = 13
+	press.Activated:Connect(function()
+		presses += 1
+		Speech.stop()
+	end)
+	press.Parent = box
 end
 
 return Speech

@@ -114,6 +114,8 @@ function Overhead.refresh(character: Model, player: Player)
 	if not tag or not tag:IsA("BillboardGui") then
 		return -- still being made
 	end
+	local arena = player:GetAttribute("Arena") :: string?
+	tag.Enabled = not (arena and string.sub(arena, 1, 7) == "Opening") -- nothing over your head in the opening fight
 	resize(tag, aura, tag:GetAttribute("Height") :: number)
 	local letters = tag:FindFirstChild("Aura")
 	if letters and letters:IsA("Frame") then

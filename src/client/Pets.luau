@@ -9,6 +9,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local List = require(Shared:WaitForChild("Pets"))
 local Skills = require(Shared:WaitForChild("Skills"))
 local Animals = require(script.Parent.Animals)
+local Costumes = require(script.Parent.Costumes)
 local Fur = require(script.Parent.Fur)
 local Glow = require(script.Parent.Glow)
 
@@ -79,7 +80,7 @@ local function build(pet: List.Pet, stage: number, at: Vector3, near: boolean, r
 	local folder = Instance.new("Folder")
 	folder.Name = "Pet_" .. pet.id
 	local body: Body = { folder = folder, pet = pet, stage = stage, radiant = radiant, pieces = {}, eyes = {}, at = at, yaw = 0, seed = math.random() * 6, hopAt = -10, gains = 0, pace = 0 }
-	local coat = Animals[pet.id]
+	local coat = Animals[pet.base or pet.id]
 	local dark = pet.side == "Shadow"
 	local color = pet.color
 	-- Body, sitting up
@@ -127,6 +128,10 @@ local function build(pet: List.Pet, stage: number, at: Vector3, near: boolean, r
 		end
 	end
 	coat.extras(body, color, pet.accent)
+	local dress = pet.costume and Costumes[pet.costume]
+	if dress then
+		dress(body, pet.accent)
+	end
 	if radiant then
 		shine(body)
 	end

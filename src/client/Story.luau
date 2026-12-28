@@ -6,15 +6,19 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Bosses = require(Shared:WaitForChild("Bosses"))
 local List = require(Shared:WaitForChild("Story"))
 local Chrome = require(script.Parent.Chrome)
 local Glow = require(script.Parent.Glow)
 local Guide = require(script.Parent.Guide)
 local Kairo = require(script.Parent.Kairo)
+local Speech = require(script.Parent.Speech)
+local Panels = require(script.Parent.Panels)
 local Ui = require(script.Parent.Ui)
+local Waypoint = require(script.Parent.Waypoint)
 
 local TITLE_SECONDS = 4.5
-local GOAL_SECONDS = 20
+local GOAL_SECONDS = 45
 local BLOOM = Color3.fromRGB(255, 176, 208)
 
 local player = Players.LocalPlayer
@@ -36,9 +40,34 @@ function Story.goal(): string?
 	return now and `Chapter {chapter() + 1}: {now.goal}`
 end
 
--- The same, but only for a little while after it changes
+-- Does the story need the boss that's next, or awake now?
+local function wantsBoss(): Bosses.Boss?
+	local boss = Bosses.find(Workspace:GetAttribute("Boss") :: string?)
+	local now = chapter() + 1
+	if now == 1 or now < List.Last and boss.element and Panels.count("BossWins", boss.element) == 0 then
+		return boss
+	end
+	return nil
+end
+
+-- The goal, for a little while after it changes and whenever a boss you need is awake
 function Story.status(): string?
-	return if os.clock() < goalUntil and not busy() then Story.goal() else nil
+	if busy() or not List.Chapters[chapter() + 1] or Panels.stat("Level") < List.StartLevel then
+		return nil
+	end
+	local awake = Workspace:GetAttribute("GuardianUntil") ~= nil and wantsBoss() ~= nil
+	return if awake or os.clock() < goalUntil then Story.goal() else nil
+end
+
+-- Where to walk for it: the island of the boss you need
+function Story.where(): Waypoint.Goal?
+	local boss = wantsBoss()
+	local map = Workspace:FindFirstChild("Map")
+	local zone = boss and map and map:WaitForChild("Zones"):FindFirstChild(Bosses.zone(boss))
+	if not boss or not zone or not zone:IsA("BasePart") then
+		return nil
+	end
+	return { at = Vector3.new(zone.Position.X, 0.5, zone.Position.Z), way = boss.id }
 end
 
 -- Once the Hush is beaten, the Spirit Tree blooms for you.
@@ -78,7 +107,7 @@ function Story.start(gui: Instance)
 			if telling ~= mine or busy() then
 				break
 			end
-			task.wait(Kairo.say(line) + 0.4)
+			Speech.wait(Kairo.say(line) + 0.4)
 		end
 		local coming = List.Chapters[next]
 		if coming and telling == mine and not busy() then

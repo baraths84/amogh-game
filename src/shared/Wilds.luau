@@ -8,7 +8,7 @@ local Worlds = require(script.Parent.Worlds)
 export type Kind = {
 	id: string,
 	name: string,
-	body: string, -- "Gnaw", "Strider", "Toll" or "Knight": see src/client/Terrors.luau
+	body: string, -- "Gnaw", "Strider", "Toll", "Knight" or "Scribe": see src/client/Terrors.luau
 	size: number,
 	hits: number, -- how many of your blasts it takes
 	hurt: number, -- the share of your health one bite takes
@@ -27,6 +27,7 @@ Wilds.Kinds = {
 	toll = { id = "toll", name = "THE TOLLKEEPER", body = "Toll", size = 2.1, hits = 18, hurt = 0.17, speed = 11, reach = 9, big = true },
 	mother = { id = "mother", name = "MOTHER OF INK", body = "Strider", size = 2.6, hits = 20, hurt = 0.16, speed = 13, reach = 10, big = true },
 	knight = { id = "knight", name = "THE DROWNED KNIGHT", body = "Knight", size = 1.8, hits = 22, hurt = 0.19, speed = 12, reach = 9, big = true },
+	unwriter = { id = "unwriter", name = "THE UNWRITER", body = "Scribe", size = 2.7, hits = 24, hurt = 0.15, speed = 14, reach = 10, big = true },
 } :: { [string]: Kind }
 
 local X = 3000
@@ -44,6 +45,7 @@ Wilds.Dens = {
 
 Wilds.Roam = 26 -- how far from its den one wanders
 Wilds.Leash = 62 -- and how far it follows you
+Wilds.HuntLeash = 150 -- the Unwriter follows you further than that
 Wilds.Notice = 36
 Wilds.LoseSight = 58
 

@@ -24,7 +24,7 @@ local Voice = require(script.Parent.Voice)
 local ARROW_HEIGHT = 0.5
 local AURA = Color3.fromRGB(255, 176, 74)
 local CHOICES = {
-	{ id = "Basics", icon = "Strength", name = "TEACH ME", about = "Learn the basics with Kairo. About a minute", color = Ui.Red },
+	{ id = "Basics", icon = "Teach", name = "TEACH ME", about = "Learn the basics with Kairo. About a minute", color = Ui.Red },
 	{ id = "Quick", icon = "Warp", name = "QUICK TOUR", about = "Just show me the places. 20 seconds", color = Ui.Blue },
 	{ id = "Skip", icon = "Wing", name = "SKIP", about = "Just let me play", color = Ui.Panel },
 }
@@ -156,10 +156,13 @@ local function pointAt(name: string?)
 	end
 end
 
--- Says a line without making you wait for all of it
+-- Says a line without making you wait for all of it. A press moves on.
 local function quip(id: number, line: Tour.Line, seconds: number): boolean
 	Kairo.say(wording(line))
-	return pause(id, seconds)
+	local stop, before = os.clock() + seconds, Speech.presses()
+	return waitUntil(id, function()
+		return os.clock() >= stop or Speech.presses() ~= before
+	end)
 end
 
 local function nearestPart(folder: Instance, name: string?): Vector3?
@@ -476,6 +479,13 @@ function Guide.start(menu: Frame, openMissions: () -> ())
 		about.Text = choice.about
 		about.TextWrapped = true
 		about.TextYAlignment = Enum.TextYAlignment.Top
+		if i == 1 then -- a gold ribbon over the top edge
+			local ribbon = Ui.frame("Recommended", UDim2.new(0.5, 0, 0, -2), UDim2.fromOffset(168, 30), Vector2.new(0.5, 0.5), button)
+			ribbon.BackgroundColor3, ribbon.BackgroundTransparency, ribbon.ZIndex = Ui.Gold, 0, 5
+			Ui.outline(ribbon, Ui.Ink)
+			local word = Ui.label("Word", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 18, ribbon)
+			word.Text, word.TextColor3, word.ZIndex = "RECOMMENDED", Ui.Ink, 6
+		end
 		button.Activated:Connect(function()
 			chosen = choice.id
 		end)

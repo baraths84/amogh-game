@@ -116,7 +116,7 @@ function Spirits.start()
 		task.wait(Config.WildFirst)
 		while true do
 			Spirits.showWild()
-			task.wait(Config.WildEvery)
+			task.wait(Config.WildEvery / (if Sessions.event == "Spirit" then 2 else 1))
 		end
 	end)
 	task.spawn(function()

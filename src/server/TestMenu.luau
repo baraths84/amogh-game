@@ -11,6 +11,7 @@ local Bosses = require(Shared:WaitForChild("Bosses"))
 local Pets = require(Shared:WaitForChild("Pets"))
 local Skills = require(Shared:WaitForChild("Skills"))
 local Stats = require(Shared:WaitForChild("Stats"))
+local Calamity = require(script.Parent.Calamity)
 local Combat = require(script.Parent.Combat)
 local Flight = require(script.Parent.Flight)
 local Guardian = require(script.Parent.Guardian)
@@ -19,6 +20,7 @@ local Rewards = require(script.Parent.Rewards)
 local Opening = require(script.Parent.Opening)
 local Sessions = require(script.Parent.Sessions)
 local Spirits = require(script.Parent.Spirits)
+local Under = require(script.Parent.Under)
 
 local COLOR = Color3.fromRGB(120, 230, 160)
 local AURA, RYO, GYM = 1000, 5000, 1000
@@ -118,6 +120,18 @@ end
 function actions.Wild()
 	Spirits.showWild()
 	return "A wild spirit is out"
+end
+
+function actions.Disaster()
+	return if Calamity.run() then "A disaster hits in 10 seconds. You need at least one rebirth" else "One is already on"
+end
+
+function actions.Unwriter()
+	return if Under.callUnwriter() then "The Unwriter is coming" else "Go down to the Under first"
+end
+
+function actions.LastFight(player, session)
+	return if Under.skipToLast(player, session) then "The story is at its last chapter. Walk up to the Last Gate" else "Go down to the Under first"
 end
 
 function actions.Keys(_, session)

@@ -1,6 +1,7 @@
 --!strict
 -- Special auras: the shape that moves around someone wearing one. Everybody sees
 -- them. Which item has which look is in src/shared/Items.luau.
+local Endless = require(script.Parent.Endless)
 local Glow = require(script.Parent.Glow)
 
 local rgb, v, turn = Color3.fromRGB, Vector3.new, CFrame.Angles
@@ -805,20 +806,242 @@ function MAKERS.Creation(add, color)
 	end
 end
 
+-- A small grove that sways round you, with leaves on the wind
+function MAKERS.Bamboo(add, color)
+	for stalk = 0, 6 do
+		local angle = stalk * math.pi * 2 / 7 + stalk % 2 * 0.25
+		local out, joints = 2.7 + stalk % 3 * 0.35, 5 + stalk % 3
+		for joint = 0, joints - 1 do
+			local function at(now: number): CFrame
+				local sway = math.sin(now * 0.9 + stalk) * 0.02 * joint
+				return CFrame.new(math.cos(angle) * out + sway * joint, -2.4 + joint * 0.86, math.sin(angle) * out) * turn(0, 0, sway * 2)
+			end
+			add(v(0.24, 0.8, 0.24), color:Lerp(rgb(70, 130, 60), joint / joints * 0.5), false, false, at)
+			add(v(0.3, 0.09, 0.3), rgb(226, 240, 170), true, false, function(now)
+				return at(now) * CFrame.new(0, 0.43, 0)
+			end)
+			if joint >= 2 then
+				for side = -1, 1, 2 do
+					add(v(0.62, 0.06, 0.17), rgb(96, 176, 84), false, false, function(now)
+						return at(now) * turn(0, joint * 1.3, 0) * CFrame.new(side * 0.36, 0.34, 0) * turn(0, 0, side * -0.45 + math.sin(now * 1.6 + joint) * 0.1)
+					end)
+				end
+			end
+		end
+	end
+	climb(add, 9, { color, rgb(200, 232, 130) }, v(0.4, 0.05, 0.13), 3.2)
+end
+
+-- Falling stars that burn out at your feet
+function MAKERS.Starfall(add, color)
+	for star = 0, 6 do
+		local angle, speed = star * 2.4, 0.3 + star % 3 * 0.05
+		local out = 1.9 + star % 3 * 0.8
+		for piece = 0, 5 do
+			local wide = 0.4 - piece * 0.055
+			add(if piece == 0 then v(0.44, 0.44, 0.44) else v(wide, 0.5, wide), if piece == 0 then rgb(120, 78, 70) elseif piece < 3 then rgb(255, 238, 180) else color, piece > 0, false, function(now)
+				local along = (now * speed + star * 0.37) % 1
+				local high = 5.4 - along * 8 + piece * 0.4
+				local lean = (1 - along) * 1.1 + piece * 0.09
+				return CFrame.new(math.cos(angle) * out + lean, math.max(high, -2.6), math.sin(angle) * out) * turn(0, 0, -0.22)
+			end)
+		end
+	end
+	for i = 0, 15 do -- the ring they land on
+		local angle = i * math.pi / 8
+		add(v(0.7, 0.09, 0.2), if i % 2 == 0 then color else rgb(120, 78, 70), i % 2 == 0, false, function(now)
+			return CFrame.new(math.cos(angle + now * 0.2) * 2.9, -2.7, math.sin(angle + now * 0.2) * 2.9) * turn(0, -angle - now * 0.2 + math.pi / 2, 0)
+		end)
+	end
+end
+
+-- You're the calm middle of a storm
+function MAKERS.Cyclone(add, color)
+	for ring = 0, 7 do
+		local out, high = 1.3 + ring * 0.33, -2.5 + ring * 0.92
+		for i = 0, 6 do
+			add(v(out * 0.72, 0.13, 0.16), if (i + ring) % 3 == 0 then WHITE else color:Lerp(rgb(90, 130, 140), ring / 12), (i + ring) % 3 == 0, false, function(now)
+				local angle = i * math.pi * 2 / 7 + now * (2.1 - ring * 0.13) + ring * 0.5
+				local drift = math.sin(now * 0.8 + ring * 0.6) * ring * 0.06
+				return CFrame.new(math.cos(angle) * out + drift, high + math.sin(angle * 2) * 0.12, math.sin(angle) * out) * turn(0.1, -angle + math.pi / 2, 0)
+			end)
+		end
+	end
+	for i = 0, 6 do -- things it took along
+		add(if i % 3 == 0 then v(0.7, 0.1, 0.3) else v(0.26, 0.2, 0.22), if i % 3 == 0 then WOOD elseif i % 3 == 1 then rgb(130, 132, 138) else rgb(110, 170, 90), false, false, function(now)
+			local angle = now * 1.5 + i * 0.9
+			return CFrame.new(math.cos(angle) * (2.2 + i * 0.24), -1.6 + i * 0.85, math.sin(angle) * (2.2 + i * 0.24)) * turn(now * 1.7 + i, now, 0)
+		end)
+	end
+end
+
+-- A rainbow over your shoulders, and soft rain falling up
+function MAKERS.Rainbow(add, _)
+	local BANDS = { rgb(255, 108, 104), rgb(255, 176, 92), rgb(255, 232, 120), rgb(140, 226, 140), rgb(116, 196, 255), rgb(178, 146, 255) }
+	for band, tint in BANDS do
+		local out = 3.5 - band * 0.2
+		for i = 0, 14 do
+			local angle = i * math.pi / 14
+			add(v(out * 0.25, 0.19, 0.16), tint, band % 2 == 1, true, function(now)
+				return CFrame.new(math.cos(angle) * out, -0.7 + math.sin(angle) * out + math.sin(now + i * 0.4) * 0.05, 1.2) * turn(0, 0, angle + math.pi / 2)
+			end)
+		end
+	end
+	for side = -1, 1, 2 do -- clouds at both ends
+		for i = 0, 4 do
+			local size = 1 - math.abs(i - 2) * 0.2
+			add(v(size, size * 0.7, size * 0.8), if i % 2 == 0 then WHITE else rgb(222, 234, 250), false, true, function(now)
+				return CFrame.new(side * 2.9 + (i - 2) * 0.42, -0.9 + i % 2 * 0.25 + math.sin(now * 0.8 + side) * 0.08, 1.1 + i % 3 * 0.2)
+			end)
+		end
+	end
+	for i = 0, 11 do
+		add(v(0.08, 0.32, 0.08), rgb(170, 220, 255), true, false, function(now)
+			local along, angle = (now * 0.24 + i / 12) % 1, i * 2.4
+			return CFrame.new(math.cos(angle) * (1.6 + i % 3 * 0.5), along * 5.6 - 2.7, math.sin(angle) * (1.6 + i % 3 * 0.5))
+		end)
+	end
+end
+
+-- A paper lantern for each day of the week, on one long cord
+function MAKERS.Seven(add, _)
+	local TINTS = { rgb(236, 78, 70), rgb(140, 220, 130), rgb(240, 128, 60), rgb(255, 206, 80), rgb(90, 170, 240), rgb(130, 110, 210), rgb(255, 160, 200) }
+	local function round(now: number, along: number): CFrame
+		local angle = now * 0.42 + along * math.pi * 2
+		return CFrame.new(math.cos(angle) * 2.8, 1.2 + math.sin(angle * 2 + now * 0.3) * 0.55, math.sin(angle) * 2.8) * turn(0, -angle + math.pi / 2, 0)
+	end
+	for i, tint in TINTS do
+		local function on(at: CFrame): Place
+			return function(now)
+				return round(now, i / 7) * turn(math.sin(now * 1.5 + i) * 0.12, 0, 0) * at
+			end
+		end
+		for rib = 0, 3 do
+			local wide = 0.62 + (if rib == 1 or rib == 2 then 0.2 else 0)
+			add(v(wide, 0.27, wide), if rib % 2 == 0 then tint else tint:Lerp(WHITE, 0.4), rib == 1 or rib == 2, false, on(CFrame.new(0, -0.35 - rib * 0.24, 0)))
+		end
+		add(v(0.42, 0.1, 0.42), WOOD, false, false, on(CFrame.new(0, -0.18, 0)))
+		add(v(0.42, 0.1, 0.42), WOOD, false, false, on(CFrame.new(0, -1.24, 0)))
+		add(v(0.08, 0.5, 0.08), GOLD, false, false, on(CFrame.new(0, -1.5, 0)))
+	end
+	for i = 0, 27 do
+		add(v(0.66, 0.06, 0.06), rgb(150, 44, 44), false, false, function(now)
+			return round(now, i / 28)
+		end)
+	end
+end
+
+-- Pale singers from deep down, humming in a ring
+function MAKERS.Choir(add, color)
+	for singer = 0, 5 do
+		local function on(at: CFrame): Place
+			return function(now)
+				local angle = singer * math.pi / 3 + now * 0.22
+				return CFrame.new(math.cos(angle) * 2.9, 0.2 + math.sin(now * 0.9 + singer) * 0.3, math.sin(angle) * 2.9) * turn(0, -angle + math.pi / 2, 0) * at
+			end
+		end
+		add(v(0.62, 0.7, 0.6), color:Lerp(WHITE, 0.45), true, false, on(CFrame.new(0, 0.7, 0)))
+		for fold = 0, 4 do -- a robe that thins to nothing
+			local wide = 0.84 - fold * 0.13
+			add(v(wide, 0.4, wide * 0.8), color:Lerp(rgb(30, 50, 82), 0.25 + fold * 0.13), false, false, function(now)
+				return on(CFrame.new(math.sin(now * 1.4 + fold * 0.8) * 0.06 * fold, 0.24 - fold * 0.34, 0))(now)
+			end)
+		end
+		for side = -1, 1, 2 do
+			add(v(0.1, 0.05, 0.06), rgb(20, 30, 54), false, false, on(CFrame.new(side * 0.14, 0.78, 0.3)))
+		end
+		add(v(0.13, 0.2, 0.06), rgb(20, 30, 54), false, false, on(CFrame.new(0, 0.58, 0.31)))
+		for note = 0, 1 do -- what they sing goes up
+			add(v(0.16, 0.16, 0.16), color, true, false, function(now)
+				local along = (now * 0.3 + singer / 6 + note / 2) % 1
+				return on(CFrame.new(math.sin(along * 9) * 0.22, 1.1 + along * 2.2, 0))(now)
+			end)
+		end
+	end
+end
+
+-- Lines of writing that circle you, struck out by a red brush
+function MAKERS.Unwritten(add, color)
+	for ring = 0, 2 do
+		local out, high = 2.9 - ring * 0.35, -1.5 + ring * 1.7
+		for i = 0, 11 do
+			local function at(now: number): CFrame
+				local angle = i * math.pi / 6 + now * (if ring % 2 == 0 then 0.34 else -0.34)
+				return CFrame.new(math.cos(angle) * out, high + math.sin(now + i) * 0.07, math.sin(angle) * out) * turn(0, -angle + math.pi / 2, 0)
+			end
+			add(v(0.94, 0.7, 0.05), rgb(238, 228, 206), false, false, at)
+			for line = 0, 2 do
+				add(v(0.62 - (i + line) % 3 * 0.16, 0.07, 0.07), rgb(34, 28, 44), false, false, function(now)
+					return at(now) * CFrame.new(0, 0.2 - line * 0.2, 0)
+				end)
+			end
+			if (i + ring) % 3 == 0 then
+				add(v(0.96, 0.13, 0.1), color, true, false, function(now)
+					return at(now) * turn(0, 0, 0.45)
+				end)
+			end
+		end
+	end
+	for piece = 0, 4 do -- the brush behind you
+		local size = ({ v(0.2, 1.3, 0.2), v(0.2, 1.3, 0.2), v(0.34, 0.24, 0.34), v(0.42, 0.5, 0.42), v(0.24, 0.42, 0.24) })[piece + 1]
+		local high = ({ 1.6, 0.4, -0.35, -0.7, -1.1 })[piece + 1]
+		add(size, if piece < 2 then WOOD elseif piece == 2 then GOLD elseif piece == 3 then rgb(34, 28, 44) else color, piece == 4, true, function(now)
+			return CFrame.new(0, 0.9, 1.5) * turn(0, 0, 0.7 + math.sin(now * 1.1) * 0.12) * CFrame.new(0, high, 0)
+		end)
+	end
+end
+
+-- The mask of the Hush, broken, with the light it was hiding
+function MAKERS.Hushbreaker(add, color)
+	for half = -1, 1, 2 do -- two halves behind your shoulders
+		local function on(at: CFrame): Place
+			return function(now)
+				return CFrame.new(half * (1.55 + math.sin(now * 0.8) * 0.1), 2 + math.sin(now * 0.8 + half) * 0.1, 1.5) * turn(0, half * -0.3, half * -0.28) * at
+			end
+		end
+		for row = 0, 4 do
+			local wide = ({ 0.7, 1.05, 1.15, 0.95, 0.5 })[row + 1]
+			add(v(wide, 0.52, 0.3), rgb(236, 232, 244):Lerp(rgb(120, 104, 160), row / 8), false, true, on(CFrame.new(half * (wide / 2 - 0.5), 0.95 - row * 0.48, 0)))
+		end
+		add(v(0.6, 0.17, 0.2), rgb(30, 22, 48), false, true, on(CFrame.new(half * 0.12, 0.3, -0.12) * turn(0, 0, half * 0.25)))
+		for crack = 0, 4 do
+			add(v(0.09, 0.5, 0.36), color, true, true, on(CFrame.new(half * -0.5 + (crack % 2) * 0.12 * half, 0.95 - crack * 0.46, 0) * turn(0, 0, (crack % 2 - 0.5) * 0.9)))
+		end
+		for i = 0, 4 do -- wings of light through the gap
+			local long = 2.5 - i * 0.32
+			add(v(long, 0.2 - i * 0.02, 0.09), if i % 2 == 0 then color else WHITE, true, true, function(now)
+				return CFrame.new(half * 0.35, 1.1, 1.2) * turn(0, half * 0.25, half * (0.95 - i * 0.36 + math.sin(now * 1.3 + i * 0.4) * 0.07)) * CFrame.new(half * long / 2, 0, 0)
+			end)
+		end
+	end
+	for i = 0, 9 do -- pieces still falling away
+		add(v(0.3, 0.2 + i % 3 * 0.08, 0.1), if i % 3 == 0 then color else rgb(214, 206, 230), i % 3 == 0, false, function(now)
+			local along, angle = (now * 0.12 + i / 10) % 1, i * 2.4 + now * 0.3
+			return CFrame.new(math.cos(angle) * (2 + along), 2.6 - along * 5, math.sin(angle) * (2 + along)) * turn(now + i, now * 0.8, 0)
+		end)
+	end
+end
+
 -- Makes the named look. It's nil for a plain color.
 function Looks.build(name: string?, color: Color3, folder: Instance): Look?
+	local number = tonumber(string.match(name or "", "^Endless(%d+)$"))
 	local make = name and MAKERS[name]
-	if not make then
+	if not make and not number then
 		return nil
 	end
 	local look: Look = {}
-	make(function(size, tint, neon, turns, place)
+	local function add(size: Vector3, tint: Color3, neon: boolean, turns: boolean, place: Place)
 		local part = Glow.solid("Look", size, tint, folder, true)
 		if neon then
 			part.Material = Enum.Material.Neon
 		end
 		table.insert(look, { part = part, place = place, turns = turns })
-	end, color)
+	end
+	if make then
+		make(add, color)
+	else
+		Endless.make(number :: number, add, color)
+	end
 	return look
 end
 

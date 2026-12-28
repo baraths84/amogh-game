@@ -12,7 +12,7 @@ local Glow = require(script.Parent.Glow)
 
 local SECONDS = 5
 local VIEW_DISTANCE = 120
-local RANK = { Common = 1, Rare = 2, Epic = 3, Mythic = 4 } :: { [string]: number }
+local RANK = { Common = 1, Rare = 2, Epic = 3, Mythic = 4, Limited = 4 } :: { [string]: number }
 
 local Finds = {}
 

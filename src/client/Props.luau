@@ -451,6 +451,22 @@ function MODELS.Rewards(k) -- an open box with light coming out
 	k.ball(WHITE, 0.82, 0.42, 0.3, 0.14, 0.14, 0.14)
 end
 
+function MODELS.Teach(k) -- a masked teacher with a bright headband
+	k.ball(NAVY, 0, 0.95, -0.1, 0.62, 0.72, 0.6)
+	k.ball(NAVY, 0, 0.2, -0.16, 1.9, 1.66, 1.4)
+	k.ball(rgb(232, 186, 148), 0, 0, 0.12, 1.6, 1.5, 1.3)
+	for side = -1, 1, 2 do -- hair over the ears
+		k.spike(NAVY, side * 0.84, -0.1, 0.1, 0.5, 1, 0.5, 180 + side * 12)
+		k.ball(WHITE, side * 0.36, 0.02, 0.72, 0.42, 0.3, 0.16)
+		k.ball(AQUA, side * 0.33, 0.02, 0.8, 0.24, 0.28, 0.12)
+		k.box(INK, side * 0.38, 0.24, 0.76, 0.5, 0.09, 0.1, side * 10)
+		k.box(RED, 1.02 + side * 0.06, 0.2 - side * 0.16, -0.1, 0.62, 0.17, 0.12, side * 18 - 14)
+	end
+	k.ball(BLUE, 0, -0.5, 0.2, 1.5, 0.8, 1.3)
+	k.box(RED, 0, 0.42, 0.64, 1.42, 0.27, 0.24)
+	k.disc(GOLD, 0, 0.42, 0.79, 0.34, 0.1)
+end
+
 function MODELS.Trade(k) -- one there, one back
 	for side = -1, 1, 2 do
 		local color, y = if side == 1 then GOLD else AQUA, side * 0.4
@@ -484,10 +500,7 @@ end
 
 -- Builds one in a folder, ready for a camera
 function Props.build(name: string, parent: Instance)
-	local make = MODELS[name]
-	if not make then
-		return
-	end
+	local make = MODELS[name] or MODELS.Star -- never an empty space
 	local BLOCK = Enum.PartType.Block
 	local function spin(x: number, y: number, z: number, turn: number?): CFrame
 		return CFrame.new(x, y, z) * CFrame.Angles(0, 0, math.rad(turn or 0))

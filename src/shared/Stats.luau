@@ -34,6 +34,13 @@ export type Data = {
 	week: number, -- the week the next two started counting in
 	weekAura: number, -- how much you had when it began
 	weekCash: number,
+	weekKind: number, -- which boards of the week this save knows
+	weekTime: number,
+	weekRobux: number,
+	weekBosses: number,
+	weekFloors: number,
+	endless: number, -- how many endless auras you've been told about
+	thanked: number, -- the last week you got a supporter pet
 	awake: number, -- 1 once you have been to the Aura Plaza. No aura from meditating before that.
 	afk: number, -- 1 if you left from the AFK island
 	boostUntil: number,
@@ -132,6 +139,13 @@ function Stats.new(): Data
 		week = 0,
 		weekAura = 0,
 		weekCash = 0,
+		weekKind = 0,
+		weekTime = 0,
+		weekRobux = 0,
+		weekBosses = 0,
+		weekFloors = 0,
+		endless = 0,
+		thanked = 0,
 		awake = 0,
 		afk = 0,
 		boostUntil = 0,

@@ -122,6 +122,14 @@ function Film.play(reel: Reel): boolean
 	skip.Activated:Connect(function()
 		skipped = true
 	end)
+	local onward = false -- a press anywhere goes to the next scene
+	local press = Instance.new("TextButton")
+	press.Name, press.Size, press.Text = "Press", UDim2.fromScale(1, 1), ""
+	press.BackgroundTransparency, press.ZIndex = 1, 7
+	press.Activated:Connect(function()
+		onward = true
+	end)
+	press.Parent = screen
 	screen.Parent = gui
 	local hud = gui:FindFirstChild("Hud")
 	if hud and hud:IsA("ScreenGui") then
@@ -159,6 +167,8 @@ function Film.play(reel: Reel): boolean
 		while os.clock() < stop do
 			if not wanted() then
 				return false
+			elseif onward then
+				break
 			end
 			task.wait(0.05)
 		end
@@ -189,6 +199,7 @@ function Film.play(reel: Reel): boolean
 			seen = false
 			break
 		end
+		onward = false
 		tween(shade, FADE, { BackgroundTransparency = 0 })
 		tween(line, FADE, { TextTransparency = 1 })
 		tween(title, FADE, { TextTransparency = 1 })

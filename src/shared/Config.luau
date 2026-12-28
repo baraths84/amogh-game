@@ -175,6 +175,12 @@ local Config = {
 	LanternSeconds = 150, -- how long one burns while you light the rest
 	LanternAura = 40,
 	HollowSeconds = 240, -- to beat the boss
+	UnwriterEvery = 300, -- it comes looking for whoever is down there
+	UnwriterWarning = 20,
+	UnwriterSeconds = 75, -- then it gives up
+	UnwriterCash = 500,
+	EchoWait = 26, -- after Suri is free, before the last one wakes
+	EchoSeconds = 300,
 	UnderRest = 90, -- before the lanterns can be lit again
 	HollowCash = 600,
 	HollowTraining = 400, -- of each stat
@@ -232,6 +238,15 @@ local Config = {
 
 	FriendBonus = 0.2, -- per friend in your server
 	MaxFriendBonus = 0.6,
+	-- Disasters (src/server/Calamity.luau). They land halfway between two Aura Storms
+	CalamityFirst = 290, -- seconds after a server starts
+	CalamityEvery = 600,
+	CalamityWarning = 10,
+	CalamitySeconds = 40,
+	CalamityWindSpeed = 14, -- you run at 16 or more
+	BraveTimes = 1.5, -- times all training, for surviving
+	BraveStorm = 2, -- on Storm Friday
+	BraveSeconds = 300,
 	StormEvery = 600, -- an Aura Storm doubles everyone's aura
 	StormSeconds = 60,
 

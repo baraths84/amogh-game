@@ -7,7 +7,7 @@
 -- takes, for auras that are earned and never sold. under means it stays off the
 -- shelf until you know about the Under. ultimates is how many Ultimate Rebirths it takes, and
 -- won is how you get one that nothing else gives.
-export type Item = { id: string, kind: "Style" | "Title", name: string, price: number, color: Color3, look: string?, rebirths: number?, ultimates: number?, under: boolean?, won: string? }
+export type Item = { id: string, kind: "Style" | "Title", name: string, price: number, color: Color3, look: string?, rebirths: number?, ultimates: number?, under: boolean?, won: string?, aura: number? }
 -- What an upgrade is for
 export type Line = "Aura" | "Ryo" | "Keys"
 export type Pass = { key: string, name: string, about: string, robux: number, id: number, line: Line?, times: number?, gives: { string }?, cash: number? }
@@ -55,6 +55,14 @@ local Items = {
 		{ id = "shattered", kind = "Style", name = "Broken Sky", price = 0, color = Color3.fromRGB(180, 130, 255), look = "Shattered", ultimates = 5 },
 		{ id = "serpent", kind = "Style", name = "World Serpent", price = 0, color = Color3.fromRGB(60, 190, 160), look = "Serpent", ultimates = 7 },
 		{ id = "creation", kind = "Style", name = "Creation", price = 0, color = Color3.fromRGB(255, 220, 150), look = "Creation", ultimates = 10 },
+		{ id = "bamboo", kind = "Style", name = "Bamboo Wind", price = 22000, color = Color3.fromRGB(140, 220, 120), look = "Bamboo" },
+		{ id = "starfall", kind = "Style", name = "Starfall", price = 0, color = Color3.fromRGB(255, 200, 110), look = "Starfall", won = "SURVIVE 4 DISASTERS" },
+		{ id = "cyclone", kind = "Style", name = "Cyclone", price = 0, color = Color3.fromRGB(150, 230, 214), look = "Cyclone", won = "SURVIVE 14 DISASTERS" },
+		{ id = "rainbow", kind = "Style", name = "After the Rain", price = 0, color = Color3.fromRGB(150, 206, 255), look = "Rainbow", won = "SURVIVE 30 DISASTERS" },
+		{ id = "sevenlights", kind = "Style", name = "Seven Lanterns", price = 0, color = Color3.fromRGB(255, 190, 110), look = "Seven", won = "MISSIONS ON ALL 7 DAYS" },
+		{ id = "choir", kind = "Style", name = "Deep Choir", price = 120000, color = Color3.fromRGB(150, 226, 226), look = "Choir", under = true },
+		{ id = "unwritten", kind = "Style", name = "Unwritten", price = 0, color = Color3.fromRGB(230, 74, 78), look = "Unwritten", under = true, won = "BEAT THE UNWRITER 6 TIMES" },
+		{ id = "hushbreaker", kind = "Style", name = "Hushbreaker", price = 0, color = Color3.fromRGB(255, 214, 130), look = "Hushbreaker", under = true, won = "WIN THE LAST FIGHT" },
 		{ id = "summit", kind = "Title", name = "THE SUMMIT", price = 0, color = Color3.fromRGB(255, 190, 120), rebirths = 30 },
 		{ id = "ultimate", kind = "Title", name = "ULTIMATE", price = 0, color = Color3.fromRGB(255, 110, 110), ultimates = 1 },
 		{ id = "rookie", kind = "Title", name = "ROOKIE", price = 100, color = Color3.fromRGB(190, 200, 215) },
@@ -136,7 +144,33 @@ function Items.find(id: string): Item?
 			return item
 		end
 	end
-	return nil
+	local number = tonumber(string.match(id, "^endless_(%d+)$"))
+	return if number and number >= 1 and number < 1e9 then Items.endless(number) else nil
+end
+
+-- Past the last aura on the list there's always one more, for every 10,000 aura you
+-- earn. They're made from their number: src/client/Endless.luau draws them.
+Items.EndlessFrom, Items.EndlessStep = 50000, 10000
+
+local FIRST = { "Drifting", "Rising", "Burning", "Silent", "Golden", "Broken", "Sleeping", "Hidden", "Howling", "Gentle", "Endless", "Falling", "Woven" }
+local SECOND = { "Tide", "Lotus", "Storm", "Lantern", "Feather", "Oath", "Garden", "Mirror", "Comet", "Bell", "River", "Thorn", "Crown", "Ember", "Mist", "Arrow", "Dream" }
+
+-- How many you've reached
+function Items.reached(aura: number): number
+	return math.max(0, (aura - Items.EndlessFrom) // Items.EndlessStep)
+end
+
+function Items.endless(number: number): Item
+	local name = `{FIRST[number % #FIRST + 1]} {SECOND[number % #SECOND + 1]}`
+	return {
+		id = `endless_{number}`,
+		kind = "Style",
+		name = if number > #FIRST * #SECOND then `{name} {number}` else name,
+		price = 0,
+		color = Color3.fromHSV(number * 0.618 % 1, 0.45 + number % 3 * 0.15, 1), -- never close to the last few
+		look = `Endless{number}`,
+		aura = Items.EndlessFrom + Items.EndlessStep * number,
+	}
 end
 
 return Items
