@@ -11,7 +11,7 @@ for _, meters in { 0, 120, 300, 600, 800, 1100 } do
 	check(`he is faster at {meters} m`, speed > last)
 	last = speed
 end
-check("he keeps up with very fast players", Husatron.new(0, 125).keenness > 1.6 and Husatron.new(0, 40).keenness == 1)
+check("he keeps up with very fast players", Husatron.new(0, 125).keenness > 1.1 and Husatron.new(0, 40).keenness == 1)
 Race.begin(s)
 local r = s.race
 w.run(1)

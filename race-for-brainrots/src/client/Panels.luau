@@ -311,7 +311,7 @@ local function buildShop(name: string, title: string, icon: string, rows: { Row 
 		for _, spot in spots do
 			Ui.model(row.icon or icon, UDim2.fromOffset(spot[1], spot[2]), UDim2.fromOffset(spot[3], spot[3]), box)
 		end
-		Ui.text("Heading", `+{row.count} {row.title}`, UDim2.fromOffset(134, 4), UDim2.fromOffset(218, 32), 25, box)
+		local heading = Ui.text("Heading", `+{row.count} {row.title}`, UDim2.fromOffset(134, 4), UDim2.fromOffset(218, 32), 25, box)
 		local from = Ui.text("From", "", UDim2.fromOffset(130, 40), UDim2.fromOffset(86, 50), 40, box)
 		local arrow = Ui.group("Arrow", UDim2.fromOffset(242, 66), UDim2.fromOffset(44, 34), MIDDLE, box)
 		for k, bar in { { 0.36, 0.5, 0.72, 0.34, 0 }, { 0.76, 0.32, 0.52, 0.28, 45 }, { 0.76, 0.68, 0.52, 0.28, -45 } } do
@@ -326,13 +326,14 @@ local function buildShop(name: string, title: string, icon: string, rows: { Row 
 		local to = Ui.text("To", "", UDim2.fromOffset(268, 40), UDim2.fromOffset(86, 50), 40, box)
 		local product = (Items.Products :: any)[row.key .. "10"]
 		local robux = product ~= nil
+		local plus: TextLabel? = nil
 		local buy = Ui.button("Buy", "", UDim2.new(1, -14, 0, if robux then 7 else 21), UDim2.fromOffset(188, if robux then 42 else 58), Vector2.new(1, 0), Ui.Green, box, if robux then 28 else 32)
 		buy.Activated:Connect(function()
 			Ask:FireServer("upgrade", row.key, row.count)
 		end)
 		if robux then
 			local new = Ui.button("Robux", `\u{E002} {product.robux}`, UDim2.new(1, -14, 1, -7), UDim2.fromOffset(188, 42), Vector2.new(1, 1), Color3.fromRGB(255, 84, 214), box, 28)
-			Ui.text("Plus", "+10", UDim2.new(1, -40, 0, -10), UDim2.fromOffset(56, 26), 21, new)
+			plus = Ui.text("Plus", "+10", UDim2.new(1, -40, 0, -10), UDim2.fromOffset(56, 26), 21, new)
 			new.Activated:Connect(function()
 				Ask:FireServer("buy", row.key .. "10")
 			end)
@@ -357,6 +358,12 @@ local function buildShop(name: string, title: string, icon: string, rows: { Row 
 			end
 			from.Text = show(level)
 			to.Text = show(if price then level + row.count else level)
+			if row.key == "speed" then -- each level adds more than the one before
+				heading.Text = `+{Economy.short(row.now(state, level + row.count) - row.now(state, level))} Speed`
+				if plus then
+					plus.Text = `+{Economy.short(row.now(state, level + 10) - row.now(state, level))}`
+				end
+			end
 			Ui.say(buy, if price then `${Economy.short(price)}` else "MAX")
 			buy.BackgroundColor3 = if price and state.money >= price then Ui.Green else Ui.Grey
 		end)
@@ -555,22 +562,23 @@ function Panels.start()
 			end
 		end
 	end)
-	-- Hold E at a shop's circle to open it, walk off to close it
+	-- Hold E at a shop's counter to open it, walk off to close it
 	local map = Workspace:WaitForChild("Map")
 	local zones: { [string]: BasePart } = {}
 	local prompts: { [string]: ProximityPrompt } = {}
 	local shops: { [string]: string } = { SpeedShop = "Buy speed", StrengthShop = "Buy strength" }
 	for name, words in shops do
 		local zone = map:WaitForChild(name):WaitForChild("Zone") :: BasePart
+		-- The E floats by the shopkeeper, and works from the other side of the counter
 		local spot = Instance.new("Attachment")
-		spot.Position = Vector3.new(0, -1, 0)
-		spot.Parent = zone
+		spot.Position = Vector3.new(0, 5, 0)
+		spot.Parent = map:WaitForChild(name):WaitForChild("Keeper")
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Name = "Open"
 		prompt.ActionText, prompt.ObjectText = words, ""
 		prompt.KeyboardKeyCode = Enum.KeyCode.E
 		prompt.HoldDuration = 0.35
-		prompt.MaxActivationDistance = SHOP_REACH - 2
+		prompt.MaxActivationDistance = 14
 		prompt.RequiresLineOfSight = false
 		prompt.PromptShown:Connect(function()
 			Hud.offer(prompt, "HOLD TO\nSHOP")

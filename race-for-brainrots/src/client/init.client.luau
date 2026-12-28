@@ -54,7 +54,7 @@ local function guide()
 	elseif #state.holding > 0 then
 		Arrow.to((Plots.place(state.plot) * CFrame.new(Plots.CollectZone)).Position, "PUT THEM IN YOUR BASE!")
 	elseif not state.tips.race then
-		Arrow.to(entry.Position, "JOIN A RACE FOR BRAINROTS!")
+		Arrow.to(entry.Position, "WALK IN TO RACE!")
 	else
 		Arrow.to(nil)
 	end

@@ -196,6 +196,12 @@ function Hud.offer(what: ProximityPrompt?, words: string?)
 	hold.Visible = what ~= nil and touch
 end
 
+-- 950, 9500, 12.5K
+function Hud.number(value: number): string
+	value = math.floor(value + 0.5)
+	return if value >= 10000 then Economy.short(value) else tostring(value)
+end
+
 function Hud.start()
 	gui = Instance.new("ScreenGui")
 	gui.Name = "Game"
@@ -328,7 +334,7 @@ function Hud.start()
 	center.Visible = false
 
 	State.watch(function(state)
-		pace.Text = `Speed: {math.floor(state.speedShown + 0.5)}`
+		pace.Text = `Speed: {Hud.number(state.speedShown)}`
 		income.Text = `+${Economy.short(state.income)}/s`
 	end)
 	RunService.Heartbeat:Connect(function(dt)
@@ -346,7 +352,7 @@ function Hud.start()
 			money.Text = words
 		end
 		if race.Visible then
-			speed.Text = `{math.floor(Runner.speed * (state.speedShown / state.runSpeed) + 0.5)} speed`
+			speed.Text = `{Hud.number(Runner.speed * (state.speedShown / state.runSpeed))} speed`
 			local left = Runner.dashAt - os.clock()
 			dash.BackgroundColor3 = if left > 0 then Ui.Grey else Ui.Blue
 		end

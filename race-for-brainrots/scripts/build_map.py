@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes map/Map.model.json: the plaza, the two shops, and the seven valleys.
+"""Writes map/Map.model.json: the plaza, the two shops, and the 27 valleys.
 
 The race runs from z = 0 toward -Z, 4 studs to a meter. The ground is at y = 0.
 Bases aren't in here: src/server/Bases.luau builds one for each player who joins.
@@ -10,8 +10,9 @@ import random
 import re
 from pathlib import Path
 
-from props import GROWN, island
+from props import FLOATING, GROWN, island
 from shapes import DECOR, folder, oval, part, post, text_face
+from valleys import NEW
 
 random.seed(7)
 METER, HALF = 4, 38
@@ -202,22 +203,41 @@ def rainbow(out, x, z, side):
 
 
 # THE PLAZA
+def ground_words(words, x, z, wide, deep):
+    """Huge white letters with a thick black edge, lying flat, read from the bases looking at the race."""
+    sign = text_face(words, "Top", scale=14, name="Words")
+    sign["children"][0]["children"][0]["properties"]["Thickness"] = 16
+    # Words on a Top face have their heads toward the part's -X side
+    return part("GroundWords", (x, 0.1, z), (deep, 0.1, wide), "FFFFFF", (0, -90, 0), clear=1, shadow=False, children=[sign])
+
+
+def shield(x, z, s):
+    """Our own gold shield, flat on the grass. Three layers: black edge, gold rim, bright middle."""
+    out = []
+    for k, (grow, color) in enumerate((("1.16", "16161E"), ("1.0", "E8A21C"), ("0.76", "FFD23A"))):
+        g, y = float(grow) * s, 0.06 + k * 0.05
+        out.append(part("Shield", (x, y, z - 0.18 * g), (g, 0.1, 0.64 * g), color, shadow=False))
+        out.append(post("Shield", x, y - 0.05, z + 0.1 * g, g, 0.1, color, shadow=False))
+        out.append(part("Shield", (x, y - 0.01, z + 0.25 * g), (0.71 * g, 0.1, 0.71 * g), color, (0, 45, 0), shadow=False))
+    # A star in the middle: two squares on top of each other
+    for turn in (0, 45):
+        out.append(part("Star", (x, 0.24, z), (0.26 * s, 0.1, 0.26 * s), "FFF6D0", (0, turn, 0), shadow=False))
+    return out
+
+
 def plaza():
-    out = [
-        part("Grass", (0, -2, 160), (700, 4, 360), "6FD64F", solid=True, shadow=False, material="Grass"),
-        post("Square", 0, -3.8, 66, 116, 4, "F6DDA4", solid=True, shadow=False, material="Pavement"),
-        post("SquareRim", 0, -3.9, 66, 124, 4, "E9B65C", shadow=False, material="Brick"),
-        post("SquareMiddle", 0, -3.7, 66, 40, 4, "FFEFC4", shadow=False, material="Cobblestone"),
-    ]
-    # A path from the middle to each of the first eight bases, as in Bases.luau
-    for i in range(8):
-        a = math.radians(11 + i * 158 / 7)
-        x, z = math.cos(a), math.sin(a)
-        near, far = 40, 151
-        out.append(part("Path", (x * (near + far) / 2, 0.03, 10 + z * (near + far) / 2), (12, 0.1, far - near), "F6DDA4", (0, 90 - math.degrees(a), 0), shadow=False, material="Pavement"))
-    out.append(part("RaceRoad", (0, 0.06, 24), (44, 0.12, 44), "FFEFC4", shadow=False, material="Cobblestone"))
-    for side in (-1, 1):
-        out.append(part("ShopPath", (side * 48, 0.05, 40), (56, 0.1, 12), "F6DDA4", (0, side * 30, 0), shadow=False, material="Pavement"))
+    """The safe zone: flat, bright and open. Studs on the ground, big words, and arrows to the race."""
+    green = "6BDB3C"
+    out = [part("Grass", (0, -2, 160), (700, 4, 360), green, solid=True, shadow=False, material="Plastic", studs=True)]
+    out.append(ground_words("SAFE ZONE", -8, 92, 96, 24))
+    out.extend(shield(56, 92, 20))
+    # White arrows from the middle of the bases to the race
+    for i in range(14):
+        z = 132 - i * 8
+        if 78 < z < 106:
+            continue  # the words lie here
+        for side in (-1, 1):
+            out.append(part("Chevron", (side * 1.9, 0.09, z), (5.4, 0.1, 1.9), "FFFFFF", (0, side * -38, 0), shadow=False))
     # Nothing else stands here on purpose. Invisible walls keep everybody on the grass.
     for side in (-1, 1):
         out.append(part("Border", (side * 349, 40, 160), (2, 90, 362), "FFFFFF", solid=True, clear=1, shadow=False))
@@ -227,21 +247,20 @@ def plaza():
 
 # THE RACE ENTRANCE
 def gate():
+    """Two dark leaning pylons with one line of light, and the name of the game across the top."""
     out = []
+    dark, steel, glow = "171A24", "2B3040", "46E0FF"
     for side in (-1, 1):
-        out.append(part("Tower", (side * 25, 12, 2), (9, 24, 9), "E8413C", solid=True))
-        for y in (4, 12, 20):
-            out.append(part("Band", (side * 25, y, 2), (9.4, 2.4, 9.4), "FFFFFF"))
-        out.append(part("Cap", (side * 25, 25, 2), (11, 2, 11), "FFC930"))
-        out.append(oval("Ball", side * 25, 28.6, 2, 6, 6, 6, "FFC930"))
-        # From the towers to the hills, so nobody can walk around the entrance
-        out.append(part("Wall", (side * 190, 8, 0), (322, 16, 5), "FFB84A", solid=True, material="Brick"))
-        out.append(part("WallTop", (side * 190, 16.6, 0), (322, 1.4, 6), "FFFFFF"))
-    out.append(part("Beam", (0, 21.5, 2), (42, 8, 6), "2F6BE8", children=[text_face("RACE", "Back"), text_face("1ST ONE BACK: +$50", "Front", name="Back")]))
-    out.append(part("BeamTrim", (0, 26, 2), (42, 1, 6.6), "FFC930"))
-    for i in range(12):
-        for row in range(2):
-            out.append(part("Check", (-18.6 + i * 3.4, 0.13, -1 - row * 3), (3.4, 0.12, 3), "FFFFFF" if (i + row) % 2 else "22222A", shadow=False))
+        out.append(part("Tower", (side * 27, 17, 2), (8, 35, 8), dark, (0, 0, side * 7), solid=True, material="Metal"))
+        out.append(part("Fin", (side * 32.4, 13, 1), (3.4, 27, 5), steel, (0, 0, side * 12), material="Metal"))
+        out.append(part("Light", (side * 22.9, 16, 6.1), (0.5, 31, 0.3), glow, (0, 0, side * 7), material="Neon", shadow=False))
+        # From the gate to the hills, so nobody can walk around the entrance
+        out.append(part("Wall", (side * 193, 8, 0), (322, 16, 5), "4A5164", solid=True, material="Slate"))
+        out.append(part("WallTop", (side * 193, 16.4, 0), (322, 0.8, 5.6), dark))
+    out.append(part("Beam", (0, 32, 2), (68, 11, 9.4), dark, material="Metal", children=[text_face("HUSS FOR BRAINROTS", "Back", scale=20), text_face("1ST ONE BACK: +$50", "Front", name="Back")]))
+    out.append(part("BeamTop", (0, 38, 2), (74, 1, 10), steel, material="Metal"))
+    out.append(part("BeamLight", (0, 26.3, 4.2), (50, 0.4, 0.4), glow, material="Neon", shadow=False))
+    out.append(part("StartLine", (0, 0.13, -2), (41, 0.12, 2.4), "FFFFFF", shadow=False))
     # On the track side: walk back over this to leave a race with what you carry
     out.append(part("ExitMat", (0, 0.2, -7.5), (7, 0.14, 38), "58F08A", (0, 90, 0), material="Neon", shadow=False, children=[text_face("BACK TO BASE", "Top", scale=20)]))
     # A box for everyone on the line. The lanes and the distance are in Config.luau.
@@ -274,8 +293,8 @@ def shop(name, words, side, main, light, icon):
         out.append(post("Pole", x + s * 14, 0, z - 6, 1.2, 15, "FFFFFF", solid=True))
     for i in range(6):  # a striped roof
         out.append(part("Awning", (x - 12.5 + i * 5, 14.6, z + 0.6), (5, 0.7, 17), main if i % 2 else "FFFFFF", (10, 0, 0)))
-    out.append(post("Pad", x, 0, z + 13.2, 7.5, 0.3, "FFFFFF", shadow=False))
-    out.append(post("PadMiddle", x, 0.05, z + 13.2, 6.3, 0.32, main, shadow=False))
+    out.append(post("Pad", x, 0.5, z + 6.4, 4.8, 0.14, "FFFFFF", shadow=False))
+    out.append(post("PadMiddle", x, 0.5, z + 6.4, 4, 0.2, main, shadow=False))
     if icon == "speed":  # a lightning bolt, and running shoes on the wall
         for dx, dy, turn in ((0.9, 25.6, -24), (-0.9, 23.6, -24)):
             out.append(part("Bolt", (x + dx, dy, z + 7), (2, 4.6, 1), "FFD93A", (0, 0, turn)))
@@ -297,7 +316,7 @@ def shop(name, words, side, main, light, icon):
             out.append(part("SmallBar", (sx, 8.5, z - 6.6), (3.6, 0.4, 0.4), "D8DEE8", shape="Cylinder"))
             for s in (-1, 1):
                 out.append(part("SmallWeight", (sx + s * 1.5, 8.5, z - 6.6), (0.9, 1.7, 1.7), color, shape="Cylinder"))
-    out.append(part("Zone", (x, 5, z + 13.2), (7, 10, 7), "FFFFFF", clear=1, shadow=False))
+    out.append(part("Zone", (x, 5, z + 6.4), (5, 10, 5), "FFFFFF", clear=1, shadow=False))
     return folder(name, out)
 
 
@@ -316,7 +335,7 @@ SPEEDS = [int(n) for n in re.findall(r"speed = (\d+)", (OUT.parent.parent / "src
 
 def advice(n, x, y, z, wide):
     """What speed is good for valley n, which starts here. The numbers are in Zones.luau."""
-    return [part(f"Advice{n + 1}", (x, y, z), (wide, 5.4, 2), "1E2438", shadow=False, children=[text_face(f"RECOMMENDED SPEED: {SPEEDS[n]}", "Back", scale=24)]),
+    return [part(f"Advice{n + 1}", (x, y, z), (wide, 5.4, 2), "1E2438", shadow=False, children=[text_face(f"RECOMMENDED SPEED: {SPEEDS[n]:,}", "Back", scale=24)]),
             part("AdviceTrim", (x, y, z - 0.4), (wide + 1.4, 6.8, 1.6), "FFFFFF", shadow=False)]
 
 
@@ -386,12 +405,12 @@ def pillar(x, z):
 ZONES = [
     # name, from, to, ground, stripe, side ground and tile seams, sign color, obstacles, slow patch color and name
     ("Starter Valley", 0, 100, "6FD64F", "7FE35E", "5CC443", "3FA84A", (fence, hay), ("8A6238", "Mud")),
-    ("Desert Valley", 100, 250, "F7D27A", "FFDF92", "EFC264", "E08A2C", (cactus, lambda x, z: rock(x, z, "D99A54")), ("D9A648", "Quicksand")),
-    ("Lava Valley", 250, 500, "5E4650", "6A505A", "4A363F", "E8482C", (lambda x, z: rock(x, z, "3A2C34", "FF7A2C"), lambda x, z: rock(x, z, "4A3A42")), ("FF6A24", "Lava")),
-    ("Jungle Valley", 500, 750, "3FA657", "4AB562", "2F8C48", "1F7A3C", (trunk, trunk, lambda x, z: rock(x, z, "6B8A6A")), ("4E6A34", "Swamp")),
-    ("Galaxy Valley", 750, 1000, "8E5AD8", "A272E8", "6E40BC", "7A3FE0", (crystal, lambda x, z: rock(x, z, "7E74A8")), ("241A5C", "Stardust")),
-    ("Glitch Valley", 1000, 1300, "2AB8B4", "36C9C4", "1C8F92", "E82CB4", (glitch,), ("1E1E2C", "Static")),
-    ("Secret Valley", 1300, 1600, "FFD75E", "FFE384", "F2BE3E", "E0A010", (pillar, crystal), ("FF9ECF", "Bubblegum")),
+    ("Desert Valley", 100, 200, "F7D27A", "FFDF92", "EFC264", "E08A2C", (cactus, lambda x, z: rock(x, z, "D99A54")), ("D9A648", "Quicksand")),
+    ("Lava Valley", 200, 300, "5E4650", "6A505A", "4A363F", "E8482C", (lambda x, z: rock(x, z, "3A2C34", "FF7A2C"), lambda x, z: rock(x, z, "4A3A42")), ("FF6A24", "Lava")),
+    ("Jungle Valley", 300, 400, "3FA657", "4AB562", "2F8C48", "1F7A3C", (trunk, trunk, lambda x, z: rock(x, z, "6B8A6A")), ("4E6A34", "Swamp")),
+    ("Galaxy Valley", 400, 500, "8E5AD8", "A272E8", "6E40BC", "7A3FE0", (crystal, lambda x, z: rock(x, z, "7E74A8")), ("241A5C", "Stardust")),
+    ("Glitch Valley", 500, 600, "2AB8B4", "36C9C4", "1C8F92", "E82CB4", (glitch,), ("1E1E2C", "Static")),
+    ("Secret Valley", 600, 700, "FFD75E", "FFE384", "F2BE3E", "E0A010", (pillar, crystal), ("FF9ECF", "Bubblegum")),
 ]
 
 
@@ -465,6 +484,31 @@ def terraces(out, small, n, side, z0, z1, sights):
         z, k = z - long, k + 1
 
 
+# Valleys 8 to 27 come from valleys.py
+SMALL = {"tuft": tuft, "flower": flower, "pebble": pebble, "shard": shard, "bit": bit, "lolly": lolly}
+CLOUDS = ["FFFFFF", "FFF4E0", "9A8A92", "FFFFFF", None, None, "FFE4F2"]
+
+
+def in_the_way(prop, size, wide, deep, tall):
+    def build(x, z):
+        pieces = []
+        prop(pieces, x, 0, z, 1, size)
+        return model("Thing", x, z, wide, deep, tall, pieces)
+    return build
+
+
+for new in NEW:
+    start = len(ZONES) * 100
+    ZONES.append((new["name"], start, start + 100, *new["ground"], new["sign"], tuple(in_the_way(*one) for one in new["block"]), new["slow"]))
+    STYLE.append((new["look"], new["look"], new["peak"], tuple((SMALL[name], colors) for name, colors in new["small"]), new["sights"]))
+    WALLS.append(new["walls"])
+    GROWN.append(new["props"])
+    turf, stone, rim = new["island"]
+    FLOATING.append((turf, stone, rim, new["props"][0], new["look"]))
+    CLOUDS.append(new["cloud"])
+LENGTH = ZONES[-1][2]
+
+
 def track():
     random.seed(8)
     ground, obstacles, slow, boost, valleys, arches = [], [], [], [], [], []
@@ -475,7 +519,7 @@ def track():
         scenery, small = [], []
         # The big sights take turns left and right, and the walls make room for them
         taken = []
-        z, k = z0 - 130, 0
+        z, k = z0 - 100, 0
         while z > z1 + 70:
             side = -1 if (k + n) % 2 else 1
             sights[k % len(sights)](scenery, side * (HALF + 66), z, side)
@@ -522,12 +566,12 @@ def track():
         # Clouds, or stars where it's night
         for _ in range(int(long / 90)):
             x, z = DECOR.uniform(-190, 190), DECOR.uniform(z1, z0)
-            if n in (4, 5):
+            if not CLOUDS[n]:
                 for _ in range(5):
                     w = DECOR.uniform(1, 2.6)
                     scenery.append(oval("Star", x + DECOR.uniform(-90, 90), DECOR.uniform(85, 170), z + DECOR.uniform(-40, 40), w, w, w, ("FFF6C8", "7AF0F0")[n - 4], material="Neon", shadow=False))
             else:
-                cloud(scenery, x, DECOR.uniform(120, 170), z, ("FFFFFF", "FFF4E0", "9A8A92", "FFFFFF", "", "", "FFE4F2")[n])
+                cloud(scenery, x, DECOR.uniform(120, 170), z, CLOUDS[n])
         if n == 2:  # glowing cracks in the ground
             for _ in range(int(long / 16)):
                 x, z, a = DECOR.uniform(-HALF + 3, HALF - 3), DECOR.uniform(z1 + 10, z0 - 10), DECOR.uniform(0, 180)
@@ -540,7 +584,7 @@ def track():
             lanes = random.sample((-28, -14, 0, 14, 28), 2 if n < 2 else random.choice((2, 2, 3)))
             for x in lanes:
                 obstacles.append(random.choice(kinds)(x + random.uniform(-2, 2), z + random.uniform(-6, 6)))
-            z -= random.uniform(62, 84) - n * 2.5
+            z -= random.uniform(62, 84) - min(n, 12) * 1.5
         z = z0 - 130
         while z > z1 + 50:
             x, w = random.choice((-1, 1)) * random.uniform(8, 24), random.uniform(17, 24)
@@ -574,14 +618,14 @@ def track():
             arches.extend(advice(n, HALF + 20, 12, -46, 30))
             for dx in (-11, 11):
                 arches.append(post("Leg", HALF + 20 + dx, 0, -47.4, 1.4, 9, "FFFFFF"))
-    for m in range(50, 1600, 50):
+    for m in range(50, LENGTH, 50):
         z = -m * METER
         ground.append(part("Line", (0, 0.13, z), (HALF * 2 + 3, 0.14, 1), "FFFFFF", shadow=False))
         # Text on the ground reads the right way up for someone running at it
         # Words on top of a part have their heads toward its -X side, so it is turned to read right for runners
         mark = part("Meters", (-HALF + 9, 0.12, z + 5), (7, 0.1, 15), "FFFFFF", (0, -90, 0), clear=1, shadow=False, children=[text_face(f"{m}m", "Top", scale=20)])
         ground.append(mark)
-    end = -1600 * METER
+    end = -LENGTH * METER
     arches.append(part("EndWall", (0, 24, end - 4), (HALF * 2 + 12, 48, 8), "FFC930", solid=True, children=[text_face("YOU MADE IT!", "Back", scale=14, height=0.6)]))
     ground.append(part("StartSide", (-100, -2.2, -2), (120, 4, 8), "5CC443", solid=True, shadow=False))
     ground.append(part("StartSide", (100, -2.2, -2), (120, 4, 8), "5CC443", solid=True, shadow=False))
@@ -595,10 +639,30 @@ everything = {"className": "Folder", "children": [
     boards(), track(), spawn]}
 
 
+def one_look(item):
+    """One clean look for the whole map: flat bright colors, and classic studs on every block
+    that is big enough to show them. Roblox only draws studs on the Plastic material."""
+    props = item.get("properties", {})
+    if props.get("Material") not in (None, "Neon", "ForceField", "Glass"):
+        block = item["className"] == "Part" and "Shape" not in props and not any(k["className"] == "SpecialMesh" for k in item["children"])
+        plain = not any(k["className"] == "SurfaceGui" for k in item["children"])
+        wide, tall, deep = props["Size"]
+        props["Material"] = "SmoothPlastic"
+        if block and plain and not props.get("Transparency"):
+            if min(wide, deep) >= 4:
+                props["Material"], props["TopSurface"] = "Plastic", "Studs"
+            if tall >= 6 and max(wide, deep) >= 12:
+                props["Material"] = "Plastic"
+                props.update({side: "Studs" for side in ("FrontSurface", "BackSurface", "LeftSurface", "RightSurface")})
+    for child in item.get("children", []):
+        one_look(child)
+
+
 def count(item):
     return int("Size" in item.get("properties", {}) and item["className"] != "TextLabel") + sum(map(count, item.get("children", [])))
 
 
+one_look(everything)
 OUT.parent.mkdir(exist_ok=True)
 OUT.write_text(json.dumps(everything, separators=(",", ":")))
 print(count(everything), "parts,", OUT.stat().st_size // 1024, "KB")

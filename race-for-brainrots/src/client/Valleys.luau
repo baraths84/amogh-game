@@ -17,7 +17,7 @@ type Valley = { folder: Instance, items: { Instance }, shown: boolean }
 local Valleys = {}
 local valleys: { Valley } = {}
 local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-local reach = if phone then 1 else 2 -- valleys ahead and behind
+local reach = if phone then 2 else 3 -- valleys ahead and behind
 local current, busy = 1, false
 
 local function wanted(i: number): boolean

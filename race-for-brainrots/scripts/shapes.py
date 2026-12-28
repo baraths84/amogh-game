@@ -20,12 +20,12 @@ def folder(name, children, kind="Folder"):
     return {"name": name, "className": kind, "children": children}
 
 
-def part(name, at, size, color, turn=(0, 0, 0), shape="Block", material="SmoothPlastic", solid=False, clear=0, shadow=None, kind="Part", children=None):
+def part(name, at, size, color, turn=(0, 0, 0), shape="Block", material="SmoothPlastic", solid=False, clear=0, shadow=None, kind="Part", children=None, studs=False):
     props = {
         "Anchored": True, "CanCollide": solid, "CanTouch": False, "CanQuery": solid,
         "CFrame": {"CFrame": {"position": [round(v, 3) for v in at], "orientation": turned(*turn)}},
         "Size": [round(max(0.05, v), 3) for v in size], "Color": hexed(color) if isinstance(color, str) else color, "Material": material,
-        "TopSurface": "Smooth", "BottomSurface": "Smooth", "CastShadow": (max(size) > 5) if shadow is None else shadow,
+        "TopSurface": "Studs" if studs else "Smooth", "BottomSurface": "Smooth", "CastShadow": (max(size) > 5) if shadow is None else shadow,
     }
     if clear:
         props["Transparency"] = clear

@@ -199,9 +199,9 @@ local function runner(world, player, root, humanoid, wish)
 				end
 				return
 			end
-		elseif #race.carry < world.server("Sessions").capacity(session) and clock + 1000000 > race.start then
+		elseif #race.carry < math.min(world.server("Sessions").capacity(session), wish and wish.most or 99) and clock + 1000000 > race.start then
 			for id, one in race.pickups do
-				if (one.d - d) ^ 2 + (one.x - x) ^ 2 < 49 then
+				if one.d >= (wish and wish.least or 0) and (one.d - d) ^ 2 + (one.x - x) ^ 2 < 49 then
 					held, since = id, clock
 					world.ask(player, "hold", id)
 					humanoid.MoveDirection = Vector3.zero
@@ -225,7 +225,7 @@ local function runner(world, player, root, humanoid, wish)
 			end
 		end
 		aim = Course.dodge(x, d) or aim
-		if d > 6370 then
+		if d > 10770 then
 			humanoid.MoveDirection = Vector3.zero
 			return
 		end

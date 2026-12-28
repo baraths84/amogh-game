@@ -3,14 +3,14 @@ local w = newWorld({}, { friends = 3, studio = true })
 local p, root, hum = w.join(7)
 local scenery = Instance.new("Folder")
 scenery.Name, scenery.Parent = "Scenery", w.workspace.Map.Track
-for i = 1, 7 do
+for i = 1, 27 do
 	local valley = Instance.new("Folder")
 	valley.Name, valley.Parent = `Valley{i}`, scenery
 	for _ = 1, 400 do Instance.new("Part").Parent = valley end
 end
 local arches = Instance.new("Folder")
 arches.Name, arches.Parent = "Arches", w.workspace.Map.Track
-for i = 1, 7 do
+for i = 1, 27 do
 	local sign = Instance.new("Part")
 	sign.Name, sign.Parent = `Advice{i}`, arches
 	local words = Instance.new("TextLabel")
@@ -24,14 +24,14 @@ do
 end
 local function valleys()
 	local out = ""
-	for i = 1, 7 do out ..= if #scenery[`Valley{i}`]:GetChildren() == 400 then "1" elseif #scenery[`Valley{i}`]:GetChildren() == 0 then "0" else "?" end
+	for i = 1, 27 do out ..= if #scenery[`Valley{i}`]:GetChildren() == 400 then "1" elseif #scenery[`Valley{i}`]:GetChildren() == 0 then "0" else "?" end
 	return out
 end
-check("only the scenery nearby is there", valleys() == "1110000")
+check("only the scenery nearby is there", valleys() == "111100000000000000000000000")
 w.screen("Valleys").show(5) w.screen("Valleys").show(4) w.run(1)
-check("it follows you", valleys() == "0111110")
+check("it follows you", valleys() == "111111100000000000000000000")
 w.screen("Valleys").show(1) w.run(1)
-check("and comes back", valleys() == "1110000")
+check("and comes back", valleys() == "111100000000000000000000000")
 local s = w.session(p)
 local E, B, C, S = w.shared("Economy"), w.shared("Brainrots"), w.shared("Config"), w.server("Sessions")
 local gui = p.PlayerGui.Game
@@ -47,7 +47,7 @@ end
 -- Rules from Barath
 check("there are 50 brainrots", #B.List == 50)
 check("six rarities", #B.Rarities == 6 and B.Rarities[4].id == "Brainrot God" and B.Rarities[6].id == "Fantastic")
-check("seven valleys", #w.shared("Zones").List == 7)
+check("27 valleys, one right after the other", #w.shared("Zones").List == 27 and w.shared("Zones").List[27].to == w.shared("Config").TrackMeters)
 check("slots by rebirth: 10, 15, 16, 17, 18, 23, 24, 25, 26, 31... without an end", (function()
 	for i, n in { 10, 15, 16, 17, 18, 23, 24, 25, 26, 31, 32, 33, 34, 39 } do if E.slots(i - 1) ~= n then return false end end
 	return true
@@ -79,7 +79,7 @@ for _, shop in { "SpeedShop", "StrengthShop" } do
 	w.run(0.6)
 	check(shop .. " stays closed when you only walk by", not gui[shop].Visible)
 	local prompt
-	for _, one in w.workspace.Map[shop].Zone:GetDescendants() do if one.Name == "Open" then prompt = one end end
+	for _, one in w.workspace.Map[shop].Keeper:GetDescendants() do if one.Name == "Open" then prompt = one end end
 	check("its prompt says hold E", prompt.KeyboardKeyCode == Enum.KeyCode.E and prompt.HoldDuration > 0 and prompt.Enabled)
 	prompt.Triggered:Fire()
 	w.run(0.6)
@@ -117,7 +117,7 @@ do
 	for _, key in { "speed", "strength" } do w.ask(p, "upgrade", key, 10) w.run(0.2) check(key .. " goes on past 500", d[key] == 510) end
 	for _ = 1, 4 do w.ask(p, "upgrade", "backpack", 1) w.run(0.2) end
 	check("the backpack stops at 5 brainrots", S.capacity(s) == 5)
-	check("the number keeps growing, your legs stay in control", S.speed(s) >= 530 and S.running(s) > 100 and S.running(s) < C.TopSpeed)
+	check("the number keeps growing, your legs stay in control", S.speed(s) > 1e6 and S.running(s) > 100 and S.running(s) < C.TopSpeed)
 	local last = 0
 	for level = 0, 3000, 50 do local now = E.running(E.speed(level, 0)) check("always a bit faster", now > last) last = now end
 	d.money, d.speed, d.strength, d.backpack = table.unpack(keep)
@@ -125,7 +125,7 @@ end
 check("big numbers stay short", E.short(1.25e15) == "1.2Qa" and E.short(3.45e33) == "3.4Dc" and E.short(5e40) == "5.0e40")
 check("later rebirths get very hard", E.rebirthPrice(4) == 2e9 and E.rebirthPrice(12) / E.rebirthPrice(11) == 20 and E.rebirthPrice(900) < math.huge)
 for _, zone in w.shared("Zones").List do
-	local you = zone.speed * E.weightShare({ 1, 1 }, 0) * 0.92 -- a bit is lost on turns
+	local you = E.running(zone.speed) * E.weightShare({ 1, 1 }, 0) * 0.92 -- a bit is lost on turns
 	local him = w.server("Husatron").speedAt(zone.from * 4 + 1) * w.server("Husatron").new(0, E.running(zone.speed)).keenness
 	check(`speed {zone.speed} outruns him in {zone.name}, and not by much`, you > him and you - him < 7)
 end

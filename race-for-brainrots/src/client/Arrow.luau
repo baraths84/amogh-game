@@ -43,8 +43,8 @@ function Arrow.start(font: Font)
 	end
 	big = { bar(Vector3.new(1.8, 5, 1.8)), bar(Vector3.new(4.4, 1.6, 1.8)), bar(Vector3.new(4.4, 1.6, 1.8)) }
 	gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromScale(38, 5.6)
-	gui.StudsOffset = Vector3.new(0, 6, 0)
+	gui.Size = UDim2.fromScale(26, 3.6)
+	gui.StudsOffset = Vector3.new(0, 4.6, 0)
 	gui.LightInfluence = 0
 	gui.AlwaysOnTop = true
 	sign = Instance.new("TextLabel")

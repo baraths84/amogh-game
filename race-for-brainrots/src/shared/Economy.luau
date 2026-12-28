@@ -13,17 +13,18 @@ end
 -- The speed number on the screen. It has no maximum.
 function Economy.speed(level: number, rebirths: number): number
 	local bonus = 1 + Config.Rebirth.speed * math.min(rebirths, 10)
-	return (Config.BaseSpeed + Config.SpeedPerLevel * level) * bonus
+	return (Config.BaseSpeed + level + math.max(0, level - Config.SpeedFlat) ^ 3 // Config.SpeedCurve) * bonus
 end
 
 -- How many studs a second that really is, with empty hands
 function Economy.running(speed: number): number
-	local extra = speed - Config.EasySpeed
+	local legs = Config.BaseSpeed * (speed / Config.BaseSpeed) ^ Config.RunPower
+	local extra = legs - Config.EasySpeed
 	if extra <= 0 then
-		return speed
+		return legs
 	end
 	local room = Config.TopSpeed - Config.EasySpeed
-	return Config.EasySpeed + room * extra / (extra + room * 2)
+	return Config.EasySpeed + room * extra / (extra + room)
 end
 
 function Economy.capacity(level: number): number

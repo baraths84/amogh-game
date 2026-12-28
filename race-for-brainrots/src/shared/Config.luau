@@ -8,7 +8,7 @@ local Config = {
 	StartD = 18, -- studs past the entrance where everyone lines up
 	Lanes = { 10, -10, 20, -20, 30 }, -- where the bots stand. You get the middle.
 	StudsPerMeter = 4,
-	TrackMeters = 1600,
+	TrackMeters = 2700,
 	TrackHalfWidth = 38, -- studs from the middle to the edge you can run on
 	Bots = 5,
 	PickupEveryMeters = 5, -- one brainrot about this often
@@ -22,11 +22,15 @@ local Config = {
 	RacerPrize = { 1, 0.6, 0.4, 0.25, 0.15, 0.1 }, -- share of the prize for 1st, 2nd, 3rd...
 
 	-- Running
-	BaseSpeed = 20, -- studs a second with no upgrades
-	SpeedPerLevel = 1,
-	-- Speed has no maximum. Up to EasySpeed every point is a stud a second. After that
-	-- each point adds less to how fast you really run, never quite reaching TopSpeed,
-	-- because nobody could steer around a fence any faster.
+	BaseSpeed = 20, -- the speed number with no upgrades, and studs a second
+	-- The speed number has no maximum. The first levels add 1 each, later ones add more
+	-- and more: SpeedCurve is how gently that grows (bigger is gentler).
+	SpeedFlat = 10,
+	SpeedCurve = 40,
+	-- The number climbs into the thousands, your legs don't: you run
+	-- BaseSpeed * (number / BaseSpeed) ^ RunPower studs a second. From EasySpeed on it adds less,
+	-- never quite reaching TopSpeed, because nobody could steer around a fence any faster.
+	RunPower = 0.3,
 	EasySpeed = 80,
 	TopSpeed = 130,
 	MinSpeedShare = 0.35, -- never slower than this, however much you carry
@@ -45,14 +49,24 @@ local Config = {
 	Husatron = {
 		Bands = {
 			{ from = 0, speed = 14, name = "SLOW" },
-			{ from = 100, speed = 19.5, name = "NORMAL" },
-			{ from = 250, speed = 26, name = "FAST" },
-			{ from = 500, speed = 33, name = "VERY FAST" },
-			{ from = 750, speed = 41, name = "EXTREMELY FAST" },
-			{ from = 1000, speed = 50, name = "NIGHTMARE" },
-			{ from = 1300, speed = 57, name = "NIGHTMARE" },
+			{ from = 100, speed = 15.1, name = "SLOW" },
+			{ from = 200, speed = 16.8, name = "NORMAL" },
+			{ from = 300, speed = 18.2, name = "NORMAL" },
+			{ from = 400, speed = 20.4, name = "NORMAL" },
+			{ from = 500, speed = 22.6, name = "FAST" },
+			{ from = 600, speed = 24.8, name = "FAST" },
+			{ from = 800, speed = 28.4, name = "FAST" },
+			{ from = 1000, speed = 32.8, name = "VERY FAST" },
+			{ from = 1200, speed = 37.7, name = "VERY FAST" },
+			{ from = 1400, speed = 42.5, name = "EXTREMELY FAST" },
+			{ from = 1600, speed = 47.8, name = "EXTREMELY FAST" },
+			{ from = 1800, speed = 53.7, name = "EXTREMELY FAST" },
+			{ from = 2000, speed = 60, name = "NIGHTMARE" },
+			{ from = 2200, speed = 66.4, name = "NIGHTMARE" },
+			{ from = 2400, speed = 72.2, name = "NIGHTMARE" },
+			{ from = 2600, speed = 77.3, name = "NIGHTMARE" },
 		},
-		KeepsUpFrom = 75, -- if you run faster than this, he gets faster by the same share
+		KeepsUpFrom = 105, -- if you run faster than this, he gets faster by the same share
 		StartBehind = 32, -- studs outside the entrance, where he waits
 		Sleeps = 4, -- seconds before he sets off
 		CatchReach = 8,
@@ -92,7 +106,7 @@ local Config = {
 
 	-- Upgrades: price = first * growth ^ level. Without a max they go on forever.
 	Upgrades = {
-		speed = { first = 15, growth = 1.507 },
+		speed = { first = 15, growth = 1.44 },
 		strength = { first = 60, growth = 2.45 },
 		backpack = { max = 2, first = 500, growth = 13 },
 	},
