@@ -1,24 +1,33 @@
 --!strict
--- The tutorial: the opening animation, then a tour of the whole game.
--- New players get it once. After that, Kairo hands out daily missions, and can
--- give the tour again.
+-- The tutorial: the opening animation, then a choice between learning the basics
+-- with Kairo, a quick look at every place, or neither. New players get it once.
+-- After that, Kairo hands out daily missions, and can give the tour again.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Tour = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Tour"))
 local Arrows = require(script.Parent.Arrows)
+local Film = require(script.Parent.Film)
 local Glow = require(script.Parent.Glow)
+local Icons = require(script.Parent.Icons)
 local Intro = require(script.Parent.Intro)
 local Kairo = require(script.Parent.Kairo)
+local Lands = require(script.Parent.Lands)
 local Speech = require(script.Parent.Speech)
 local Ui = require(script.Parent.Ui)
 local Voice = require(script.Parent.Voice)
 
 local ARROW_HEIGHT = 0.5
 local AURA = Color3.fromRGB(255, 176, 74)
+local CHOICES = {
+	{ id = "Basics", icon = "Strength", name = "TEACH ME", about = "Learn the basics with Kairo. About 3 minutes", color = Ui.Red },
+	{ id = "Quick", icon = "Warp", name = "QUICK TOUR", about = "See every place. Half a minute", color = Ui.Blue },
+	{ id = "Skip", icon = "Wing", name = "SKIP", about = "Just let me play", color = Ui.Panel },
+}
 local HELLOS = {
 	"Back for more? Here's what I've got for you today.",
 	"There you are! Three missions, fresh every day.",
@@ -45,6 +54,10 @@ local skipScale: UIScale
 local pointer: TextLabel
 local pointerHome: Instance -- the main buttons
 local confirmUntil = 0
+local choices: Frame
+local chosen: string? = nil -- "Basics", "Quick" or "Skip"
+local pointing = 0
+local firstGoal = false -- the tutorial just ended, and there's one thing to aim for
 
 local function playerAt(): Vector3?
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -80,6 +93,7 @@ local function endTour()
 	route = {}
 	over = nil
 	pointer.Visible = false
+	choices.Visible = false
 	Arrows.hide()
 	Intro.stop()
 	Speech.stop()
@@ -96,6 +110,7 @@ local function rehearse()
 		end
 	end
 	if stat("Sparked") == 0 then
+		ready(Tour.Welcome)
 		for _, line in Tour.Hello do
 			ready(line)
 		end
@@ -111,7 +126,13 @@ local function rehearse()
 		end
 		ready(stop.goal)
 		ready(stop.praise)
+		if stop == Tour.Stops[1] and stat("Sparked") == 0 then
+			ready(Tour.Friend.before)
+			ready(Tour.Friend.after)
+		end
 	end
+	Lands.rehearseGlimpse()
+	ready(Tour.Last)
 end
 
 -- Waits until something is true. Returns false if the tour ended first.
@@ -257,13 +278,53 @@ local function giveSpark(id: number): boolean
 	return pause(id, 0.8) and say(id, Tour.Spark.praise)
 end
 
+-- Shows the three choices, and waits for one. nil if the tour ended first.
+local function choose(id: number, line: Tour.Line): string?
+	status = nil
+	chosen = nil
+	choices.Visible = true
+	Kairo.say(wording(line))
+	local answered = waitUntil(id, function()
+		return chosen ~= nil
+	end)
+	choices.Visible = false
+	return if answered then chosen else nil
+end
+
+local function giveQuickTour(id: number)
+	Speech.stop()
+	Voice.forget()
+	status = nil
+	Lands.tour(function()
+		return id == run
+	end)
+	if id ~= run then
+		return
+	end
+	endTour()
+	tutorialRemote:FireServer("Quick")
+	Kairo.say(wording(Tour.Quick))
+	firstGoal = stat("Top") == 0
+end
+
 local function giveTour(id: number)
 	Kairo.setTalk(nil)
 	route = {}
 	over = nil
-	status = `{Kairo.name()} is talking`
 	local new = stat("Sparked") == 0
-	for _, line in if new then Tour.Hello else { Tour.Again } do
+	local choice = choose(id, if new then Tour.Welcome else Tour.Again)
+	if choice == "Skip" then
+		endTour()
+		tutorialRemote:FireServer(false)
+		return
+	elseif choice == "Quick" then
+		giveQuickTour(id)
+		return
+	elseif not choice then
+		return
+	end
+	status = `{Kairo.name()} is talking`
+	for _, line in if new then Tour.Hello else {} do
 		if not say(id, line) then
 			return
 		end
@@ -275,9 +336,48 @@ local function giveTour(id: number)
 		if not visit(id, number, stop) then
 			return
 		end
+		if number == 1 and new and player:GetAttribute("Found") == "" then
+			if not say(id, Tour.Friend.before) then
+				return
+			end
+			sparkRemote:FireServer("Friend")
+			if not pause(id, 1.2) or not say(id, Tour.Friend.after) then
+				return
+			end
+		end
 	end
-	tutorialRemote:FireServer(true)
+	-- A look at what's still to come, then one thing to do
+	status = nil
+	Lands.glimpse(function()
+		return id == run
+	end)
+	if id ~= run then
+		return
+	end
 	endTour()
+	tutorialRemote:FireServer(true)
+	Kairo.say(wording(Tour.Last))
+	firstGoal = stat("Top") == 0
+end
+
+-- The one thing to aim for right after the tutorial, or nil
+function Guide.goal(): string?
+	if firstGoal and stat("Aura") >= Config.DoubleJumpAura then
+		firstGoal = false
+	end
+	return if firstGoal and not active then Tour.FirstGoal else nil
+end
+
+-- Points at a main button for a few seconds
+function Guide.point(name: string, seconds: number)
+	pointing += 1
+	local mine = pointing
+	pointAt(name)
+	task.delay(seconds, function()
+		if mine == pointing and not active then
+			pointer.Visible = false
+		end
+	end)
 end
 
 function Guide.tour()
@@ -378,7 +478,7 @@ function Guide.update(scale: number): string?
 		end
 	end
 	skipScale.Scale = scale
-	skipButton.Visible = active and not opening
+	skipButton.Visible = active and not opening and not choices.Visible and not Film.playing()
 	skipIntroButton.Visible = opening
 	skipButton.Text = if os.clock() < confirmUntil then "TAP AGAIN TO SKIP" else "SKIP TUTORIAL"
 	return status
@@ -410,6 +510,24 @@ function Guide.start(menu: Frame, openMissions: () -> ())
 			meet()
 		end
 	end)
+
+	choices = Ui.frame("Choices", UDim2.fromScale(0.5, 0.4), UDim2.fromOffset(620, 226), Vector2.new(0.5, 0.5), gui)
+	choices.BackgroundTransparency = 1
+	choices.Visible = false
+	for i, choice in CHOICES do
+		local button = Ui.button(choice.id, UDim2.fromOffset((i - 1) * 210, 0), UDim2.fromOffset(200, 226), Vector2.zero, choice.color, choices)
+		button.Text = ""
+		Icons.draw(choice.icon, UDim2.fromOffset(100, 62), 92, button)
+		local name = Ui.label("Name", UDim2.fromOffset(8, 118), UDim2.fromOffset(184, 34), 24, button)
+		name.Text = choice.name
+		local about = Ui.label("About", UDim2.fromOffset(12, 152), UDim2.fromOffset(176, 60), 17, button)
+		about.Text = choice.about
+		about.TextWrapped = true
+		about.TextYAlignment = Enum.TextYAlignment.Top
+		button.Activated:Connect(function()
+			chosen = choice.id
+		end)
+	end
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	pointerHome = menu

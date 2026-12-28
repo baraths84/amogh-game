@@ -11,6 +11,7 @@ local Live = require(script.Live)
 local Trials = require(script.Trials)
 local Spirits = require(script.Spirits)
 local Stats = require(Shared:WaitForChild("Stats"))
+local Tips = require(Shared:WaitForChild("Tips"))
 local Tour = require(Shared:WaitForChild("Tour"))
 local Arts = require(script.Arts)
 local Boards = require(script.Boards)
@@ -36,7 +37,8 @@ require(script.Tower)
 
 local rebirthRemote = Sessions.remote("Rebirth")
 local sparkRemote = Sessions.remote("Spark") -- the first aura, from Kairo
-local tutorialRemote = Sessions.remote("Tutorial") -- true if finished, false if skipped
+local tutorialRemote = Sessions.remote("Tutorial") -- true if finished, "Quick" after the quick tour, false if skipped
+local tipRemote = Sessions.remote("Tip") -- Kairo has just taught you this
 local savesInProgress = 0
 local TOUR_SECONDS = 45 -- nobody can really finish the tour faster than this
 local FRIENDS_SECONDS = 600 -- how long an answer about two friends is kept
@@ -317,10 +319,21 @@ local function spark(player: Player, session: Sessions.Session)
 	end
 end
 
-sparkRemote.OnServerEvent:Connect(function(player: Player)
+-- Everyone starts with a spirit at their side. It works once.
+local function friend(player: Player, session: Sessions.Session)
+	if next(session.data.found) == nil then
+		local message = Rewards.givePet(player, session, Tour.Friend.pet)
+		Sessions.notify(player, message, Color3.fromRGB(255, 200, 70))
+	end
+end
+
+sparkRemote.OnServerEvent:Connect(function(player: Player, what: unknown)
 	local session = Sessions.all[player]
 	if session and session.data.tutorial == 0 then
 		spark(player, session)
+		if what == "Friend" and session.data.pops > 0 then
+			friend(player, session)
+		end
 		Sessions.publish(player)
 	end
 end)
@@ -332,13 +345,22 @@ tutorialRemote.OnServerEvent:Connect(function(player: Player, finished: unknown)
 	end
 	session.data.tutorial = 1
 	spark(player, session)
+	friend(player, session)
 	Live.step(player, 3, "Tour over")
-	Live.count(player, if finished == true then "TourFinished" else "TourSkipped")
+	Live.count(player, if finished == true then "TourFinished" elseif finished == "Quick" then "TourQuick" else "TourSkipped")
 	if finished == true and session.data.timePlayed >= TOUR_SECONDS then
 		session.data.cash += Tour.Cash
 		Sessions.notify(player, `Tutorial complete! +{Tour.Cash} Ryo`, Color3.fromRGB(255, 200, 70))
 	end
 	Sessions.publish(player)
+end)
+
+tipRemote.OnServerEvent:Connect(function(player: Player, id: unknown)
+	local session, tip = Sessions.all[player], Tips.find(id)
+	if session and tip and not session.data.tips[tip.id] then
+		session.data.tips[tip.id] = true
+		Sessions.publish(player)
+	end
 end)
 
 task.spawn(function()

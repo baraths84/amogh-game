@@ -13,6 +13,7 @@ export type Skill = {
 	key: string, -- how to use it, on a computer
 	touch: string, -- and on a phone or tablet
 	lesson: string, -- what Kairo says before you try it
+	tease: string?, -- what Kairo hints at when it is the next one
 	used: string, -- an attribute that changes when you use it
 }
 export type Place = { name: string, x: number, y: number, z: number, rebirths: number, from: string? }
@@ -54,6 +55,7 @@ Skills.List = {
 		key = "Press R",
 		touch = "Tap FLY",
 		lesson = "Okay. Don't panic. You can FLY now. Look where you want to go, and hold jump to climb.",
+		tease = "Keep going. Before long, the ground gets optional.",
 		used = "Flying",
 	},
 	{
@@ -66,6 +68,7 @@ Skills.List = {
 		key = "Press G",
 		touch = "Tap WARP",
 		lesson = "You're quick enough to teleport now. Open the map and pick an island.",
+		tease = "Next, distance stops mattering. I can't explain it better than that.",
 		used = "WarpReadyAt",
 	},
 	{
@@ -78,6 +81,7 @@ Skills.List = {
 		key = "In the air, press C",
 		touch = "In the air, tap SLAM",
 		lesson = "This one's loud. Get up high, then come down like a comet. Aura slam. Sorry in advance to the grass.",
+		tease = "The next one is loud. You'll want to be somewhere high.",
 		used = "Slamming",
 	},
 	{
@@ -90,6 +94,7 @@ Skills.List = {
 		key = "Press X",
 		touch = "Tap CLONE",
 		lesson = "The aura clone! It leaves a copy of you behind to fool your rivals while you speed away.",
+		tease = "There's one more trick in there. You'll never be lonely again.",
 		used = "CloneReadyAt",
 	},
 	{

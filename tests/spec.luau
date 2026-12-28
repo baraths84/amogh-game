@@ -481,6 +481,47 @@ do
 	check("leaving updates the leaderboards", records.Top_Aura_v1["7"] ~= nil and records.Top_Time_v1["7"] ~= nil)
 end
 
+-- Kairo teaches one thing at a time
+do
+	local server = newServer({})
+	local Tips, Tour, Skills = server.shared("Tips"), server.shared("Tour"), server.shared("Skills")
+	local player, root = server.join(33, 0, 0)
+	local hud = server.client(player)
+	local session = server.server("Sessions").all[player]
+	local publish = server.server("Sessions").publish
+	hud.Rewards.Close.Activated:Fire()
+	local function said(text, seconds)
+		for _ = 1, seconds * 5 do
+			if hud.Speech.Visible and hud.Speech.Text.Text == text then return true end
+			server.frames(12)
+		end
+		return false
+	end
+	check("he waits a little after the tutorial", not said(Tips.find("code").text, 35))
+	check("then teaches one thing", said(Tips.find("code").text, 20))
+	check("and points at it", hud.Left.Pointer.Visible)
+	server.frames(30)
+	check("which is saved, so he won't repeat it", session.data.tips.code == true)
+	check("the next one is minutes away", not said(Tips.find("missions").text, 100))
+	check("and comes one at a time", said(Tips.find("missions").text, 30))
+	session.data.top, session.data.rebirths = 3, 3
+	publish(player)
+	for _ = 1, 40 do server.frames(60) if hud.Speech.Visible then print("SAY", server.now(), hud.Speech.Text.Text, hud.Rewards.Visible, player:GetAttribute("Tips")) end end
+	check("trading at three rebirths is worth saying soon", said(Tips.find("trade").text, 110) and hud.Left.TradeList.Visible)
+	session.data.quiet = 1
+	publish(player)
+	check("the setting turns him off", not said(Tips.find("built").text, 130) and session.data.tips.built == nil)
+	server.fire(player, "Tip", "nonsense")
+	server.fire(player, "Tip", 5)
+	check("only real tips are saved", session.data.tips.nonsense == nil)
+	local bad = {}
+	local function look(text) if text and (string.find(text, "%d%d") or string.find(text, "Under") or string.find(text, " bot")) then table.insert(bad, text) end end
+	for _, tip in Tips.List do look(tip.text) end
+	for _, skill in Skills.List do look(skill.lesson) look(skill.tease) end
+	for _, stop in Tour.Stops do for _, line in stop.lines do look(line.text) end look(stop.walk.text) look(stop.praise.text) end
+	check("none of his lines list aura numbers or give away the Under", #bad == 0)
+end
+
 -- The tutorial, start to finish
 do
 	local saved = {}
@@ -501,7 +542,10 @@ do
 	end
 	local music, Config = server.game:GetService("SoundService").Music, server.shared("Config")
 	server.frames(60)
-	check("the story starts far, far ago", gui.Intro.Story.Line.Text == "Far, far ago..." and server.workspace.CurrentCamera.CameraType == "CameraType.Scriptable" and not hud.Enabled)
+	check("first it asks you to turn the volume up", gui.Intro.Volume.Text.Text == "TURN YOUR VOLUME UP" and gui.TutorialGui.SkipIntro.Visible)
+	until_(function() return gui.Intro:FindFirstChild("Story") ~= nil end, 6)
+	server.frames(20)
+	check("the story starts far, far ago", string.find(gui.Intro.Story.Line.Text, "Far, far ago", 1, true) == 1 and server.workspace.CurrentCamera.CameraType == "CameraType.Scriptable" and not hud.Enabled)
 	check("music plays softly under it", music.Volume > 0 and music.Volume < Config.MusicVolume)
 	check("then the title drops, loud", until_(function() return music.Volume > Config.MusicVolume end, 45))
 	check("nothing but music plays", gui.Intro:FindFirstChildOfClass("Sound") == nil)
@@ -513,14 +557,24 @@ do
 	check("an arrow points to Kairo", until_(function() return hud.Status.Text == "Talk to Kairo" end, 5) and gui.TutorialGui.Skip.Visible and not gui.TutorialGui.SkipIntro.Visible and gui:FindFirstChild("Intro") == nil and hud.Enabled and server.workspace.CurrentCamera.CameraType == "CameraType.Custom"
 		and near(server.workspace.GuideArrows.Marker.CFrame.Position.Z, kairo().Z, 1) and server.workspace.Kairo.Torso.ProximityPrompt.Enabled)
 	server.workspace.Kairo.Torso.ProximityPrompt.Triggered:Fire(player)
-	server.frames(6)
+	server.frames(20)
+	check("the main buttons wait until after the tutorial", not hud.Left.Visible)
+	local choices = gui.TutorialGui.Choices
+	print("DBG", choices.Visible, choices.Basics.Visible, choices.Skip.Visible, gui.TutorialGui.Skip.Visible)
+	print("TIMING animation", server.now() - began)
+	check("he asks how you want to start", choices.Visible and not gui.TutorialGui.Skip.Visible)
 	check("Kairo says hello", talking() and string.find(hud.Speech.Text.Text, "Kairo") ~= nil)
 	check("in a box on the screen, with his name on top", hud.Speech.Tab:FindFirstChild("Name").Text == "Kairo:" and gui:FindFirstChild("SpeechBubble") == nil)
+
+	choices.Basics.Activated:Fire()
+	server.frames(10)
+	check("the choices go away", not choices.Visible and gui.TutorialGui.Skip.Visible)
 
 	check("he gives you a first power", until_(function() return player:GetAttribute("Aura") >= 100 end, 12) and player:GetAttribute("Sparked") == 1)
 	server.frames(20)
 	check("and tells you how to use it", hud.Status.Text == "Press T to power up!" and hud.Form.Visible)
-	check("within about a minute", server.now() - began < 60)
+	check("within about a minute, animation and all", server.now() - began < 55)
+	print("TIMING power", server.now() - began)
 	input.InputBegan:Fire({ KeyCode = "KeyCode.T" }, false)
 	server.frames(20)
 	check("then you use it", player:GetAttribute("FormUntil") ~= nil)
@@ -574,14 +628,6 @@ do
 			root.Position = Vector3.new(ax, 3, az)
 			until_(function() return player:GetAttribute("Aura") >= 114 end, 30)
 		end,
-		TourCode = function()
-			check("he points at the shop for his code", hud.Left.Pointer.Visible and near(hud.Left.Pointer.Position.X.Offset, hud.Left.Shop.Position.X.Offset + hud.Left.Shop.Size.X.Offset / 2, 30))
-			hud.Left.Shop.Activated:Fire()
-			check("the shop opens on the free prizes", hud.Shop.Visible and hud.Shop.Free.Visible and not hud.Shop.Items.Visible)
-			hud.Shop.Free.Code.Text = "trainee"
-			hud.Shop.Free.Redeem.Activated:Fire()
-			check("his code works", player:GetAttribute("TourCode") == 1)
-		end,
 	}
 	local cash = player:GetAttribute("Cash")
 	for i, stop in Tour.Stops do
@@ -590,20 +636,57 @@ do
 		if stop.goal then
 			check("he gives you something to try", until_(function() return string.find(hud.Status.Text, stop.goal.text, 1, true) ~= nil end, 100))
 			tries[stop.goal.stat]()
+			if i == 1 then
+				check("then a first spirit joins you", until_(function() return player:GetAttribute("Pet") == "mochi" end, 15))
+				print("TIMING pet", server.now() - began)
+			end
 		end
 	end
-	check("finishing pays once and stops the tour", until_(function() return player:GetAttribute("Tutorial") == 1 end, 40)
-		and player:GetAttribute("Cash") == cash + Tour.Cash + 150)
+	check("it ends with a glimpse of what's to come", until_(function() return gui:FindFirstChild("Glimpse") ~= nil end, 20) and not hud.Enabled and not gui.TutorialGui.Skip.Visible)
+	local seen = {}
+	until_(function()
+		local film = gui:FindFirstChild("Glimpse")
+		if film then seen[film.Line.Text] = true end
+		return film == nil
+	end, 30)
+	local all, secret = 0, false
+	for text in seen do all += 1 secret = secret or string.find(text, "Under") ~= nil end
+	check("in three short scenes that keep the Under secret", all == 3 and not secret)
+	print("TIMING tutorial", server.now() - began)
+	check("finishing pays once and stops the tour", until_(function() return player:GetAttribute("Tutorial") == 1 end, 5)
+		and player:GetAttribute("Cash") == cash + Tour.Cash and hud.Enabled and not root.Anchored)
+	server.frames(30)
+	check("then there's one thing to aim for", hud.Status.Text == Tour.FirstGoal and hud.Left.Visible)
 	server.fire(player, "Tutorial", true)
 	server.frames(30)
-	check("everything is put away", player:GetAttribute("Cash") == cash + Tour.Cash + 150 and not gui.TutorialGui.Skip.Visible
+	check("everything is put away", player:GetAttribute("Cash") == cash + Tour.Cash and not gui.TutorialGui.Skip.Visible
 		and server.workspace:FindFirstChild("GuideArrows") == nil and near(kairo().Z, Tour.Home[2], 1))
 	server.workspace.Kairo.Torso.ProximityPrompt.Triggered:Fire(player)
 	server.frames(20)
 	check("later, Kairo shows the day's missions", hud.Missions.Visible and hud.Missions.Mission1.Text.Text ~= "" and not gui.TutorialGui.Skip.Visible)
 	hud.Missions.Tour.Activated:Fire()
 	server.frames(20)
-	check("Kairo gives the tour again if you ask", gui.TutorialGui.Skip.Visible and talking())
+	check("Kairo gives the tour again if you ask", choices.Visible and talking())
+	choices.Quick.Activated:Fire()
+	server.frames(20)
+	local places = {}
+	check("the quick tour is a short film", gui:FindFirstChild("Lands") ~= nil)
+	local filmed = server.now()
+	until_(function()
+		local film = gui:FindFirstChild("Lands")
+		if film then
+			places[film.Title.Text] = true
+			check("which never names the Under", not string.find(string.upper(film.Line.Text .. film.Title.Text), "UNDER"))
+		end
+		return film == nil
+	end, 60)
+	print("TIMING quick", server.now() - filmed)
+	check("that shows every place", places["IRON GYM"] and places["STAMINA TRACK"] and places["AURA PLAZA"] and places["BRAWL YARD"] and places["AURA ARENA"] and places["BOSS ISLANDS"] and places["REBIRTH ISLANDS"])
+	check("in about half a minute", server.now() - filmed < 40 and hud.Enabled and server.workspace.CurrentCamera.CameraType == "CameraType.Custom")
+	hud.Missions.Tour.Activated:Fire()
+	server.frames(20)
+	choices.Basics.Activated:Fire()
+	server.frames(20)
 	gui.TutorialGui.Skip.Activated:Fire()
 	server.frames(20)
 	check("skipping asks first", gui.TutorialGui.Skip.Text == "TAP AGAIN TO SKIP" and gui.TutorialGui.Skip.Visible)
@@ -611,6 +694,23 @@ do
 	server.frames(20)
 	check("then it skips", not gui.TutorialGui.Skip.Visible and not talking())
 	server.leave(player)
+
+	do -- the quick tour as your very first choice
+		local quick = newServer({}, { tour = true })
+		local one = quick.join(32, 0, 0)
+		quick.client(one)
+		quick.frames(90)
+		one.PlayerGui.TutorialGui.SkipIntro.Activated:Fire()
+		quick.frames(20)
+		quick.workspace.Kairo.Torso.ProximityPrompt.Triggered:Fire(one)
+		quick.frames(20)
+		one.PlayerGui.TutorialGui.Choices.Quick.Activated:Fire()
+		quick.frames(60)
+		one.PlayerGui.Lands.SkipLands.Activated:Fire()
+		quick.frames(60)
+		check("and a first spirit", one:GetAttribute("Pet") == "mochi")
+		check("a quick tour also gives your first power, but no pay", one:GetAttribute("Tutorial") == 1 and one:GetAttribute("Aura") >= 100 and one:GetAttribute("Cash") == 0 and one.PlayerGui.Hud.Enabled)
+	end
 
 	local again = newServer(saved, { tour = true })
 	local back = again.join(30, 0, 0)

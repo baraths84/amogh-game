@@ -449,7 +449,7 @@ while true do
 	hud.stop.Visible = gym -- the tower has its own way out, up at the top
 	hud.hint.Position = if fighting then hud.hintFight else hud.hintRest
 	hud.health.Visible = fighting
-	hud.left.Visible = not fighting and not gym
+	hud.left.Visible = not fighting and not gym and not Guide.touring() -- one thing at a time
 	if fighting and not wasFighting then
 		Panels.close()
 	end
@@ -504,7 +504,7 @@ while true do
 			elseif player:GetAttribute("Arena") == "Wilds" then "It pays nothing. Fight it off, or run for a light"
 			elseif fighting or gym then ""
 			else hintFor(zone)
-		local goal = guide or Lessons.status() or Story.status()
+		local goal = guide or Lessons.status() or Story.status() or Guide.goal()
 		local round = Islets.status() -- a round has a clock, so it goes first
 		hud.status.Text = if gym then "" else round or Under.status() or goal or ""
 		hud.news.Text = if gym then "" else statusText()

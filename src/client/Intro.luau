@@ -28,12 +28,10 @@ local filming: RBXScriptConnection? = nil
 type Shot = { text: string, from: Vector3, to: Vector3, at: Vector3 }
 local TREE = Vector3.new(0, 26, 128)
 local STORY: { Shot } = {
-	{ text = "Far, far ago...", from = Vector3.new(150, 120, 250), to = Vector3.new(120, 100, 215), at = TREE },
-	{ text = "one great Spirit Tree held the whole world together.", from = Vector3.new(-10, 5, 84), to = Vector3.new(-22, 14, 74), at = TREE },
+	{ text = "Far, far ago, one great Spirit Tree held the whole world together.", from = Vector3.new(-10, 5, 84), to = Vector3.new(-22, 14, 74), at = TREE },
 	{ text = "Then came the Hush... a silence that drinks aura.", from = Vector3.new(-40, 34, -70), to = Vector3.new(-62, 26, -112), at = Vector3.new(-110, 6, -200) },
-	{ text = "The world shattered! Its pieces drifted into the sky...", from = Vector3.new(-70, -26, 40), to = Vector3.new(-120, -8, 110), at = Vector3.new(20, 4, 10) },
-	{ text = "Now, the tree is waking. It needs a champion.", from = Vector3.new(46, 20, 78), to = Vector3.new(26, 12, 88), at = TREE },
-	{ text = "And it chose... you.", from = Vector3.new(0, 14, 34), to = Vector3.new(0, 9, 18), at = Vector3.new(0, 6, -20) },
+	{ text = "The world shattered! Its pieces drifted into the sky.", from = Vector3.new(-70, -26, 40), to = Vector3.new(-120, -8, 110), at = Vector3.new(20, 4, 10) },
+	{ text = "Now the tree is waking. And it chose... you.", from = Vector3.new(0, 14, 34), to = Vector3.new(0, 9, 18), at = Vector3.new(0, 6, -20) },
 }
 
 local function tween(item: Instance, seconds: number, style: Enum.EasingStyle, goal: { [string]: any })
@@ -193,7 +191,48 @@ function Intro.rehearse()
 	end
 end
 
--- Takes about half a minute. Stops early if stillWanted says so. guide is who to talk to.
+-- Before anything makes a sound: a quiet card asking you to turn it up
+local function volume(screen: ScreenGui, stillWanted: () -> boolean): boolean
+	local card = layer("Volume", 6, screen)
+	local speaker = Ui.frame("Speaker", UDim2.fromScale(0.5, 0.38), UDim2.fromOffset(120, 90), Vector2.new(0.5, 0.5), card)
+	speaker.BackgroundTransparency = 1
+	local back = Ui.frame("Back", UDim2.fromOffset(14, 28), UDim2.fromOffset(22, 34), Vector2.zero, speaker)
+	back.BackgroundColor3, back.BackgroundTransparency = Color3.new(1, 1, 1), 0
+	local cone = Ui.frame("Cone", UDim2.fromOffset(40, 45), UDim2.fromOffset(40, 40), Vector2.new(0.5, 0.5), speaker)
+	cone.BackgroundColor3, cone.BackgroundTransparency, cone.Rotation = Color3.new(1, 1, 1), 0, 45
+	local cut = Ui.frame("Cut", UDim2.fromOffset(41, 0), UDim2.fromOffset(40, 90), Vector2.zero, speaker)
+	cut.BackgroundColor3, cut.BackgroundTransparency = Color3.fromRGB(14, 18, 46), 0
+	local waves: { Frame } = {}
+	for i = 1, 3 do -- sound, as three bars that rise in turn
+		local wave = Ui.frame("Wave", UDim2.fromOffset(44 + i * 17, 45), UDim2.fromOffset(8, 14 + i * 16), Vector2.new(0.5, 0.5), speaker)
+		wave.BackgroundColor3, wave.BackgroundTransparency = Ui.Gold, 0.8
+		Ui.round(wave, 4)
+		waves[i] = wave
+	end
+	local text = Ui.label("Text", UDim2.fromScale(0.1, 0.52), UDim2.fromScale(0.8, 0.09), 40, card)
+	text.Text, text.TextScaled = "TURN YOUR VOLUME UP", true
+	local small = Ui.label("Small", UDim2.fromScale(0.15, 0.62), UDim2.fromScale(0.7, 0.055), 24, card)
+	small.Text, small.TextScaled = "We recommend playing with sound", true
+	small.TextColor3 = Ui.Gold
+	card.GroupTransparency = 1
+	tween(card, 0.5, Enum.EasingStyle.Quad, { GroupTransparency = 0 })
+	for step = 1, 7 do
+		for i, wave in waves do
+			tween(wave, 0.3, Enum.EasingStyle.Quad, { BackgroundTransparency = if i <= (step - 1) % 4 then 0 else 0.8 })
+		end
+		if not hold(0.3, stillWanted) then
+			return false
+		end
+	end
+	tween(card, 0.4, Enum.EasingStyle.Quad, { GroupTransparency = 1 })
+	if not hold(0.4, stillWanted) then
+		return false
+	end
+	card:Destroy()
+	return true
+end
+
+-- Takes under half a minute, so people get to play. Stops early if stillWanted says so. guide is who to talk to.
 function Intro.play(stillWanted: () -> boolean, guide: () -> string)
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "Intro"
@@ -215,7 +254,10 @@ function Intro.play(stillWanted: () -> boolean, guide: () -> string)
 	local punch = Instance.new("UIScale")
 	punch.Parent = front
 	screen.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-	if not tell(screen, shade, stillWanted) then
+	while screen.Parent and screen.Parent:FindFirstChild("Loading") do -- its curtain is still coming down
+		task.wait(0.1)
+	end
+	if not stillWanted() or not volume(screen, stillWanted) or not tell(screen, shade, stillWanted) then
 		return
 	end
 
@@ -272,7 +314,7 @@ function Intro.play(stillWanted: () -> boolean, guide: () -> string)
 		tween(tag, BEAT, Enum.EasingStyle.Back, { Position = UDim2.fromScale(0.5 + (i - 2) * 0.24, 0.9) })
 		streak(back, i * 5)
 	end
-	task.wait(1.4)
+	task.wait(1)
 	if not stillWanted() then
 		return
 	end
@@ -287,7 +329,7 @@ function Intro.play(stillWanted: () -> boolean, guide: () -> string)
 	local last = layer("Last", 4, screen)
 	local trainee = lettering("Trainee", "A NEW TRAINEE...", 0.5, 0.3, 0.7, 0.12, last)
 	tween(trainee, 0.4, Enum.EasingStyle.Back, { Position = UDim2.fromScale(0.5, 0.4) })
-	task.wait(1)
+	task.wait(0.7)
 	if not stillWanted() then
 		return
 	end
@@ -295,7 +337,7 @@ function Intro.play(stillWanted: () -> boolean, guide: () -> string)
 	talk.TextScaled = true
 	talk.TextColor3 = Ui.Gold
 	talk.Text = `Talk to {guide()}`
-	task.wait(1.2)
+	task.wait(0.9)
 	if not stillWanted() then
 		return
 	end

@@ -167,6 +167,17 @@ local function place(body: Body, at: Vector3, yaw: number, parts: { BasePart }, 
 	end
 end
 
+-- One to move around yourself, for the films
+function Pets.puppet(pet: List.Pet, stage: number, folder: Instance): (at: Vector3, yaw: number) -> ()
+	local body = build(pet, stage, Vector3.zero, true, false)
+	body.folder.Parent = folder
+	return function(at, yaw)
+		local parts: { BasePart }, places: { CFrame } = {}, {}
+		place(body, at, yaw, parts, places)
+		Workspace:BulkMoveTo(parts, places, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end
+
 local wild: Body? = nil
 local function update(elapsed: number)
 	local camera = Workspace.CurrentCamera

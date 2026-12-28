@@ -91,6 +91,7 @@ export type Data = {
 	ringsDay: number, -- the last day the rings paid their big prize
 	rangeBest: number, -- most targets hit in one go
 	rangeDay: number,
+	tips: { [string]: boolean }, -- what Kairo has already taught you
 	scrolls: { [string]: boolean }, -- lost scrolls found on the sky islands
 	blossoms: { [string]: number }, -- the day each island's blossom was last picked
 	receipts: { [string]: number }, -- Robux purchases already handed out, and when
@@ -186,6 +187,7 @@ function Stats.new(): Data
 		ringsDay = 0,
 		rangeBest = 0,
 		rangeDay = 0,
+		tips = {},
 		scrolls = {},
 		blossoms = {},
 		receipts = {},

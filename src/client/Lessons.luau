@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Skills = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Skills"))
 local Guide = require(script.Parent.Guide)
 local Kairo = require(script.Parent.Kairo)
@@ -31,10 +32,11 @@ function Lessons.how(skill: Skills.Skill): string
 	return if UserInputService.TouchEnabled then skill.touch else skill.key
 end
 
--- What to aim for next, in a few words
-local function nextGoal(): string?
+-- A hint at the next power: what it's like, never how much aura it takes. He
+-- keeps quiet about powers until the Spirit Tree has given you your first jump.
+local function hint(): string?
 	local skill = Skills.next(stat("Aura"))
-	return skill and `Next power: {skill.name} at {Skills.need(skill)}`
+	return if skill and stat("Aura") >= Config.DoubleJumpAura then skill.tease else nil
 end
 
 local function teach(skill: Skills.Skill)
@@ -54,9 +56,10 @@ local function teach(skill: Skills.Skill)
 		return -- straight on to the next one, or out of your way
 	end
 	task.wait(if used then 1.2 else 0)
-	local goal = nextGoal()
 	local praise = if used then PRAISE[math.random(#PRAISE)] else "Try it whenever you like."
-	task.wait(Kairo.say(if goal then `{praise} {goal}.` else `{praise} You know every aura power now!`) + 0.5)
+	local done = Skills.next(stat("Aura")) == nil
+	local more = if done then "That's every aura power I know." else hint()
+	task.wait(Kairo.say(if more then `{praise} {more}` else praise) + 0.5)
 end
 
 local function work()

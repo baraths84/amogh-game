@@ -92,23 +92,24 @@ function Story.start(gui: Instance)
 	end
 
 	local known: number? = nil
-	local toured: boolean? = nil
+	local ready: boolean? = nil
 	local function check()
 		if not player:GetAttribute("Loaded") then
 			return
 		end
-		local now, tour = chapter(), player:GetAttribute("Tutorial") == 1
+		local now = chapter()
+		local able = player:GetAttribute("Tutorial") == 1 and (player:GetAttribute("Level") :: number? or 1) >= List.StartLevel
 		if known and now > known then
 			task.spawn(tell, List.Chapters[now].after, now + 1)
-		elseif toured == false and tour and now == 0 then
+		elseif ready == false and able and now == 0 then
 			task.spawn(tell, List.Opening, 1)
 		end
 		if now == List.Last and known ~= now then
 			task.spawn(bloom)
 		end
-		known, toured = now, tour
+		known, ready = now, able
 	end
-	for _, attribute in { "Loaded", "Chapter", "Tutorial" } do
+	for _, attribute in { "Loaded", "Chapter", "Tutorial", "Level" } do
 		player:GetAttributeChangedSignal(attribute):Connect(check)
 	end
 	check()

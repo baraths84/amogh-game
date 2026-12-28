@@ -1,27 +1,36 @@
 --!strict
--- Kairo's nudges: one short message every two minutes about something you
--- haven't done lately. It waits while you're busy, and settings turn it off.
+-- What Kairo says on his own: one short message every two minutes at most. First
+-- the things you haven't been taught yet, in Tips.luau, then nudges about things
+-- you haven't done lately. He waits while you're busy, and settings turn it off.
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
-local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Bosses = require(Shared:WaitForChild("Bosses"))
 local Config = require(Shared:WaitForChild("Config"))
 local Missions = require(Shared:WaitForChild("Missions"))
 local Pets = require(Shared:WaitForChild("Pets"))
 local Skills = require(Shared:WaitForChild("Skills"))
 local Story = require(Shared:WaitForChild("Story"))
+local Stats = require(Shared:WaitForChild("Stats"))
+local Tips = require(Shared:WaitForChild("Tips"))
 local Arrows = require(script.Parent.Arrows)
+local Guide = require(script.Parent.Guide)
 local Panels = require(script.Parent.Panels)
 
 local EVERY = 120
+local FIRST = 45 -- seconds after the tutorial
+local SOON = 20 -- after his last words, for the things worth saying right away
+local POINT_SECONDS = 7
 local BOSS_SOON = 90 -- seconds
 local TRAIL = 110 -- close enough to a wild spirit for a trail to it
 
 local player = Players.LocalPlayer
 local stat = Panels.stat
+local tipRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Tip") :: RemoteEvent
 local Reminders = {}
-local nextAt = 0
+local nextAt, saidAt = 0, 0
 local last: { [string]: number } = {} -- when you last did, or were reminded of, each thing
 local trailing = false
 
@@ -51,7 +60,7 @@ end
 
 topics.Story = function(): string?
 	local now = Story.Chapters[stat("Chapter") + 1]
-	return now and `{now.goal}. The Spirit Tree is waiting for us.`
+	return if now and stat("Level") >= Story.StartLevel then `{now.goal}. The Spirit Tree is waiting for us.` else nil
 end
 
 topics.Chest = function(): string?
@@ -127,16 +136,59 @@ function Reminders.trail(at: Vector3?)
 	end
 end
 
+-- An attribute as a number. For a list, how many things are in it.
+local function see(name: string): number
+	if name == "Players" then
+		return #Players:GetPlayers()
+	elseif name == "CanRebirth" then
+		return if Stats.canRebirth(stat("Strength"), stat("Stamina"), stat("Rebirths"), stat("Ultimates")) then 1 else 0
+	end
+	local value = player:GetAttribute(name)
+	if type(value) == "string" then
+		return if value == "" then 0 else #string.split(value, ",")
+	end
+	return if type(value) == "number" then value else 0
+end
+
+-- The next thing to teach, if there is one
+local function lesson(): Tips.Tip?
+	for _, tip in Tips.List do
+		if not Panels.has("Tips", tip.id) and tip.ready(see) and not (tip.known and tip.known(see)) then
+			return tip
+		end
+	end
+	return nil
+end
+
 -- Runs a few times a second. free says if nothing else has your attention.
 function Reminders.update(free: boolean, say: (string) -> ())
 	local now = os.clock()
-	if nextAt == 0 then
-		nextAt = now + EVERY
+	if stat("Tutorial") == 0 then
+		nextAt = 0
+		return
+	elseif nextAt == 0 then
+		nextAt = now + FIRST
 	end
-	if now < nextAt or not free or stat("Quiet") == 1 or stat("Tutorial") == 0 then
+	if not free then
+		saidAt = now
+		return
+	elseif stat("Quiet") == 1 then
+		return
+	end
+	local tip = lesson()
+	if now < nextAt and not (tip and tip.soon and now > saidAt + SOON) then
 		return
 	end
 	nextAt = now + EVERY
+	-- A boss that's awake won't wait. The lesson will.
+	if tip and not (topics.Boss() and see("BossWins") > 0) then
+		tipRemote:FireServer(tip.id)
+		say(tip.text)
+		if tip.point then
+			Guide.point(tip.point, POINT_SECONDS)
+		end
+		return
+	end
 	local topic = pick()
 	local message = topic and topics[topic]()
 	if topic and message then

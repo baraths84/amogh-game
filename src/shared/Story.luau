@@ -8,7 +8,9 @@ export type Chapter = { title: string, goal: string, cash: number, after: { stri
 
 local Story = {}
 
--- What Kairo says when you finish the tour, before the first chapter
+Story.StartLevel = 3 -- he saves the story until you've settled in
+
+-- What Kairo says before the first chapter
 Story.Opening = {
 	"One more thing. The Hush that broke this world is only sleeping.",
 	"Its guards wake first. Train, then help calm one of the island bosses.",
