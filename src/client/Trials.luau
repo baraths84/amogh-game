@@ -201,43 +201,104 @@ local function buildAnvil(gui: Instance): () -> ()
 	end
 end
 
--- The evening song: bells play one by one, then you ring them back -------------
-local function song()
-	local wrong = Sounds.phonk("Peg", player:WaitForChild("PlayerGui"))
-	local bongs = {}
-	for i = 1, #List.Bells do -- the small bells sing higher
-		bongs[i] = Sounds.phonk("Bell", player:WaitForChild("PlayerGui"), 0.72 + i * 0.12)
+-- Evening lanterns: they drift up in front of you, and you tap them -----------
+local FINGER = 74 -- how close a tap has to be, in pixels
+type Lantern = { number: number, at: Vector3, born: number, sway: number, paper: BasePart, caps: { BasePart } }
+local function loose(): (number) -> ()
+	local folder = Instance.new("Folder")
+	folder.Name = "LooseLanterns"
+	folder.Parent = Workspace
+	local list: { Lantern } = {}
+	local bell = Sounds.phonk("Bell", player:WaitForChild("PlayerGui"), 1.2)
+
+	local function gone(lantern: Lantern)
+		local index = table.find(list, lantern)
+		if index then
+			table.remove(list, index)
+		end
+		lantern.paper:Destroy()
+		for _, cap in lantern.caps do
+			cap:Destroy()
+		end
 	end
-	local plays = 0
-	local function ring(number: number, color: Color3)
-		local at = List.Bells[number]
-		Glow.ripple(at + Vector3.new(0, 0.4, 0), color, List.BellReach + 1.5, 0.7)
-		Glow.sparks(at + Vector3.new(0, 5, 0), color, 14, 9)
-		bongs[number]()
+
+	local function float(lantern: Lantern, time: number)
+		local age = time - lantern.born
+		local at = lantern.at + Vector3.new(math.sin(age * 1.7 + lantern.sway) * 1.2, age * 2.7, 0)
+		local turn = CFrame.new(at) * CFrame.Angles(math.sin(age * 2 + lantern.sway) * 0.1, age * 0.6, 0)
+		lantern.paper.CFrame = turn * CFrame.Angles(0, 0, math.pi / 2)
+		for i, cap in lantern.caps do
+			cap.CFrame = turn * CFrame.new(0, if i == 1 then 1.5 else -1.5, 0) * CFrame.Angles(0, 0, math.pi / 2)
+		end
+		-- It fades as it gets away.
+		lantern.paper.Transparency = math.max(0.05, (age / List.LanternLife - 0.75) * 3.6)
 	end
-	remote.OnClientEvent:Connect(function(what: string, one: any, two: any)
-		if what == "Song" then
-			plays += 1
-			local mine = plays
-			over("LISTEN...", GOLD)
-			task.wait(1)
-			for _, number in two do
-				if plays ~= mine or player:GetAttribute("Trial") ~= "toll" then
-					return
-				end
-				ring(number, GOLD)
-				task.wait(List.BellGap)
-			end
-			over("YOUR TURN!", Ui.White)
-		elseif what == "Rang" then
-			if one then
-				ring(two, ICE)
-			else
-				wrong()
-				over("WRONG BELL", rgb(255, 150, 140))
+
+	remote.OnClientEvent:Connect(function(what: string, number: any)
+		local root, camera = rootOf(), Workspace.CurrentCamera
+		if what ~= "Lantern" or not root or not camera then
+			return
+		end
+		local look = camera.CFrame.LookVector
+		local ahead = math.atan2(look.X, look.Z) + (math.random() - 0.5) * 1.1
+		local far = 13 + math.random() * 9
+		local paper = Glow.solid("Lantern", Vector3.new(2.7, 2.6, 2.6), if number % 4 == 0 then PINK else rgb(255, 178, 84), folder, true)
+		paper.Shape = Enum.PartType.Cylinder
+		local caps: { BasePart } = {}
+		for i = 1, 2 do
+			local cap = Glow.solid("Cap", Vector3.new(0.36, 1.9, 1.9), rgb(72, 34, 30), folder, false)
+			cap.Shape = Enum.PartType.Cylinder
+			caps[i] = cap
+		end
+		for _, part in { paper, caps[1], caps[2] } do
+			part.Anchored, part.CanCollide = true, false
+		end
+		local lantern: Lantern = { number = number :: number, at = root.Position + Vector3.new(math.sin(ahead) * far, -1.5, math.cos(ahead) * far), born = os.clock(), sway = (number :: number) * 1.3, paper = paper, caps = caps }
+		float(lantern, lantern.born)
+		table.insert(list, lantern)
+	end)
+
+	-- The lantern closest to where you tapped, if one is close enough
+	local function tap(x: number, y: number, reach: number)
+		local camera = Workspace.CurrentCamera
+		local best: Lantern?, near = nil, reach
+		for _, lantern in list do
+			local spot, seen = camera:WorldToViewportPoint(lantern.paper.Position)
+			local gap = (Vector2.new(spot.X, spot.Y) - Vector2.new(x, y)).Magnitude
+			if seen and gap < near then
+				best, near = lantern, gap
 			end
 		end
+		if best then
+			remote:FireServer("Pop", best.number)
+			Glow.sparks(best.paper.Position, best.paper.Color, 18, 14)
+			Glow.ripple(best.paper.Position, best.paper.Color, 5, 0.4)
+			over("+1", GOLD)
+			bell()
+			gone(best)
+		end
+	end
+	UserInputService.InputBegan:Connect(function(input: InputObject, used: boolean)
+		if used or player:GetAttribute("Trial") ~= "toll" then
+			return
+		elseif input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			local inset = game:GetService("GuiService"):GetGuiInset()
+			tap(input.Position.X, input.Position.Y + inset.Y, FINGER)
+		elseif input.KeyCode == Enum.KeyCode.ButtonR2 then -- a controller takes the one nearest the middle
+			local middle = Workspace.CurrentCamera.ViewportSize / 2
+			tap(middle.X, middle.Y, middle.Y)
+		end
 	end)
+	return function(time: number)
+		local done = player:GetAttribute("Trial") ~= "toll"
+		for _, lantern in table.clone(list) do
+			if done or time - lantern.born > List.LanternLife then
+				gone(lantern)
+			else
+				float(lantern, time)
+			end
+		end
+	end
 end
 
 -- The bells -------------------------------------------------------------------
@@ -367,8 +428,7 @@ function Trials.build(gui: Instance)
 	end)
 	local refresh, moveMark = buildStrip(gui), buildAnvil(gui)
 	buildBells(gui)
-	song()
-	local movePetal = petals()
+	local movePetal, moveLanterns = petals(), loose()
 	local function look()
 		local id = player:GetAttribute("Trial")
 		anvil.Visible = id == "anvil"
@@ -386,6 +446,7 @@ function Trials.build(gui: Instance)
 	look()
 	RunService.PreSimulation:Connect(function()
 		movePetal(os.clock())
+		moveLanterns(os.clock())
 		if strip.Visible then
 			refresh()
 			moveMark()

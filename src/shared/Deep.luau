@@ -32,9 +32,9 @@ Deep.Echoes = {
 	{
 		id = "mira", name = "Mira", who = "the bell keeper", trial = "toll", land = "THE DROWNED VILLAGE",
 		at = v(-152, 1.4, 58), center = v(-174, 12, 66), size = Vector3.new(66, 34, 66),
-		meet = { "Oh! A visitor. Nobody rings anymore.", "I kept the hours for this village. When it fell, I kept counting.", "But I've lost the tune. Would you play it with me?" },
-		free = { "That's it. That's the evening song.", "I remember everybody's name now. Thank you.", "Kairo used to dance to that. Badly. Tell him I said so." },
-		later = { "It's seven o'clock. It's always seven o'clock down here.", "Ring them again if you like. The houses listen." },
+		meet = { "Oh! A visitor. Nobody comes by anymore.", "I kept the hours for this village. When it fell, I kept counting.", "Now their evening lanterns are drifting off. Tap them, quick, and everyone's name comes home!" },
+		free = { "That's all of them. The whole evening, safe at home.", "I remember everybody's name now. Thank you.", "Kairo used to dance under those. Badly. Tell him I said so." },
+		later = { "It's seven o'clock. It's always seven o'clock down here.", "More lanterns got loose. Would you catch them with me?" },
 		color = rgb(255, 206, 140),
 	},
 	{

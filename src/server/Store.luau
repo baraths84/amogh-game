@@ -32,6 +32,7 @@ local GYM_STATS = 1000 -- strength and stamina, enough for the first two rebirth
 
 local RECEIPTS_KEPT = 1000
 local RECEIPT_SECONDS = 180 * 86400
+local LOADING_SECONDS = 60 -- how long a receipt waits for its player's save
 local CODE_SECONDS = 5 -- between tries
 
 local itemRemote = Sessions.remote("Item")
@@ -108,6 +109,9 @@ buyRemote.OnServerEvent:Connect(function(player: Player, key: unknown)
 	local session = Sessions.all[player]
 	if not session then
 		return
+	elseif not session.canSave and not RunService:IsStudio() then
+		Sessions.notify(player, "Roblox couldn't open your save, so the shop is closed for now. Rejoin in a minute")
+		return
 	end
 	local function owns(other: string): boolean
 		return session.passes[other] == true
@@ -171,8 +175,17 @@ end
 local function deliver(receipt: any): Enum.ProductPurchaseDecision
 	local later = Enum.ProductPurchaseDecision.NotProcessedYet
 	local player = Players:GetPlayerByUserId(receipt.PlayerId)
+	local giveUp = os.clock() + LOADING_SECONDS
+	while player and player.Parent and not Sessions.all[player] and os.clock() < giveUp do
+		task.wait(0.5) -- bought last time, and still loading this time
+	end
 	local session = player and Sessions.all[player]
-	if not player or not session or not session.canSave then
+	-- Nothing is really paid for in Studio, where saving is often off.
+	local testing = RunService:IsStudio()
+	if not player or not session then
+		return later
+	elseif not session.canSave and not testing then
+		Sessions.notify(player, "Your purchase is safe. Rejoin in a minute and it will be here", GOLD)
 		return later
 	end
 	local data = session.data
@@ -201,8 +214,8 @@ local function deliver(receipt: any): Enum.ProductPurchaseDecision
 		forgetOld(data.receipts)
 		Sessions.publish(player)
 	end
-	if session.real then
-		return Enum.ProductPurchaseDecision.PurchaseGranted -- testing in Studio, where nothing is really paid for
+	if testing and (session.real or not session.canSave) then
+		return Enum.ProductPurchaseDecision.PurchaseGranted
 	end
 	return if Saves.save(player.UserId, data, false) then Enum.ProductPurchaseDecision.PurchaseGranted else later
 end

@@ -13,7 +13,7 @@ local Combat = require(script.Parent.Combat)
 local Sessions = require(script.Parent.Sessions)
 
 local GOLD = Color3.fromRGB(255, 214, 120)
-local PETAL_STAMINA, STRIKE_STRENGTH, ROUND_AURA, ROUND_XP, ECHO_ALL = 6, 9, 14, 24, 60
+local PETAL_STAMINA, STRIKE_STRENGTH, ROUND_AURA, ROUND_XP, ECHO_ALL, LANTERN_AURA = 6, 9, 14, 24, 60, 12
 local LATE = 0.6 -- how old a press may be when it gets here
 local AGAIN = 3
 local DAY = 86400
@@ -34,8 +34,7 @@ type Play = {
 	bell: number,
 	readyAt: number,
 	rival: Combat.Fighter?,
-	song: { number }, -- bells still to ring
-	on: number, -- the bell you're standing at
+	loose: { [number]: number }, -- lanterns in the air, and when each is gone
 }
 local plays: { [Player]: Play } = {}
 local again: { [Player]: number } = {}
@@ -215,57 +214,30 @@ local function fightShades(player: Player, play: Play)
 	end
 end
 
-local function nextSong(player: Player, play: Play)
-	play.round += 1
-	play.song = {}
-	local last = 0
-	for i = 1, List.song(play.round) do
-		last = (last + math.random(1, #List.Bells - 1) - 1) % #List.Bells + 1 -- never the same one twice running
-		play.song[i] = last
+-- Lets another lantern go, and forgets the ones that got away. Where it floats is
+-- up to the player's own screen, so it's always in front of them.
+local function lanterns(player: Player, play: Play)
+	local now = os.clock()
+	for number, gone in play.loose do
+		if now > gone + LATE then
+			play.loose[number] = nil
+		end
 	end
-	play.readyAt = os.clock() + 1 + #play.song * List.BellGap
-	trialRemote:FireClient(player, "Song", play.round, table.clone(play.song))
+	if now >= play.readyAt then
+		play.round += 1
+		play.readyAt = now + List.lanternGap(play.round)
+		play.loose[play.round] = now + List.LanternLife
+		trialRemote:FireClient(player, "Lantern", play.round)
+	end
 end
 
-local function listen(player: Player, session: Sessions.Session, play: Play, root: BasePart)
-	local on = 0
-	for i, at in List.Bells do
-		local gap = root.Position - at
-		if Vector3.new(gap.X, 0, gap.Z).Magnitude < List.BellReach then
-			on = i
-		end
+local function pop(player: Player, session: Sessions.Session, play: Play, number: number)
+	if play.loose[number] then
+		play.loose[number] = nil
+		setScore(player, play, play.score + 1)
+		Sessions.addAura(session, LANTERN_AURA)
+		Sessions.publish(player)
 	end
-	if on == play.on then
-		return
-	end
-	play.on = on
-	if on == 0 or os.clock() < play.readyAt or #play.song == 0 then
-		return
-	end
-	local right = play.song[1] == on
-	trialRemote:FireClient(player, "Rang", right, on)
-	if not right then
-		play.song = {}
-		stop(player, play)
-		return
-	end
-	table.remove(play.song, 1)
-	if #play.song > 0 then
-		return
-	end
-	setScore(player, play, play.score + 1)
-	Sessions.addAura(session, ROUND_AURA * play.round * 2)
-	Sessions.publish(player)
-	if play.round >= List.Rounds then
-		stop(player, play)
-		return
-	end
-	play.readyAt = math.huge
-	task.delay(1.6, function()
-		if plays[player] == play then
-			nextSong(player, play)
-		end
-	end)
 end
 
 local function start(player: Player, session: Sessions.Session, root: BasePart)
@@ -296,8 +268,7 @@ local function start(player: Player, session: Sessions.Session, root: BasePart)
 		bell = 0,
 		readyAt = 0,
 		rival = nil,
-		song = {},
-		on = 0,
+		loose = {},
 	}
 	plays[player] = play
 	player:SetAttribute("TrialScore", 0)
@@ -306,7 +277,7 @@ local function start(player: Player, session: Sessions.Session, root: BasePart)
 	if trial.id == "petals" or trial.id == "climb" or trial.id == "lights" then
 		nextPetal(player, play)
 	elseif trial.id == "toll" then
-		nextSong(player, play)
+		play.readyAt = os.clock() + 0.8
 	elseif trial.id == "shades" then
 		fightShades(player, play)
 	elseif trial.id == "anvil" then
@@ -375,6 +346,8 @@ trialRemote.OnServerEvent:Connect(function(player: Player, what: unknown, value:
 		strike(player, session, play, value)
 	elseif play and what == "Pick" and play.trial.id == "bells" then
 		pick(player, session, play, value)
+	elseif play and what == "Pop" and play.trial.id == "toll" and type(value) == "number" then
+		pop(player, session, play, value)
 	end
 end)
 
@@ -386,7 +359,7 @@ local function check(player: Player, play: Play)
 	end
 	local id = play.trial.id
 	if id == "toll" then
-		listen(player, session, play, root)
+		lanterns(player, play)
 	end
 	if id ~= "petals" and id ~= "climb" and id ~= "lights" then
 		return

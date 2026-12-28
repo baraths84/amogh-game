@@ -1186,6 +1186,40 @@ do
 	end
 end
 
+-- Buying in Studio, where a file on your computer can't save
+do
+	local server = newServer({}, { studio = true, placeId = 0 })
+	local player = server.join(61, 0, 0)
+	advance(2)
+	local data = server.server("Sessions").all[player].data
+	data.spinDay = os.time() // 86400
+	local deliver = server.game:GetService("MarketplaceService").ProcessReceipt
+	local spins
+	for _, product in server.shared("Items").Products do if product.key == "Spin5" then spins = product end end
+	local answer = deliver({ PlayerId = 61, ProductId = spins.id, PurchaseId = "studio", CurrencySpent = 0 })
+	check("spins bought while testing in Studio arrive", answer == "ProductPurchaseDecision.PurchaseGranted" and data.spins == 5)
+	local turns = 0
+	server.as(player)
+	server.remote("Spin").OnClientEvent:Connect(function(index) if index then turns += 1 end end)
+	for _ = 1, 6 do
+		server.fire(player, "Spin")
+		advance(5)
+	end
+	check("and all five turn the wheel", turns == 5 and data.spins == 0)
+end
+
+-- Buying in the real game while Roblox can't open the save
+do
+	local options = { outage = true }
+	local server = newServer({}, options)
+	local player = server.join(62, 0, 0)
+	advance(20)
+	server.fire(player, "Buy", "Spin5")
+	check("nothing can be bought that couldn't be kept", options.prompted == nil)
+	local deliver = server.game:GetService("MarketplaceService").ProcessReceipt
+	check("and an earlier purchase waits", deliver({ PlayerId = 62, ProductId = 3753939424, PurchaseId = "wait", CurrencySpent = 35 }) == "ProductPurchaseDecision.NotProcessedYet")
+end
+
 -- Duels between two players
 do
 	local server = newServer({})
@@ -2665,24 +2699,26 @@ do
 	advance(1)
 	check("a letter is kept once you find it", Deep.count(data.letters) == 1)
 
-	local song
-	server.remote("Trial").OnClientEvent:Connect(function(what, _, notes) if what == "Song" then song = notes end end)
+	local up = {}
+	server.remote("Trial").OnClientEvent:Connect(function(what, number) if what == "Lantern" then table.insert(up, number) end end)
 	local cash = data.cash
 	begin(1)
-	for _ = 1, 3 do
-		advance(1.2 + #song * List.BellGap)
-		for _, bell in song do
-			root.Position = List.Bells[bell] + Vector3.new(0, 3, 0)
-			advance(0.4)
-			root.Position = Deep.Echoes[1].at + Vector3.new(0, 3, 0)
-			advance(0.4)
+	advance(1)
+	server.fire(player, "Trial", "Pop", up[1])
+	server.fire(player, "Trial", "Pop", up[1])
+	server.fire(player, "Trial", "Pop", 999)
+	check("a lantern counts once, and only if it's there", player:GetAttribute("TrialScore") == 1)
+	local missed = #up + 1
+	advance(List.LanternLife + 2.5)
+	server.fire(player, "Trial", "Pop", missed)
+	check("one that floated away is gone", player:GetAttribute("TrialScore") == 1)
+	while player:GetAttribute("Trial") do
+		advance(0.4)
+		if player:GetAttribute("Trial") then
+			server.fire(player, "Trial", "Pop", up[#up])
 		end
-		advance(1.7)
 	end
-	check("ringing the song back counts", player:GetAttribute("TrialScore") == 3)
-	advance(1.2 + #song * List.BellGap)
-	root.Position = List.Bells[song[1] % 5 + 1] + Vector3.new(0, 3, 0)
-	advance(0.4)
+	check("tapping them as they come is enough to win", (data.trialBest.toll or 0) >= List.at("Deep1").goal)
 	free(1, cash)
 	advance(2)
 	check("the first echo ends chapter one", data.deep == 1)

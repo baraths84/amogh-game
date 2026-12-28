@@ -71,14 +71,26 @@ local function dark(folder: Folder): People.Person
 	return who
 end
 
+-- A crag of rock with a little grass on it, to stand things on. Its top is at STAGE.
+local function perch(folder: Folder, wide: number)
+	for i = 0, 7 do
+		local angle, out = i * 0.8, if i == 0 then 0 else wide * 0.26
+		local rock = block("Rock", v(wide * 0.5, wide * (0.5 + i % 3 * 0.14), wide * 0.46), rgb(104, 90, 86), Enum.Material.Rock, folder)
+		rock.CFrame = CFrame.new(STAGE + v(math.cos(angle) * out, -wide * 0.31 - i % 3 * wide * 0.07, math.sin(angle) * out)) * CFrame.Angles(0.06 * (i % 3), i * 1.1, 0.07 * (i % 2))
+	end
+	for i = 0, 2 do
+		local turf = block("Turf", v(wide * 0.62, 0.7, wide * 0.62), rgb(92, 114, 56), Enum.Material.Grass, folder)
+		turf.CFrame = CFrame.new(STAGE - v(0, 0.36 + i * 0.03, 0)) * CFrame.Angles(0, i * math.pi / 6, 0)
+	end
+end
+
 local GLIMPSE: { Film.Scene } = {
 	{
 		text = "Right now your aura is a candle.",
 		seconds = 3.8,
-		camera = glide(STAGE + v(5, 1.4, -13), STAGE + v(2, 1, -19), STAGE + v(0, 4, 0), STAGE + v(0, 8, 0)),
+		camera = glide(STAGE + v(3.6, 2, -8), STAGE + v(2, 1.4, -13), STAGE + v(0, 3.4, 0), STAGE + v(0, 5, 0)),
 		build = function(folder)
-			local rock = block("Rock", v(16, 5, 14), rgb(96, 82, 80), Enum.Material.Rock, folder)
-			rock.CFrame = CFrame.new(STAGE - v(0, 2.4, 0))
+			perch(folder, 13)
 			local who = dark(folder)
 			local floor = STAGE + v(0, 0.4, 0)
 			local pieces: { { part: BasePart, spin: number, up: number } } = {
@@ -114,7 +126,9 @@ local GLIMPSE: { Film.Scene } = {
 				if grown > 0.02 and not burst then
 					burst = true
 					Film.jolt(0.5)
-					Glow.blaze(rock, AURA, 1.4)
+					local fire = Glow.hidden("Fire", folder)
+					fire.Size, fire.CFrame = v(7, 0.4, 7), CFrame.new(floor)
+					Glow.blaze(fire, AURA, 1.4)
 					Glow.ripple(floor, AURA, 22, 1.4, nil, 0.45)
 					Glow.sparks(STAGE + v(0, 3, 0), PALE, 40, 26)
 				end
@@ -126,8 +140,7 @@ local GLIMPSE: { Film.Scene } = {
 		seconds = 3.2,
 		camera = glide(STAGE + v(3.4, 2.4, -7.5), STAGE + v(-1.6, 1.9, -5.6), STAGE + v(0, 1.6, 0)),
 		build = function(folder)
-			local rock = block("Rock", v(9, 4, 9), rgb(96, 82, 80), Enum.Material.Rock, folder)
-			rock.CFrame = CFrame.new(STAGE - v(0, 2, 0))
+			perch(folder, 7)
 			local pet = PetList.find("zenith") :: PetList.Pet
 			local move = Pets.puppet(pet, 3, folder)
 			return function(along: number)
@@ -138,7 +151,7 @@ local GLIMPSE: { Film.Scene } = {
 	{
 		text = "And there are worlds that aren't on any map.",
 		seconds = 3.4,
-		camera = glide(STAGE + v(-10, 3, -46), STAGE + v(0, 6, -27), STAGE + v(0, 9, 0)),
+		camera = glide(STAGE + v(-10, 3, -40), STAGE + v(0, 7, -22), STAGE + v(0, 8.5, 0)),
 		build = function(folder)
 			local beyond = block("Beyond", v(1, 15, 15), rgb(190, 150, 255), Enum.Material.Neon, folder);
 			(beyond :: Part).Shape = Enum.PartType.Cylinder
