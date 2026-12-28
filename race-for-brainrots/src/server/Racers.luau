@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
+local Trucks = require(Shared:WaitForChild("Trucks"))
 local Course = require(script.Parent.Course)
 
 export type Racer = {
@@ -33,7 +34,7 @@ export type Racer = {
 	told: boolean, -- the player knows it is home
 	fromD: number, fromX: number, toD: number, toX: number, -- while being flung
 }
-export type Pickup = { id: number, d: number, x: number, kind: string }
+export type Pickup = { id: number, d: number, x: number, kind: string, gone: number } -- gone is when it leaves
 
 local Racers = {}
 
@@ -103,6 +104,10 @@ function Racers.step(racer: Racer, now: number, dt: number, pickups: { [number]:
 	if now >= racer.tripAt then
 		racer.tripAt = now + 18 + roll() * 30
 		racer.state, racer.busyUntil, racer.pace = "trip", now + 0.9, 0.2
+		return
+	end
+	if Trucks.wait(racer.d, way, now) then -- lets the truck pass
+		racer.pace = 0.4
 		return
 	end
 	if now >= racer.thinkAt then

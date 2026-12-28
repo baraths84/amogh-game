@@ -14,6 +14,7 @@
         "Snap": { "$className": "UnreliableRemoteEvent" }
       }
     },
+    "ReplicatedFirst": { "Loading": { "$path": "src/first/Loading.client.luau" } },
     "ServerScriptService": { "Server": { "$path": "src/server" } },
     "StarterPlayer": {
       "$properties": { "EnableMouseLockOption": false, "CameraMaxZoomDistance": 60 },

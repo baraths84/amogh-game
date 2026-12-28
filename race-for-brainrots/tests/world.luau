@@ -110,6 +110,7 @@ local function newWorld(records, options)
 	function world.shared(name) return require(storage.Shared:FindFirstChild(name)) end
 	function world.server(name) return require(server:FindFirstChild(name)) end
 	function world.screen(name) return require(game:FindFirstChild("Client"):FindFirstChild(name)) end
+	function world.loading() SOURCES["first/Loading"](storage, game, function(module) return world.shared(module.Name) end, workspace) end
 	function world.close() for _, f in closers do task.spawn(f) end end
 	function world.body(player, x, z)
 		local character = Instance.new("Model", "Character")
@@ -226,7 +227,7 @@ local function runner(world, player, root, humanoid, wish)
 			end
 		end
 		aim = Course.dodge(x, d) or aim
-		if d > 16170 then
+		if d > 21560 then
 			humanoid.MoveDirection = Vector3.zero
 			return
 		end

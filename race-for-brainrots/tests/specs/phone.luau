@@ -35,7 +35,7 @@ for i = 1, 4 do names[i] = sounds.nextHuss() end
 local voice = w.service("SoundService"):FindFirstChild("HussVoice")
 check("TEST goes through the huss sounds", string.find(table.concat(names, "|"), "Your own huss sound") ~= nil and string.find(table.concat(names, "|"), "Hah") ~= nil)
 check("a huss plays one", voice ~= nil and voice.SoundId ~= "" and voice.plays >= 1)
-w.run(181)
+w.run(241)
 local all = true
 for _, session in w.server("Sessions").all do all = all and session.race == nil and session.data.races == 1 end
 check("all of them end", all)

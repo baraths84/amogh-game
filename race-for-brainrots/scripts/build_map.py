@@ -15,7 +15,7 @@ from shapes import DECOR, FONT, folder, hexed, oval, part, post, text_face
 from valleys import NEW
 
 random.seed(7)
-METER, HALF = 6, 60  # the same as in Config.luau
+METER, HALF = 8, 60  # the same as in Config.luau
 ROOM = 17  # between the edge you can run on and the wall
 TALL, OPEN = 84, 38  # how high the walls are, and half the opening at the start
 GREEN, ORANGE, BLUE = "8FE04A", "E2783A", "4A559E"
@@ -335,9 +335,31 @@ for new in NEW:
     GROWN.append(new["props"])
 
 
+def vip_room(z):
+    """A glass room against the right wall. Going in sends the Husatron after someone else."""
+    x0, x1, deep, tall = HALF - 13, HALF + ROOM, 18, 17
+    glass = dict(material="Glass", clear=0.55, shadow=False)
+    sign = lambda side: part("Words", (x0 - 0.3, 11, z), (0.2, 7, 16), "FFFFFF", clear=1, shadow=False, children=[text_face("V.I.P", side, color="FFE03A", scale=30)])
+    return [part("Floor", ((x0 + x1) / 2, 0.1, z), (x1 - x0, 0.2, deep), "FFD23F", shadow=False),
+            part("Glass", (x0, tall / 2, z), (0.6, tall, deep), "C4DCFF", **glass),
+            part("Glass", ((x0 + x1) / 2, tall / 2, z - deep / 2), (x1 - x0, tall, 0.6), "C4DCFF", **glass),
+            part("Glass", ((x0 + x1) / 2, tall / 2, z + deep / 2), (x1 - x0, tall, 0.6), "C4DCFF", **glass),
+            sign("Left"),
+            part("Front", ((x0 + HALF) / 2, 11, z + deep / 2 + 0.5), (13, 7, 0.2), "FFFFFF", clear=1, shadow=False, children=[text_face("V.I.P", "Back", color="FFE03A", scale=30)]),
+            part("Zone", ((x0 + HALF + 2) / 2, 6, z), (15, 12, deep), "FFFFFF", clear=1, shadow=False)]
+
+
+def limited(x, z):
+    """The pedestal of the brainrot that only ten players can own."""
+    return folder("Limited", [
+        part("Foot", (x, 0.7, z), (15, 1.4, 15), "7A80A8", solid=True),
+        part("Shine", (x, 1.9, z), (13.6, 1, 13.6), "FF9CF2", material="Neon", shadow=False),
+        part("Stand", (x, 3, z), (15, 1.2, 15), "7A80A8", solid=True)])
+
+
 def track():
     random.seed(8)
-    ground, obstacles, slow, boost, valleys, arches = [], [], [], [], [], []
+    ground, obstacles, slow, boost, valleys, arches, rooms = [], [], [], [], [], [], []
     for n, (name, sign, kinds, (patch, patch_name)) in enumerate(ZONES):
         z0, z1 = -n * 100 * METER, -(n + 1) * 100 * METER
         long, middle = z0 - z1, (z0 + z1) / 2
@@ -348,14 +370,18 @@ def track():
             ground.append(part("Edge", (side * (HALF + 2.6), 40, middle), (2, 80, long), "FFFFFF", solid=True, clear=1, shadow=False))
             # A few big things from this valley along the wall. The rest stays open.
             z, k = z0 - (96 if side < 0 else 190), n
-            while z > z1 + 40:
+            while z > z1 + 58:
+                if side > 0 and abs(z - middle) < 30:
+                    z -= 40  # the V.I.P room
                 GROWN[n][k % len(GROWN[n])](scenery, side * (HALF + 9.5), 0, z, side, DECOR.uniform(1.25, 1.6))
                 z, k = z - DECOR.uniform(170, 210), k + 1
         # Obstacles: few, and always lots of room to pass
         z = z0 - (110 if n == 0 else 80)
-        while z > z1 + 40:
+        while z > z1 + 56:
             for x in random.sample((-46, -23, 0, 23, 46), 1 if n < 2 else random.choice((1, 2))):
-                obstacles.append(random.choice(kinds)(x + random.uniform(-6, 6), z + random.uniform(-8, 8)))
+                thing = random.choice(kinds)(x + random.uniform(-6, 6), z + random.uniform(-8, 8))
+                if x < 40 or abs(z - middle) > 30:
+                    obstacles.append(thing)
             z -= random.uniform(74, 104)
         z = z0 - 150
         while z > z1 + 60:
@@ -370,12 +396,21 @@ def track():
                 for s in (-1, 1):
                     scenery.append(part("Arrow", (x + s * 1.6, 0.28, z + 4 - k * 4), (4.6, 0.1, 1.3), "FFFFFF", (0, s * -45, 0), shadow=False))
             z -= random.uniform(260, 360)
+        rooms.extend(vip_room(middle))
         valleys.append(folder(f"Valley{n + 1}", scenery))
         # The name of each valley hangs over its start and lies on the ground
         at = z0 if n else -70
         arches.extend(banner(f"Name{n + 1}", name.upper(), 48, at, wide, 74, 11))
         arches.append(part(f"Advice{n + 1}", (0, 39.4, at), (58, 5.6, 2.6), "2B3266", shadow=False, children=[text_face(f"RECOMMENDED SPEED: {SPEEDS[n]:,}", "Back", scale=24)]))
-        if n:
+        if n:  # the road before it, where a truck comes out of the wall. Trucks.luau has the same place.
+            road = z0 + 20
+            ground.append(part("Road", (0, 0.06, road), (wide * 2, 0.12, 22), "4A4E5C", shadow=False))
+            for k in range(-7, 8):
+                ground.append(part("Dash", (k * 10, 0.14, road), (5, 0.1, 0.9), "FFFFFF", shadow=False))
+            for side in (-1, 1):
+                ground.append(part("Kerb", (0, 0.16, road + side * 11), (wide * 2, 0.3, 1), "FFD84A", shadow=False))
+                arches.append(part("TunnelRim", (side * (wide - 0.1), 9, road), (1, 18, 19), "C6CAD6", shadow=False))
+                arches.append(part("Tunnel", (side * (wide - 0.4), 7.8, road), (1, 15.6, 15), "14161E", shadow=False))
             ground.append(part("Line", (0, 0.13, z0), (wide * 2, 0.14, 3), "FFFFFF", shadow=False))
             ground.append(ground_words(name.upper(), 0, z0 - 22, 92, 18))
     for m in range(50, len(ZONES) * 100, 50):
@@ -387,7 +422,7 @@ def track():
     end = -len(ZONES) * 100 * METER
     arches.extend(wall(0, end - 3, (HALF + ROOM) * 2 + 12, 6))
     arches.append(part("EndWall", (0, 40, end + 0.4), (96, 22, 2), BLUE, children=[text_face("YOU MADE IT!", "Back", scale=14)]))
-    return folder("Track", [folder("Ground", ground), folder("Obstacles", obstacles), folder("Slow", slow), folder("Boost", boost), folder("Scenery", valleys), folder("Arches", arches)])
+    return folder("Track", [folder("Ground", ground), folder("Obstacles", obstacles), folder("Slow", slow), folder("Boost", boost), folder("Vip", rooms), folder("Scenery", valleys), folder("Arches", arches)])
 
 
 spawn = part("Spawn", (0, 0.4, 84), (14, 0.6, 14), "FFFFFF", solid=True, clear=1, kind="SpawnLocation", shadow=False)
@@ -396,10 +431,10 @@ everything = {"className": "Folder", "children": [
     plaza(), gate(),
     shop("SpeedShop", "SPEED", "Upgrade Speed", -72, 16, "FFC930", "FFF2C0", "speed"), shop("StrengthShop", "STRENGTH", "Upgrade Strength", 72, 16, "3F9DF5", "CFE6FF", "strength"),
     shop("ItemShop", "ITEMS", "Item Shop", 112, 16, "A45CF0", "E8D4FF", "items"),
-    boards(), trainer(-104, 18), track(), spawn]}
+    boards(), trainer(-104, 18), limited(-48, 62), track(), spawn]}
 
 
-SMOOTH = ("Shield", "Star", "Chevron", "Line", "Arrow", "LaneSide", "LaneFront", "StartLine", "Boost", "Pad")
+SMOOTH = ("Shield", "Star", "Chevron", "Line", "Arrow", "LaneSide", "LaneFront", "StartLine", "Boost", "Pad", "Dash", "Tunnel", "Kerb")
 SIDES = ("TopSurface", "BottomSurface", "LeftSurface", "RightSurface", "FrontSurface", "BackSurface")
 
 

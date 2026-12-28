@@ -60,7 +60,7 @@ for _, pickup in s.race.pickups do if string.find(pickup.kind, "+", 1, true) the
 check("some on the track change too", changed ~= nil)
 table.insert(s.race.carry, changed.kind)
 w.server("Race").finish = nil
-w.run(181)
+w.run(241)
 check("and it's still mutated when you bring it home", s.data.holding[1] == changed.kind)
 S.deposit(s)
 local home = false

@@ -9,6 +9,7 @@ export type Block = { x: number, d: number, wide: number, deep: number }
 local Course = {}
 Course.blocks = {} :: { Block } -- things in the way, nearest to the start first
 Course.boosts = {} :: { Block }
+Course.vips = {} :: { Block } -- the V.I.P rooms
 
 function Course.read()
 	local track = Workspace:WaitForChild("Map"):WaitForChild("Track")
@@ -21,6 +22,12 @@ function Course.read()
 	table.sort(Course.blocks, function(a, b)
 		return a.d < b.d
 	end)
+	for _, room in track:WaitForChild("Vip"):GetChildren() do
+		if room.Name == "Zone" then
+			local part = room :: BasePart
+			table.insert(Course.vips, { x = part.Position.X, d = -part.Position.Z, wide = part.Size.X, deep = part.Size.Z })
+		end
+	end
 	for _, pad in track:WaitForChild("Boost"):GetChildren() do
 		local part = pad :: BasePart
 		table.insert(Course.boosts, { x = part.Position.X, d = -part.Position.Z, wide = part.Size.X, deep = part.Size.Z })
@@ -72,6 +79,16 @@ function Course.clear(x: number, d: number, space: number): boolean
 		end
 	end
 	return true
+end
+
+-- Which V.I.P room this is in, if any
+function Course.vip(x: number, d: number): number?
+	for i, room in Course.vips do
+		if math.abs(d - room.d) < room.deep / 2 + 2 and math.abs(x - room.x) < room.wide / 2 + 1 then
+			return i
+		end
+	end
+	return nil
 end
 
 function Course.onBoost(x: number, d: number, slack: number): boolean

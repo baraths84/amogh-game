@@ -2,7 +2,7 @@
 -- Every brainrot in the game: name, rarity, income a second,
 -- weight, and the number of the valley it lives in (see Zones.luau).
 -- How each one looks is in Looks.luau or MoreLooks.luau, under the same id.
-export type Kind = { id: string, name: string, rarity: string, income: number, weight: number, home: number }
+export type Kind = { id: string, name: string, rarity: string, income: number, weight: number, home: number, limited: boolean? }
 export type Rarity = { id: string, color: Color3, order: number }
 
 local Storms = require(script.Parent:WaitForChild("Storms"))
@@ -171,6 +171,9 @@ for _, one in Brainrots.List do
 	table.insert(Brainrots.ByHome[one.home], one)
 end
 
+-- The one on the pedestal in the safe zone. Only for sale, so it isn't on the track or in the index.
+Brainrots.ById.supremo = { id = "supremo", name = "Cristallino Supremo", rarity = "Fantastic", income = 1.5e6, weight = 1, home = 27, limited = true }
+
 -- Mutated ones, such as "egg+lava", are worked out when something asks for them
 local mutated: { [string]: Kind } = {}
 setmetatable(Brainrots.ById, { __index = function(_, id: any): Kind?
@@ -182,7 +185,7 @@ setmetatable(Brainrots.ById, { __index = function(_, id: any): Kind?
 	if not one or not storm then
 		return nil
 	end
-	mutated[id] = mutated[id] or { id = id, name = `{storm.name} {one.name}`, rarity = one.rarity, income = one.income * storm.bonus, weight = one.weight, home = one.home }
+	mutated[id] = mutated[id] or { id = id, name = `{storm.name} {one.name}`, rarity = one.rarity, income = one.income * storm.bonus, weight = one.weight, home = one.home, limited = one.limited }
 	return mutated[id]
 end } :: any)
 

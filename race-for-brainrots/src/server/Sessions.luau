@@ -178,11 +178,13 @@ function Sessions.give(session: Session, kind: string, itsLevel: number?): Data.
 	local level = itsLevel or 1
 	local earns = Economy.earns(kind, level)
 	local data = session.data
-	if #data.items >= Economy.room(data.rebirths) then
+	-- A limited one always fits, and is never sold to make room
+	local limited = Brainrots.ById[kind].limited == true
+	if not limited and #data.items >= Economy.room(data.rebirths) then
 		-- No room at all, so the worst one is sold, which may be this one
 		local worst: Data.Item? = nil
 		for _, other in data.items do
-			if not worst or Economy.earns(other.kind, other.level) < Economy.earns(worst.kind, worst.level) then
+			if not Brainrots.ById[other.kind].limited and (not worst or Economy.earns(other.kind, other.level) < Economy.earns(worst.kind, worst.level)) then
 				worst = other
 			end
 		end
@@ -198,7 +200,9 @@ function Sessions.give(session: Session, kind: string, itsLevel: number?): Data.
 	local item: Data.Item = { id = data.nextId, kind = kind, level = level, slot = nil, cash = 0 }
 	data.nextId += 1
 	table.insert(data.items, item)
-	data.found[kind], data.found[Storms.split(kind)] = true, true
+	if not limited then
+		data.found[kind], data.found[Storms.split(kind)] = true, true
+	end
 	local slot = Sessions.freeSlot(session)
 	if not slot then
 		local worst: Data.Item? = nil

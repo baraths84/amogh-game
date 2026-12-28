@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Items = require(Shared:WaitForChild("Items"))
 local Bases = require(script.Parent.Bases)
+local Limited = require(script.Parent.Limited)
 local Sessions = require(script.Parent.Sessions)
 
 local Store = {}
@@ -40,6 +41,8 @@ function Store.ask(session: Sessions.Session, key: any)
 	end
 	if pass and not session.passes[key] then
 		MarketplaceService:PromptGamePassPurchase(session.player, pass.id)
+	elseif key == "limited" then
+		Limited.ask(session)
 	elseif product then
 		MarketplaceService:PromptProductPurchase(session.player, product.id)
 	end
@@ -76,7 +79,16 @@ function Store.start()
 			if not bought then
 				return Enum.ProductPurchaseDecision.NotProcessedYet
 			end
-			if bought.which then
+			if bought.kind and not Limited.sold(player, receipt.PurchaseId) then
+				return Enum.ProductPurchaseDecision.NotProcessedYet -- Roblox asks again soon
+			end
+			if receipts[receipt.PurchaseId] then -- handed over while we were waiting
+				return Enum.ProductPurchaseDecision.NotProcessedYet
+			end
+			if bought.kind then
+				Sessions.give(session, bought.kind)
+				Bases.show(session)
+			elseif bought.which then
 				local data = session.data :: any
 				data[bought.which] += 10
 				data.paid[bought.which] += 10

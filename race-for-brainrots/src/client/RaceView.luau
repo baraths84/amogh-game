@@ -34,7 +34,7 @@ local MODES = { "sleep", "chase", "leap", "dance" }
 local HUSATRON_SIZE = 2.2
 local RUN = "rbxassetid://913376220" -- Roblox's own running animation
 
-type Pickup = { id: number, d: number, x: number, kind: string, rig: Rig.Rig? }
+type Pickup = { id: number, d: number, x: number, kind: string, gone: number, rig: Rig.Rig?, clock: TextLabel?, shown: number? }
 type Mover = { d: number, x: number, vd: number, vx: number, at: number, seenD: number, seenX: number } -- where something is, guessed between updates
 type Bot = {
 	index: number, friend: Friends.Friend, move: Mover, state: number, best: number,
@@ -418,6 +418,7 @@ local function showPickup(one: Pickup)
 	one.rig = rig
 	local tag = Displays.tag(one.kind, kind.income * (if State.now then State.now.bonus else 1), rig.height, rig.spot)
 	tag.MaxDistance = 130
+	one.clock, one.shown = Displays.clock(rig.height, rig.spot), nil
 	addPrompt(one, rig, order)
 	if order >= 3 then -- a ring of light under the good ones
 		local ring = Instance.new("Part")
@@ -440,13 +441,14 @@ local function hidePickup(one: Pickup)
 			Hud.offer(nil)
 		end
 		Rig.remove(one.rig)
-		one.rig = nil
+		one.rig, one.clock = nil, nil
 	end
 end
 
 local function drawPickups(root: BasePart, time: number)
 	local d = -root.Position.Z
 	local made = 0
+	local now = Workspace:GetServerTimeNow()
 	for _, one in pickups do
 		local gap = one.d - d
 		if gap < AHEAD and gap > -BEHIND then
@@ -457,6 +459,14 @@ local function drawPickups(root: BasePart, time: number)
 				end
 			else
 				Rig.outline(one.rig :: Rig.Rig, gap)
+			end
+			local clock = one.clock
+			if clock and gap < 140 then
+				local tenths = math.max(0, math.floor((one.gone - now) * 10))
+				if tenths ~= one.shown then
+					one.shown = tenths
+					clock.Text = string.format("%.1f", tenths / 10)
+				end
 			end
 			if one.rig and gap < 110 then
 				local pose = Rig.idle(time + one.id)
@@ -613,6 +623,11 @@ end
 local EVENTS: { [string]: (...any) -> () } = {}
 local card: Frame? = nil -- the results of the last race
 
+local function addPickup(one: any)
+	pickups[one.id] = { id = one.id, d = one.d, x = one.x, kind = one.kind, gone = one.gone, rig = nil }
+	kinds[one.id] = one.kind
+end
+
 function EVENTS.start(info: any)
 	stop()
 	Panels.close()
@@ -624,8 +639,7 @@ function EVENTS.start(info: any)
 	start = info.start
 	best = 0
 	for _, one in info.pickups do
-		pickups[one.id] = { id = one.id, d = one.d, x = one.x, kind = one.kind, rig = nil }
-		kinds[one.id] = one.kind
+		addPickup(one)
 	end
 	local friends = Friends.pick(#info.bots)
 	for i, one in info.bots do
@@ -699,9 +713,47 @@ function EVENTS.took(by: number, id: number)
 	pickups[id] = nil
 end
 
-function EVENTS.new(one: any)
-	pickups[one.id] = { id = one.id, d = one.d, x = one.x, kind = one.kind, rig = nil }
-	kinds[one.id] = one.kind
+EVENTS.new = addPickup
+
+-- The time of these is up, and others take their places
+function EVENTS.swap(gone: { number }, new: { any })
+	for _, id in gone do
+		local one = pickups[id]
+		if one then
+			if one.rig then
+				pop(Vector3.new(one.x, 3, -one.d), Ui.White, 5)
+			end
+			hidePickup(one)
+			pickups[id] = nil
+		end
+	end
+	for _, one in new do
+		addPickup(one)
+	end
+end
+
+-- Hit by a truck
+function EVENTS.truck(toD: number, toX: number)
+	local root = Runner.body()
+	if root then
+		pop(root.Position, Ui.White, 14)
+	end
+	Sounds.play("Bonk")
+	Hud.shout("BEEP BEEP!", Ui.Yellow, 1.1)
+	Runner.fling(toD, toX, function()
+		Sounds.play("Land", 0.6, 1.3)
+	end)
+	Sounds.play("Whoosh", 1, 0.8)
+end
+
+function EVENTS.vip(who: number)
+	Sounds.play("Win")
+	local bot = bots[who]
+	Hud.toast(if bot then `V.I.P! The Husatron is after {bot.friend.name} now!` else "V.I.P! The Husatron leaves you alone!", "big")
+end
+
+function EVENTS.vipOnly()
+	Hud.toast("V.I.P only! Get the pass in the SHOP", "info")
 end
 
 -- A calamity changed one

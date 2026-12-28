@@ -7,7 +7,7 @@ local s = w.session(p)
 local Husatron, Race = w.server("Husatron"), w.server("Race")
 local last = 0
 for _, meters in { 0, 120, 300, 600, 800, 1100 } do
-	local speed = Husatron.speedAt(meters * 6)
+	local speed = Husatron.speedAt(meters * 8)
 	check(`he is faster at {meters} m`, speed > last)
 	last = speed
 end
@@ -59,7 +59,7 @@ for _, bot in r.bots do after += #bot.carry end
 check("it goes to nobody", after - all <= 1 and #s.data.holding == 0 and #s.data.items == 0)
 check("the race goes on", s.race == r)
 w.run(2.5, nil, root, hum)
-local back = (dBefore + root.Position.Z) / 6
+local back = (dBefore + root.Position.Z) / 8
 check("you land 30 to 80 meters farther back", back > 28 and back < 82)
 check("and can run again", not hum.PlatformStand and not w.screen("Runner").flying)
 check("he can't catch you again right away", r.caught == 1)
@@ -83,18 +83,18 @@ w.run(0.4, nil, root, hum)
 w.ask(p, "toss", 2)
 check("a tossed brainrot doesn't stop him", r.hus.mode == "chase" and #r.carry == 1)
 -- He is only ever after you, but bonks a bot that's right in his way
-setUp(3300, {})
+setUp(4400, {})
 local bot = r.bots[1]
-bot.d, bot.x, bot.carry, bot.state, bot.safeUntil = 3100, 30, { "egg", "bee" }, "run", 0
-r.hus.mode, r.hus.d, r.hus.x = "chase", 3096, 0
+bot.d, bot.x, bot.carry, bot.state, bot.safeUntil = 4200, 30, { "egg", "bee" }, "run", 0
+r.hus.mode, r.hus.d, r.hus.x = "chase", 4196, 0
 w.run(0.6, nil, root, hum)
-check("he runs past a bot, toward you", bot.state ~= "flung" and math.abs(r.hus.x) < 1 and r.hus.d > 3110)
+check("he runs past a bot, toward you", bot.state ~= "flung" and math.abs(r.hus.x) < 1 and r.hus.d > 4210)
 bot.d, bot.x, bot.state = r.hus.d + 4, 0, "run"
 w.run(0.2, nil, root, hum)
 check("a bot in his way loses its brainrots", bot.state == "flung" and #bot.carry == 0)
 check("and he keeps chasing you", r.hus.mode == "chase")
 w.run(3, nil, root, hum)
-check("and are thrown back", bot.d < 3080)
+check("and are thrown back", bot.d < 4120)
 -- On a slow connection he touches you on your screen before the server sees it
 setUp(2400, { "egg" })
 r.hus.mode, r.hus.d, r.hus.x = "chase", 2382, 0
@@ -107,6 +107,6 @@ setUp(2400, { "egg" })
 r.hus.mode, r.hus.d = "chase", 1900
 w.ask(p, "touched")
 check("and not from far away", r.caught == had + 1)
-r.start -= 200
+r.start -= 260
 w.run(0.2)
 check("the end comes no matter what", s.race == nil)

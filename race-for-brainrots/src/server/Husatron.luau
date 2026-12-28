@@ -16,6 +16,7 @@ export type Husatron = {
 	mode: string, -- sleep, chase, leap, dance
 	busyUntil: number,
 	keenness: number, -- times his usual speed, so he stays a danger to fast players
+	target: number, -- who he is after: 0 is the player. A bot only while the player has V.I.P.
 	speed: number, -- right now, for the screens
 	fromD: number, fromX: number, toD: number, toX: number, -- a jump
 }
@@ -27,7 +28,7 @@ Husatron.Modes = { "sleep", "chase", "leap", "dance" }
 function Husatron.new(now: number, running: number): Husatron
 	return {
 		d = -RULES.StartBehind, x = 0, mode = "sleep", busyUntil = now + RULES.Sleeps,
-		keenness = math.max(1, running / RULES.KeepsUpFrom), speed = 0, fromD = 0, fromX = 0, toD = 0, toX = 0,
+		keenness = math.max(1, running / RULES.KeepsUpFrom), target = 0, speed = 0, fromD = 0, fromX = 0, toD = 0, toX = 0,
 	}
 end
 
@@ -56,7 +57,7 @@ function Husatron.celebrate(hus: Husatron, now: number)
 end
 
 -- Moves him by dt. runners[0] is the player. caught is called with who he got.
-function Husatron.step(hus: Husatron, now: number, dt: number, runners: { [number]: Runner }, bots: number, caught: (number) -> ())
+function Husatron.step(hus: Husatron, now: number, dt: number, runners: { [number]: Runner }, bots: number, resting: boolean, caught: (number) -> ())
 	if hus.mode == "sleep" then
 		if now >= hus.busyUntil then
 			hus.mode = "chase"
@@ -76,9 +77,13 @@ function Husatron.step(hus: Husatron, now: number, dt: number, runners: { [numbe
 		end
 		return
 	end
-	local runner = runners[0]
+	local runner = runners[hus.target] or runners[0]
 	local dd, dx = runner.d - hus.d, runner.x - hus.x
 	local far = math.sqrt(dd * dd + dx * dx)
+	if resting then -- nobody to run after
+		hus.speed = 0
+		return
+	end
 	if far > RULES.LeapGap then
 		leap(hus, now, runner)
 		return

@@ -946,4 +946,61 @@ return function(MAKE: { [string]: (any) -> () })
 		b:arms(2.7, 1.3, 0.28, 1.2, GOLD, WHITE, 60)
 		b.look.height = 6.2
 	end
+	-- The limited one: a purple crystal in pieces, held together by a chain
+	function MAKE.supremo(b)
+		local VIOLET, DARK, LILAC, GLOW = rgb(150, 60, 235), rgb(44, 26, 66), rgb(238, 160, 255), rgb(255, 130, 250)
+		both(function(s)
+			b.group = if s < 0 then "legL" else "legR"
+			b.look.joints[b.group] = Vector3.new(s * 0.55, 1.5, 0)
+			b:box(s * 0.55, 0.95, 0, 0.5, 1.1, 0.5, VIOLET, 0, 45, 0)
+			b:box(s * 0.6, 0.3, -0.2, 0.9, 0.6, 1.3, DARK)
+			b.group = "body"
+			for k = 0, 2 do -- shards sticking out behind
+				b:box(s * (1.15 + k * 0.2), 2.6 + k * 0.95, 0.45, 0.5, 1.7, 0.4, if k == 1 then DARK else LILAC, 0, 20, s * (-58 + k * 22))
+			end
+			b:box(s * 0.75, 5.6, 0.1, 0.4, 1.2, 0.4, LILAC, 0, 45, s * -20)
+		end)
+		b:box(0, 2.1, 0, 1.3, 1.2, 1.3, VIOLET, 0, 45, 0)
+		b:box(0, 3.7, 0, 1.9, 2.3, 1.9, VIOLET, 0, 45, 0)
+		b:box(0, 3.7, 0, 1.96, 0.24, 1.96, GLOW, 0, 45, 0, "Neon")
+		b:box(0, 5.1, 0, 1.4, 0.8, 1.4, LILAC, 0, 45, 0)
+		b:box(0, 6, 0, 0.7, 1.4, 0.7, GLOW, 0, 45, 0, "Neon")
+		for k = -2, 2 do -- the chain across its chest
+			b:ball(k * 0.42, 2.75 - math.abs(k) * -0.12, -1.02, 0.4, 0.3, 0.24, DARK)
+		end
+		b:eyes(4.15, -1.15, 1, 0.86)
+		b:grin(3.25, -1.32, 0.9)
+		b:arms(3.2, 2.5, 0.3, 1.2, DARK, LILAC, 44)
+		b.look.height = 6.7
+	end
+	-- What crosses the road between two valleys. It drives toward -X.
+	function MAKE.lorry(b)
+		b:box(0.62, 1.32, 0, 2.7, 1.75, 1.7, WHITE)
+		b:box(0.62, 1.32, 0, 2.76, 0.42, 1.76, RED)
+		b:box(0.62, 2.26, 0, 2.74, 0.14, 1.74, rgb(208, 212, 222))
+		b:box(-1.4, 1.05, 0, 1.15, 1.3, 1.6, RED)
+		b:box(-1.66, 1.38, 0, 0.7, 0.5, 1.64, rgb(70, 90, 120))
+		b:box(-2, 0.62, 0, 0.12, 0.26, 1.64, STEEL)
+		b:box(0, 0.42, 0, 3.9, 0.22, 1.5, rgb(46, 50, 62))
+		for _, z in { -0.6, 0.6 } do
+			b:box(-1.99, 0.88, z, 0.1, 0.24, 0.28, YELLOW, 0, 0, 0, "Neon")
+		end
+		for _, x in { -1.35, 0.7, 1.5 } do
+			for _, z in { -0.78, 0.78 } do
+				b:disc(x, 0.36, z, 0.72, 0.22, BLACK)
+				b:disc(x, 0.36, z * 1.06, 0.34, 0.22, STEEL)
+			end
+		end
+		b.look.height = 2.4
+	end
+	-- The V.I.P pass
+	function MAKE.vip(b)
+		b:box(0, 1, 0, 3, 0.9, 0.7, GOLD)
+		for k = -1, 1 do
+			b:box(k * 1.1, 1.9, 0, 0.75, 1.3, 0.6, GOLD, 0, 0, k * -9)
+			b:ball(k * 1.24, 2.75, 0, 0.6, 0.6, 0.6, if k == 0 then RED else SKY)
+		end
+		b:ball(0, 1, -0.4, 0.55, 0.55, 0.3, PURPLE)
+		b.look.height = 3.1
+	end
 end

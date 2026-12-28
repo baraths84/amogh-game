@@ -3,16 +3,18 @@
 local Config = {
 	-- The race
 	AtHome = 0.7, -- how often a brainrot you find is one that lives in that valley
-	RaceSeconds = 180, -- a race always lasts exactly this long
+	RaceSeconds = 240, -- a race always lasts exactly this long
 	LineUpSeconds = 2.5, -- a look at everyone on the line, with the Husatron waiting behind them...
 	CountdownSeconds = 3, -- ...then 3, 2, 1. The clock starts after both
 	StartD = 18, -- studs past the entrance where everyone lines up
 	Lanes = { 10, -10, 20, -20, 30 }, -- where the bots stand. You get the middle.
-	StudsPerMeter = 6,
+	StudsPerMeter = 8,
 	TrackMeters = 2700,
+	PickupLasts = { 25, 60 }, -- seconds until one on the track leaves and another takes its place
+	VipSeconds = 10, -- how long the Husatron leaves you alone after a V.I.P room. Each room works once a race.
 	TrackHalfWidth = 60, -- studs from the middle to the edge you can run on
 	Bots = 5,
-	PickupEveryMeters = 4, -- one brainrot about this often
+	PickupEveryMeters = 3, -- one brainrot about this often
 	PickupReturns = 14, -- seconds until something new appears where one was taken
 	GrabReach = 10, -- studs
 	HoldSeconds = { 0.35, 0.45, 0.55, 0.7, 0.85, 1 }, -- how long you hold E, from Common to Fantastic
@@ -103,8 +105,8 @@ local Config = {
 		LeapSeconds = 1.3,
 		DanceSeconds = 2.6, -- how long it celebrates a catch
 		SafeSeconds = 3.9, -- how long after a catch you can't be caught: until he has landed behind you
-		FlingMin = 30, -- meters you're thrown back
-		FlingMax = 80,
+		FlingMin = 22, -- meters you're thrown back
+		FlingMax = 60,
 		FlingSeconds = 1.5,
 		Takes = math.huge, -- brainrots lost per catch, newest first. math.huge is all of them
 		Calls = { "TUNG!", "TUNG TUNG!", "TUNG TUNG TUNG!" }, -- what he shouts
@@ -127,7 +129,7 @@ local Config = {
 
 	-- Upgrades: price = first * growth ^ level. Without a max they go on forever.
 	Upgrades = {
-		speed = { first = 15, growth = 1.397 },
+		speed = { first = 15, growth = 1.37 },
 		strength = { first = 60, growth = 2.45 },
 		backpack = { max = 2, first = 500, growth = 13 },
 	},

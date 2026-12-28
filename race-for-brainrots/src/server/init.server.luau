@@ -12,6 +12,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Bases = require(script.Bases)
 local Boards = require(script.Boards)
 local Course = require(script.Course)
+local Limited = require(script.Limited)
 local Party = require(script.Party)
 local Race = require(script.Race)
 local Saves = require(script.Saves)
@@ -173,6 +174,7 @@ local ACTIONS: { [string]: (Sessions.Session, any, any) -> () } = {
 	huss = Race.huss,
 	sprint = Race.sprint,
 	touched = Race.touched,
+	truck = Race.truck,
 	best = Shop.best,
 	sell = function(session, id)
 		if not Trades.busy(session.player) then
@@ -213,6 +215,7 @@ end
 
 Bases.start()
 Store.start()
+Limited.start()
 Race.start()
 Weather.start()
 Boards.start()

@@ -8,8 +8,11 @@ return {
 		money = { id = 0, name = "2x Money", about = "All your brainrots earn double, forever", robux = 149, badge = "x2", icon = "cash", color = Color3.fromRGB(30, 104, 206) },
 		speed = { id = 0, name = "Turbo Shoes", about = "Run 15% faster, forever", robux = 99, badge = "+15%", icon = "shoe", color = Color3.fromRGB(128, 48, 206) },
 		bag = { id = 0, name = "Giant Backpack", about = "Carry 2 more brainrots, forever", robux = 99, badge = "+2", icon = "backpack", color = Color3.fromRGB(206, 142, 22) },
+		vip = { id = 0, name = "V.I.P", about = "Enter the V.I.P rooms: the Husatron chases someone else for 10 seconds", robux = 149, badge = "V.I.P", icon = "vip", color = Color3.fromRGB(206, 142, 22) },
 	},
 	Products = {
+		-- Only this many exist, in all servers together (see src/server/Limited.luau)
+		limited = { id = 0, name = "Cristallino Supremo", about = "Only 10 will ever exist. $1.5M a second!", robux = 199, kind = "supremo", stock = 10, badge = "1/10", icon = "supremo", color = Color3.fromRGB(150, 50, 200) },
 		juice = { id = 0, name = "Huss Juice", about = "Run 1.5x faster for 10 minutes", robux = 49, boosts = { "juice" }, badge = "x1.5", icon = "juice", color = Color3.fromRGB(30, 104, 206) },
 		helmet = { id = 0, name = "Bonk Helmet", about = "Keep your brainrots through 3 bonks", robux = 59, helmets = 3, badge = "x3", icon = "helmet", color = Color3.fromRGB(128, 48, 206) },
 		bat = { id = 0, name = "Golden Bat", about = "2x money for 10 minutes", robux = 49, boosts = { "bat" }, badge = "x2", icon = "bonkbat", color = Color3.fromRGB(206, 142, 22) },

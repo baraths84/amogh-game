@@ -180,7 +180,7 @@ end
 
 local EVENTS = { "Activated", "MouseClick", "InputBegan", "InputEnded", "AttributeChanged", "CharacterAdded", "PlayerAdded",
 	"PlayerRemoving", "OnServerEvent", "OnClientEvent", "WindowFocusReleased", "Completed", "PreSimulation", "PreRender",
-	"PromptGamePassPurchaseFinished", "JumpRequest", "Triggered", "PromptShown", "PromptHidden", "PromptButtonHoldBegan", "PromptButtonHoldEnded", "MouseEnter", "MouseLeave", "Idled", "MenuClosed", "Destroying", "DescendantAdded", "ChildAdded", "Heartbeat" }
+	"PromptGamePassPurchaseFinished", "PromptProductPurchaseFinished", "JumpRequest", "Triggered", "PromptShown", "PromptHidden", "PromptButtonHoldBegan", "PromptButtonHoldEnded", "MouseEnter", "MouseLeave", "Idled", "MenuClosed", "Destroying", "DescendantAdded", "ChildAdded", "Heartbeat" }
 local function typeof(value) return if getmetatable(value) == v3 then "Vector3" else type(value) end
 local RaycastParams = { new = function() return {} end }
 local PARTS = { Part = true, SpawnLocation = true, WedgePart = true }
@@ -271,6 +271,8 @@ function methods:GetAttributeChangedSignal(name)
 end
 function methods:Clear() end
 function methods:Destroy() if self.props.Parent and self.events.Destroying then self.events.Destroying:Fire() end self.Parent = nil end
+function methods:RemoveDefaultLoadingScreen() end
+function methods:IsLoaded() return true end
 function methods:GetDescendants()
 	local all = {}
 	for _, kid in self.kids do

@@ -608,6 +608,7 @@ end
 local STORE = {
 	{ keys = { "juice", "helmet", "bat", "pack" }, across = 2 },
 	{ keys = { "money", "speed", "bag", "cash", "speed10", "strength10" }, across = 3 },
+	{ keys = { "vip", "limited" }, across = 2 },
 }
 local function buildStore()
 	local GREEN = Color3.fromRGB(58, 172, 28)
@@ -680,11 +681,14 @@ local function buildStore()
 	skins.Activated:Connect(function()
 		Panels.show("Skins")
 	end)
+	local on = 1
 	more.Activated:Connect(function()
-		pages[1].Visible = not pages[1].Visible
-		pages[2].Visible = not pages[1].Visible
-		present.Visible = pages[1].Visible
-		local first = pages[1].Visible
+		on = on % #pages + 1
+		for n, page in pages do
+			page.Visible = n == on
+		end
+		local first = on < #pages
+		present.Visible = first
 		words.Text = if first then "MORE ITEMS!" else "BACK"
 		words.Position, words.Size = UDim2.fromOffset(if first then 64 else 0, 0), UDim2.new(1, if first then -68 else 0, 1, 0)
 	end)

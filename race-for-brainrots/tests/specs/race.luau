@@ -33,7 +33,7 @@ local endedAt
 w.players.LocalPlayer.AttributeChanged:Connect(function(key) if key == "Racing" and not p:GetAttribute("Racing") then endedAt = clock + 1000000 end end)
 local go = runner(w, p, root, hum)
 local before, heavier, wrongMath = nil, false, false
-w.run(200, function(t)
+w.run(260, function(t)
 	local r = s.race
 	if not r then return "stop" end
 	local tip = gui.Tip
@@ -42,10 +42,11 @@ w.run(200, function(t)
 	end
 	if t > 10 then for _, label in gui.RaceInfo.Standings:GetChildren() do names[string.match(label.Text, "%d%. (%a+)") or ""] = true end end
 	local room = w.server("Race").carrySpeed(r)
+	if t > 190 then r.safeUntil = math.huge end -- so there is something to bring back
 	if #r.carry > 1 and room < 20 then heavier = true end
 	return go()
 end, root, hum)
-check("the race lasts exactly 180 seconds", near(endedAt - start, 180, 1 / 25))
+check("the race lasts exactly 240 seconds", near(endedAt - start, 240, 1 / 25))
 check("more brainrots make you slower", heavier)
 check("both hints were shown in the first race", tipFar > 0 and tipHeavy > 0)
 check("the bots carry the friends' names", names.Friend and names.You and not names.Sock)

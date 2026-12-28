@@ -57,7 +57,9 @@ local function hit(session: Sessions.Session, storm: Storms.Storm)
 	local item = able[math.random(#able)]
 	local name = Brainrots.ById[Storms.split(item.kind)].name
 	item.kind = Storms.turn(item.kind, storm.id) :: string
-	session.data.found[item.kind] = true
+	if not Brainrots.ById[item.kind].limited then
+		session.data.found[item.kind] = true
+	end
 	session.dirty = true
 	Bases.show(session)
 	Sessions.note(session.player, `{name} got {string.upper(storm.name)}! {storm.bonus}x money`, "good")

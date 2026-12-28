@@ -37,7 +37,7 @@ function TestMenu.start(actions: { [string]: (Sessions.Session, any, any) -> () 
 		elseif what == "ahead" then -- 200 meters farther in a race
 			local race = session.race :: Race.Race?
 			if race then
-				Race.jump(session, math.min(1550, race.guard.d / Config.StudsPerMeter + 200))
+				Race.jump(session, math.min(2690, race.guard.d / Config.StudsPerMeter + 200))
 			end
 		elseif what == "storm" then -- the next calamity, one after the other
 			tried = tried % #Storms.List + 1

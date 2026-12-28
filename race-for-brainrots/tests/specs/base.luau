@@ -126,7 +126,7 @@ check("big numbers stay short", E.short(1.25e15) == "1.2Qa" and E.short(3.45e33)
 check("later rebirths get very hard", E.rebirthPrice(4) == 2e9 and E.rebirthPrice(12) / E.rebirthPrice(11) == 20 and E.rebirthPrice(900) < math.huge)
 for _, zone in w.shared("Zones").List do
 	local you = E.running(zone.speed) * E.weightShare({ 1, 1 }, 0) * 0.92 -- a bit is lost on turns
-	local him = w.server("Husatron").speedAt(zone.from * 6 + 1) * w.server("Husatron").new(0, E.running(zone.speed)).keenness
+	local him = w.server("Husatron").speedAt(zone.from * 8 + 1) * w.server("Husatron").new(0, E.running(zone.speed)).keenness
 	check(`speed {zone.speed} outruns him in {zone.name}, and not by much`, you > him and you - him < 7)
 end
 check("strength makes a pile lighter", E.weightShare({ 1, 1, 1, 1, 1 }, 10) > E.weightShare({ 1, 1, 1, 1, 1 }, 0))

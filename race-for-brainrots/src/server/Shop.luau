@@ -251,7 +251,12 @@ function Shop.best(session: Sessions.Session)
 end
 
 function Shop.sell(session: Sessions.Session, id: any)
-	local item = if type(id) == "number" then Sessions.take(session, id) else nil
+	local one = if type(id) == "number" then (Sessions.item(session, id)) else nil
+	if one and Brainrots.ById[one.kind].limited then
+		Sessions.note(session.player, "Only 10 of these exist, so it can't be sold!", "info")
+		return
+	end
+	local item = if one then Sessions.take(session, one.id) else nil
 	if item then
 		local price = Economy.earns(item.kind, item.level) * Config.SellSeconds
 		Sessions.earn(session, price)

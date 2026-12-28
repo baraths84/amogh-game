@@ -57,6 +57,44 @@ local function tag(kind: string, income: number, height: number, parent: BasePar
 end
 Displays.tag = tag
 
+-- A little red clock with the seconds something has left, over its tag
+function Displays.clock(height: number, parent: BasePart): TextLabel
+	local red = Color3.fromRGB(255, 64, 58)
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Clock"
+	gui.Size = UDim2.fromScale(5, 1.3)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, height + 4.8, 0)
+	gui.MaxDistance = 130
+	gui.LightInfluence = 0
+	local function piece(name: string, at: UDim2, size: UDim2, color: Color3, on: Instance): Frame
+		local frame = Instance.new("Frame")
+		frame.Name = name
+		frame.AnchorPoint = Vector2.new(0.5, 0.5)
+		frame.Position, frame.Size = at, size
+		frame.BackgroundColor3 = color
+		frame.BorderSizePixel = 0
+		frame.Parent = on
+		return frame
+	end
+	local function round(on: Instance)
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.5, 0)
+		corner.Parent = on
+	end
+	local rim = piece("Rim", UDim2.fromScale(0.17, 0.5), UDim2.fromScale(0.24, 0.92), Color3.fromRGB(20, 12, 14), gui)
+	round(rim)
+	local face = piece("Face", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.82, 0.82), red, rim)
+	round(face)
+	round(piece("Middle", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.68, 0.68), Ui.White, face))
+	piece("Hand", UDim2.fromScale(0.5, 0.36), UDim2.fromScale(0.1, 0.34), red, face)
+	piece("Hand", UDim2.fromScale(0.6, 0.52), UDim2.fromScale(0.28, 0.1), red, face)
+	local label = Ui.text("Time", "", UDim2.fromScale(0.32, 0), UDim2.fromScale(0.68, 1), 20, gui, red)
+	label.TextScaled = true
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	gui.Parent = parent
+	return label
+end
+
 local function padWords(pad: BasePart, words: string)
 	local gui = pad:FindFirstChild("Money")
 	if not gui then
