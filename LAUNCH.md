@@ -74,6 +74,10 @@ Roblox's rules as of December 2026, from [Roblox Kids and Select](https://create
 - Ads work best once players stay. Start small.
 - Update every week or two. Return visits and time played also count toward [recommendations](https://create.roblox.com/docs/production/promotion/discovery).
 
+## Reading feedback
+
+Players leave feedback with **LEAVE FEEDBACK** in the game's settings, which opens Roblox's own form. Read it on the Creator Dashboard: open the game, then **Audience > Feedback**. You can't send feedback on your own game, so ask a friend to try the button.
+
 ## Sounds
 
 The music is six phonk tracks from the Creator Store. If a track is silent, or you want others: in Studio open **Toolbox > Creator Store > Audio**, search `phonk`, right-click a track and choose **Copy Asset ID**. Put the numbers in `Music` in `src/shared/Config.luau`. `PhonkHit`, just below it, takes your own sound for popping a bubble in the gym.

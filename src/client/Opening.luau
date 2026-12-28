@@ -50,12 +50,15 @@ local function rock(at: Vector3): Folder
 	local top = at.Y + 0.5
 	local floor = piece("Floor", v(WIDE * 2 + 8, 4, WIDE * 2 + 8), MOSS, Enum.Material.Ground, CFrame.new(at.X, top - 2, at.Z), folder)
 	floor.CanCollide, floor.Transparency = true, 1
-	for i = 0, 2 do -- turned squares make a rough round top
-		piece("Turf", v(WIDE * 1.75, 1.2, WIDE * 1.75), MOSS, Enum.Material.Grass, CFrame.new(at.X, top - 0.6 - i * 0.04, at.Z) * CFrame.Angles(0, i * math.pi / 6, 0), folder)
+	local turf = piece("Turf", v(1.4, WIDE * 2 - 1, WIDE * 2 - 1), MOSS, Enum.Material.Grass, CFrame.new(at.X, top - 0.7, at.Z) * CFrame.Angles(0, 0, math.pi / 2), folder);
+	(turf :: Part).Shape = Enum.PartType.Cylinder
+	for i = 0, 21 do -- a broken edge of rock all the way round it
+		local angle, size = i * math.pi / 11, 6 + i * 7 % 5
+		piece("Rim", v(size, 4 + i * 5 % 4, size * 0.8), STONE, Enum.Material.Rock, CFrame.new(at.X + math.cos(angle) * (WIDE - 0.6), top - 1.9 + i * 3 % 4 * 0.3, at.Z + math.sin(angle) * (WIDE - 0.6)) * CFrame.Angles(0.12 * (i % 3 - 1), -angle + i * 0.4, 0.1 * (i % 2)), folder)
 	end
 	for i = 0, 11 do
 		local angle, low = i * math.pi / 6, i % 3
-		local out = WIDE * (0.66 - low * 0.12)
+		local out = WIDE * (0.74 - low * 0.14)
 		piece("Rock", v(17, 15 + low * 8, 15), STONE, Enum.Material.Rock, CFrame.new(at.X + math.cos(angle) * out, top - 9 - low * 5, at.Z + math.sin(angle) * out) * CFrame.Angles(0.1 * (low - 1), i * 0.9, 0.08 * low), folder)
 	end
 	piece("Root", v(20, 34, 20), STONE, Enum.Material.Rock, CFrame.new(at.X, top - 24, at.Z) * CFrame.Angles(0.1, 0.6, 0.06), folder)

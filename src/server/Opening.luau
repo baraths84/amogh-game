@@ -81,6 +81,7 @@ local function fight(player: Player, play: Play)
 		team = 2,
 		name = "THE HUSH",
 		hush = true,
+		big = true,
 		home = floor + Vector3.new(0, STAND, -11),
 		minimum = floor + Vector3.new(-15, STAND, -17),
 		maximum = floor + Vector3.new(15, STAND, 6),
