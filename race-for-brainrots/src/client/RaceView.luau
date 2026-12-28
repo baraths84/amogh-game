@@ -13,6 +13,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Looks = require(Shared:WaitForChild("Looks"))
 local Zones = require(Shared:WaitForChild("Zones"))
+local Arrow = require(script.Parent.Arrow)
 local Displays = require(script.Parent.Displays)
 local Friends = require(script.Parent.Friends)
 local Hud = require(script.Parent.Hud)
@@ -34,7 +35,7 @@ local MODES = { "sleep", "chase", "leap", "dance" }
 local HUSATRON_SIZE = 2.2
 local RUN = "rbxassetid://913376220" -- Roblox's own running animation
 
-type Pickup = { id: number, d: number, x: number, kind: string, gone: number, rig: Rig.Rig?, clock: TextLabel?, shown: number? }
+type Pickup = { id: number, d: number, x: number, kind: string, gone: number, mine: boolean?, rig: Rig.Rig?, clock: TextLabel?, shown: number? }
 type Mover = { d: number, x: number, vd: number, vx: number, at: number, seenD: number, seenX: number } -- where something is, guessed between updates
 type Bot = {
 	index: number, friend: Friends.Friend, move: Mover, state: number, best: number,
@@ -45,7 +46,11 @@ type Bot = {
 
 local RaceView = {}
 local running = false
-local start = 0
+RaceView.dreaming = false -- looking at the rarest brainrot, after that race
+RaceView.woke = nil :: (() -> ())?
+RaceView.pointing = nil :: string? -- what the arrow says in their first race
+local start, seconds = 0, Config.RaceSeconds
+local first = false -- their very first race
 local pickups: { [number]: Pickup } = {}
 local kinds: { [number]: string } = {} -- what each pickup was, also after it's gone
 local bots: { Bot } = {}
@@ -418,9 +423,11 @@ local function showPickup(one: Pickup)
 	one.rig = rig
 	local tag = Displays.tag(one.kind, kind.income * (if State.now then State.now.bonus else 1), rig.height, rig.spot)
 	tag.MaxDistance = 130
-	one.clock, one.shown = Displays.clock(rig.height, rig.spot), nil
+	if not one.mine then
+		one.clock, one.shown = Displays.clock(rig.height, rig.spot), nil
+	end
 	addPrompt(one, rig, order)
-	if order >= 3 then -- a ring of light under the good ones
+	if order >= 3 or one.mine then -- a ring of light under the good ones
 		local ring = Instance.new("Part")
 		ring.Shape = Enum.PartType.Cylinder
 		ring.Anchored, ring.CanCollide, ring.CanQuery, ring.CanTouch, ring.CastShadow = true, false, false, false, false
@@ -547,15 +554,15 @@ local function frame(dt: number)
 		return
 	end
 	local time = os.clock()
-	local left = start + Config.RaceSeconds - Workspace:GetServerTimeNow()
-	Hud.clock(left)
+	local left = start + seconds - Workspace:GetServerTimeNow()
+	Hud.clock(left, seconds)
 	lineUp()
 	drawPickups(root, time)
 	for _, bot in bots do
 		drawBot(bot, dt, time)
 	end
 	drawHusatron(dt, time, root.Position)
-	if left < Config.RaceSeconds then
+	if left < seconds then
 		best = math.max(best, Economy.meters(root.Position.Z))
 	end
 end
@@ -588,11 +595,28 @@ local function slowFrame()
 		return a.meters > b.meters
 	end)
 	Hud.standings(list)
+	if first then -- shows them what to do: grab that one, and bring it home
+		local goal: Vector3?, words = nil, ""
+		if #carry > 0 then
+			goal, words = Vector3.new(0, 0, -6), "RUN HOME!"
+		else
+			for _, one in pickups do
+				if one.mine then
+					goal, words = Vector3.new(one.x, 0, -one.d), "GRAB IT!"
+				end
+			end
+		end
+		if RaceView.pointing ~= words then
+			RaceView.pointing = words
+			Arrow.to(goal, words)
+		end
+	end
 	hideOthers(true)
 end
 
 local function stop()
-	running = false
+	running, first = false, false
+	RaceView.pointing = nil
 	if lining then
 		lining = false
 		local camera = Workspace.CurrentCamera
@@ -620,11 +644,12 @@ local function stop()
 	Valleys.show(1)
 end
 
+local dream: (() -> ()) -> ()
 local EVENTS: { [string]: (...any) -> () } = {}
 local card: Frame? = nil -- the results of the last race
 
 local function addPickup(one: any)
-	pickups[one.id] = { id = one.id, d = one.d, x = one.x, kind = one.kind, gone = one.gone, rig = nil }
+	pickups[one.id] = { id = one.id, d = one.d, x = one.x, kind = one.kind, gone = one.gone, mine = one.mine, rig = nil }
 	kinds[one.id] = one.kind
 end
 
@@ -636,7 +661,7 @@ function EVENTS.start(info: any)
 		card = nil
 	end
 	running = true
-	start = info.start
+	start, seconds, first = info.start, info.seconds, info.first
 	best = 0
 	for _, one in info.pickups do
 		addPickup(one)
@@ -882,6 +907,67 @@ local function lookAhead()
 	end
 end
 
+-- After their first race: the rarest brainrot there is to find floats over them for a moment
+local DREAM_SECONDS = 7
+function dream(done: () -> ())
+	RaceView.dreaming = true
+	Hud.quiet(true)
+	Arrow.to(nil)
+	local kind = Brainrots.List[1]
+	for _, one in Brainrots.List do
+		if one.income > kind.income then
+			kind = one
+		end
+	end
+	local rig = Rig.new(Looks.get(kind.id), Workspace, Looks.fit(kind.id, 7.5, 9))
+	rig.folder.Name = "Dream"
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Words"
+	gui.Size = UDim2.fromScale(19, 5.6)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, rig.height + 3.4, 0)
+	gui.LightInfluence = 0
+	gui.AlwaysOnTop = true
+	local rarity = Brainrots.RarityById[kind.rarity]
+	local function line(words: string, y: number, tall: number, color: Color3)
+		local label = Ui.text("Line", words, UDim2.fromScale(0, y), UDim2.fromScale(1, tall), 50, gui, color)
+		label.TextScaled = true
+	end
+	line("TRY TO ACHIEVE THIS!", 0, 0.44, Ui.Yellow)
+	line(kind.name, 0.44, 0.28, rarity.color)
+	line(`${Economy.short(kind.income)}/s`, 0.72, 0.28, Ui.Money)
+	gui.Parent = rig.spot
+	local shine = Instance.new("PointLight")
+	shine.Color, shine.Range, shine.Brightness = rarity.color, 26, 1.4
+	shine.Parent = rig.spot
+	Sounds.play("Win", 1, 0.8)
+	local began = os.clock()
+	local loop: RBXScriptConnection
+	loop = RunService.PreRender:Connect(function()
+		local time = os.clock() - began
+		local root = Runner.body()
+		if time > DREAM_SECONDS or running or not root then
+			loop:Disconnect()
+			Rig.remove(rig)
+			RaceView.dreaming = false
+			Hud.quiet(false)
+			if not running then
+				done()
+				if RaceView.woke then
+					RaceView.woke()
+				end
+			end
+			return
+		end
+		local grow = math.min(1, time / 0.5, (DREAM_SECONDS - time) / 0.5) -- comes down, and goes up again
+		local camera = Workspace.CurrentCamera
+		local away = if camera then camera.CFrame.LookVector else root.CFrame.LookVector
+		away = Vector3.new(away.X, 0, away.Z)
+		away = if away.Magnitude > 0.05 then away.Unit else Vector3.zAxis
+		local at = root.Position + away * 8 + Vector3.new(0, 1.6 + (1 - grow) * 16 + math.sin(time * 2) * 0.35, 0)
+		Rig.pose(rig, CFrame.lookAt(at, at - away) * CFrame.Angles(0, math.sin(time * 1.3) * 0.5, 0), Rig.idle(time))
+	end)
+end
+
 local PLACES = { "1st", "2nd", "3rd", "4th", "5th", "6th" }
 function EVENTS.finish(info: any)
 	local names = {}
@@ -890,9 +976,16 @@ function EVENTS.finish(info: any)
 	end
 	stop()
 	Sounds.play(if info.place <= 3 then "Win" else "Go")
-	RaceView.results(info, names)
+	if not info.first then
+		RaceView.results(info, names)
+	end
 	Stack.set(mine, info.kinds) -- still on your head until you're in the COLLECT ZONE
 	lookAhead()
+	if info.first then
+		dream(function()
+			RaceView.results(info, names)
+		end)
+	end
 end
 
 -- Spawned at home, or sent to a shop
@@ -904,7 +997,7 @@ function EVENTS.moved(to: CFrame)
 end
 
 -- Walked back out through the entrance
-function EVENTS.left(list: { string }, bonus: number)
+function EVENTS.left(list: { string }, bonus: number, wasFirst: boolean?)
 	stop()
 	Sounds.play("Win")
 	Stack.set(mine, list)
@@ -913,6 +1006,9 @@ function EVENTS.left(list: { string }, bonus: number)
 	end
 	Hud.toast(if #list > 0 then `You got out with {#list} brainrot{if #list > 1 then "s" else ""}!` else "You left the race", if #list > 0 then "big" else "info")
 	lookAhead()
+	if wasFirst then
+		dream(function() end)
+	end
 end
 
 function EVENTS.home(list: { string })

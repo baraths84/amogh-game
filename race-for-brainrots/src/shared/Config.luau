@@ -8,6 +8,9 @@ local Config = {
 	CountdownSeconds = 3, -- ...then 3, 2, 1. The clock starts after both
 	StartD = 18, -- studs past the entrance where everyone lines up
 	Lanes = { 10, -10, 20, -20, 30 }, -- where the bots stand. You get the middle.
+	-- A player's very first race: short, with a nice brainrot close to the start that only they can
+	-- take. The Husatron jumps in when they grab it, and they always get home with one.
+	First = { seconds = 60, kind = "star", at = 125 },
 	StudsPerMeter = 8,
 	TrackMeters = 2700,
 	PickupLasts = { 25, 60 }, -- seconds until one on the track leaves and another takes its place

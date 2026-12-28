@@ -71,8 +71,16 @@ local function time(seconds: number): string
 end
 
 -- What to do next, in big words under your money
+local quiet = false
+-- Hides the money and the goal line, for something worth looking at
+function Hud.quiet(on: boolean)
+	quiet = on
+	purse.Visible = not on and not race.Visible
+	goal.Visible = not on and not race.Visible and goal:GetAttribute("On") == true
+end
+
 function Hud.goal(words: string?)
-	goal.Visible = words ~= nil and not race.Visible
+	goal.Visible = words ~= nil and not race.Visible and not quiet
 	goal:SetAttribute("On", words ~= nil);
 	(goal:FindFirstChild("Words") :: TextLabel).Text = words or ""
 end
@@ -182,10 +190,10 @@ function Hud.carry(kinds: { string }, room: number)
 end
 
 local lastTick = 0
-function Hud.clock(seconds: number)
-	local going = seconds <= Config.RaceSeconds
+function Hud.clock(seconds: number, total: number)
+	local going = seconds <= total
 	clock.Visible, place.Visible, danger.Visible = going, going, going -- not during 3, 2, 1, where it would cover the sign
-	local words = time(math.min(seconds, Config.RaceSeconds))
+	local words = time(math.min(seconds, total))
 	if clock.Text ~= words then
 		clock.Text = words
 		clock.TextColor3 = if seconds <= 10 then Color3.fromRGB(255, 120, 110) else Ui.White

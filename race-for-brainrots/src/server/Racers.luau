@@ -34,7 +34,7 @@ export type Racer = {
 	told: boolean, -- the player knows it is home
 	fromD: number, fromX: number, toD: number, toX: number, -- while being flung
 }
-export type Pickup = { id: number, d: number, x: number, kind: string, gone: number } -- gone is when it leaves
+export type Pickup = { id: number, d: number, x: number, kind: string, gone: number, mine: boolean? } -- gone is when it leaves. mine: only the player can take it
 
 local Racers = {}
 
@@ -63,7 +63,7 @@ local function choose(racer: Racer, pickups: { [number]: Pickup }, way: number):
 	local best, bestScore = nil, 0
 	for id, pickup in pickups do
 		local ahead = (pickup.d - racer.d) * way
-		if ahead > 3 and ahead < 90 then
+		if ahead > 3 and ahead < 90 and not pickup.mine then
 			local across = math.abs(pickup.x - racer.x)
 			if across < ahead * (0.35 + racer.greed * 0.5) then
 				local order = Brainrots.RarityById[Brainrots.ById[pickup.kind].rarity].order

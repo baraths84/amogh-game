@@ -135,6 +135,7 @@ local function newWorld(records, options)
 		player.Parent = players
 		players.PlayerAdded:Fire(player)
 		local root, humanoid = world.body(player, x or 0, z or 84)
+		if not options.newcomer and world.session(player) then world.session(player).data.races = math.max(1, world.session(player).data.races) end
 		return player, root, humanoid
 	end
 	function world.leave(player)

@@ -37,6 +37,6 @@ check("TEST goes through the huss sounds", string.find(table.concat(names, "|"),
 check("a huss plays one", voice ~= nil and voice.SoundId ~= "" and voice.plays >= 1)
 w.run(241)
 local all = true
-for _, session in w.server("Sessions").all do all = all and session.race == nil and session.data.races == 1 end
+for _, session in w.server("Sessions").all do all = all and session.race == nil and session.data.races == 2 end
 check("all of them end", all)
 w.run(35)

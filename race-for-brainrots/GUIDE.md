@@ -1,6 +1,6 @@
 # Huss for BrainRots: guide by stage
 
-Everything below is already in `huss-for-brainrots-9.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
+Everything below is already in `huss-for-brainrots-10.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
 
 **Before you start:** open the file in Roblox Studio and press **Play**. In Studio only, a purple **TEST** button at the top right gives money, levels, brainrots, a rebirth, +200 m in a race, "5 seconds left", the next calamity, a free Huss Pack, or the next huss sound.
 
@@ -34,6 +34,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **Loading screen:** a bar with the real percentage of what has loaded, and a SKIP button when it's full. It also closes by itself 8 seconds later. The words "BRAINROT 5 GAMES" are `WORDS` at the top of ReplicatedFirst > Loading.
 - **Roads:** there is a road before every valley but the first, and now and then a truck drives across it. It honks first. A hit throws you 9 to 20 meters back, but you keep your brainrots. How fast and how far is in Shared > Trucks.
 - **V.I.P rooms:** the glass room on the right in the middle of every valley. With the V.I.P pass, stepping in sends the Husatron after one of the other racers, and he leaves you alone for 10 seconds (`VipSeconds` in Shared > Config). Each room works once a race. TEST can't give the pass, so in Studio you only see "V.I.P only!" until it has a number.
+- **The very first race** is special, once per player: it lasts 1 minute, and a Stellina Mappamonda waits close to the start. Only the player can take it. Grabbing it makes the Husatron jump in, and an arrow shows the way home. Nobody comes home with nothing. After it, the rarest brainrot in the game floats over you for 7 seconds with "TRY TO ACHIEVE THIS!". The numbers are `First` in Shared > Config. To see it again in Studio, just press Play again, since Studio doesn't save before you publish.
 - **Leaving early:** walk back over the green BACK TO BASE mat at the start. You keep what you carry, but get no prize money. The first racer back with at least one brainrot gets $50, and the bots try for it too. The amount is `HomeBonus` in Shared > Config.
 - **Sprint:** hold Shift (or the SPRINT button) to run 1.25x faster for 2 seconds, then it recharges for 4. In the safe zone there is no limit. Numbers: `Sprint` in Shared > Config.
 - **Huss:** press Q (or the HUSS button) to shoot sideways and then run 1.7x faster for 2 seconds. Beginners have one per race, and the button shows how many are left.
@@ -94,7 +95,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **Test rebirths:** TEST > "Rebirth". Rebirth 1 opens floor 2 with 5 slots, and 2, 3 and 4 each add one on the door side. Rebirth 5 opens floor 3 the same way, and it goes on like that without an end. From rebirth 9 on they get very hard.
 
 ## Stage 10: testing
-- The code comes with 497 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
+- The code comes with 514 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
 - In Studio, open View > Output. Send any red text to Claude.
 
 # Publish

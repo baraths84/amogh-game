@@ -1,5 +1,5 @@
 --!strict
--- One player's race: exactly 240 seconds against bots, with the Husatron behind.
+-- One player's race: exactly 240 seconds (60 for their first) against bots, with the Husatron behind.
 -- All of it happens here on the server, as plain numbers. The player's screen gets
 -- positions about 15 times a second and draws them, so races cost very little and
 -- other players never get in the way.
@@ -32,6 +32,8 @@ local AWAY_D = 40 -- but only after getting at least this far
 export type Race = {
 	session: Sessions.Session,
 	start: number, -- the moment the clock starts, in server time
+	seconds: number, -- how long it lasts
+	first: boolean, -- their very first race
 	pickups: { [number]: Racers.Pickup },
 	coming: { { at: number, d: number } },
 	nextPickup: number,
@@ -102,7 +104,22 @@ local function spawnAt(race: Race, d: number): Racers.Pickup
 	end
 	local lasts = Config.PickupLasts
 	local gone = math.max(race.start, Workspace:GetServerTimeNow()) + lasts[1] + roller(race)() * (lasts[2] - lasts[1])
-	local pickup = { id = race.nextPickup, d = near, x = x, kind = kind, gone = gone }
+	local pickup: Racers.Pickup = { id = race.nextPickup, d = near, x = x, kind = kind, gone = gone }
+	race.nextPickup += 1
+	race.pickups[pickup.id] = pickup
+	return pickup
+end
+
+-- The brainrot that waits for someone in their very first race
+local function starter(race: Race, d: number, x: number)
+	local at = x
+	for try = 1, 12 do
+		if Course.clear(at, d, 4) then
+			break
+		end
+		at = math.clamp(x + (if try % 2 == 0 then 6 else -6) * try, -48, 48)
+	end
+	local pickup: Racers.Pickup = { id = race.nextPickup, d = d, x = at, kind = Config.First.kind, gone = math.huge, mine = true }
 	race.nextPickup += 1
 	race.pickups[pickup.id] = pickup
 	return pickup
@@ -110,7 +127,9 @@ end
 
 local function taken(race: Race, pickup: Racers.Pickup, by: number)
 	race.pickups[pickup.id] = nil
-	table.insert(race.coming, { at = Workspace:GetServerTimeNow() + Config.PickupReturns, d = pickup.d })
+	if not pickup.mine then
+		table.insert(race.coming, { at = Workspace:GetServerTimeNow() + Config.PickupReturns, d = pickup.d })
+	end
 	Remotes.Race:FireClient(race.session.player, "took", by, pickup.id)
 end
 
@@ -128,8 +147,9 @@ function Race.begin(session: Sessions.Session): boolean
 	local random = Random.new(math.floor(now * 1000) % 2 ^ 31 + player.UserId % 1000)
 	local start = now + Config.LineUpSeconds + Config.CountdownSeconds
 	local hussSeconds, husses = Economy.huss(session.data.huss)
+	local first = session.data.races == 0
 	local race: Race = {
-		session = session, start = start, pickups = {}, coming = {}, nextPickup = 1, bots = {},
+		session = session, start = start, seconds = if first then Config.First.seconds else Config.RaceSeconds, first = first, pickups = {}, coming = {}, nextPickup = 1, bots = {},
 		hus = Husatron.new(start, Sessions.running(session, true)), guard = Guard.new(START_D, 0), carry = {}, best = 0, bestAt = start, caught = 0,
 		flungUntil = 0, safeUntil = 0, vipUntil = 0, vips = {}, swapAt = start, boostUntil = 0, husses = husses, hussSeconds = hussSeconds, hussUntil = 0, sprintUntil = 0, away = false, firstHome = nil, holdId = 0, holdAt = 0, random = random, over = false,
 	}
@@ -141,6 +161,10 @@ function Race.begin(session: Sessions.Session): boolean
 	end
 	for meters = 12, Config.TrackMeters - 6, Config.PickupEveryMeters do
 		spawnAt(race, meters * Config.StudsPerMeter)
+	end
+	if first then
+		starter(race, Config.First.at, 0)
+		race.hus.busyUntil = start + 25 -- waits for them to grab it, but not forever
 	end
 	session.race = race
 	running[race] = true
@@ -154,7 +178,7 @@ function Race.begin(session: Sessions.Session): boolean
 	for _, bot in race.bots do
 		table.insert(bots, { d = bot.d, x = bot.x })
 	end
-	Remotes.Race:FireClient(player, "start", { start = start, pickups = pickups, bots = bots, first = session.data.races == 0, husses = husses, hussSeconds = hussSeconds })
+	Remotes.Race:FireClient(player, "start", { start = start, pickups = pickups, bots = bots, first = race.first, seconds = race.seconds, husses = husses, hussSeconds = hussSeconds })
 	return true
 end
 
@@ -209,6 +233,17 @@ local function catch(race: Race, who: number, now: number)
 	race.flungTo = toD
 	Remotes.Race:FireClient(player, "caught", lost, race.guard.d, race.guard.x, toD, toX, race.carry, saved)
 	Guard.moved(race.guard, toD, toX, now + rules.FlingSeconds + 1.2)
+	if race.first and table.find(lost, Config.First.kind) then -- another chance, close to where they land
+		Remotes.Race:FireClient(player, "new", starter(race, math.max(START_D + 24, toD + 24), toX))
+	end
+end
+
+-- Nobody comes home from their first race with nothing
+local function gift(race: Race)
+	if race.first and #race.carry == 0 then
+		table.insert(race.carry, Config.First.kind)
+		Sessions.note(race.session.player, `{Brainrots.ById[Config.First.kind].name} followed you home!`, "good")
+	end
 end
 
 -- Started holding E at one. Picking it up only works after holding long enough.
@@ -336,6 +371,9 @@ function Race.grab(session: Sessions.Session, id: any)
 	end
 	table.insert(race.carry, pickup.kind)
 	taken(race, pickup, 0)
+	if race.first and race.hus.mode == "sleep" then
+		Husatron.pounce(race.hus, now, { d = race.guard.d, x = race.guard.x, safeUntil = 0, best = race.best })
+	end
 	Remotes.Race:FireClient(session.player, "carry", race.carry)
 end
 
@@ -354,6 +392,7 @@ end
 -- Walked back out through the entrance. The race is over for them, without a prize,
 -- and they keep what they carry.
 local function leave(race: Race)
+	local bonus = if #race.carry > 0 and not race.firstHome then Config.HomeBonus else 0
 	race.over = true
 	running[race] = nil
 	local session = race.session
@@ -361,6 +400,7 @@ local function leave(race: Race)
 	session.race = nil
 	data.races += 1
 	data.best = math.max(data.best, math.floor(race.best / Config.StudsPerMeter))
+	gift(race)
 	for _, kind in race.carry do
 		table.insert(data.holding, kind)
 	end
@@ -371,9 +411,8 @@ local function leave(race: Race)
 	if character and rootOf(player) then
 		character:PivotTo(CFrame.lookAt(Vector3.new(0, HEIGHT, 18), Vector3.new(0, HEIGHT, 60)))
 	end
-	local bonus = if #race.carry > 0 and not race.firstHome then Config.HomeBonus else 0
 	Sessions.earn(session, bonus)
-	Remotes.Race:FireClient(player, "left", race.carry, bonus)
+	Remotes.Race:FireClient(player, "left", race.carry, bonus, race.first)
 end
 
 local function finish(race: Race)
@@ -403,6 +442,7 @@ local function finish(race: Race)
 	data.races += 1
 	data.wins += if place == 1 then 1 else 0
 	data.best = math.max(data.best, math.floor(meters))
+	gift(race)
 	for _, kind in race.carry do
 		table.insert(data.holding, kind)
 	end
@@ -413,7 +453,7 @@ local function finish(race: Race)
 	if character and rootOf(player) then
 		character:PivotTo(Bases.front(session.plot))
 	end
-	Remotes.Race:FireClient(player, "finish", { place = place, results = results, prize = prize, kinds = race.carry, meters = math.floor(meters), record = record, caught = race.caught })
+	Remotes.Race:FireClient(player, "finish", { place = place, results = results, prize = prize, kinds = race.carry, meters = math.floor(meters), record = record, caught = race.caught, first = race.first })
 end
 
 local function snapshot(race: Race)
@@ -474,7 +514,7 @@ local function step(race: Race, now: number, dt: number)
 			end
 		end
 	end
-	if now >= race.start + Config.RaceSeconds then
+	if now >= race.start + race.seconds then
 		finish(race)
 		return
 	end
@@ -587,7 +627,7 @@ function Race.start()
 		local now = Workspace:GetServerTimeNow()
 		-- The end is checked every frame, so a race is never longer than it should be
 		for race in table.clone(running) do
-			if now >= race.start + Config.RaceSeconds then
+			if now >= race.start + race.seconds then
 				step(race, now, 0)
 			end
 		end

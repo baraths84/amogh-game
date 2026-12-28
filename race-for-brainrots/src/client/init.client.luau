@@ -56,8 +56,12 @@ end)
 local entry = Workspace:WaitForChild("Map"):WaitForChild("Gate"):WaitForChild("EntryMat") :: BasePart
 local function guide()
 	local state = State.now
-	if not state or player:GetAttribute("Racing") then
-		Arrow.to(nil)
+	if not state or RaceView.dreaming then
+		return
+	elseif player:GetAttribute("Racing") then
+		if not RaceView.pointing then
+			Arrow.to(nil)
+		end
 		Hud.goal(nil)
 	elseif player:GetAttribute("Trained") then -- the words over the treadmill are enough
 		Arrow.to(nil)
@@ -76,6 +80,7 @@ local function guide()
 	end
 end
 State.watch(guide)
+RaceView.woke = guide
 player:GetAttributeChangedSignal("Racing"):Connect(guide)
 
 task.spawn(function()

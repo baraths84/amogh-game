@@ -51,6 +51,12 @@ local function leap(hus: Husatron, now: number, runner: Runner)
 	hus.toX = math.clamp(runner.x * 0.5, -48, 48)
 end
 
+-- Wakes up and jumps in farther down the track, so running home means running away from him
+function Husatron.pounce(hus: Husatron, now: number, runner: Runner)
+	leap(hus, now, runner)
+	hus.toD = runner.d + RULES.LandBehind
+end
+
 -- He caught the player: he dances, then lands behind them
 function Husatron.celebrate(hus: Husatron, now: number)
 	hus.mode, hus.busyUntil, hus.speed = "dance", now + RULES.DanceSeconds, 0

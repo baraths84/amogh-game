@@ -47,7 +47,7 @@ function TestMenu.start(actions: { [string]: (Sessions.Session, any, any) -> () 
 		elseif what == "hurry" then -- only 5 seconds left
 			local race = session.race :: Race.Race?
 			if race then
-				race.start -= math.max(0, race.start + Config.RaceSeconds - 5 - workspace:GetServerTimeNow())
+				race.start -= math.max(0, race.start + race.seconds - 5 - workspace:GetServerTimeNow())
 			end
 		end
 	end
