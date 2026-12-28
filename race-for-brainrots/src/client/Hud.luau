@@ -29,11 +29,10 @@ local TOP, LEFT = Vector2.new(0.5, 0), Vector2.new(0, 0.5)
 local gui: ScreenGui
 local purse: Frame, pace: TextLabel, money: TextLabel, income: TextLabel
 local side: Frame, go: Frame
-local race: Frame, clock: TextLabel, meters: TextLabel, zone: TextLabel
+local race: Frame, clock: TextLabel, place: TextLabel
 local cards: Frame, weight: TextLabel, speed: TextLabel, dash: TextButton, hold: TextButton
-local advice: TextLabel
 local offered: ProximityPrompt? = nil
-local danger: Frame, dangerFill: Frame, dangerWords: TextLabel
+local dangerFill: Frame
 local standings: Frame
 local rows: { TextLabel } = {}
 local toasts: Frame, tip: Frame, center: TextLabel
@@ -154,24 +153,16 @@ function Hud.clock(seconds: number)
 	end
 end
 
-function Hud.distance(count: number, name: string, color: Color3, speed: number)
-	meters.Text = `{math.floor(count)}m`
-	zone.Text = name
-	zone.TextColor3 = color:Lerp(Ui.White, 0.55)
-	local state = State.now
-	advice.Text = `Recommended speed: {speed}`
-	advice.TextColor3 = if state and state.speedShown >= speed then Ui.Money else Color3.fromRGB(255, 120, 110)
+function Hud.distance(count: number, name: string, color: Color3)
+	place.Text = `{math.floor(count)}m  {name}`
+	place.TextColor3 = color:Lerp(Ui.White, 0.55)
 end
 
--- gap is in meters
-function Hud.husatron(gap: number, mode: string, band: string)
+-- How close the Husatron is, in meters: a thin bar that fills up and turns red
+function Hud.husatron(gap: number)
 	local near = 1 - math.clamp(gap / 60, 0, 1)
 	dangerFill.Size = UDim2.new(math.max(0.04, near), 0, 1, 0)
 	dangerFill.BackgroundColor3 = Ui.Green:Lerp(Ui.Red, near)
-	dangerWords.Text = if mode == "sleep" then "HUSATRON: waiting for you..."
-		elseif mode == "dance" then "HUSATRON: dancing"
-		elseif mode == "leap" then "HUSATRON: jumping!"
-		else `HUSATRON: {math.floor(gap)}m  {band}`
 end
 
 export type Row = { name: string, meters: number, you: boolean, home: boolean? }
@@ -269,18 +260,15 @@ function Hud.start()
 	-- THE RACE
 	race = Ui.group("RaceInfo", UDim2.new(), UDim2.fromScale(1, 1), Vector2.zero, gui)
 	race.Visible = false
-	clock = Ui.text("Clock", "2:00", UDim2.new(0.5, -110, 0, 4), UDim2.fromOffset(220, 60), 58, race)
-	meters = Ui.text("Meters", "0m", UDim2.new(0.5, -110, 0, 60), UDim2.fromOffset(220, 40), 38, race, Ui.Yellow)
-	zone = Ui.text("Zone", "", UDim2.new(0.5, -160, 0, 98), UDim2.fromOffset(320, 26), 22, race)
-	advice = Ui.text("Advice", "", UDim2.new(0.5, -180, 0, 122), UDim2.fromOffset(360, 26), 20, race)
-
-	danger = Ui.box("Husatron", UDim2.new(0.5, 0, 0, 152), UDim2.fromOffset(360, 28), TOP, Ui.Panel, race, 14)
+	-- Small and at the very top, so it never covers what's ahead
+	clock = Ui.text("Clock", "2:00", UDim2.new(0.5, -60, 0, 0), UDim2.fromOffset(120, 32), 30, race)
+	place = Ui.text("Place", "", UDim2.new(0.5, -160, 0, 31), UDim2.fromOffset(320, 20), 17, race)
+	local danger = Ui.box("Husatron", UDim2.new(0.5, 0, 0, 55), UDim2.fromOffset(150, 8), TOP, Ui.Panel, race, 4)
 	dangerFill = Instance.new("Frame")
 	dangerFill.Size = UDim2.fromScale(0.04, 1)
 	dangerFill.BorderSizePixel = 0
-	Ui.round(dangerFill, 14)
+	Ui.round(dangerFill, 4)
 	dangerFill.Parent = danger
-	dangerWords = Ui.text("Words", "", UDim2.new(), UDim2.fromScale(1, 1), 18, danger)
 
 	standings = Ui.group("Standings", UDim2.new(0, 18, 0, if touch then 56 else 90), UDim2.fromOffset(290, 170), Vector2.zero, race)
 	for i = 1, Config.Bots + 1 do

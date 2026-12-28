@@ -2,8 +2,13 @@
 -- The track is long and full of things to look at. Only the valleys near you are kept
 -- in the world, so phones and older computers run smoothly. The ground, the obstacles
 -- and the signs always stay; this is about the scenery beside and above the track.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
+
+local Zones = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Zones"))
+local State = require(script.Parent.State)
+local Ui = require(script.Parent.Ui)
 
 local PER_FRAME = 150
 
@@ -57,7 +62,22 @@ function Valleys.show(index: number)
 	end
 end
 
+-- The recommended speed at each valley is green if you have it and red if you don't
+local function signs()
+	local arches = Workspace:WaitForChild("Map"):WaitForChild("Track"):WaitForChild("Arches", 20)
+	for i, zone in Zones.List do
+		local board = arches and arches:WaitForChild(`Advice{i}`, 20)
+		local words = board and board:FindFirstChild("Words", true) :: TextLabel?
+		if words then
+			State.watch(function(state)
+				words.TextColor3 = if state.speedShown >= zone.speed then Ui.Money else Color3.fromRGB(255, 120, 110)
+			end)
+		end
+	end
+end
+
 function Valleys.start()
+	task.spawn(signs)
 	local scenery = Workspace:WaitForChild("Map"):WaitForChild("Track"):WaitForChild("Scenery", 20)
 	if not scenery then
 		return

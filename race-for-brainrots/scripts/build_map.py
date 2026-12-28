@@ -316,7 +316,7 @@ SPEEDS = [int(n) for n in re.findall(r"speed = (\d+)", (OUT.parent.parent / "src
 
 def advice(n, x, y, z, wide):
     """What speed is good for valley n, which starts here. The numbers are in Zones.luau."""
-    return [part("Advice", (x, y, z), (wide, 5.4, 2), "1E2438", shadow=False, children=[text_face(f"RECOMMENDED SPEED: {SPEEDS[n]}", "Back", scale=24)]),
+    return [part(f"Advice{n + 1}", (x, y, z), (wide, 5.4, 2), "1E2438", shadow=False, children=[text_face(f"RECOMMENDED SPEED: {SPEEDS[n]}", "Back", scale=24)]),
             part("AdviceTrim", (x, y, z - 0.4), (wide + 1.4, 6.8, 1.6), "FFFFFF", shadow=False)]
 
 

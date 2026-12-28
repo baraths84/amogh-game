@@ -8,8 +8,20 @@ for i = 1, 7 do
 	valley.Name, valley.Parent = `Valley{i}`, scenery
 	for _ = 1, 400 do Instance.new("Part").Parent = valley end
 end
+local arches = Instance.new("Folder")
+arches.Name, arches.Parent = "Arches", w.workspace.Map.Track
+for i = 1, 7 do
+	local sign = Instance.new("Part")
+	sign.Name, sign.Parent = `Advice{i}`, arches
+	local words = Instance.new("TextLabel")
+	words.Name, words.Parent = "Words", sign
+end
 w.client(p)
 w.run(2)
+do
+	local one, last = arches.Advice1.Words.TextColor3, arches.Advice7.Words.TextColor3
+	check("the speed signs are green or red for you", one.G > one.R and last.R > last.G)
+end
 local function valleys()
 	local out = ""
 	for i = 1, 7 do out ..= if #scenery[`Valley{i}`]:GetChildren() == 400 then "1" elseif #scenery[`Valley{i}`]:GetChildren() == 0 then "0" else "?" end

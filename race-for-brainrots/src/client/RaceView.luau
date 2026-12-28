@@ -555,15 +555,9 @@ local function slowFrame()
 	local zone, index = Zones.at(here)
 	Skies.show(index)
 	Valleys.show(index)
-	Hud.distance(here, zone.name, zone.color, zone.speed)
-	local band = Config.Husatron.Bands[1]
-	for _, one in Config.Husatron.Bands do
-		if here >= one.from then
-			band = one
-		end
-	end
+	Hud.distance(here, zone.name, zone.color)
 	local gap = math.sqrt((h.move.seenD + root.Position.Z) ^ 2 + (h.move.seenX - root.Position.X) ^ 2) / Config.StudsPerMeter
-	Hud.husatron(gap, h.mode, band.name)
+	Hud.husatron(gap)
 	local list: { Hud.Row } = { { name = "You", meters = best, you = true } }
 	for _, bot in bots do
 		table.insert(list, { name = bot.friend.name, meters = bot.best / Config.StudsPerMeter, you = false, home = bot.home })

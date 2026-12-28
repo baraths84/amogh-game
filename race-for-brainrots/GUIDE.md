@@ -22,7 +22,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **Test:** press Play. You start on the green COLLECT ZONE of your own base. The race entrance is in the middle, a shop on each side of it, and 8 bases stand in a half circle. Yours has your name on it.
 
 - **Scenery:** Track > Scenery has one folder for each valley. Only the valleys near you are loaded (Client > Valleys), so phones run smoother.
-- **Recommended speed:** a sign at the start of each valley, and a line on the race screen that is green if you're fast enough and red if not. The numbers are `speed` in Shared > Zones, and the signs are in Track > Arches.
+- **Recommended speed:** a sign at the start of each valley, green if you're fast enough and red if not. The numbers are `speed` in Shared > Zones, and the signs are in Track > Arches.
 
 ## Stage 2: the race
 - **Scripts:** Server > Race, Course, Guard. Client > RaceView, Runner, Arrow.
@@ -63,7 +63,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **Test rebirths:** TEST > "Rebirth". Rebirth 1 opens floor 2 with 5 slots, and 2, 3 and 4 each add one on the door side. Rebirth 5 opens floor 3 the same way, and it goes on like that without an end. From rebirth 9 on they get very hard.
 
 ## Stage 10: testing
-- The code comes with 312 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
+- The code comes with 313 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
 - In Studio, open View > Output. Send any red text to Claude.
 
 # Publish
