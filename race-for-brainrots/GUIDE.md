@@ -2,15 +2,15 @@
 
 Everything below is already in `huss-for-brainrots-8.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
 
-**Before you start:** open the file in Roblox Studio and press **Play**. In Studio only, a purple **TEST** button at the top right gives money, levels, brainrots, a rebirth, +200 m in a race, "5 seconds left", a free Huss Pack, or the next huss sound.
+**Before you start:** open the file in Roblox Studio and press **Play**. In Studio only, a purple **TEST** button at the top right gives money, levels, brainrots, a rebirth, +200 m in a race, "5 seconds left", the next calamity, a free Huss Pack, or the next huss sound.
 
 **Where the scripts are**
 
 | Place in Explorer | What's in it |
 | --- | --- |
-| ServerScriptService > Server (Script) | The rules. Everything that counts happens here. 14 ModuleScripts inside |
-| ReplicatedStorage > Shared (Folder) | Numbers, brainrots, valleys, looks. 8 ModuleScripts |
-| StarterPlayer > StarterPlayerScripts > Client (LocalScript) | What a player sees and hears. 14 ModuleScripts inside |
+| ServerScriptService > Server (Script) | The rules. Everything that counts happens here. 15 ModuleScripts inside |
+| ReplicatedStorage > Shared (Folder) | Numbers, brainrots, valleys, looks. 11 ModuleScripts |
+| StarterPlayer > StarterPlayerScripts > Client (LocalScript) | What a player sees and hears. 15 ModuleScripts inside |
 | ReplicatedStorage > Remotes (Folder) | Ask, State, Note, Race, Trade, Snap: how screens and server talk |
 | Workspace > Map | The plaza, entrance, shops, leaderboards and track |
 
@@ -18,9 +18,10 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 
 ## Stage 1: map and bases
 - **Scripts:** Server > Bases. Shared > Plots (where things stand), Zones (the 27 valleys, 100 m each).
-- **Objects:** Workspace > Map > Plaza (the safe zone), Gate, SpeedShop, StrengthShop, Boards, Track.
+- **Objects:** Workspace > Map > Plaza (the safe zone), Gate, SpeedShop, StrengthShop, ItemShop, Boards, Track.
 - **Test:** press Play. You start in the green safe zone, on the green COLLECT ZONE of your own base. The race entrance is in the middle, a shop on each side of it, and 8 bases stand in a half circle. Yours has your name on it.
 
+- **Base skins:** hold E at the BASE SKINS sign in front of your base to buy a look or change it. Candy, Ice, Lava, Gold, Galaxy and Husatron also raise what your base earns, and the best one you own always counts, whichever you use. Husatron, the rarest, also needs a run to valley 27. Prices, colors and shapes are in Shared > Skins.
 - **Scenery:** Track > Scenery has one folder for each valley. Only the valleys near you are loaded (Client > Valleys), so phones run smoother.
 - **Recommended speed:** a sign at the start of each valley, green if you're fast enough and red if not. They go from 20 to 4,600. The numbers are `speed` in Shared > Zones, and the signs are in Track > Arches.
 
@@ -52,8 +53,22 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 
 ## Stage 7: money and upgrades
 - **Scripts:** Server > Shop, Sessions. Prices in Shared > Config.
-- **Test:** after a race, walk into the green COLLECT ZONE. The brainrots stand in your base and money shows on the green pads. Step on a pad to take it. Press SPEED or STRENGTH on the right, or stand on the circle at a shop's counter and hold E (on a phone, hold the button on the screen), to buy +1, +5 or +10. Speed and strength have no maximum; the backpack stops at 5 brainrots. The speed number climbs into the thousands, while your real running speed grows much more slowly, so you can still steer. Later levels add more to the number than the first ones. `SpeedCurve` in Config sets how big the numbers get, and `RunPower` how much of it you feel. After changing them, change `speed` in Zones too. The yellow ball at the end of the carpet upgrades the base.
+- **Test:** after a race, walk into the green COLLECT ZONE. The brainrots stand in your base and money shows on the green pads. Step on a pad to take it. Press SPEED or STRENGTH on the right, or stand on the circle at a shop's counter and hold E (on a phone, hold the button on the screen), to buy +1, +5 or +10. Speed and strength have no maximum; the backpack stops at 5 brainrots. The speed number climbs into the thousands, while your real running speed grows much more slowly, so you can still steer. Later levels add more to the number than the first ones. `SpeedCurve` in Config sets how big the numbers get, and `RunPower` how much of it you feel. After changing them, change `speed` in Zones too.
 - **Leveling up brainrots:** in your base, every brainrot has an orange button in front of it with the price and "Level 1 > Level 2". Click or tap it, or stand close and hold E. It is brown while you can't pay. Each level adds a quarter of what the brainrot earned at level 1, and costs 1.5x more than the last. There is no maximum. Levels stay through saving, rebirths and trades, and the trade menu shows them. The numbers are `Level` in Shared > Config.
+
+- **Item shop:** its own stand on the right of the plaza, and everything in it costs game money. New stock comes at midnight UTC for everyone, and each player can buy 1 or 2 of each a day. Prices follow the most money a second you ever made, so they stay expensive. Every fourth day there is a rare item: the Fire, Frost, Slime or Rainbow Trail, or the Rainbow Base. Each of those comes back after 20 days. All of it is in Shared > Stock.
+- **Calamities:** one every 15 minutes (at :00, :15, :30 and :45), for 60 seconds, with a countdown at the top right. It mutates some brainrots on the track and at least one in every base:
+
+| Calamity | Mutation | Money | How often |
+| --- | --- | --- | --- |
+| Rain | Soaked | 1.5x | 26% |
+| Tornado | Windy | 1.75x | 22% |
+| Blizzard | Frozen | 2x | 20% |
+| Volcano | Lava | 2.5x | 16% |
+| Meteor shower | Cosmic | 3x | 12% |
+| Husatron storm | Huss | 5x | 4% |
+
+  A better mutation can replace a worse one, never the other way. They stay through carrying, saving, levels, rebirths and trades, and the dots on a card in the INDEX show which ones you had. TEST > "Next calamity" plays them one by one. Numbers are in Shared > Storms, the rules in Server > Weather, and what falls from the sky in Client > StormView.
 
 ## Stage 8: screen and animations
 - **Scripts:** Client > Hud, Panels, Ui, Rig, Displays, Skies, Sounds.
@@ -69,7 +84,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **Test rebirths:** TEST > "Rebirth". Rebirth 1 opens floor 2 with 5 slots, and 2, 3 and 4 each add one on the door side. Rebirth 5 opens floor 3 the same way, and it goes on like that without an end. From rebirth 9 on they get very hard.
 
 ## Stage 10: testing
-- The code comes with 354 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
+- The code comes with 437 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
 - In Studio, open View > Output. Send any red text to Claude.
 
 # Publish

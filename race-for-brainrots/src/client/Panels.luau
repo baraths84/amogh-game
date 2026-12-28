@@ -123,7 +123,11 @@ local function cell(kind: string, order: number, parent: Instance, line: string)
 	local most = Instance.new("UITextSizeConstraint")
 	most.MaxTextSize = 14
 	most.Parent = name
-	Ui.text("Line", line, UDim2.new(0, 2, 0.84, 0), UDim2.new(1, -4, 0.15, 0), 14, new, Ui.Money)
+	local under = Ui.text("Line", line, UDim2.new(0, 2, 0.84, 0), UDim2.new(1, -4, 0.15, 0), 14, new, Ui.Money)
+	under.TextScaled = true
+	local cap = Instance.new("UITextSizeConstraint")
+	cap.MaxTextSize = 14
+	cap.Parent = under
 	new.Parent = parent
 	return new
 end
