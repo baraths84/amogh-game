@@ -99,6 +99,20 @@ def sign(x, y, z, title, subtitle, color, picture, turn=None):
     return {"name": "FloatingSign", "className": "Model", "children": items}
 
 
+def small(board, size=0.55):
+    """The same floating sign, shrunk around its board, for the lesser places."""
+    middle = next(item for item in board["children"] if item["name"] == "FloatingBoard")["properties"]["CFrame"]["CFrame"]["position"]
+    for item in board["children"]:
+        props = item["properties"]
+        place = props["CFrame"]["CFrame"]
+        place["position"] = [round(m + (v - m) * size, 4) for v, m in zip(place["position"], middle)]
+        props["Size"] = [round(v * size, 4) for v in props["Size"]]
+        for face in item.get("children", []):
+            if face["className"] == "SurfaceGui":
+                face["properties"]["PixelsPerStud"] = round(30 / size)
+    return board
+
+
 def zone(name, x, z, width, depth, height=22):
     return part(name, (x, height / 2 - 1, z), (width, height, depth), [1, 1, 1], Transparency=1,
                 CanCollide=False, CanQuery=False, CanTouch=False)
@@ -840,18 +854,11 @@ for x, z, y in CLIMB:
     trees += tree(x + 26 * math.cos(a), z + 26 * math.sin(a), 8, LEAF_TEAL, y)
 for x, z, h in [(-164, -20, 14), (-164, 18, 12), (-92, 40, 11), (-176, -104, 15), (-48, -104, 13), (-8, -96, 13), (228, -96, 14), (243, -30, 14), (243, 26, 12), (36, PLAZA_Z + 14, 12), (-33, PLAZA_Z + 20, 14)]:
     trees += pine(x, z, h)
-for n, (x, z) in enumerate([(22, 22), (39, 34), (24, 40), (-46, 8), (-22, 42), (46, -9), (-46, -9), (-97, -14), (-97, 14), (-97, -22), (-97, 22), (-84, 22), (-88, -20),
+for n, (x, z) in enumerate([(39, 34), (-46, 8), (-22, 42), (46, -9), (-46, -9), (-97, -14), (-97, 14), (-97, -22), (-97, 22), (-84, 22), (-88, -20),
                             (96, 30), (96, -30), (128, 14), (200, -12), (-130, -98), (-88, -98), (76, -96), (140, -96), (176, -96), (22, PLAZA_Z + 32), (-24, PLAZA_Z + 32),
                             (38, PLAZA_Z - 14), (-37, PLAZA_Z - 14)]):
     trees += bush(x, z, [LEAF, LEAF_PINK, LEAF_GOLD][n % 3], size=3 + n % 3 * 0.7)
 
-# A little village on the start island
-trees += cottage(32, 28, 229, PALE, RED) + stall(-37, -15, 112, NAVY, [PURPLE, LEAF_PINK, AMBER])
-signpost = Spot(trees, 16, -15)
-signpost.post("SignPost", 0, 0, 0, 9, 0.3, WOOD, "Wood")
-for text, y, turn in [("IRON GYM", 8, 90), ("TRACK", 6.6, -90), ("BATTLES", 5.2, 0)]:
-    x, z = signpost.where(0, 0.5)
-    trees += street_sign("south", x, y, z, 6.4, 1.1, text)
 # Old paving round the middle. Some stones have sunk, and a few are missing.
 for n, a in enumerate(range(0, 360, 13)):
     if n in (4, 5, 11, 19, 24):
@@ -915,7 +922,7 @@ for n in range(84):
 CHEST_X, CHEST_Z, RANGE_X, RANGE_Z, SHRINE_X, SHRINE_Z, HIGH = 70, -30, 66, 64, -66, 40, 26
 ground += round_island(CHEST_X, CHEST_Z, 12) + round_island(RANGE_X, RANGE_Z, 12, HIGH) + round_island(SHRINE_X, SHRINE_Z, 12, HIGH)
 bridges += bridge((46, 0.06, -19.7), (60, 0.06, -25.7), 7)
-islets = [disc("TreasureSand", CHEST_X, CHEST_Z, 0.2, 8, 0.4, SAND, "Sand"), sign(CHEST_X, 12, CHEST_Z, "TREASURE", "Fills up every 20 minutes", AMBER, "宝")]
+islets = [disc("TreasureSand", CHEST_X, CHEST_Z, 0.2, 8, 0.4, SAND, "Sand"), small(sign(CHEST_X, 8, CHEST_Z, "TREASURE", "Fills up every 20 minutes", AMBER, "宝"))]
 box = Spot(islets, CHEST_X, CHEST_Z, -67)  # facing the bridge
 box.add("Chest", 0, 1.8, 0, 4.4, 2.8, 3, tone(WOOD, -0.1), "WoodPlanks", solid=True)
 for dx in (-1.9, 0, 1.9):
@@ -929,7 +936,7 @@ for n in range(9):
 trees += tree(CHEST_X + 5, CHEST_Z - 7, 7, LEAF_TEAL) + bush(CHEST_X + 7, CHEST_Z + 5, LEAF_PINK) + bush(CHEST_X - 3, CHEST_Z - 9, LEAF_GOLD)
 
 islets += [disc("RangeMat", RANGE_X, RANGE_Z, HIGH + 0.25, 4.5, 0.5, RED, "Fabric"), disc("RangeMatMiddle", RANGE_X, RANGE_Z, HIGH + 0.3, 3, 0.5, PALE, "Fabric"),
-           disc("RangeDot", RANGE_X, RANGE_Z, HIGH + 0.35, 1.4, 0.5, RED, "Fabric"), sign(RANGE_X, HIGH + 13, RANGE_Z, "TARGET RANGE", "Tap one to start. Hit 12!", RED, "的")]
+           disc("RangeDot", RANGE_X, RANGE_Z, HIGH + 0.35, 1.4, 0.5, RED, "Fabric"), small(sign(RANGE_X, HIGH + 11, RANGE_Z, "TARGET RANGE", "Tap one to start. Hit 12!", RED, "的"))]
 frame = Spot(islets, RANGE_X, RANGE_Z, 45)
 for side in (-1, 1):
     frame.post("RangePost", side * 9, 6, HIGH, 9, 0.45, RED, "Wood", solid=True)
@@ -951,7 +958,7 @@ for n in range(9):  # nine painted targets, hung in three rows from paper lanter
 trees += bush(RANGE_X - 8, RANGE_Z - 3, LEAF, HIGH) + bush(RANGE_X - 2, RANGE_Z - 9, LEAF_PINK, HIGH)
 
 islets += [disc("ShrineFloor", SHRINE_X, SHRINE_Z, HIGH + 0.25, 6.5, 0.5, ASH, "Slate"), disc("ShrineRing", SHRINE_X, SHRINE_Z, HIGH + 0.3, 4.6, 0.5, TEAL, "Neon", Transparency=0.4),
-           disc("ShrineSeat", SHRINE_X, SHRINE_Z, HIGH + 0.35, 4.2, 0.5, PALE, "Marble"), sign(SHRINE_X, HIGH + 15, SHRINE_Z, "QUIET SHRINE", "Sit. Breathe. 1.5x boost", TEAL, "静")]
+           disc("ShrineSeat", SHRINE_X, SHRINE_Z, HIGH + 0.35, 4.2, 0.5, PALE, "Marble"), small(sign(SHRINE_X, HIGH + 15, SHRINE_Z, "QUIET SHRINE", "Sit. Breathe. 1.5x boost", TEAL, "静"))]
 hall = Spot(islets, SHRINE_X, SHRINE_Z, 60)
 for dx in (-5.2, 5.2):
     for dz in (-5.2, 5.2):
@@ -2073,7 +2080,7 @@ for i, x in enumerate((-73, 0, 73)):
     arena_lot.append(disc("CourtCircle", x, z, 0.46, 8, 0.1, tint, "SmoothPlastic", CanCollide=False))
     arena_lot.append(disc("CourtCircleIn", x, z, 0.48, 7.3, 0.1, rgb(50, 53, 63), CanCollide=False))
     for wx, wz, w, d in [(x, z - 37, 69, 1), (x, z + 37, 69, 1), (x - 34, z, 1, 74), (x + 34, z, 1, 74)]:
-        arena_lot += [part("CourtWall", (wx, 25, wz), (w, 50, d), STEEL, Transparency=0.86),
+        arena_lot += [part("CourtWall", (wx, 25, wz), (w, 50, d), STEEL, Transparency=1, CastShadow=False),
                       part("CourtEdge", (wx, 0.8, wz), (w + 0.3, 1.2, d + 0.3), tint, "SmoothPlastic")]
     court = Spot(arena_lot, x, z)
     for n in range(4):  # worn slabs, and a ring of marks round the middle
@@ -2130,8 +2137,7 @@ for side in (-1, 1):
     booth.add("Till", 2, 4.4, 0.8, 1.4, 1.1, 1.2, IRON, "Metal")
     for dx in (-4.2, 4.2):
         booth.add("BoothPost", dx, 6, 2.2, 0.4, 4.8, 0.4, DARK, "Metal")
-arena_lot += street_sign("south", 0, 22, -221, 68, 7, "Aura Arena")
-arena_lot += street_sign("south", 0, 16.4, -221, 56, 2.6, "1v1   2v2   3v3   Win Ryo")
+arena_lot.append(sign(0, 24, -221, "AURA ARENA", "1v1, 2v2 and 3v3 for Ryo", RED, "戦", turn=0))
 
 moved(arena_lot, ARENA_X, 0, ARENA_Z + 272)
 moved(cover[8:], ARENA_X, 0, ARENA_Z + 272)

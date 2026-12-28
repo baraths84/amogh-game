@@ -4,68 +4,29 @@
 -- built for the moment on your own screen, and gone again afterwards.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
-local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Deep = require(Shared:WaitForChild("Deep"))
 local Wilds = require(Shared:WaitForChild("Wilds"))
 local Worlds = require(Shared:WaitForChild("Worlds"))
 local Faces = require(script.Parent.Faces)
+local Film = require(script.Parent.Film)
 local Glow = require(script.Parent.Glow)
-local Music = require(script.Parent.Music)
 local People = require(script.Parent.People)
 local Sounds = require(script.Parent.Sounds)
 local Terrors = require(script.Parent.Terrors)
-local Ui = require(script.Parent.Ui)
-local Voice = require(script.Parent.Voice)
 
 local rgb = Color3.fromRGB
 local FLAME, SMOKE = rgb(255, 206, 140), rgb(52, 40, 42)
 local HEART = Worlds.Heart
 local X = HEART.X
 local STAGE = Vector3.new(X, 560, 0) -- far above the water, where the closing gate is filmed
-local FADE = 0.55
-
--- A scene gets a folder to build in, and is told how far along it is, from 0 to 1
-type Step = (along: number, elapsed: number) -> ()
-type Scene = {
-	text: string,
-	seconds: number,
-	camera: (along: number) -> CFrame,
-	build: (folder: Folder) -> Step?,
-}
 
 local Descent = {}
-local playing = false
-local shake = 0
+local ease, span, glide, block = Film.ease, Film.span, Film.glide, Film.block
 
 local function v(x: number, y: number, z: number): Vector3
 	return Vector3.new(X + x, y, z)
-end
-
-local function ease(along: number): number
-	return along * along * (3 - 2 * along)
-end
-
--- How far through a part of a scene we are: 0 before from, 1 after to
-local function span(along: number, from: number, to: number): number
-	return math.clamp((along - from) / (to - from), 0, 1)
-end
-
-local function glide(from: Vector3, to: Vector3, at: Vector3, atEnd: Vector3?): (number) -> CFrame
-	return function(along: number)
-		local soft = ease(along)
-		return CFrame.lookAt(from:Lerp(to, soft), at:Lerp(atEnd or at, soft))
-	end
-end
-
-local function block(name: string, size: Vector3, color: Color3, material: Enum.Material, folder: Folder, round: boolean?): BasePart
-	local part = Glow.solid(name, size, color, folder, round == true)
-	part.Material = material
-	part.Anchored, part.CanCollide = true, false
-	return part
 end
 
 -- A piece of the islands above, with a house and a tree still on it. at says
@@ -133,7 +94,7 @@ end
 local thud: () -> ()
 local gong: () -> ()
 
-local SCENES: { Scene } = {
+local SCENES: { Film.Scene } = {
 	{
 		text = "Under every sky, there is a place the sun never found.",
 		seconds = 4.6,
@@ -171,7 +132,7 @@ local SCENES: { Scene } = {
 				small(CFrame.new(v(-150, 230 - 150 * along, 90)) * CFrame.Angles(along, 1, 0.4))
 				if along > 0.72 and not landed then
 					landed = true
-					shake = 1
+					Film.jolt(1)
 					thud()
 					for i = 1, 3 do
 						Glow.ripple(v(-34, -1.4, 168), rgb(190, 120, 100), 26 + i * 18, 1 + i * 0.4, nil, 0.55)
@@ -186,7 +147,7 @@ local SCENES: { Scene } = {
 		seconds = 4.6,
 		camera = function(along)
 			local soft = ease(along)
-			return CFrame.lookAt(STAGE + Vector3.new(9 - soft * 14, -7 + soft * 4, 15), STAGE + Vector3.new(0, 1, 0))
+			return CFrame.lookAt(STAGE + Vector3.new(7 - soft * 11, -5 + soft * 3, 11.5), STAGE + Vector3.new(0, 1, 0))
 		end,
 		build = function(folder)
 			local jumpers: { People.Person } = {}
@@ -271,11 +232,11 @@ local SCENES: { Scene } = {
 				state.anger = ease(span(along, 0.55, 0.85))
 				local rise = ease(span(along, 0.05, 0.6))
 				local parts: { BasePart }, places: { CFrame } = {}, {}
-				Terrors.place(pieces, giant.size, state, CFrame.new(v(0, -46 + rise * 62, -112)) * CFrame.Angles(-0.2 * state.anger, math.pi, 0), parts, places)
+				Terrors.place(pieces, giant.size, state, CFrame.new(v(0, -46 + rise * 88, -112)) * CFrame.Angles(-0.2 * state.anger, math.pi, 0), parts, places)
 				People.move(parts, places)
 				if along > 0.6 and not roared then
 					roared = true
-					shake = 0.8
+					Film.jolt(0.8)
 					gong()
 				end
 			end
@@ -284,7 +245,7 @@ local SCENES: { Scene } = {
 	{
 		text = "One of them shut the last gate. From the inside.",
 		seconds = 5.6,
-		camera = glide(STAGE + Vector3.new(0, 5, 34), STAGE + Vector3.new(0, 4, 21), STAGE + Vector3.new(0, 8, 0), STAGE + Vector3.new(0, 4.5, 0)),
+		camera = glide(STAGE + Vector3.new(0, 5, 29), STAGE + Vector3.new(0, 4, 17), STAGE + Vector3.new(0, 8, 0), STAGE + Vector3.new(0, 4.5, 0)),
 		build = function(folder)
 			local floor = block("Floor", Vector3.new(120, 1, 120), rgb(30, 24, 26), Enum.Material.Slate, folder)
 			floor.CFrame = CFrame.new(STAGE - Vector3.new(0, 0.5, 0))
@@ -320,7 +281,7 @@ local SCENES: { Scene } = {
 				lamp.Brightness = 2.4 * (1 - close)
 				if close >= 0.99 and not shut then
 					shut = true
-					shake = 0.7
+					Film.jolt(0.7)
 					thud()
 				end
 			end
@@ -382,157 +343,20 @@ local SCENES: { Scene } = {
 }
 local TASKS = { "FREE THE FOUR ECHOES", "LIGHT THE FOUR LANTERNS", "FACE WHAT'S AT THE LAST GATE" }
 
-function Descent.playing(): boolean
-	return playing
-end
-
-local function tween(item: Instance, seconds: number, goal: { [string]: any })
-	TweenService:Create(item, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goal):Play()
-end
-
-local function rootOf(): BasePart?
-	local character = Players.LocalPlayer.Character
-	local part = character and character:FindFirstChild("HumanoidRootPart")
-	return if part and part:IsA("BasePart") then part else nil
-end
-
 -- Plays it, and returns once it's over or skipped. Stops if stillWanted says no.
 function Descent.play(stillWanted: () -> boolean)
-	if playing then
-		return
-	end
-	playing = true
 	local gui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	thud, gong = Sounds.phonk("Thud", gui), Sounds.phonk("Deep", gui, 0.8)
-	local screen = Instance.new("ScreenGui")
-	screen.Name = "Descent"
-	screen.IgnoreGuiInset, screen.ResetOnSpawn, screen.DisplayOrder = true, false, 6
-	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	local shade = Ui.frame("Shade", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1.1, 1.1), Vector2.new(0.5, 0.5), screen)
-	shade.BackgroundColor3, shade.BackgroundTransparency, shade.ZIndex = rgb(6, 3, 5), 0, 2
-	for _, top in { true, false } do -- black bars, like a film
-		local bar = Ui.frame("Bar", UDim2.fromScale(0, if top then 0 else 0.87), UDim2.fromScale(1, 0.13), Vector2.zero, screen)
-		bar.BackgroundColor3, bar.BackgroundTransparency, bar.ZIndex = rgb(6, 3, 5), 0, 3
-	end
-	local line = Ui.label("Line", UDim2.fromScale(0.12, 0.73), UDim2.fromScale(0.76, 0.12), 38, screen)
-	line.TextScaled, line.TextWrapped, line.ZIndex, line.TextTransparency = true, true, 4, 1
-	local most = Instance.new("UITextSizeConstraint")
-	most.MaxTextSize = 42
-	most.Parent = line
-	local ink = Instance.new("UIStroke")
-	ink.Thickness, ink.Color, ink.Transparency = 2.5, rgb(16, 6, 8), 1
-	ink.Parent = line
-	local list: { TextLabel } = {}
-	for i, task_ in TASKS do
-		local row = Ui.label("Task" .. i, UDim2.fromScale(0.06, 0.2 + i * 0.09), UDim2.fromScale(0.5, 0.07), 26, screen)
-		row.TextXAlignment = Enum.TextXAlignment.Left
-		row.Text = `{i}.  {task_}`
-		row.TextColor3, row.TextTransparency, row.TextStrokeTransparency, row.ZIndex = FLAME, 1, 1, 4
-		list[i] = row
-	end
-	local skipped = false
-	local skip = Ui.button("SkipDescent", UDim2.new(1, -14, 0, 14), UDim2.fromOffset(120, 44), Vector2.new(1, 0), Ui.Panel, screen)
-	skip.Text, skip.ZIndex = "SKIP", 8
-	skip.Activated:Connect(function()
-		skipped = true
-	end)
-	screen.Parent = gui
-	local hud = gui:FindFirstChild("Hud")
-	if hud and hud:IsA("ScreenGui") then
-		hud.Enabled = false
-	end
-	local root = rootOf()
-	if root then
-		root.Anchored = true -- nobody wanders off while they can't see
-	end
-	Music.duck(true)
+	Film.play({ name = "Descent", scenes = SCENES, speaker = "Story", stillWanted = stillWanted, tasks = TASKS })
+end
 
-	local set = Instance.new("Folder")
-	set.Name = "DescentSet"
-	set.Parent = Workspace
-	local scene: Scene, step: Step?, began = SCENES[1], nil :: Step?, os.clock()
-	local length = 1
-	local filming = RunService.PreSimulation:Connect(function(elapsed)
-		local along = math.min(1, (os.clock() - began) / length)
-		if step then
-			step(along, elapsed)
-		end
-		local camera = Workspace.CurrentCamera
-		if camera then
-			camera.CameraType = Enum.CameraType.Scriptable
-			shake = math.max(0, shake - elapsed * 1.6)
-			local jolt = shake * shake * 0.6 -- a slow roll, not a rattle
-			camera.CFrame = scene.camera(along) * CFrame.Angles(math.sin(os.clock() * 13) * jolt * 0.03, 0, math.sin(os.clock() * 11) * jolt * 0.03)
-		end
-	end)
-	local function wanted(): boolean
-		return not skipped and stillWanted()
-	end
-	local function hold(seconds: number): boolean
-		local stop = os.clock() + seconds
-		while os.clock() < stop do
-			if not wanted() then
-				return false
-			end
-			task.wait(0.05)
-		end
-		return wanted()
-	end
-
-	for number, new in SCENES do
-		step = nil
-		set:ClearAllChildren()
-		scene, length, began = new, new.seconds, os.clock()
-		step = new.build(set)
-		line.Text = new.text
-		tween(shade, FADE, { BackgroundTransparency = 1 })
-		tween(line, FADE, { TextTransparency = 0 })
-		tween(ink, FADE, { Transparency = 0.1 })
-		Voice.say("Story", new.text)
-		if number == #SCENES then
-			for i, row in list do
-				task.delay((i - 1) * new.seconds / 3 + 0.3, function()
-					if row.Parent then
-						tween(row, 0.4, { TextTransparency = 0, TextStrokeTransparency = 0.2 })
-					end
-				end)
-			end
-		end
-		if not hold(new.seconds - FADE) then
-			break
-		end
-		tween(shade, FADE, { BackgroundTransparency = 0 })
-		tween(line, FADE, { TextTransparency = 1 })
-		tween(ink, FADE, { Transparency = 1 })
-		if not hold(FADE) then
-			break
-		end
-	end
-
-	filming:Disconnect()
-	step = nil
-	set:Destroy()
-	screen:Destroy()
-	Voice.stop()
-	Music.duck(false)
-	if root then
-		root.Anchored = false
-	end
-	if hud and hud:IsA("ScreenGui") then
-		hud.Enabled = true
-	end
-	local camera = Workspace.CurrentCamera
-	if camera then
-		camera.CameraType = Enum.CameraType.Custom
-	end
-	playing = false
+function Descent.playing(): boolean
+	return Film.playing("Descent")
 end
 
 -- Has the first lines read ahead of time, before you jump in
 function Descent.rehearse()
-	for _, scene in SCENES do
-		Voice.prepare("Story", scene.text)
-	end
+	Film.rehearse(SCENES, "Story")
 end
 
 return Descent
