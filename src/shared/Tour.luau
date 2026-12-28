@@ -1,20 +1,27 @@
 --!strict
 -- {guide} becomes the name of the guide, Kairo.
--- What he says and where he takes new players. Each path starts where the one
--- before it ends. After moving anything on the map, check the paths by running
--- python3 tests/run.py, and get new ones from tests/routes.py.
+-- What he says on the tutorial, and where he takes new players. It's about a
+-- minute long: he teleports you from place to place, and every line is short.
+-- After moving anything on the map, run python3 tests/map.py to check the spots.
 
 -- touch is the version for phones and tablets
 export type Line = { text: string, touch: string?, point: string? } -- point is a menu button to point at
--- A goal with seconds moves on after that long, and is skipped if it's already done
-export type Goal = { text: string, touch: string?, stat: string, need: number, zone: string?, mat: boolean?, point: string?, seconds: number? }
+export type Goal = {
+	text: string,
+	touch: string?,
+	stat: string,
+	need: number,
+	zone: string?,
+	mat: boolean?, -- the nearest gym mat is where to go
+	seconds: number, -- he moves on after this long, so nobody gets stuck
+}
 export type Stop = {
 	name: string,
-	walk: Line, -- said as you set off
-	path: { { number } }, -- x and z of each corner
-	lines: { Line }, -- said when you get there
-	goal: Goal?, -- something to try before moving on
-	praise: Line?,
+	guide: { number }, -- x and z of where he stands
+	spot: { number }, -- x and z of where you land
+	look: { number }, -- and what you face
+	goal: Goal, -- said as you land
+	praise: Line,
 }
 
 local Tour = {}
@@ -24,28 +31,22 @@ Tour.Cash = 100 -- for finishing. Skipping gives nothing.
 
 -- Said while you choose between the tutorial, the quick tour and neither
 Tour.Welcome = { text = "Oh. You're awake. I'm {guide}. Want me to show you around?" } :: Line
-
-Tour.Hello = {
-	{ text = "Good. Hold still, I'm going to lend you a little of my aura." },
-} :: { Line }
-
 -- When you ask for the tour a second time
 Tour.Again = { text = "Again? Fine by me. I was only pretending to read." } :: Line
-
+Tour.Hello = { text = "Hold still. This is AURA." } :: Line
 -- After the quick tour
 Tour.Quick = { text = "That's the place. The rest is yours to find. Shout if you get lost." } :: Line
 
--- Your first power, a minute into the game
+-- Your first power, seconds into the tutorial
 Tour.Spark = {
-	goal = { text = "Press T to power up!", touch = "Tap FORM to power up!", stat = "Form", need = 1, seconds = 20 } :: Goal,
-	praise = { text = "See? That's an aura form. You train faster in it, and you hit harder." } :: Line,
+	goal = { text = "Press T to power up!", touch = "Tap FORM to power up!", stat = "Form", need = 1, seconds = 12 } :: Goal,
+	praise = { text = "There it is! Now hold on to something." } :: Line,
 }
 
 -- A first spirit, right after the gym. Skipping gives it too.
 Tour.Friend = {
 	pet = "mochi",
-	before = { text = "Hey. Don't look now, but someone's been following you." } :: Line,
-	after = { text = "That's Mochi. Spirits only follow people they like, and they help you train. Don't leave food out." } :: Line,
+	line = { text = "Don't look now. A spirit likes you. They help you train!" } :: Line,
 }
 
 -- Only the basics: strength, stamina, aura and one fight. Everything else comes
@@ -53,47 +54,42 @@ Tour.Friend = {
 Tour.Stops = {
 	{
 		name = "Iron Gym",
-		walk = { text = "Iron Gym first. Try to keep up." },
-		path = { { -48, -2 }, { -90, 0 } },
-		lines = {
-			{ text = "You build STRENGTH in here. Pop the bubbles, and don't break the combo." },
-		},
-		goal = { text = "Stop on a mat and pop 8 bubbles", stat = "Pops", need = 8, zone = "Strength", mat = true },
-		praise = { text = "Good hands. Press STOP, we're moving on." },
+		guide = { -119, 1 },
+		spot = { -122, 5 },
+		look = { -122, 14 },
+		goal = { text = "STRENGTH! Step on a mat and pop 6 bubbles", stat = "Pops", need = 6, zone = "Strength", mat = true, seconds = 30 },
+		praise = { text = "Good hands!" },
 	},
 	{
 		name = "Stamina Track",
-		walk = { text = "Now the track. Hold Shift to sprint.", touch = "Now the track. Press SPRINT if you want to beat me there." },
-		path = { { 84, 2 }, { 86, 4 }, { 88, 6 } },
-		lines = {
-			{ text = "This is for STAMINA. Watch the other runners. They don't like sharing the road." },
-		},
-		goal = { text = "Run on the track and dodge the runners", stat = "Stamina", need = 40, zone = "Stamina" },
-		praise = { text = "Smooth. Now the good part. Follow me." },
+		guide = { 84, 2 },
+		spot = { 90, 4 },
+		look = { 103, 0 },
+		goal = { text = "STAMINA! Run on the track, and dodge the runners", stat = "Stamina", need = 12, zone = "Stamina", seconds = 20 },
+		praise = { text = "Fast! Now the good part." },
 	},
 	{
 		name = "Aura Plaza",
-		walk = { text = "Follow the lights." },
-		path = { { 86, 4 }, { 84, 2 }, { 46, 2 }, { 6, 42 }, { 2, 46 }, { 2, 90 }, { 8, 102 } },
-		lines = {
-			{ text = "The Spirit Tree just woke your AURA up. From now on, stand still anywhere and it grows. It grows faster here." },
-		},
-		goal = { text = "Stand still in the plaza and earn 10 aura", stat = "Aura", need = 10, zone = "Aura" },
-		praise = { text = "Feel that? It gets louder. Not in a bad way." },
+		guide = { 6, 108 },
+		spot = { 2, 112 },
+		look = { 0, 128 },
+		goal = { text = "AURA! Stand still under the Spirit Tree", stat = "Aura", need = 5, zone = "Aura", seconds = 20 },
+		praise = { text = "Feel that? It keeps growing wherever you stand still." },
 	},
 	{
 		name = "Brawl Yard",
-		walk = { text = "Strength, stamina, aura. Let's see all three at once." },
-		path = { { 4, 90 }, { 2, 88 }, { -2, 46 }, { -34, -30 }, { -34, -32 }, { -90, -90 }, { -110, -96 } },
-		lines = {},
+		guide = { -104, -100 },
+		spot = { -110, -104 },
+		look = { -110, -140 },
 		goal = {
-			text = "Go in and beat a fighter. Aim and click to fire!",
-			touch = "Go in and beat a fighter. Aim and hold BLAST!",
+			text = "Now use it! Go in and beat a fighter. Click to fire!",
+			touch = "Now use it! Go in and beat a fighter. Hold BLAST!",
 			stat = "Knockouts",
 			need = 1,
 			zone = "Brawl",
+			seconds = 40,
 		},
-		praise = { text = "Ha! They felt that. Come on out." },
+		praise = { text = "Ha! They felt that." },
 	},
 } :: { Stop }
 

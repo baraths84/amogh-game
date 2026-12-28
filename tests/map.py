@@ -93,21 +93,16 @@ for x, y, z in path:
 check("you can walk all the way up the Spirit Tree", not stuck and tall <= 1.3 and abs(feet - crown[1]) < 1, (stuck[:8], round(tall, 2), feet, crown[1]))
 check("the first stair is low enough to step onto", steps[0][1] < 3, steps[0])
 
-# Kairo's paths, the mats and the start
+# Where the tutorial puts you and Kairo
 tour = open(os.path.join(HERE, "..", "src", "shared", "Tour.luau")).read()
-points = [(0.0, -20.0)]
-for line in re.findall(r"path = \{(.*)\},", tour):
-    points += [(float(a), float(b)) for a, b in re.findall(r"\{ (-?[\d.]+), (-?[\d.]+) \}", line)]
 bad = []
-for (x1, z1), (x2, z2) in zip(points, points[1:]):
-    strides = max(1, int(math.hypot(x2 - x1, z2 - z1) / 2))
-    for t in range(strides + 1):
-        x, z = x1 + (x2 - x1) * t / strides, z1 + (z2 - z1) * t / strides
-        ground = floor_under(x, 4, z)
-        held = blockers(x, ground, z) if ground is not None else ["nothing to stand on"]
-        if held:
-            bad.append((round(x), round(z), held))
-check("the tour's paths are clear", not bad, bad[:8])
+for x, z in re.findall(r"(?:guide|spot) = \{ (-?[\d.]+), (-?[\d.]+) \}", tour):
+    x, z = float(x), float(z)
+    ground = floor_under(x, 4, z)
+    held = blockers(x, ground, z) if ground is not None else ["nothing to stand on"]
+    if held or ground > 2:
+        bad.append((x, z, ground, held))
+check("the tutorial's spots are clear", not bad, bad)
 
 # Teleport spots, and a walk out to every boss's island
 skills = open(os.path.join(HERE, "..", "src", "shared", "Skills.luau")).read()

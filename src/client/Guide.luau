@@ -24,8 +24,8 @@ local Voice = require(script.Parent.Voice)
 local ARROW_HEIGHT = 0.5
 local AURA = Color3.fromRGB(255, 176, 74)
 local CHOICES = {
-	{ id = "Basics", icon = "Strength", name = "TEACH ME", about = "Learn the basics with Kairo. About 3 minutes", color = Ui.Red },
-	{ id = "Quick", icon = "Warp", name = "QUICK TOUR", about = "See every place. Half a minute", color = Ui.Blue },
+	{ id = "Basics", icon = "Strength", name = "TEACH ME", about = "Learn the basics with Kairo. About a minute", color = Ui.Red },
+	{ id = "Quick", icon = "Warp", name = "QUICK TOUR", about = "Just show me the places. 20 seconds", color = Ui.Blue },
 	{ id = "Skip", icon = "Wing", name = "SKIP", about = "Just let me play", color = Ui.Panel },
 }
 local HELLOS = {
@@ -36,6 +36,7 @@ local HELLOS = {
 
 local player = Players.LocalPlayer
 local sparkRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Spark") :: RemoteEvent
+local blinkRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Blink") :: RemoteEvent
 local tutorialRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Tutorial") :: RemoteEvent
 local map = Workspace:WaitForChild("Map")
 
@@ -109,27 +110,16 @@ local function rehearse()
 			Voice.prepare(Kairo.name(), wording(line))
 		end
 	end
+	ready(if stat("Sparked") == 0 then Tour.Welcome else Tour.Again)
 	if stat("Sparked") == 0 then
-		ready(Tour.Welcome)
-		for _, line in Tour.Hello do
-			ready(line)
-		end
+		ready(Tour.Hello)
 		ready(Tour.Spark.goal)
 		ready(Tour.Spark.praise)
-	else
-		ready(Tour.Again)
+		ready(Tour.Friend.line)
 	end
 	for _, stop in Tour.Stops do
-		ready(stop.walk)
-		for _, line in stop.lines do
-			ready(line)
-		end
 		ready(stop.goal)
 		ready(stop.praise)
-		if stop == Tour.Stops[1] and stat("Sparked") == 0 then
-			ready(Tour.Friend.before)
-			ready(Tour.Friend.after)
-		end
 	end
 	Lands.rehearseGlimpse()
 	ready(Tour.Last)
@@ -166,15 +156,10 @@ local function pointAt(name: string?)
 	end
 end
 
-local function say(id: number, line: Tour.Line): boolean
-	pointAt(line.point)
-	local finished = pause(id, Kairo.say(wording(line)))
-	local cap = os.clock() + 4
-	finished = finished and waitUntil(id, function()
-		return not Voice.speaking() or os.clock() > cap
-	end)
-	pointer.Visible = false
-	return finished
+-- Says a line without making you wait for all of it
+local function quip(id: number, line: Tour.Line, seconds: number): boolean
+	Kairo.say(wording(line))
+	return pause(id, seconds)
 end
 
 local function nearestPart(folder: Instance, name: string?): Vector3?
@@ -189,62 +174,37 @@ local function nearestPart(folder: Instance, name: string?): Vector3?
 	return best
 end
 
+-- Takes you to a place, and waits while you try what it's for
 local function visit(id: number, number: number, stop: Tour.Stop): boolean
-	status = `{number}/{#Tour.Stops}  Follow {Kairo.name()} to the {stop.name}`
-	Kairo.walk(stop.path)
-	Kairo.say(wording(stop.walk))
-	route = {}
-	for _, corner in stop.path do
-		table.insert(route, ground(corner[1], corner[2]))
+	blinkRemote:FireServer(number)
+	Kairo.appear(stop.guide[1], stop.guide[2])
+	local goal = stop.goal
+	status = `{number}/{#Tour.Stops}  {wording(goal)}`
+	Kairo.say(wording(goal))
+	local before = stat(goal.stat)
+	if not pause(id, 0.4) then -- time to land
+		return false
 	end
-	local last = route[#route]
-	over = last + Vector3.new(0, 9, 0)
-	if not waitUntil(id, function()
-		return Kairo.arrived() and distanceTo(last) < 20
-	end) then
+	local target = if goal.mat then nearestPart(map:WaitForChild("Equipment")) else nearestPart(map:WaitForChild("Zones"), goal.zone)
+	if target then
+		route = { ground(target.X, target.Z) }
+		over = Vector3.new(target.X, if goal.mat then 8 else 10, target.Z)
+	end
+	local giveUp = os.clock() + goal.seconds
+	local finished = waitUntil(id, function()
+		-- No need for arrows once you've got there
+		if target and distanceTo(target) < 5 or stat(goal.stat) > before then
+			route = {}
+			over = nil
+		end
+		return stat(goal.stat) - before >= goal.need or os.clock() > giveUp
+	end)
+	if not finished then
 		return false
 	end
 	route = {}
 	over = nil
-	status = `{number}/{#Tour.Stops}  {stop.name}`
-	for _, line in stop.lines do
-		if not say(id, line) then
-			return false
-		end
-	end
-
-	local goal = stop.goal
-	if goal and not (goal.seconds and stat(goal.stat) >= goal.need) then
-		status = `{number}/{#Tour.Stops}  {wording(goal)}`
-		Kairo.say(wording(goal))
-		pointAt(goal.point)
-		local target: Vector3? = nil
-		if goal.mat then
-			target = nearestPart(map:WaitForChild("Equipment"))
-		elseif goal.zone then
-			target = nearestPart(map:WaitForChild("Zones"), goal.zone)
-		end
-		local giveUp = if goal.seconds then os.clock() + goal.seconds else math.huge
-		if target then
-			route = { ground(target.X, target.Z) }
-			over = Vector3.new(target.X, if goal.mat then 8 else 10, target.Z)
-		end
-		local before = stat(goal.stat)
-		if not waitUntil(id, function()
-			-- No need for arrows once you've got there
-			if target and distanceTo(target) < 5 or stat(goal.stat) > before then
-				route = {}
-				over = nil
-			end
-			return stat(goal.stat) - before >= goal.need or os.clock() > giveUp
-		end) then
-			return false
-		end
-		pointer.Visible = false
-		route = {}
-		over = nil
-	end
-	return not stop.praise or say(id, stop.praise)
+	return quip(id, stop.praise, 0.6 + #stop.praise.text * 0.035)
 end
 
 -- Kairo hands you a spark of his aura, which is enough for your first power.
@@ -268,14 +228,14 @@ local function giveSpark(id: number): boolean
 	status = wording(goal)
 	Kairo.say(wording(goal))
 	local before = player:GetAttribute("FormReadyAt")
-	local giveUp = os.clock() + (goal.seconds or 20)
+	local giveUp = os.clock() + goal.seconds
 	if not waitUntil(id, function()
 		return player:GetAttribute("FormReadyAt") ~= before or os.clock() > giveUp
 	end) then
 		return false
 	end
 	status = nil
-	return pause(id, 0.8) and say(id, Tour.Spark.praise)
+	return pause(id, 0.6) and quip(id, Tour.Spark.praise, 1.8)
 end
 
 -- Shows the three choices, and waits for one. nil if the tour ended first.
@@ -324,12 +284,7 @@ local function giveTour(id: number)
 		return
 	end
 	status = `{Kairo.name()} is talking`
-	for _, line in if new then Tour.Hello else {} do
-		if not say(id, line) then
-			return
-		end
-	end
-	if new and not giveSpark(id) then
+	if new and not (quip(id, Tour.Hello, 1.4) and giveSpark(id)) then
 		return
 	end
 	for number, stop in Tour.Stops do
@@ -337,11 +292,8 @@ local function giveTour(id: number)
 			return
 		end
 		if number == 1 and new and player:GetAttribute("Found") == "" then
-			if not say(id, Tour.Friend.before) then
-				return
-			end
 			sparkRemote:FireServer("Friend")
-			if not pause(id, 1.2) or not say(id, Tour.Friend.after) then
+			if not quip(id, Tour.Friend.line, 2.6) then
 				return
 			end
 		end

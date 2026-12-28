@@ -63,6 +63,15 @@ function Kairo.walk(corners: { { number } })
 	end
 end
 
+-- Teleports him, with a puff of light at both ends
+function Kairo.appear(x: number, z: number)
+	Glow.sparks(position + Vector3.new(0, 3, 0), TEAL, 18, 16)
+	path = {}
+	position = Vector3.new(x, GROUND, z)
+	Glow.ripple(position + Vector3.new(0, 0.3, 0), TEAL, 9, 0.8, nil, 0.4)
+	Glow.sparks(position + Vector3.new(0, 3, 0), TEAL, 18, 16)
+end
+
 function Kairo.goHome()
 	path = {}
 	position = Vector3.new(Tour.Home[1], GROUND, Tour.Home[2])

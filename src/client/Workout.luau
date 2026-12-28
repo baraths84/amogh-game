@@ -265,6 +265,7 @@ local function beginSet()
 			end
 		end)
 	else
+		Speech.stop() -- whatever Kairo was saying can wait
 		nextBubble = os.clock() + 0.5
 	end
 end

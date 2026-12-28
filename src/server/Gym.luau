@@ -150,6 +150,14 @@ end)
 
 local Gym = {}
 
+-- Ends your set, so something else can move you
+function Gym.leave(player: Player)
+	local session = Sessions.all[player]
+	if session then
+		finish(player, session, false)
+	end
+end
+
 function Gym.start()
 	task.spawn(function()
 		while true do

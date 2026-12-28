@@ -10,7 +10,6 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-import routes
 
 ROOT = Path(__file__).resolve().parent.parent
 out = [(ROOT / "tests/mock.luau").read_text(), "local SOURCES, MAP, SHOT, SAVED = {}, {}, nil, nil",
@@ -43,12 +42,6 @@ out.append(setup)
 # The map: solid things are solid, and the ways through are open.
 if not os.environ.get("ONLY") and subprocess.run([sys.executable, str(ROOT / "tests/map.py")]).returncode:
     sys.exit("FAILED: the map")
-# Kairo's paths must not go through anything solid.
-tour = (ROOT / "src/shared/Tour.luau").read_text()
-spots = [(float(x), float(z)) for x, z in re.findall(r"\{ (-?[\d.]+), (-?[\d.]+) \}", tour)]
-for start, end in zip(spots, spots[1:]):
-    if not routes.clear(start, end, 1.5):
-        sys.exit(f"FAILED: Kairo would walk into something between {start} and {end}")
 if len(sys.argv) > 1:
     sections = [Path(sys.argv[1]).read_text()]
 

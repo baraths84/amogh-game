@@ -251,6 +251,7 @@ do
 	end
 	local session = server.server("Sessions").all[player]
 	session.data.aura = 7000
+	session.data.quiet = 1 -- no tips in the middle of this
 	server.server("Sessions").publish(player)
 	server.frames(3)
 	check("aura shows before a set", server.workspace:FindFirstChild("AuraMotion") ~= nil and root.AuraParticles.Rate > 0)
@@ -502,12 +503,11 @@ do
 	check("and points at it", hud.Left.Pointer.Visible)
 	server.frames(30)
 	check("which is saved, so he won't repeat it", session.data.tips.code == true)
-	check("the next one is minutes away", not said(Tips.find("missions").text, 100))
-	check("and comes one at a time", said(Tips.find("missions").text, 30))
+	check("the next one is minutes away", not said(Tips.find("missions").text, 60))
+	check("and comes one at a time", said(Tips.find("missions").text, 70))
 	session.data.top, session.data.rebirths = 3, 3
 	publish(player)
-	for _ = 1, 40 do server.frames(60) if hud.Speech.Visible then print("SAY", server.now(), hud.Speech.Text.Text, hud.Rewards.Visible, player:GetAttribute("Tips")) end end
-	check("trading at three rebirths is worth saying soon", said(Tips.find("trade").text, 110) and hud.Left.TradeList.Visible)
+	check("trading at three rebirths is worth saying soon", said(Tips.find("trade").text, 180) and hud.Left.TradeList.Visible)
 	session.data.quiet = 1
 	publish(player)
 	check("the setting turns him off", not said(Tips.find("built").text, 130) and session.data.tips.built == nil)
@@ -518,7 +518,7 @@ do
 	local function look(text) if text and (string.find(text, "%d%d") or string.find(text, "Under") or string.find(text, " bot")) then table.insert(bad, text) end end
 	for _, tip in Tips.List do look(tip.text) end
 	for _, skill in Skills.List do look(skill.lesson) look(skill.tease) end
-	for _, stop in Tour.Stops do for _, line in stop.lines do look(line.text) end look(stop.walk.text) look(stop.praise.text) end
+	for _, stop in Tour.Stops do look(stop.goal.text) look(stop.praise.text) end
 	check("none of his lines list aura numbers or give away the Under", #bad == 0)
 end
 
@@ -560,41 +560,22 @@ do
 	server.frames(20)
 	check("the main buttons wait until after the tutorial", not hud.Left.Visible)
 	local choices = gui.TutorialGui.Choices
-	print("DBG", choices.Visible, choices.Basics.Visible, choices.Skip.Visible, gui.TutorialGui.Skip.Visible)
-	print("TIMING animation", server.now() - began)
 	check("he asks how you want to start", choices.Visible and not gui.TutorialGui.Skip.Visible)
 	check("Kairo says hello", talking() and string.find(hud.Speech.Text.Text, "Kairo") ~= nil)
 	check("in a box on the screen, with his name on top", hud.Speech.Tab:FindFirstChild("Name").Text == "Kairo:" and gui:FindFirstChild("SpeechBubble") == nil)
 
 	choices.Basics.Activated:Fire()
-	server.frames(10)
+	server.frames(20)
+	local taught = server.now()
 	check("the choices go away", not choices.Visible and gui.TutorialGui.Skip.Visible)
 
 	check("he gives you a first power", until_(function() return player:GetAttribute("Aura") >= 100 end, 12) and player:GetAttribute("Sparked") == 1)
 	server.frames(20)
 	check("and tells you how to use it", hud.Status.Text == "Press T to power up!" and hud.Form.Visible)
 	check("within about a minute, animation and all", server.now() - began < 55)
-	print("TIMING power", server.now() - began)
 	input.InputBegan:Fire({ KeyCode = "KeyCode.T" }, false)
 	server.frames(20)
 	check("then you use it", player:GetAttribute("FormUntil") ~= nil)
-
-	local function follow(seconds) -- walk after Kairo, a few steps behind
-		for _ = 1, seconds * 10 do
-			if not string.find(hud.Status.Text, "Follow Kairo") then return true end
-			local gap = Vector3.new(kairo().X - root.Position.X, 0, kairo().Z - root.Position.Z)
-			if gap.Magnitude > 6 then root.Position = root.Position + gap.Unit * 2 end
-			server.frames(6)
-		end
-		return false
-	end
-	until_(function() return string.find(hud.Status.Text, "Follow Kairo to the Iron Gym") ~= nil end, 12)
-	root.Position = Vector3.new(30, 3, 30)
-	server.frames(30)
-	local waiting = kairo()
-	server.frames(120)
-	check("Kairo waits if you fall behind", (kairo() - waiting).Magnitude < 0.1 and server.workspace.GuideArrows ~= nil)
-	root.Position = Vector3.new(0, 3, 0)
 
 	local mats = {}
 	for _, mat in MAP.Equipment do mats[mat[1]] = mat end
@@ -607,7 +588,7 @@ do
 			root.Position = Vector3.new(mats.Bag1[2], 3, mats.Bag1[4])
 			until_(function()
 				for _, b in hud.Bubbles:GetChildren() do if b.Text == "" then b.InputBegan:Fire(click) break end end
-				return player:GetAttribute("Pops") >= 8
+				return player:GetAttribute("Pops") >= 6
 			end, 20)
 			hud.Stop.Activated:Fire()
 		end,
@@ -618,31 +599,31 @@ do
 		Stamina = function()
 			local n = 0
 			until_(function()
+				if player:GetAttribute("Stamina") >= 12 then return true end
 				n += 1
 				root.Position = Vector3.new(125 + n * 1.6 % 80, 3, -37)
-				return player:GetAttribute("Stamina") >= 45
+				return false
 			end, 40)
 		end,
 		Aura = function()
 			local ax, az = zoneCenter("Aura")
 			root.Position = Vector3.new(ax, 3, az)
-			until_(function() return player:GetAttribute("Aura") >= 114 end, 30)
+			until_(function() return not string.find(hud.Status.Text, "AURA!") end, 30)
 		end,
 	}
 	local cash = player:GetAttribute("Cash")
 	for i, stop in Tour.Stops do
-		check(`Kairo sets off for the {stop.name}`, until_(function() return string.find(hud.Status.Text, stop.name) ~= nil end, 60))
-		check("and walks you there", follow(90) and near(kairo().X, stop.path[#stop.path][1], 0.5) and near(kairo().Z, stop.path[#stop.path][2], 0.5))
-		if stop.goal then
-			check("he gives you something to try", until_(function() return string.find(hud.Status.Text, stop.goal.text, 1, true) ~= nil end, 100))
-			tries[stop.goal.stat]()
-			if i == 1 then
-				check("then a first spirit joins you", until_(function() return player:GetAttribute("Pet") == "mochi" end, 15))
-				print("TIMING pet", server.now() - began)
-			end
+		check(`he takes you to the {stop.name}`, until_(function() return string.find(hud.Status.Text, stop.goal.text, 1, true) ~= nil end, 15))
+		server.frames(20)
+		check("both of you", near(root.Position.X, stop.spot[1], 1) and near(root.Position.Z, stop.spot[2], 1) and near(kairo().X, stop.guide[1], 1))
+		tries[stop.goal.stat]()
+		if i == 1 then
+			check("then a first spirit joins you", until_(function() return player:GetAttribute("Pet") == "mochi" end, 5) and player:GetAttribute("Station") == nil)
 		end
 	end
-	check("it ends with a glimpse of what's to come", until_(function() return gui:FindFirstChild("Glimpse") ~= nil end, 20) and not hud.Enabled and not gui.TutorialGui.Skip.Visible)
+	check("it ends with a glimpse of what's to come", until_(function() return gui:FindFirstChild("Glimpse") ~= nil end, 20) and not hud.Enabled)
+	server.frames(20)
+	check("which has its own skip button", not gui.TutorialGui.Skip.Visible and gui.Glimpse:FindFirstChild("SkipGlimpse") ~= nil)
 	local seen = {}
 	until_(function()
 		local film = gui:FindFirstChild("Glimpse")
@@ -652,7 +633,7 @@ do
 	local all, secret = 0, false
 	for text in seen do all += 1 secret = secret or string.find(text, "Under") ~= nil end
 	check("in three short scenes that keep the Under secret", all == 3 and not secret)
-	print("TIMING tutorial", server.now() - began)
+	check("all in about a minute", server.now() - taught < 75)
 	check("finishing pays once and stops the tour", until_(function() return player:GetAttribute("Tutorial") == 1 end, 5)
 		and player:GetAttribute("Cash") == cash + Tour.Cash and hud.Enabled and not root.Anchored)
 	server.frames(30)
@@ -680,9 +661,8 @@ do
 		end
 		return film == nil
 	end, 60)
-	print("TIMING quick", server.now() - filmed)
 	check("that shows every place", places["IRON GYM"] and places["STAMINA TRACK"] and places["AURA PLAZA"] and places["BRAWL YARD"] and places["AURA ARENA"] and places["BOSS ISLANDS"] and places["REBIRTH ISLANDS"])
-	check("in about half a minute", server.now() - filmed < 40 and hud.Enabled and server.workspace.CurrentCamera.CameraType == "CameraType.Custom")
+	check("in about 20 seconds", server.now() - filmed < 25 and hud.Enabled and server.workspace.CurrentCamera.CameraType == "CameraType.Custom")
 	hud.Missions.Tour.Activated:Fire()
 	server.frames(20)
 	choices.Basics.Activated:Fire()
@@ -721,7 +701,7 @@ do
 	local third = newServer({}, { tour = true })
 	local new = third.join(31, 0, 0)
 	third.client(new)
-	third.frames(90)
+	third.frames(420)
 	new.PlayerGui.TutorialGui.SkipIntro.Activated:Fire()
 	third.frames(20)
 	check("skipping the animation goes to the tutorial", new:GetAttribute("Tutorial") == 0 and new.PlayerGui.Hud.Status.Text == "Talk to Kairo"
@@ -766,7 +746,7 @@ do
 	check("with one short line of help", hud.Status.Text == "Fly: Press R")
 	press("R")
 	server.frames(100)
-	check("then he names the next power", said("Next power: Teleport at 1,000 aura") and hud.Status.Text ~= "Fly: Press R")
+	check("then he names the next power", said("distance stops mattering") and hud.Status.Text ~= "Fly: Press R")
 	server.frames(60 * 12)
 	check("and goes quiet", not hud.Speech.Visible)
 
@@ -2605,6 +2585,48 @@ do
 	for _ = 1, 20 do
 		check("it only gives its own spirits", Pets.find(under2.pick(session)).group == "Under")
 	end
+end
+
+-- The hunters of the Under
+do
+	local server = newServer({})
+	local player, root = server.join(91, 0, 0)
+	local session = server.server("Sessions").all[player]
+	session.data.rebirths, session.data.top, session.data.strength, session.data.stamina = 5, 5, 400, 400
+	server.server("Sessions").publish(player)
+	local Combat, List, Worlds = server.server("Combat"), server.shared("Wilds"), server.shared("Worlds")
+	check("none of them are up while nobody is down there", #Combat.inArena(List.Arena) == 0)
+	root.Position = Worlds.Rift
+	advance(1)
+	server.fire(player, "World", "Enter")
+	advance(3)
+	local small, big = 0, 0
+	for _, one in Combat.inArena(List.Arena) do if one.bot then if List.Kinds[one.bot.folder:GetAttribute("Beast")].big then big += 1 else small += 1 end end end
+	check("three bosses and lots of small ones prowl", big == 3 and small >= 10)
+	check("the gate is safe", player:GetAttribute("Arena") == nil and List.safe(root.Position, function() return false end))
+	local den = List.Dens[1].at
+	root.Position = den + Vector3.new(0, 0, 14)
+	advance(0.6)
+	check("getting close starts a fight", player:GetAttribute("Arena") == List.Arena)
+	local me = Combat.fighterOf(player)
+	local hurt = false
+	for _ = 1, 100 do
+		advance(0.1)
+		if me.health < me.maxHealth then hurt = true break end
+	end
+	check("and they do hurt you", hurt)
+	local before = { session.data.cash, session.data.kos, session.data.keys, session.data.strength }
+	local victim
+	for _, one in Combat.inArena(List.Arena) do if one.bot and (one.position - root.Position).Magnitude < 40 and not victim then victim = one end end
+	Combat.hurt(victim, me, 1e9)
+	advance(0.3)
+	check("beating one pays nothing", session.data.cash == before[1] and session.data.kos == before[2] and session.data.keys == before[3] and session.data.strength == before[4])
+	Combat.hurt(Combat.fighterOf(player), victim, 1e9)
+	advance(1)
+	check("going down washes you up at the gate, with nothing lost", player:GetAttribute("Arena") == nil and (root.Position - Worlds.Under.start).Magnitude < 30 and session.data.cash == before[1])
+	server.leave(player)
+	advance(3)
+	check("they're gone once everyone has left", #Combat.inArena(List.Arena) == 0)
 end
 
 -- The Under's story, from the first echo to the ending

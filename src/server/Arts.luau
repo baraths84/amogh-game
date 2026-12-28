@@ -1,14 +1,17 @@
 --!strict
 -- The later aura powers: teleport, slam and clone. The server decides who may
 -- use them and what they hit. How they look is in src/client/Arts.luau.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Skills = require(Shared:WaitForChild("Skills"))
+local Tour = require(Shared:WaitForChild("Tour"))
 local Combat = require(script.Parent.Combat)
 local Flight = require(script.Parent.Flight)
+local Gym = require(script.Parent.Gym)
 local Sessions = require(script.Parent.Sessions)
 
 local LANDED = 5 -- your middle is this close to the ground once you've hit it
@@ -16,6 +19,9 @@ local MOVED = 25 -- nobody falls this far between two looks
 local SLAM_SECONDS = 3 -- the longest a dive can take
 local SMALLEST = 0.35 -- how big a slam is after the shortest fall
 
+local BLINK_GAP = 1.5
+local blinked: { [Player]: number } = {}
+local blinkRemote = Sessions.remote("Blink") -- which stop of the tutorial, by number
 local warpRemote = Sessions.remote("Warp") -- which place, by number
 local afkRemote = Sessions.remote("GoAfk") -- to the AFK Island, whatever your aura
 local slamRemote = Sessions.remote("Slam")
@@ -51,7 +57,7 @@ local function recharge(player: Player, readyAt: string, seconds: number)
 	player:SetAttribute(readyAt, Workspace:GetServerTimeNow() + seconds)
 end
 
-local function travel(player: Player, session: Sessions.Session, root: BasePart, place: Skills.Place)
+local function travel(player: Player, session: Sessions.Session, root: BasePart, place: { x: number, y: number, z: number })
 	if session.flyUntil > 0 then
 		Flight.land(player, session)
 	end
@@ -63,6 +69,24 @@ local function travel(player: Player, session: Sessions.Session, root: BasePart,
 	(player.Character :: Model):PivotTo(CFrame.new(to) * root.CFrame.Rotation)
 	warpFxRemote:FireAllClients(player, from, to)
 end
+
+-- Kairo's tutorial takes you from place to place. Never out of a fight.
+blinkRemote.OnServerEvent:Connect(function(player: Player, number: unknown)
+	local stop = if type(number) == "number" then Tour.Stops[number] else nil
+	local session, root = Sessions.all[player], Sessions.rootOf(player)
+	local now = os.clock()
+	if not stop or not session or not root or Combat.fighterOf(player) or now < (blinked[player] or 0) + BLINK_GAP then
+		return
+	end
+	blinked[player] = now
+	Gym.leave(player)
+	travel(player, session, root, { x = stop.spot[1], y = 3.6, z = stop.spot[2] })
+	local at = Vector3.new(stop.spot[1], 3.6, stop.spot[2]);
+	(player.Character :: Model):PivotTo(CFrame.lookAt(at, Vector3.new(stop.look[1], 3.6, stop.look[2])))
+end)
+Players.PlayerRemoving:Connect(function(player: Player)
+	blinked[player] = nil
+end)
 
 warpRemote.OnServerEvent:Connect(function(player: Player, number: unknown)
 	local session, root = ready(player, Config.WarpAura, "WarpReadyAt")

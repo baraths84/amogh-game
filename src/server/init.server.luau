@@ -40,7 +40,7 @@ local sparkRemote = Sessions.remote("Spark") -- the first aura, from Kairo
 local tutorialRemote = Sessions.remote("Tutorial") -- true if finished, "Quick" after the quick tour, false if skipped
 local tipRemote = Sessions.remote("Tip") -- Kairo has just taught you this
 local savesInProgress = 0
-local TOUR_SECONDS = 45 -- nobody can really finish the tour faster than this
+local TOUR_SECONDS = 25 -- nobody can really finish the tour faster than this
 local FRIENDS_SECONDS = 600 -- how long an answer about two friends is kept
 
 -- Pays every rebirth prize you've earned and don't have. Run when you join too, so

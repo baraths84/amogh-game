@@ -22,44 +22,44 @@ local Lands = {}
 local PLACES: { Film.Scene } = {
 	{
 		title = "IRON GYM",
-		text = "The Iron Gym. Pop bubbles in here to get strong.",
-		seconds = 4.4,
+		text = "Pop bubbles here to get strong.",
+		seconds = 2.9,
 		camera = glide(v(-26, 24, 38), v(-40, 19, 28), v(-92, 6, -4)),
 	},
 	{
 		title = "STAMINA TRACK",
-		text = "The Stamina Track. Run it, and dodge the runners.",
-		seconds = 4.4,
+		text = "Run here, and dodge the runners.",
+		seconds = 2.9,
 		camera = glide(v(52, 30, 32), v(62, 24, 22), v(128, 2, -36)),
 	},
 	{
 		title = "AURA PLAZA",
-		text = "The Aura Plaza. Stand still, and your aura grows.",
-		seconds = 4.4,
+		text = "Stand still here to grow your aura.",
+		seconds = 2.9,
 		camera = glide(v(-42, 20, 58), v(-32, 15, 68), v(4, 24, 128)),
 	},
 	{
 		title = "BRAWL YARD",
-		text = "The Brawl Yard. A fight here trains everything at once.",
-		seconds = 4.6,
+		text = "Fight here to train everything.",
+		seconds = 2.9,
 		camera = glide(v(-62, 28, -48), v(-72, 21, -60), v(-112, 4, -112)),
 	},
 	{
 		title = "AURA ARENA",
-		text = "The Aura Arena. Battle other players for Ryo.",
-		seconds = 4.4,
+		text = "Battle other players for Ryo.",
+		seconds = 2.9,
 		camera = glide(v(58, 28, -46), v(68, 23, -56), v(112, 6, -112)),
 	},
 	{
 		title = "BOSS ISLANDS",
-		text = "The boss islands. When one wakes up, everyone goes.",
-		seconds = 4.4,
+		text = "When a boss wakes up, everyone goes.",
+		seconds = 2.9,
 		camera = glide(v(-142, 50, 50), v(-151, 44, 40), v(-206, 10, -12)),
 	},
 	{
 		title = "REBIRTH ISLANDS",
-		text = "And these get built, one by one, as you're reborn.",
-		seconds = 4.6,
+		text = "These get built as you're reborn.",
+		seconds = 2.9,
 		camera = glide(v(-6, 42, 152), v(4, 48, 162), v(24, 60, 300)),
 	},
 }
@@ -74,7 +74,7 @@ end
 local GLIMPSE: { Film.Scene } = {
 	{
 		text = "Right now your aura is a candle.",
-		seconds = 5,
+		seconds = 3.8,
 		camera = glide(STAGE + v(5, 1.4, -13), STAGE + v(2, 1, -19), STAGE + v(0, 4, 0), STAGE + v(0, 8, 0)),
 		build = function(folder)
 			local rock = block("Rock", v(16, 5, 14), rgb(96, 82, 80), Enum.Material.Rock, folder)
@@ -94,7 +94,7 @@ local GLIMPSE: { Film.Scene } = {
 			local time, burst = 0, false
 			return function(along: number, elapsed: number)
 				time += elapsed
-				local grown = ease(span(along, 0.25, 0.6))
+				local grown = ease(span(along, 0.2, 0.5))
 				local how = People.idle(0)
 				how.leftArm, how.rightArm, how.spread = 0.2, 0.2, 0.25 + grown * 0.25
 				local parts: { BasePart }, places: { CFrame } = {}, {}
@@ -123,7 +123,7 @@ local GLIMPSE: { Film.Scene } = {
 	},
 	{
 		text = "There are spirits almost nobody has seen.",
-		seconds = 4.4,
+		seconds = 3.2,
 		camera = glide(STAGE + v(3.4, 2.4, -7.5), STAGE + v(-1.6, 1.9, -5.6), STAGE + v(0, 1.6, 0)),
 		build = function(folder)
 			local rock = block("Rock", v(9, 4, 9), rgb(96, 82, 80), Enum.Material.Rock, folder)
@@ -137,7 +137,7 @@ local GLIMPSE: { Film.Scene } = {
 	},
 	{
 		text = "And there are worlds that aren't on any map.",
-		seconds = 4.8,
+		seconds = 3.4,
 		camera = glide(STAGE + v(-10, 3, -46), STAGE + v(0, 6, -27), STAGE + v(0, 9, 0)),
 		build = function(folder)
 			local beyond = block("Beyond", v(1, 15, 15), rgb(190, 150, 255), Enum.Material.Neon, folder);
@@ -167,7 +167,7 @@ local GLIMPSE: { Film.Scene } = {
 	},
 }
 
--- Around every place in about half a minute. True if it was watched to the end.
+-- Around every place in about 20 seconds. True if it was watched to the end.
 function Lands.tour(stillWanted: () -> boolean): boolean
 	return Film.play({ name = "Lands", scenes = PLACES, speaker = Kairo.name(), stillWanted = stillWanted })
 end
