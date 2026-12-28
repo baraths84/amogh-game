@@ -1,0 +1,29 @@
+--!strict
+-- The last thing the server said about this player. Read it, never change it.
+export type Item = { id: number, kind: string, slot: number? }
+export type State = {
+	money: number, speed: number, strength: number, backpack: number, tier: number, rebirths: number,
+	best: number, races: number, wins: number, items: { Item }, holding: { string }, found: { [string]: boolean },
+	tips: { [string]: boolean }, runSpeed: number, capacity: number, income: number, bonus: number,
+	passes: { [string]: boolean }, plot: number,
+}
+
+local State = {}
+State.now = nil :: State?
+local listeners: { (State) -> () } = {}
+
+function State.watch(f: (State) -> ())
+	table.insert(listeners, f)
+	if State.now then
+		f(State.now)
+	end
+end
+
+function State.set(new: State)
+	State.now = new
+	for _, f in listeners do
+		f(new)
+	end
+end
+
+return State

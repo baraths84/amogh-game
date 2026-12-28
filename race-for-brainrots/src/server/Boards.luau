@@ -1,0 +1,158 @@
+--!strict
+-- The four leaderboards on the plaza, shared by every server.
+local DataStoreService = game:GetService("DataStoreService")
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Economy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Economy"))
+local Sessions = require(script.Parent.Sessions)
+
+local ROWS = 10
+local EVERY = 90
+
+type Board = { name: string, store: OrderedDataStore?, score: (Sessions.Session) -> number, show: (number) -> string }
+
+local function board(name: string, score: (Sessions.Session) -> number, show: (number) -> string): Board
+	local store: OrderedDataStore? = nil
+	pcall(function()
+		store = DataStoreService:GetOrderedDataStore(`Board_{name}`)
+	end)
+	return { name = name, store = store, score = score, show = show }
+end
+
+local function count(found: { [string]: boolean }): number
+	local total = 0
+	for _ in found do
+		total += 1
+	end
+	return total
+end
+
+local BOARDS = {
+	board("Money", function(s)
+		return s.data.earned
+	end, function(n)
+		return "$" .. Economy.short(n)
+	end),
+	board("Distance", function(s)
+		return s.data.best
+	end, function(n)
+		return `{n}m`
+	end),
+	board("Rebirths", function(s)
+		return s.data.rebirths
+	end, function(n)
+		return tostring(n)
+	end),
+	board("Found", function(s)
+		return count(s.data.found)
+	end, function(n)
+		return `{n}/50`
+	end),
+}
+
+local Boards = {}
+local names: { [number]: string } = {}
+
+local function nameOf(userId: number): string
+	if not names[userId] then
+		local ok, name = pcall(function()
+			return Players:GetNameFromUserIdAsync(userId)
+		end)
+		names[userId] = if ok then name else "Player"
+	end
+	return names[userId]
+end
+
+local function label(parent: Instance, x: number, y: number, w: number, text: string, color: Color3, align: Enum.TextXAlignment)
+	local new = Instance.new("TextLabel")
+	new.BackgroundTransparency = 1
+	new.Position = UDim2.fromScale(x, y)
+	new.Size = UDim2.fromScale(w, 0.088)
+	new.FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json")
+	new.TextScaled = true
+	new.TextColor3 = color
+	new.TextXAlignment = align
+	new.Text = text
+	new.Parent = parent
+end
+
+local MEDALS = { Color3.fromRGB(255, 214, 64), Color3.fromRGB(214, 224, 240), Color3.fromRGB(236, 158, 92) }
+local function draw(one: Board, rows: { { id: number, value: number } })
+	local part = Workspace.Map.Boards:FindFirstChild(one.name)
+	local gui = part and part:FindFirstChild("Rows")
+	if not gui then
+		return
+	end
+	gui:ClearAllChildren()
+	if #rows == 0 then
+		label(gui, 0.05, 0.42, 0.9, "Nobody yet. Be the first!", Color3.new(1, 1, 1), Enum.TextXAlignment.Center)
+	end
+	for i, row in rows do
+		local color = MEDALS[i] or Color3.new(1, 1, 1)
+		local y = 0.02 + (i - 1) * 0.097
+		label(gui, 0.03, y, 0.1, tostring(i), color, Enum.TextXAlignment.Left)
+		label(gui, 0.14, y, 0.54, nameOf(row.id), color, Enum.TextXAlignment.Left)
+		label(gui, 0.69, y, 0.28, one.show(row.value), color, Enum.TextXAlignment.Right)
+	end
+end
+
+-- Sends one player's scores in
+function Boards.submit(session: Sessions.Session)
+	for _, one in BOARDS do
+		local value = math.floor(math.min(one.score(session), 9e15))
+		local store = one.store
+		if store and value > 0 and session.player.UserId > 0 then
+			pcall(function()
+				store:SetAsync(tostring(session.player.UserId), value)
+			end)
+		end
+	end
+end
+
+function Boards.refresh()
+	for _, one in BOARDS do
+		local rows = {}
+		local best: { [number]: number } = {}
+		local store = one.store
+		if store then
+			pcall(function()
+				for _, entry in store:GetSortedAsync(false, ROWS):GetCurrentPage() do
+					best[tonumber(entry.key) or 0] = entry.value
+				end
+			end)
+		end
+		for player, session in Sessions.all do -- people here now, with their newest score
+			local value = math.floor(one.score(session))
+			if value > 0 then
+				best[player.UserId] = value
+				names[player.UserId] = player.Name
+			end
+		end
+		for id, value in best do
+			table.insert(rows, { id = id, value = value })
+		end
+		table.sort(rows, function(a, b)
+			return a.value > b.value
+		end)
+		while #rows > ROWS do
+			table.remove(rows)
+		end
+		draw(one, rows)
+	end
+end
+
+function Boards.start()
+	task.spawn(function()
+		while true do
+			for _, session in table.clone(Sessions.all) do
+				Boards.submit(session)
+			end
+			Boards.refresh()
+			task.wait(EVERY)
+		end
+	end)
+end
+
+return Boards

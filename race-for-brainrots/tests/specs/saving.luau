@@ -1,0 +1,60 @@
+-- Saves, two servers, and purchases.
+local records = {}
+local w = newWorld(records, { friends = 3 })
+local p, root = w.join(7)
+w.run(1)
+local s = w.session(p)
+local S = w.server("Sessions")
+S.earn(s, 12345)
+S.give(s, "king") S.give(s, "egg")
+s.data.speed, s.data.rebirths, s.data.holding = 4, 1, { "bee" }
+s.data.tips.far = true
+w.leave(p)
+w.run(1)
+check("leaving frees the base", #w.workspace.Bases:GetChildren() == 0)
+advance(3600)
+w = newWorld(records, { friends = 3, job = "job2" })
+p = w.join(7)
+w.run(1)
+s = w.session(p)
+check("everything comes back", s.data.money >= 12345 and #s.data.items == 2 and s.data.speed == 4 and s.data.rebirths == 1 and s.data.holding[1] == "bee" and s.data.tips.far)
+check("the base earned while they were away", s.data.items[1].cash > 1000)
+check("the same brainrot stands on a slot", s.data.items[1].slot ~= nil)
+-- A second server while the first still has it
+local w2 = newWorld(records, { friends = 3, job = "job3" })
+local other = w2.join(7)
+w2.run(40)
+check("another server can't take a save that's in use", w2.session(other) == nil and other.kicked ~= nil)
+-- Data stores down
+local w3 = newWorld({}, { outage = true })
+local sad = w3.join(8)
+w3.run(40)
+check("no progress is risked when Roblox is down", w3.session(sad) == nil and sad.kicked ~= nil)
+-- Broken saves are repaired
+local clean = w3.server("Data").clean({ money = 0 / 0, speed = 999, tier = -4, rebirths = 1, items = { { kind = "egg", slot = 1 }, { kind = "egg", slot = 1 }, { kind = "nope" }, 5, { kind = "bee", slot = 99 } }, holding = { "x", "bee" } })
+check("a broken save is repaired", clean.money == 0 and clean.speed == 30 and clean.tier == 1 and #clean.items == 3 and clean.items[2].slot == nil and clean.items[3].slot == nil and #clean.holding == 1)
+-- Leaving in a race
+local store = {}
+local w4 = newWorld(store, { friends = 3 })
+local q = w4.join(9)
+w4.run(1)
+w4.server("Race").begin(w4.session(q))
+w4.run(5)
+w4.leave(q)
+w4.run(2)
+check("leaving in the middle of a race is fine", store.player_9 ~= nil and store.player_9.lock == nil)
+-- Robux
+local w5 = newWorld({}, { friends = 3, passes = { [111] = true } })
+local items = w5.shared("Items")
+items.Passes.money.id, items.Products.cash.id = 111, 222
+local buyer = w5.join(10)
+w5.run(1)
+local b = w5.session(buyer)
+check("a pass they own counts", b.passes.money and w5.server("Sessions").bonus(b) == 2)
+local receipt = { PlayerId = 10, PurchaseId = "abc", ProductId = 222 }
+local market = w5.service("MarketplaceService")
+local first = market.ProcessReceipt(receipt)
+local had = b.data.money
+check("the Money Truck pays", had > 0 and first == Enum.ProductPurchaseDecision.PurchaseGranted)
+market.ProcessReceipt(receipt)
+check("but only once", b.data.money == had)

@@ -1,0 +1,788 @@
+--!strict
+-- Draws a race: brainrots on the track, your friends running, the Husatron
+-- behind you, and everything that happens when he catches someone.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Brainrots = require(Shared:WaitForChild("Brainrots"))
+local Config = require(Shared:WaitForChild("Config"))
+local Economy = require(Shared:WaitForChild("Economy"))
+local Looks = require(Shared:WaitForChild("Looks"))
+local Zones = require(Shared:WaitForChild("Zones"))
+local Displays = require(script.Parent.Displays)
+local Friends = require(script.Parent.Friends)
+local Hud = require(script.Parent.Hud)
+local Panels = require(script.Parent.Panels)
+local Rig = require(script.Parent.Rig)
+local Runner = require(script.Parent.Runner)
+local Skies = require(script.Parent.Skies)
+local Sounds = require(script.Parent.Sounds)
+local Stack = require(script.Parent.Stack)
+local State = require(script.Parent.State)
+local Ui = require(script.Parent.Ui)
+
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local Ask = Remotes:WaitForChild("Ask") :: RemoteEvent
+
+local AHEAD, BEHIND = 260, 50 -- studs around you where brainrots are drawn
+local TOUCH = 5.6 -- how near you pick one up
+local MODES = { "sleep", "chase", "leap", "dance", "bait", "snack" }
+local HUSATRON_SIZE = 2.2
+local RUN = "rbxassetid://913376220" -- Roblox's own running animation
+
+type Pickup = { id: number, d: number, x: number, kind: string, rig: Rig.Rig?, askedAt: number }
+type Mover = { d: number, x: number, vd: number, vx: number, at: number, seenD: number, seenX: number } -- where something is, guessed between updates
+type Bot = {
+	index: number, friend: Friends.Friend, move: Mover, state: number, best: number,
+	rig: Rig.Rig?, avatar: Model?, feet: number, track: AnimationTrack?,
+	carry: { string }, stack: Stack.Stack, phase: number, arc: { from: Vector3, to: Vector3, at: number }?, tag: BillboardGui?,
+}
+
+local RaceView = {}
+local running = false
+local start = 0
+local pickups: { [number]: Pickup } = {}
+local kinds: { [number]: string } = {} -- what each pickup was, also after it's gone
+local bots: { Bot } = {}
+local folder: Folder
+local mine: Stack.Stack
+local carry: { string } = {}
+local best = 0
+local hus: { rig: Rig.Rig, move: Mover, mode: string, since: number, target: number, speed: number, phase: number, beat: number, face: number, bubble: TextLabel, gui: BillboardGui, swingAt: number }? = nil
+local fullAt = 0
+local loops: { RBXScriptConnection } = {}
+
+local function mover(d: number, x: number): Mover
+	return { d = d, x = x, vd = 0, vx = 0, at = os.clock(), seenD = d, seenX = x }
+end
+-- A new position from the server
+local function heard(move: Mover, d: number, x: number, jump: boolean)
+	local now = os.clock()
+	local gap = math.max(1 / 30, now - move.at)
+	if jump then
+		move.vd, move.vx = 0, 0
+	else
+		move.vd, move.vx = math.clamp((d - move.d) / gap, -120, 120), math.clamp((x - move.x) / gap, -120, 120)
+	end
+	move.d, move.x, move.at = d, x, now
+end
+-- Smoothly follows, a little ahead of the last news
+local function follow(move: Mover, dt: number): (number, number)
+	local since = math.min(0.15, os.clock() - move.at)
+	local share = 1 - math.exp(-14 * dt)
+	move.seenD += (move.d + move.vd * since - move.seenD) * share
+	move.seenX += (move.x + move.vx * since - move.seenX) * share
+	return move.seenD, move.seenX
+end
+
+local function pop(at: Vector3, color: Color3, count: number)
+	for _ = 1, count do
+		local bit = Instance.new("Part")
+		bit.Size = Vector3.new(0.7, 0.7, 0.7)
+		bit.Color = color
+		bit.Material = Enum.Material.Neon
+		bit.CanCollide, bit.CanQuery, bit.CanTouch, bit.CastShadow = false, false, false, false
+		bit.Anchored = true
+		bit.Position = at
+		bit.Parent = folder
+		local way = Vector3.new(math.random() - 0.5, math.random() * 0.8 + 0.1, math.random() - 0.5) * 12
+		TweenService:Create(bit, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = at + way, Size = Vector3.new(0.1, 0.1, 0.1), Transparency = 1 }):Play()
+		task.delay(0.55, function()
+			bit:Destroy()
+		end)
+	end
+end
+
+-- Words that pop out of the world
+local function words(at: Vector3, text: string, color: Color3, size: number)
+	local spot = Instance.new("Part")
+	spot.Anchored, spot.CanCollide, spot.CanQuery, spot.CanTouch = true, false, false, false
+	spot.Transparency = 1
+	spot.Size = Vector3.new(1, 1, 1)
+	spot.Position = at
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromScale(size * 3, size)
+	gui.LightInfluence = 0
+	gui.AlwaysOnTop = true
+	local label = Ui.text("Words", text, UDim2.new(), UDim2.fromScale(1, 1), 40, gui, color)
+	label.TextScaled = true
+	label.Rotation = math.random(-14, 14)
+	gui.Parent = spot
+	spot.Parent = folder
+	TweenService:Create(spot, TweenInfo.new(1), { Position = at + Vector3.new(0, 5, 0) }):Play()
+	task.delay(1, function()
+		spot:Destroy()
+	end)
+end
+
+-- THE RACERS
+local function nameTag(name: string, on: BasePart): BillboardGui
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Tag"
+	gui.Size = UDim2.fromScale(6.5, 1.05)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, 2.6, 0)
+	gui.MaxDistance = 160
+	gui.LightInfluence = 0
+	local label = Ui.text("Name", name, UDim2.new(), UDim2.fromScale(1, 1), 20, gui)
+	label.TextScaled = true
+	gui.Parent = on
+	return gui
+end
+
+-- A friend's avatar, running. False if it can't be used.
+local function wear(bot: Bot): boolean
+	local source = bot.friend.model
+	if not source then
+		return false
+	end
+	source.Archivable = true
+	local model = source:Clone()
+	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	if not root or not humanoid then
+		model:Destroy()
+		return false
+	end
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
+			part.CollisionGroup = "Players"
+		elseif part:IsA("Script") then
+			part:Destroy()
+		end
+	end
+	root.Anchored = true
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	humanoid.EvaluateStateMachine = false
+	bot.feet = root.Size.Y / 2 + humanoid.HipHeight
+	model.Parent = folder
+	local animator = humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator")
+	animator.Parent = humanoid
+	pcall(function()
+		local animation = Instance.new("Animation")
+		animation.AnimationId = RUN
+		local track = animator:LoadAnimation(animation)
+		track.Looped = true
+		track:Play()
+		bot.track = track
+	end)
+	bot.avatar = model
+	bot.tag = nameTag(bot.friend.name, (model:FindFirstChild("Head") or root) :: BasePart)
+	return true
+end
+
+local function dress(bot: Bot)
+	if bot.avatar or wear(bot) then
+		if bot.rig then
+			Rig.remove(bot.rig)
+			bot.rig = nil
+		end
+	elseif not bot.rig then
+		local rig = Rig.new(Looks.racer(bot.index * 7 + #bot.friend.name), folder, 0.95)
+		bot.rig = rig
+		bot.tag = nameTag(bot.friend.name, rig.parts[#rig.parts])
+	end
+end
+
+local function drawBot(bot: Bot, dt: number, time: number)
+	local d, x = follow(bot.move, dt)
+	local y, turn = 0, CFrame.identity
+	local arc = bot.arc
+	if arc then
+		local share = (time - arc.at) / Config.Husatron.FlingSeconds
+		if share >= 1 then
+			bot.arc = nil
+		else
+			y = math.sin(share * math.pi) * 34
+			turn = CFrame.Angles(share * 22, 0, share * 9)
+		end
+	end
+	local speed = math.sqrt(bot.move.vd ^ 2 + bot.move.vx ^ 2)
+	local lean = math.clamp(-bot.move.vx * 0.012, -0.4, 0.4)
+	local at = CFrame.new(x, y, -d) * CFrame.Angles(0, lean, 0)
+	if bot.state == 2 and not arc then
+		turn = CFrame.Angles(-1.3, 0, 0) -- flat on the ground
+	end
+	bot.phase += dt * math.clamp(speed, 0, 50) * 0.42
+	local top: CFrame
+	local avatar, rig = bot.avatar, bot.rig
+	if avatar then
+		avatar:PivotTo(at * CFrame.new(0, bot.feet, 0) * turn)
+		if bot.track then
+			bot.track:AdjustSpeed(if bot.state == 1 and not arc then math.clamp(speed / 16, 0, 2.6) else 0)
+		end
+		top = at * CFrame.new(0, bot.feet + 2.3, 0) * turn
+	elseif rig then
+		Rig.pose(rig, at * CFrame.new(0, if arc then 3 else 0, 0) * turn, Rig.run(bot.phase, math.clamp(speed / 20, 0, 1)))
+		top = at * CFrame.new(0, 5.4, 0) * turn
+	else
+		top = at
+	end
+	Stack.place(bot.stack, top, time, 1)
+	if bot.tag then -- the name goes above the pile
+		local pile = 0
+		for _, one in bot.stack.rigs do
+			pile += one.height * 0.9
+		end
+		bot.tag.StudsOffsetWorldSpace = Vector3.new(0, 2.6 + pile, 0)
+	end
+end
+
+-- THE HUSATRON
+local function makeHusatron()
+	local rig = Rig.new(Looks.get("husatron"), folder, HUSATRON_SIZE)
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromScale(15, 3.6)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, 11, 0)
+	gui.LightInfluence = 0
+	gui.MaxDistance = 260
+	local bubble = Ui.text("Words", "", UDim2.new(), UDim2.fromScale(1, 1), 40, gui, Ui.Yellow)
+	bubble.TextScaled = true
+	gui.Parent = rig.parts[11]
+	hus = { rig = rig, move = mover(-Config.Husatron.StartBehind, 0), mode = "sleep", since = os.clock(), target = 0, speed = 0, phase = 0, beat = 0, face = 0, bubble = bubble, gui = gui, swingAt = -10 }
+end
+
+local function drawHusatron(dt: number, time: number, you: Vector3)
+	local h = hus
+	if not h then
+		return
+	end
+	local d, x = follow(h.move, dt)
+	local since = time - h.since
+	local y, pose = 0, {} :: Rig.Pose
+	local far = math.sqrt((d + you.Z) ^ 2 + (x - you.X) ^ 2)
+	local loud = math.clamp(1.15 - far / 130, 0, 1)
+	-- He looks where he's going
+	if h.mode == "chase" or h.mode == "bait" or h.mode == "leap" then
+		if math.abs(h.move.vd) + math.abs(h.move.vx) > 2 then
+			local want = math.atan2(-h.move.vx, h.move.vd)
+			local turn = (want - h.face + math.pi) % (2 * math.pi) - math.pi
+			h.face += turn * math.min(1, dt * 9)
+		end
+	end
+	local spin = 0
+	local sinceSwing = time - h.swingAt
+	if h.mode == "chase" or h.mode == "bait" then
+		h.phase += dt * math.clamp(6 + h.speed * 0.17, 6, 17)
+		local power = 0.95
+		pose = Rig.run(h.phase, power)
+		pose.body = CFrame.new(0, math.abs(math.cos(h.phase)) * 1.1, 0) * CFrame.Angles(-0.16, 0, math.sin(h.phase) * 0.13)
+		pose.armR = CFrame.Angles(1.2 + math.sin(h.phase * 2) * 0.55, 0, 0.2) -- drums the air with his bat
+		pose.armL = CFrame.Angles(0.8, 0, -0.5 - math.sin(h.phase) * 0.2)
+		local beat = math.floor(h.phase / math.pi)
+		if beat ~= h.beat then
+			h.beat = beat
+			-- Tung, tung, tung... and a rest
+			if beat % 4 ~= 3 then
+				Sounds.play("Tung", loud, 1 + (beat % 4) * 0.09)
+				h.bubble.Text = Config.Husatron.Calls[1 + (beat % 4) % #Config.Husatron.Calls]
+			else
+				h.bubble.Text = ""
+			end
+		end
+	elseif h.mode == "leap" then
+		local share = math.clamp(since / Config.Husatron.LeapSeconds, 0, 1)
+		y = math.sin(share * math.pi) * 46
+		pose = { armL = CFrame.Angles(2.6, 0, -0.4), armR = CFrame.Angles(2.6, 0, 0.4), legL = CFrame.Angles(0.7, 0, 0), legR = CFrame.Angles(-0.7, 0, 0) }
+		h.bubble.Text = "WHEEEE!"
+	elseif h.mode == "dance" then
+		spin = since * 5
+		y = math.abs(math.sin(since * 9)) * 2.2
+		pose = { armL = CFrame.Angles(0, 0, -2.4 + math.sin(since * 9) * 0.5), armR = CFrame.Angles(0, 0, 2.4 - math.sin(since * 9) * 0.5), legL = CFrame.Angles(math.sin(since * 9) * 0.6, 0, 0), legR = CFrame.Angles(-math.sin(since * 9) * 0.6, 0, 0) }
+		h.bubble.Text = "HA HA HA!"
+	elseif h.mode == "snack" then
+		pose = { body = CFrame.Angles(-0.45 + math.sin(since * 14) * 0.1, 0, 0), armL = CFrame.Angles(1.3, 0, 0), armR = CFrame.Angles(0.4, 0, 0) }
+		h.bubble.Text = "NOM NOM NOM"
+		local beat = math.floor(since * 5)
+		if beat ~= h.beat then
+			h.beat = beat
+			Sounds.play("Munch", loud)
+		end
+	else
+		pose = Rig.idle(time)
+		h.bubble.Text = ""
+	end
+	if sinceSwing < 0.45 then -- the big swing
+		pose.armR = CFrame.Angles(2.6 - sinceSwing / 0.45 * 3.4, 0, 0)
+		spin = -sinceSwing * 3
+	end
+	Rig.pose(h.rig, CFrame.new(x, y, -d) * CFrame.Angles(0, h.face + spin, 0), pose)
+end
+
+local function setMode(index: number)
+	local h = hus
+	local mode = MODES[index]
+	if h and h.mode ~= mode then
+		if h.mode == "leap" then
+			local d, x = h.move.d, h.move.x
+			local root = Runner.body()
+			if root then
+				local loud = math.clamp(1.1 - (root.Position - Vector3.new(x, 0, -d)).Magnitude / 170, 0, 1)
+				Sounds.play("Land", loud)
+			end
+			pop(Vector3.new(x, 1, -d), Color3.fromRGB(230, 214, 180), 10)
+		end
+		h.mode, h.since = mode, os.clock()
+	end
+end
+
+local function onSnap(snap: { number })
+	local h = hus
+	if not running or not h then
+		return
+	end
+	setMode(snap[3])
+	heard(h.move, snap[1], snap[2], false)
+	h.target, h.speed = snap[4], snap[5]
+	for i, bot in bots do
+		local at = 5 + (i - 1) * 4
+		if snap[at + 4] then
+			heard(bot.move, snap[at + 1], snap[at + 2], false)
+			bot.state, bot.best = snap[at + 3], snap[at + 4]
+		end
+	end
+end
+
+-- PICKUPS
+local function showPickup(one: Pickup)
+	local kind = Brainrots.ById[one.kind]
+	local order = Brainrots.RarityById[kind.rarity].order
+	local rig = Rig.new(Looks.get(one.kind), folder, 0.95 + order * 0.05)
+	Rig.pose(rig, CFrame.new(one.x, 0, -one.d) * CFrame.Angles(0, math.pi, 0), {})
+	one.rig = rig
+	local tag = Displays.tag(one.kind, kind.income * (if State.now then State.now.bonus else 1), rig.height - rig.parts[1].Position.Y, rig.parts[1])
+	tag.MaxDistance = 130
+	if order >= 3 then -- a ring of light under the good ones
+		local ring = Instance.new("Part")
+		ring.Shape = Enum.PartType.Cylinder
+		ring.Anchored, ring.CanCollide, ring.CanQuery, ring.CanTouch, ring.CastShadow = true, false, false, false, false
+		ring.Material = Enum.Material.Neon
+		ring.Color = Brainrots.RarityById[kind.rarity].color
+		ring.Transparency = 0.35
+		ring.Size = Vector3.new(0.15, 7, 7)
+		ring.CFrame = CFrame.new(one.x, 0.25, -one.d) * CFrame.Angles(0, 0, math.pi / 2)
+		ring.Parent = rig.folder
+	end
+end
+
+local function hidePickup(one: Pickup)
+	if one.rig then
+		Rig.remove(one.rig)
+		one.rig = nil
+	end
+end
+
+local function drawPickups(root: BasePart, time: number)
+	local d, x = -root.Position.Z, root.Position.X
+	local made = 0
+	for _, one in pickups do
+		local gap = one.d - d
+		if gap < AHEAD and gap > -BEHIND then
+			if not one.rig then
+				if made < 2 then -- a couple a frame, so nothing stutters
+					made += 1
+					showPickup(one)
+				end
+			elseif gap < 110 then
+				local pose = Rig.idle(time + one.id)
+				Rig.pose(one.rig :: Rig.Rig, CFrame.new(one.x, 0, -one.d) * CFrame.Angles(0, math.pi + math.sin(time + one.id) * 0.5, 0), pose)
+			end
+			if (one.d - d) ^ 2 + (one.x - x) ^ 2 < TOUCH ^ 2 and root.Position.Y < 12 and not Runner.flying and time - one.askedAt > 0.4 then
+				local state = State.now
+				if state and #carry >= state.capacity then
+					if time - fullAt > 2.5 then
+						fullAt = time
+						Hud.toast("Your backpack is full! Tap one to toss it", "bad")
+					end
+				else
+					one.askedAt = time
+					Ask:FireServer("grab", one.id)
+				end
+			end
+		elseif one.rig then
+			hidePickup(one)
+		end
+	end
+end
+
+local function setCarry(list: { string })
+	carry = list
+	Runner.weigh(list)
+	Stack.set(mine, list)
+	local state = State.now
+	Hud.carry(list, if state then state.capacity else Config.StartBackpack)
+end
+
+-- Other people racing right now would only be confusing, so they're hidden
+local function hideOthers(hide: boolean)
+	for _, player in Players:GetPlayers() do
+		if player ~= Players.LocalPlayer and player.Character then
+			for _, part in player.Character:GetDescendants() do
+				if part:IsA("BasePart") or part:IsA("Decal") then
+					(part :: any).LocalTransparencyModifier = if hide and player:GetAttribute("Racing") then 1 else 0
+				end
+			end
+		end
+	end
+end
+
+local function tips(state: State.State)
+	-- The whole tutorial: two short hints, one time only
+	if not state.tips.far then
+		task.delay(3, function()
+			if running then
+				Hud.tip("The farther you get, the rarer the brainrots, but the harder it is!", 8)
+				Ask:FireServer("tip", "far")
+			end
+		end)
+	end
+	if not state.tips.heavy then
+		task.delay(12.5, function()
+			if running then
+				Hud.tip("The more brainrots you carry, the heavier you are!", 8)
+				Ask:FireServer("tip", "heavy")
+			end
+		end)
+	end
+end
+
+local function frame(dt: number)
+	local root = Runner.body()
+	if not root or not running then
+		return
+	end
+	local time = os.clock()
+	local left = start + Config.RaceSeconds - Workspace:GetServerTimeNow()
+	Hud.clock(left)
+	drawPickups(root, time)
+	for _, bot in bots do
+		drawBot(bot, dt, time)
+	end
+	drawHusatron(dt, time, root.Position)
+	if left < Config.RaceSeconds then
+		best = math.max(best, Economy.meters(root.Position.Z))
+	end
+end
+
+local lastSlow = 0
+local function slowFrame()
+	if not running or os.clock() - lastSlow < 0.2 then
+		return
+	end
+	lastSlow = os.clock()
+	local root = Runner.body()
+	local h = hus
+	if not root or not h then
+		return
+	end
+	local here = Economy.meters(root.Position.Z)
+	local zone, index = Zones.at(here)
+	Skies.show(index)
+	Hud.distance(here, zone.name, zone.color)
+	local band = Config.Husatron.Bands[1]
+	for _, one in Config.Husatron.Bands do
+		if here >= one.from then
+			band = one
+		end
+	end
+	local gap = math.sqrt((h.move.seenD + root.Position.Z) ^ 2 + (h.move.seenX - root.Position.X) ^ 2) / Config.StudsPerMeter
+	Hud.husatron(gap, h.mode, band.name, if h.target > 0 and bots[h.target] then bots[h.target].friend.name else nil)
+	local list: { Hud.Row } = { { name = "You", meters = best, you = true } }
+	for _, bot in bots do
+		table.insert(list, { name = bot.friend.name, meters = bot.best / Config.StudsPerMeter, you = false })
+		if not bot.avatar and bot.friend.model then
+			dress(bot) -- their avatar has arrived
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.meters > b.meters
+	end)
+	Hud.standings(list)
+	hideOthers(true)
+end
+
+local function stop()
+	running = false
+	for _, one in pickups do
+		hidePickup(one)
+	end
+	for _, bot in bots do
+		Stack.clear(bot.stack)
+	end
+	table.clear(pickups)
+	table.clear(kinds)
+	table.clear(bots)
+	hus = nil
+	folder:ClearAllChildren()
+	Runner.racing, Runner.held = false, false
+	hideOthers(false)
+	Hud.racing(false)
+	Skies.show(1)
+end
+
+local EVENTS: { [string]: (...any) -> () } = {}
+local card: Frame? = nil -- the results of the last race
+
+function EVENTS.start(info: any)
+	stop()
+	Panels.close()
+	if card then
+		card:Destroy()
+		card = nil
+	end
+	running = true
+	start = info.start
+	best = 0
+	for _, one in info.pickups do
+		pickups[one.id] = { id = one.id, d = one.d, x = one.x, kind = one.kind, rig = nil, askedAt = 0 }
+		kinds[one.id] = one.kind
+	end
+	local friends = Friends.pick(#info.bots)
+	for i, one in info.bots do
+		local bot: Bot = {
+			index = i, friend = friends[i], move = mover(one.d, one.x), state = 1, best = 0, rig = nil, avatar = nil, feet = 3, track = nil,
+			carry = {}, stack = Stack.new(0.5, 3), phase = i, arc = nil, tag = nil,
+		}
+		bots[i] = bot
+		dress(bot)
+	end
+	makeHusatron()
+	Runner.reset()
+	Runner.racing, Runner.held = true, true
+	setCarry({})
+	Hud.racing(true)
+	local camera = Workspace.CurrentCamera
+	if camera then -- look down the track
+		camera.CFrame = CFrame.lookAt(Vector3.new(0, 12, -3), Vector3.new(0, 4, -44))
+	end
+	if State.now then
+		tips(State.now)
+	end
+	Ask:FireServer("tip", "race")
+	task.spawn(function()
+		local mineStart = start
+		local last = 0
+		while running and start == mineStart do
+			local wait = math.ceil(start - Workspace:GetServerTimeNow())
+			if wait <= 0 then
+				break
+			end
+			if wait ~= last then
+				last = wait
+				Hud.shout(tostring(wait), Ui.Yellow, 0.95)
+				Sounds.play("Tick", 1, 1.2)
+			end
+			task.wait()
+		end
+		if running and start == mineStart then
+			Runner.held = false
+			Hud.shout("GO!", Ui.Money, 1)
+			Sounds.play("Go")
+		end
+	end)
+end
+
+function EVENTS.took(by: number, id: number)
+	local one = pickups[id]
+	if not one then
+		return
+	end
+	local color = Brainrots.RarityById[Brainrots.ById[one.kind].rarity].color
+	if one.rig then
+		pop(Vector3.new(one.x, 3, -one.d), color, if by == 0 then 10 else 4)
+	end
+	if by == 0 then
+		Sounds.play("Grab", 1, 1 + #carry * 0.08)
+		words(Vector3.new(one.x, 6, -one.d), Brainrots.ById[one.kind].name, color, 2.4)
+	elseif bots[by] then
+		table.insert(bots[by].carry, one.kind)
+		Stack.set(bots[by].stack, bots[by].carry)
+	end
+	hidePickup(one)
+	pickups[id] = nil
+end
+
+function EVENTS.new(one: any)
+	pickups[one.id] = { id = one.id, d = one.d, x = one.x, kind = one.kind, rig = nil, askedAt = 0 }
+	kinds[one.id] = one.kind
+end
+
+function EVENTS.carry(list: { string })
+	setCarry(list)
+end
+
+function EVENTS.full()
+	Hud.toast("Your backpack is full!", "bad")
+end
+
+-- A lost brainrot tumbles away and is gone
+local function tumble(kind: string, from: Vector3)
+	local rig = Rig.new(Looks.get(kind), folder, 0.6)
+	local started = os.clock()
+	local side = (math.random() - 0.5) * 40
+	local loop: RBXScriptConnection
+	loop = RunService.PreRender:Connect(function()
+		local t = os.clock() - started
+		if t > 1.1 or not rig.folder.Parent then
+			loop:Disconnect()
+			pop(from + Vector3.new(side, 4, 14), Ui.White, 8)
+			Rig.remove(rig)
+			return
+		end
+		Rig.pose(rig, CFrame.new(from + Vector3.new(side * t, 34 * t - 32 * t * t, 13 * t)) * CFrame.Angles(t * 9, t * 6, 0), {})
+	end)
+end
+
+function EVENTS.caught(lost: { string }, d: number, x: number, toD: number, toX: number, left: { string })
+	local h = hus
+	if h then
+		h.swingAt = os.clock()
+	end
+	local at = Vector3.new(x, 5, -d)
+	Sounds.play("Bonk")
+	Hud.shout("BONK!", Ui.Red, 1.1)
+	pop(at, Ui.Yellow, 16)
+	for _, kind in lost do
+		tumble(kind, at)
+	end
+	setCarry(left)
+	Runner.fling(toD, toX, function()
+		Sounds.play("Land", 0.6, 1.3)
+	end)
+	Sounds.play("Whoosh", 1, 0.8)
+	if lost[1] then
+		Hud.toast(`{Brainrots.ById[lost[1]].name} is gone! Run!`, "bad")
+	else
+		Hud.toast("You got bonked! Run!", "bad")
+	end
+end
+
+function EVENTS.caughtBot(who: number, count: number, toD: number, toX: number)
+	local bot = bots[who]
+	local h = hus
+	if not bot or not h then
+		return
+	end
+	h.swingAt = os.clock()
+	local at = Vector3.new(bot.move.seenX, 4, -bot.move.seenD)
+	bot.arc = { from = at, to = Vector3.new(toX, 0, -toD), at = os.clock() }
+	for _ = 1, count do
+		local kind = table.remove(bot.carry)
+		if kind then
+			tumble(kind, at)
+		end
+	end
+	Stack.set(bot.stack, bot.carry)
+	local root = Runner.body()
+	if root and (root.Position - at).Magnitude < 200 then
+		Sounds.play("Bonk", 0.5)
+		words(at + Vector3.new(0, 5, 0), "BONK!", Ui.Red, 4)
+	end
+	Hud.toast(`{bot.friend.name} got bonked!`, "info")
+end
+
+function EVENTS.tossed(kind: string, d: number, x: number, fooled: boolean)
+	tumble(kind, Vector3.new(x, 4, -d))
+	Sounds.play("Whoosh", 0.6, 1.2)
+	if fooled then
+		Hud.toast("The Husatron went for it! Run!", "good")
+	end
+end
+
+local PLACES = { "1st", "2nd", "3rd", "4th", "5th", "6th" }
+function EVENTS.finish(info: any)
+	local names = {}
+	for i, bot in bots do
+		names[i] = bot.friend.name
+	end
+	stop()
+	Sounds.play(if info.place <= 3 then "Win" else "Go")
+	RaceView.results(info, names)
+	Stack.set(mine, info.kinds) -- still on your head until you're in the COLLECT ZONE
+end
+
+function EVENTS.home(list: { string })
+	Stack.clear(mine)
+	Sounds.play("Win")
+	for i, kind in list do
+		task.delay((i - 1) * 0.25, function()
+			local one = Brainrots.ById[kind]
+			Hud.toast(`{one.name}  +${Economy.short(one.income * (if State.now then State.now.bonus else 1))}/s`, "good")
+		end)
+	end
+end
+
+function EVENTS.cash(_index: number, amount: number)
+	Sounds.play("Cash", 0.8)
+	local root = Runner.body()
+	if root then
+		words(root.Position + Vector3.new(0, 4, 0), `+${Economy.short(amount)}`, Ui.Money, 2)
+	end
+end
+
+function EVENTS.away(amount: number)
+	Hud.toast(`Your base made ${Economy.short(amount)} while you were away!`, "big")
+end
+
+-- The card after a race
+function RaceView.results(info: any, names: { [number]: string })
+	if card then
+		card:Destroy()
+	end
+	local tall = 214 + #info.results * 27
+	local new = Ui.box("Results", UDim2.new(1, -20, 0.5, 0), UDim2.fromOffset(360, tall), Vector2.new(1, 0.5), Ui.Panel, Hud.gui, 18)
+	card = new
+	Ui.text("Place", `{PLACES[info.place] or info.place} PLACE!`, UDim2.fromOffset(0, 8), UDim2.new(1, 0, 0, 46), 42, new, if info.place == 1 then Ui.Yellow else Ui.White)
+	Ui.text("Prize", `+${Economy.short(info.prize)}`, UDim2.fromOffset(0, 54), UDim2.new(1, 0, 0, 34), 30, new, Ui.Money)
+	Ui.text("Meters", if info.record then `{info.meters}m  NEW RECORD!` else `{info.meters}m`, UDim2.fromOffset(0, 88), UDim2.new(1, 0, 0, 28), 23, new, if info.record then Ui.Yellow else Ui.White)
+	for i, row in info.results do
+		local you = row.who == 0
+		local left = Ui.text("Row", `{i}. {if you then "You" else names[row.who] or "Racer"}`, UDim2.fromOffset(18, 96 + i * 27), UDim2.fromOffset(200, 26), 20, new, if you then Ui.Yellow else Ui.White)
+		left.TextXAlignment, left.TextTruncate, left.TextWrapped = Enum.TextXAlignment.Left, Enum.TextTruncate.AtEnd, false
+		Ui.text("Count", `{row.meters}m   x{row.count}`, UDim2.new(1, -140, 0, 96 + i * 27), UDim2.fromOffset(124, 26), 20, new, if you then Ui.Yellow else Ui.White).TextXAlignment = Enum.TextXAlignment.Right
+	end
+	local close = Ui.button("Ok", if #info.kinds > 0 then `NICE! {#info.kinds} BRAINROT{if #info.kinds > 1 then "S" else ""}` else "OK", UDim2.new(0.5, 0, 1, -14), UDim2.fromOffset(320, 50), Vector2.new(0.5, 1), Ui.Green, new, 26)
+	close.Activated:Connect(function()
+		new:Destroy()
+	end)
+	Ui.bounce(new)
+	task.delay(12, function()
+		new:Destroy()
+	end)
+end
+
+function RaceView.begin()
+	folder = Instance.new("Folder")
+	folder.Name = "Race"
+	folder.Parent = Workspace
+	mine = Stack.new(0.5, 10);
+	(Remotes:WaitForChild("Race") :: RemoteEvent).OnClientEvent:Connect(function(what: string, ...: any)
+		local act = EVENTS[what]
+		if act then
+			act(...)
+		end
+	end);
+	(Remotes:WaitForChild("Snap") :: UnreliableRemoteEvent).OnClientEvent:Connect(onSnap)
+	table.insert(loops, RunService.PreRender:Connect(function(dt)
+		frame(dt)
+		slowFrame()
+		local character = Players.LocalPlayer.Character
+		local head = character and character:FindFirstChild("Head") :: BasePart?
+		if head and #mine.rigs > 0 then
+			Stack.place(mine, head.CFrame * CFrame.new(0, head.Size.Y / 2, 0), os.clock(), if Runner.racing then 1.6 else 1)
+		end
+	end))
+	-- Someone who left during a race and came back still carries what they won
+	State.watch(function(state)
+		if not running then
+			Stack.set(mine, state.holding)
+		end
+	end)
+end
+
+return RaceView

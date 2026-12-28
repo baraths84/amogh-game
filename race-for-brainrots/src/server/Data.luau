@@ -1,0 +1,108 @@
+--!strict
+-- What gets saved for each player, and the check that keeps a save sensible.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Brainrots = require(Shared:WaitForChild("Brainrots"))
+local Config = require(Shared:WaitForChild("Config"))
+local Economy = require(Shared:WaitForChild("Economy"))
+
+export type Item = { id: number, kind: string, slot: number?, cash: number }
+export type Save = {
+	money: number,
+	earned: number, -- all money ever made, for the leaderboard
+	speed: number,
+	strength: number,
+	backpack: number,
+	tier: number,
+	rebirths: number,
+	best: number, -- farthest run, in meters
+	races: number,
+	wins: number,
+	nextId: number,
+	items: { Item },
+	holding: { string }, -- won in a race, but not carried into the base yet
+	found: { [string]: boolean },
+	tips: { [string]: boolean }, -- hints already shown
+	seen: number, -- when they last played
+	receipts: { [string]: number },
+}
+
+local Data = {}
+
+function Data.new(): Save
+	return {
+		money = 0, earned = 0, speed = 0, strength = 0, backpack = 0, tier = 1, rebirths = 0,
+		best = 0, races = 0, wins = 0, nextId = 1, items = {}, holding = {}, found = {}, tips = {}, seen = 0, receipts = {},
+	}
+end
+
+local function number(value: any, most: number): number
+	return if type(value) == "number" and value == value then math.clamp(value, 0, most) else 0
+end
+
+local function flags(value: any): { [string]: boolean }
+	local out = {}
+	if type(value) == "table" then
+		for key, on in value do
+			if type(key) == "string" and on == true then
+				out[key] = true
+			end
+		end
+	end
+	return out
+end
+
+-- Rebuilds a save from whatever was stored, dropping anything that makes no sense
+function Data.clean(raw: any): Save
+	local data = Data.new()
+	if type(raw) ~= "table" then
+		return data
+	end
+	data.money = number(raw.money, 1e18)
+	data.earned = number(raw.earned, 1e18)
+	data.speed = math.floor(number(raw.speed, Config.Upgrades.speed.max))
+	data.strength = math.floor(number(raw.strength, Config.Upgrades.strength.max))
+	data.backpack = math.floor(number(raw.backpack, Config.Upgrades.backpack.max))
+	data.tier = math.max(1, math.floor(number(raw.tier, #Config.BaseTiers)))
+	data.rebirths = math.floor(number(raw.rebirths, 1000))
+	data.best = number(raw.best, Config.TrackMeters)
+	data.races = math.floor(number(raw.races, 1e9))
+	data.wins = math.floor(number(raw.wins, 1e9))
+	data.seen = number(raw.seen, 1e12)
+	data.found = flags(raw.found)
+	data.tips = flags(raw.tips)
+	local slots, taken, highest = Economy.slots(data.rebirths), {}, 0
+	if type(raw.items) == "table" then
+		for _, item in raw.items do
+			if type(item) == "table" and Brainrots.ById[item.kind] and #data.items < Config.MaxItems then
+				highest += 1
+				local slot = item.slot
+				if type(slot) ~= "number" or slot < 1 or slot > slots or slot % 1 ~= 0 or taken[slot] then
+					slot = nil
+				else
+					taken[slot] = true
+				end
+				table.insert(data.items, { id = highest, kind = item.kind, slot = slot, cash = number(item.cash, 1e18) })
+			end
+		end
+	end
+	data.nextId = highest + 1
+	if type(raw.holding) == "table" then
+		for _, kind in raw.holding do
+			if Brainrots.ById[kind] and #data.holding < 20 then
+				table.insert(data.holding, kind)
+			end
+		end
+	end
+	if type(raw.receipts) == "table" then
+		for id, at in raw.receipts do
+			if type(id) == "string" and type(at) == "number" then
+				data.receipts[id] = at
+			end
+		end
+	end
+	return data
+end
+
+return Data

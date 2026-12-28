@@ -1,0 +1,198 @@
+--!strict
+-- Draws the brainrots standing in everybody's base, their names, and the money
+-- on the green pads.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Brainrots = require(Shared:WaitForChild("Brainrots"))
+local Economy = require(Shared:WaitForChild("Economy"))
+local Looks = require(Shared:WaitForChild("Looks"))
+local Rig = require(script.Parent.Rig)
+local Ui = require(script.Parent.Ui)
+
+local MOVING = 90 -- studs. Farther ones stand still, which costs nothing
+
+type Shown = { slab: BasePart, kind: string, rig: Rig.Rig, at: CFrame, seed: number }
+
+local Displays = {}
+local shown: { [BasePart]: Shown } = {}
+
+local function tag(kind: string, income: number, height: number, parent: BasePart): BillboardGui
+	local one = Brainrots.ById[kind]
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Tag"
+	gui.Size = UDim2.fromScale(9, 3.3)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, height + 2, 0)
+	gui.MaxDistance = 48
+	gui.LightInfluence = 0
+	local function line(words: string, y: number, tall: number, color: Color3)
+		local label = Ui.text("Line", words, UDim2.fromScale(0, y), UDim2.fromScale(1, tall), 20, gui, color)
+		label.TextScaled = true
+	end
+	line(one.name, 0, 0.36, Ui.White)
+	line(one.rarity, 0.35, 0.32, Brainrots.RarityById[one.rarity].color)
+	line(`${Economy.short(income)}/s`, 0.67, 0.33, Ui.Money)
+	gui.Parent = parent
+	return gui
+end
+Displays.tag = tag
+
+local function padWords(pad: BasePart, words: string)
+	local gui = pad:FindFirstChild("Money")
+	if not gui then
+		local new = Instance.new("SurfaceGui")
+		new.Name = "Money"
+		new.Face = Enum.NormalId.Top
+		new.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		new.PixelsPerStud = 30
+		new.LightInfluence = 0
+		local label = Ui.text("Words", "", UDim2.fromScale(0.04, 0.25), UDim2.fromScale(0.92, 0.5), 40, new)
+		label.TextScaled = true
+		new.Parent = pad
+		gui = new
+	end
+	((gui :: Instance):FindFirstChild("Words") :: TextLabel).Text = words
+end
+
+local function drop(slab: BasePart)
+	local old = shown[slab]
+	if old then
+		Rig.remove(old.rig)
+		shown[slab] = nil
+		local label = slab:FindFirstChild("Tag")
+		if label then
+			label:Destroy()
+		end
+	end
+end
+
+local function draw(slab: BasePart)
+	local kind = slab:GetAttribute("Kind") :: string?
+	local index = slab:GetAttribute("Index") :: number
+	local old = shown[slab]
+	if not old or old.kind ~= kind then
+		drop(slab)
+		if kind then
+			local rig = Rig.new(Looks.get(kind), slab, 1.05)
+			-- They look across the carpet, toward whoever walks in
+			local inward = if (slab:GetAttribute("Side") :: number? or 1) > 0 then math.pi / 2 else -math.pi / 2
+			local at = slab.CFrame * CFrame.new(0, 0.2, 0) * CFrame.Angles(0, inward, 0)
+			shown[slab] = { slab = slab, kind = kind, rig = rig, at = at, seed = index * 1.7 }
+			Rig.pose(rig, at, {})
+			tag(kind, slab:GetAttribute("Income") :: number? or 0, rig.height, slab)
+		end
+	elseif kind then -- the same one, but it may earn more now
+		local label = slab:FindFirstChild("Tag")
+		local income = slab:GetAttribute("Income") :: number? or 0
+		if label then
+			local lines = label:GetChildren()
+			local words = `${Economy.short(income)}/s`
+			local last = lines[#lines] :: TextLabel
+			if last.Text ~= words then
+				last.Text = words
+			end
+		end
+	end
+	local pad = slab.Parent and slab.Parent:FindFirstChild(`Pad{index}`) :: BasePart?
+	if pad then
+		local money = slab:GetAttribute("Money") :: number?
+		padWords(pad, if money and money >= 1 then `${Economy.short(money)}` else "")
+	end
+end
+
+local function lock(slab: BasePart)
+	local index, rebirths = slab:GetAttribute("Index") :: number, 0
+	while Economy.slots(rebirths) < index and rebirths < 100 do
+		rebirths += 1
+	end
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromScale(6, 1.6)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, 2.4, 0)
+	gui.MaxDistance = 60
+	local label = Ui.text("Words", `Rebirth {rebirths}`, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 20, gui, Ui.Yellow)
+	label.TextScaled = true
+	gui.Parent = slab
+end
+
+local function onSlab(slab: BasePart)
+	if string.sub(slab.Name, 1, 4) ~= "Slot" then
+		return
+	end
+	if not slab:GetAttribute("Open") then
+		lock(slab)
+		return
+	end
+	local waiting = false
+	slab.AttributeChanged:Connect(function()
+		if not waiting then -- several change at once, so draw them together
+			waiting = true
+			task.defer(function()
+				waiting = false
+				if slab.Parent then
+					draw(slab)
+				end
+			end)
+		end
+	end)
+	slab.Destroying:Connect(function()
+		drop(slab)
+	end)
+	draw(slab)
+end
+
+local function onBase(base: Instance)
+	local slots = base:WaitForChild("Slots")
+	for _, slab in slots:GetChildren() do
+		onSlab(slab :: BasePart)
+	end
+	slots.ChildAdded:Connect(function(slab)
+		onSlab(slab :: BasePart)
+	end)
+	if base:GetAttribute("Owner") ~= Players.LocalPlayer.UserId then
+		local button = base:WaitForChild("UpgradeButton", 10)
+		local prompt = button and button:WaitForChild("Prompt", 10) :: ProximityPrompt?
+		if prompt then
+			prompt.Enabled = false -- only the owner sees it
+		end
+	end
+end
+
+function Displays.start()
+	local bases = Workspace:WaitForChild("Bases")
+	bases.ChildAdded:Connect(onBase)
+	for _, base in bases:GetChildren() do
+		task.spawn(onBase, base)
+	end
+	-- The shopkeepers
+	local map = Workspace:WaitForChild("Map")
+	local keepers: { { rig: Rig.Rig, at: CFrame } } = {}
+	for i, name in { "SpeedShop", "StrengthShop" } do
+		local spot = map:WaitForChild(name):WaitForChild("Keeper") :: BasePart
+		local rig = Rig.new(Looks.racer(if i == 1 then 1 else 9), Workspace, 1.35)
+		table.insert(keepers, { rig = rig, at = CFrame.new(spot.Position) * CFrame.Angles(0, math.pi, 0) })
+	end
+	RunService.PreRender:Connect(function()
+		local camera = Workspace.CurrentCamera
+		if not camera or Players.LocalPlayer:GetAttribute("Racing") then
+			return
+		end
+		local from, time = camera.CFrame.Position, os.clock()
+		for _, one in shown do
+			if (one.at.Position - from).Magnitude < MOVING then
+				Rig.pose(one.rig, one.at, Rig.idle(time + one.seed))
+			end
+		end
+		for i, keeper in keepers do
+			if (keeper.at.Position - from).Magnitude < 160 then
+				local pose = Rig.idle(time * 0.7 + i)
+				pose.armR = CFrame.Angles(0, 0, 2.4 + math.sin(time * 6) * 0.3) -- waves at everyone
+				Rig.pose(keeper.rig, keeper.at, pose)
+			end
+		end
+	end)
+end
+
+return Displays

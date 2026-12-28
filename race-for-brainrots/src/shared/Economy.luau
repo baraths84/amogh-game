@@ -1,0 +1,142 @@
+--!strict
+-- The sums the server and the screens share: speed, weight, prices, income.
+local Brainrots = require(script.Parent:WaitForChild("Brainrots"))
+local Config = require(script.Parent:WaitForChild("Config"))
+local Zones = require(script.Parent:WaitForChild("Zones"))
+
+local Economy = {}
+
+function Economy.meters(z: number): number
+	return math.clamp(-z / Config.StudsPerMeter, 0, Config.TrackMeters)
+end
+
+-- How fast someone runs with empty hands
+function Economy.speed(level: number, rebirths: number): number
+	local bonus = 1 + Config.Rebirth.speed * math.min(rebirths, 10)
+	return math.min(Config.MaxSpeed, (Config.BaseSpeed + Config.SpeedPerLevel * level) * bonus)
+end
+
+function Economy.capacity(level: number): number
+	return Config.StartBackpack + level
+end
+
+-- What's left of your speed with these weights on your head. The heaviest one is
+-- free, so one brainrot is normal speed. With no strength, five are about half.
+function Economy.weightShare(weights: { number }, strength: number): number
+	local total, heaviest = 0, 0
+	for _, weight in weights do
+		total += weight
+		heaviest = math.max(heaviest, weight)
+	end
+	local extra = (total - heaviest) / (1 + 0.1 * strength)
+	return math.max(Config.MinSpeedShare, 1 - 0.1 * extra ^ 1.16)
+end
+
+-- The weights of a list of brainrot ids
+function Economy.weights(kinds: { string }): { number }
+	local out = {}
+	for _, kind in kinds do
+		table.insert(out, Brainrots.ById[kind].weight)
+	end
+	return out
+end
+
+function Economy.kilos(kinds: { string }): number
+	local total = 0
+	for _, kind in kinds do
+		total += Brainrots.ById[kind].weight * 10
+	end
+	return math.floor(total + 0.5)
+end
+
+function Economy.bonus(tier: number, rebirths: number): number
+	return Config.BaseTiers[tier].bonus * Config.Rebirth.money ^ rebirths
+end
+
+local function round(price: number): number
+	local size = 10 ^ math.max(0, math.floor(math.log10(price)) - 1)
+	return math.floor(price / size + 0.5) * size
+end
+
+-- The price of the next level, or nil if there isn't one
+function Economy.upgradePrice(which: string, level: number): number?
+	local upgrade = (Config.Upgrades :: any)[which]
+	return if level >= upgrade.max then nil else round(upgrade.first * upgrade.growth ^ level)
+end
+
+-- How many slots are open on each floor after this many rebirths
+function Economy.floors(rebirths: number): { number }
+	local out = { Config.FirstFloorSlots }
+	local left = rebirths
+	while left > 0 and #out < Config.MaxFloors do
+		table.insert(out, Config.WholeSideSlots + math.min(left - 1, Config.DoorSideSlots))
+		left -= 1 + Config.DoorSideSlots
+	end
+	return out
+end
+
+function Economy.slots(rebirths: number): number
+	local total = 0
+	for _, open in Economy.floors(rebirths) do
+		total += open
+	end
+	return total
+end
+
+function Economy.basePrice(tier: number): number?
+	local after = Config.BaseTiers[tier + 1]
+	return if after then after.price else nil
+end
+
+function Economy.rebirthPrice(rebirths: number): number
+	return round(Config.Rebirth.first * Config.Rebirth.growth ^ rebirths)
+end
+
+-- Money for finishing a race. Farther and faster is better.
+function Economy.prize(meters: number, place: number, bonus: number): number
+	local share = Config.RacerPrize[place] or 0.1
+	return math.floor((20 + meters * 0.5 * (1 + meters / 100) ^ 1.5) * share * bonus)
+end
+
+-- Which brainrot turns up at this distance. roll is a function returning 0 to 1.
+function Economy.find(meters: number, luck: number, roll: () -> number): string
+	local odds = Zones.at(meters).odds
+	local total = 0
+	local entries: { { id: string, weight: number } } = {}
+	for _, rarity in Brainrots.Rarities do
+		local chance = odds[rarity.id]
+		if chance then
+			local weight = chance * (1 + luck * (rarity.order - 1) / 3)
+			total += weight
+			table.insert(entries, { id = rarity.id, weight = weight })
+		end
+	end
+	local at = roll() * total
+	local picked = entries[#entries].id
+	for _, entry in entries do
+		at -= entry.weight
+		if at <= 0 then
+			picked = entry.id
+			break
+		end
+	end
+	local kinds = Brainrots.ByRarity[picked]
+	return kinds[math.min(#kinds, 1 + math.floor(roll() * #kinds))].id
+end
+
+local ENDINGS = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx" }
+function Economy.short(amount: number): string
+	local step = 1
+	amount = math.floor(amount)
+	while amount >= 1000 and step < #ENDINGS do
+		amount /= 1000
+		step += 1
+	end
+	if step == 1 then
+		return tostring(math.floor(amount))
+	end
+	local text = string.format(if amount >= 100 then "%d" else "%.1f", math.floor(amount * 10) / 10)
+	return (string.gsub(text, "%.0$", "")) .. ENDINGS[step]
+end
+
+return Economy

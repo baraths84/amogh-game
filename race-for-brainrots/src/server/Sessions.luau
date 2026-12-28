@@ -1,0 +1,203 @@
+--!strict
+-- Everyone who is playing right now, and the only place where money and
+-- brainrots change hands. Screens are told what changed; they never decide it.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Brainrots = require(Shared:WaitForChild("Brainrots"))
+local Config = require(Shared:WaitForChild("Config"))
+local Economy = require(Shared:WaitForChild("Economy"))
+local Items = require(Shared:WaitForChild("Items"))
+local Data = require(script.Parent.Data)
+
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+
+export type Session = {
+	player: Player,
+	data: Data.Save,
+	plot: number, -- which base is theirs
+	race: any?, -- the race they're in
+	passes: { [string]: boolean },
+	dirty: boolean, -- their screen needs the news
+	built: string, -- what their base looked like last time it was built
+	nextGate: number, -- when they may walk into the race again
+	friends: number, -- how many bots race them, one for each Roblox friend
+	asked: number, -- for slowing down anyone who sends too much
+}
+
+local Sessions = {}
+Sessions.all = {} :: { [Player]: Session }
+
+function Sessions.note(player: Player, text: string, tone: string?)
+	Remotes.Note:FireClient(player, text, tone or "info")
+end
+
+function Sessions.speed(session: Session): number
+	local speed = Economy.speed(session.data.speed, session.data.rebirths)
+	return if session.passes.speed then speed * Items.SpeedTimes else speed
+end
+
+function Sessions.capacity(session: Session): number
+	return Economy.capacity(session.data.backpack) + (if session.passes.bag then Items.ExtraBag else 0)
+end
+
+function Sessions.bonus(session: Session): number
+	return Economy.bonus(session.data.tier, session.data.rebirths) * (if session.passes.money then 2 else 1)
+end
+
+-- What the whole base makes in a second
+function Sessions.income(session: Session): number
+	local total = 0
+	for _, item in session.data.items do
+		if item.slot then
+			total += Brainrots.ById[item.kind].income
+		end
+	end
+	return total * Sessions.bonus(session)
+end
+
+function Sessions.earn(session: Session, amount: number)
+	amount = math.max(0, amount)
+	session.data.money += amount
+	session.data.earned += amount
+	session.dirty = true
+end
+
+-- Takes the money if they have it
+function Sessions.pay(session: Session, price: number): boolean
+	if session.data.money < price then
+		return false
+	end
+	session.data.money -= price
+	session.dirty = true
+	return true
+end
+
+function Sessions.item(session: Session, id: any): (Data.Item?, number?)
+	for index, item in session.data.items do
+		if item.id == id then
+			return item, index
+		end
+	end
+	return nil, nil
+end
+
+local function bySlot(session: Session): { [number]: Data.Item }
+	local out = {}
+	for _, item in session.data.items do
+		if item.slot then
+			out[item.slot :: number] = item
+		end
+	end
+	return out
+end
+Sessions.bySlot = bySlot
+
+function Sessions.freeSlot(session: Session): number?
+	local used = bySlot(session)
+	for slot = 1, Economy.slots(session.data.rebirths) do
+		if not used[slot] then
+			return slot
+		end
+	end
+	return nil
+end
+
+-- Money waiting on an item goes to its owner before the item moves
+function Sessions.cashIn(session: Session, item: Data.Item): number
+	local amount = math.floor(item.cash)
+	if amount >= 1 then
+		item.cash -= amount
+		Sessions.earn(session, amount)
+	end
+	return amount
+end
+
+-- Adds a brainrot. It takes a free slot, or the place of the worst one if it's better.
+function Sessions.give(session: Session, kind: string): Data.Item?
+	local data = session.data
+	if #data.items >= Config.MaxItems then
+		-- No room at all, so the worst one is sold, which may be this one
+		local worst: Data.Item? = nil
+		for _, other in data.items do
+			if not worst or Brainrots.ById[other.kind].income < Brainrots.ById[worst.kind].income then
+				worst = other
+			end
+		end
+		local sold = if worst and Brainrots.ById[worst.kind].income < Brainrots.ById[kind].income then worst.kind else kind
+		Sessions.earn(session, Brainrots.ById[sold].income * Config.SellSeconds)
+		Sessions.note(session.player, `Storage is full, so {Brainrots.ById[sold].name} was sold`, "info")
+		if sold == kind then
+			data.found[kind] = true
+			return nil
+		end
+		Sessions.take(session, (worst :: Data.Item).id)
+	end
+	local item: Data.Item = { id = data.nextId, kind = kind, slot = nil, cash = 0 }
+	data.nextId += 1
+	table.insert(data.items, item)
+	data.found[kind] = true
+	local slot = Sessions.freeSlot(session)
+	if not slot then
+		local worst: Data.Item? = nil
+		for _, other in data.items do
+			if other.slot and (not worst or Brainrots.ById[other.kind].income < Brainrots.ById[worst.kind].income) then
+				worst = other
+			end
+		end
+		if worst and Brainrots.ById[worst.kind].income < Brainrots.ById[kind].income then
+			Sessions.cashIn(session, worst)
+			slot, worst.slot = worst.slot, nil
+		end
+	end
+	item.slot = slot
+	session.dirty = true
+	return item
+end
+
+function Sessions.take(session: Session, id: number): Data.Item?
+	local item, index = Sessions.item(session, id)
+	if item and index then
+		Sessions.cashIn(session, item)
+		table.remove(session.data.items, index)
+		session.dirty = true
+	end
+	return item
+end
+
+-- Puts what they won into their base
+function Sessions.deposit(session: Session): number
+	local holding = session.data.holding
+	session.data.holding = {}
+	for _, kind in holding do
+		Sessions.give(session, kind)
+	end
+	if #holding > 0 then
+		session.dirty = true
+	end
+	return #holding
+end
+
+-- Tells a player's own screen how things stand
+function Sessions.push(session: Session)
+	session.dirty = false
+	local data = session.data
+	local items = {}
+	for _, item in data.items do
+		table.insert(items, { id = item.id, kind = item.kind, slot = item.slot })
+	end
+	Remotes.State:FireClient(session.player, {
+		money = data.money, speed = data.speed, strength = data.strength, backpack = data.backpack,
+		tier = data.tier, rebirths = data.rebirths, best = data.best, races = data.races, wins = data.wins,
+		items = items, holding = data.holding, found = data.found, tips = data.tips,
+		runSpeed = Sessions.speed(session), capacity = Sessions.capacity(session),
+		income = Sessions.income(session), bonus = Sessions.bonus(session), passes = session.passes, plot = session.plot,
+	})
+	local stats = session.player:FindFirstChild("leaderstats")
+	if stats then
+		(stats:FindFirstChild("Money") :: StringValue).Value = Economy.short(data.money);
+		(stats:FindFirstChild("Rebirths") :: IntValue).Value = data.rebirths
+	end
+end
+
+return Sessions

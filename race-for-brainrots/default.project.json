@@ -1,0 +1,38 @@
+{
+  "name": "Race for Brainrots",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": { "$path": "src/shared" },
+      "Remotes": {
+        "$className": "Folder",
+        "Ask": { "$className": "RemoteEvent" },
+        "State": { "$className": "RemoteEvent" },
+        "Note": { "$className": "RemoteEvent" },
+        "Race": { "$className": "RemoteEvent" },
+        "Trade": { "$className": "RemoteEvent" },
+        "Snap": { "$className": "UnreliableRemoteEvent" }
+      }
+    },
+    "ServerScriptService": { "Server": { "$path": "src/server" } },
+    "StarterPlayer": {
+      "$properties": { "EnableMouseLockOption": false, "CameraMaxZoomDistance": 60 },
+      "StarterPlayerScripts": { "Client": { "$path": "src/client" } }
+    },
+    "StarterGui": { "$properties": { "ScreenOrientation": "LandscapeSensor" } },
+    "Workspace": {
+      "$properties": { "StreamingEnabled": false, "FallenPartsDestroyHeight": -200 },
+      "Map": { "$path": "map/Map.model.json" }
+    },
+    "Lighting": {
+      "$properties": {
+        "ClockTime": 14, "Brightness": 2.6, "GlobalShadows": true, "ExposureCompensation": 0,
+        "Ambient": [0.59, 0.63, 0.67], "OutdoorAmbient": [0.59, 0.63, 0.67],
+        "EnvironmentDiffuseScale": 0.5, "EnvironmentSpecularScale": 0.4, "ShadowSoftness": 0.2
+      },
+      "Atmosphere": { "$className": "Atmosphere", "$properties": { "Density": 0.22, "Haze": 0.6, "Glare": 0, "Color": [0.78, 0.89, 1], "Decay": [0.6, 0.76, 0.95], "Offset": 0.1 } },
+      "Tint": { "$className": "ColorCorrectionEffect", "$properties": { "Saturation": 0.16, "Contrast": 0.05 } },
+      "Sky": { "$className": "Sky", "$properties": { "StarCount": 3000, "SunAngularSize": 14 } }
+    }
+  }
+}

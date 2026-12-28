@@ -1,0 +1,102 @@
+--!strict
+-- Every number that decides how the game plays. Change them here, nowhere else.
+local Config = {
+	-- The race
+	RaceSeconds = 120, -- a race always lasts exactly this long
+	CountdownSeconds = 3, -- 3, 2, 1 before the clock starts
+	StudsPerMeter = 4,
+	TrackMeters = 1600,
+	TrackHalfWidth = 38, -- studs from the middle to the edge you can run on
+	Bots = 5,
+	PickupEveryMeters = 5, -- one brainrot about this often
+	PickupReturns = 14, -- seconds until something new appears where one was taken
+	GrabReach = 8, -- studs
+	RacerPrize = { 1, 0.6, 0.4, 0.25, 0.15, 0.1 }, -- share of the prize for 1st, 2nd, 3rd...
+
+	-- Running
+	BaseSpeed = 20, -- studs a second with no upgrades
+	SpeedPerLevel = 1.5,
+	MaxSpeed = 82,
+	MinSpeedShare = 0.35, -- never slower than this, however much you carry
+	DashStuds = 20,
+	DashWait = 2.5,
+	BoostTimes = 1.5, -- speed on a boost pad
+	BoostSeconds = 1.6,
+	SlowTimes = 0.6, -- speed in mud, sand and lava
+
+	-- The Husatron. Its speed depends on how far its target has run.
+	Husatron = {
+		Bands = {
+			{ from = 0, speed = 14, name = "SLOW" },
+			{ from = 100, speed = 19.5, name = "NORMAL" },
+			{ from = 250, speed = 26, name = "FAST" },
+			{ from = 500, speed = 33, name = "VERY FAST" },
+			{ from = 750, speed = 41, name = "EXTREMELY FAST" },
+			{ from = 1000, speed = 50, name = "NIGHTMARE" },
+			{ from = 1300, speed = 57, name = "NIGHTMARE" },
+		},
+		StartBehind = 30, -- studs behind the start line
+		Sleeps = 4, -- seconds before he sets off
+		CatchReach = 8,
+		CatchUpGap = 200, -- farther behind than this, it runs a bit faster...
+		CatchUpTimes = 1.3,
+		LeapGap = 420, -- ...and farther than this, it jumps
+		LandBehind = 90,
+		LeapSeconds = 1.3,
+		DanceSeconds = 2.6, -- how long it celebrates a catch
+		SafeSeconds = 5.5, -- how long after a catch you can't be caught
+		FlingMin = 30, -- meters you're thrown back
+		FlingMax = 80,
+		FlingSeconds = 1.5,
+		Takes = 1, -- brainrots lost per catch, newest first
+		SnackSeconds = 2.8, -- how long a tossed brainrot keeps it busy
+		SnackReach = 200,
+		BotChance = 0.4, -- how often it goes after a bot instead of you
+		RethinkSeconds = 9,
+		Calls = { "TUNG!", "TUNG TUNG!", "TUNG TUNG TUNG!" }, -- what he shouts
+	},
+
+	-- Your base. Floor 1 has 10 slots, all open from the start. Rebirth 1 opens floor 2
+	-- with one side of 5; the next three rebirths each open a slot on the side with the
+	-- door. Rebirth 5 opens floor 3 the same way.
+	FirstFloorSlots = 10,
+	WholeSideSlots = 5,
+	DoorSideSlots = 3,
+	MaxFloors = 3,
+	-- Paid looks for the base. Each one makes everything in it earn more.
+	BaseTiers = {
+		{ name = "Gray Base", bonus = 1, price = 0 },
+		{ name = "Brick Base", bonus = 1.25, price = 5e3 },
+		{ name = "Candy Base", bonus = 1.6, price = 6e5 },
+		{ name = "Gold Base", bonus = 2, price = 12e7 },
+		{ name = "Cosmic Base", bonus = 3, price = 25e9 },
+	},
+	MaxItems = 120, -- brainrots one player can own
+	SellSeconds = 60, -- selling pays this many seconds of income
+	OfflineHours = 2,
+	OfflineShare = 0.5,
+
+	-- Upgrades: price = first * growth ^ level
+	Upgrades = {
+		speed = { max = 30, first = 25, growth = 1.85 },
+		strength = { max = 20, first = 60, growth = 2.45 },
+		backpack = { max = 7, first = 500, growth = 13 },
+	},
+	StartBackpack = 3,
+
+	Rebirth = {
+		first = 2e5,
+		growth = 10,
+		money = 1.5, -- 1.5x money each time
+		speed = 0.03, -- +3% speed each, up to 10
+		luck = 0.05, -- +5% better finds each, up to 10
+	},
+
+	TradeSlots = 6,
+	TradeSeconds = 5, -- both sides must stay ready this long
+
+	Music = { 14145627857, 14145625743, 14145620056, 14145620741, 14145622615, 14145623221 },
+	MusicVolume = 0.22,
+}
+
+return Config

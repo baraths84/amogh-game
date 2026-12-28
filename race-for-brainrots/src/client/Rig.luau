@@ -1,0 +1,114 @@
+--!strict
+-- Turns a drawing from Looks.luau into parts, and moves its arms, legs and other
+-- groups around their joints. Everything here exists only on this screen.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Looks = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Looks"))
+
+export type Rig = {
+	folder: Model,
+	parts: { BasePart },
+	places: { CFrame },
+	groups: { string },
+	joints: { [string]: Vector3 },
+	height: number,
+	out: { CFrame },
+}
+export type Pose = { [string]: CFrame }
+
+local Rig = {}
+
+function Rig.new(look: Looks.Look, parent: Instance, scale: number): Rig
+	local folder = Instance.new("Model")
+	folder.Name = "Rig"
+	local rig: Rig = { folder = folder, parts = {}, places = {}, groups = {}, joints = {}, height = look.height * scale, out = {} }
+	for name, joint in look.joints do
+		rig.joints[name] = joint * scale
+	end
+	for _, piece in look.pieces do
+		local part = Instance.new(if piece.shape == "Wedge" then "WedgePart" else "Part") :: BasePart
+		if piece.shape == "Cylinder" then
+			(part :: Part).Shape = Enum.PartType.Cylinder
+		elseif piece.shape == "Ball" then
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType = Enum.MeshType.Sphere
+			mesh.Parent = part
+		end
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanTouch = false
+		part.CanQuery = false
+		part.CastShadow = false
+		part.Size = piece.size * scale
+		part.Color = piece.color
+		part.Material = (Enum.Material :: any)[piece.material]
+		part.Transparency = piece.clear
+		part.TopSurface = Enum.SurfaceType.Smooth
+		part.BottomSurface = Enum.SurfaceType.Smooth
+		part.Parent = folder
+		table.insert(rig.parts, part)
+		table.insert(rig.places, CFrame.new(piece.place.Position * scale) * piece.place.Rotation)
+		table.insert(rig.groups, piece.group)
+	end
+	folder.Parent = parent
+	return rig
+end
+
+-- Puts it at root, standing on root's position and facing where root looks
+function Rig.pose(rig: Rig, root: CFrame, pose: Pose)
+	local frames: { [string]: CFrame } = {}
+	local body = pose.body
+	local base = root
+	if body then -- the body carries everything but the legs along
+		local joint = rig.joints.body
+		base = root * CFrame.new(joint) * body * CFrame.new(-joint)
+	end
+	for i, group in rig.groups do
+		local frame = frames[group]
+		if not frame then
+			local turn, joint = pose[group], rig.joints[group]
+			local from = if string.sub(group, 1, 3) == "leg" then root else base
+			frame = if turn and joint and group ~= "body" then from * CFrame.new(joint) * turn * CFrame.new(-joint) else from
+			frames[group] = frame
+		end
+		rig.out[i] = frame * rig.places[i]
+	end
+	if rig.folder:IsDescendantOf(Workspace) then
+		Workspace:BulkMoveTo(rig.parts, rig.out, Enum.BulkMoveMode.FireCFrameChanged)
+	else
+		for i, part in rig.parts do
+			part.CFrame = rig.out[i]
+		end
+	end
+end
+
+-- Legs and arms swinging. phase goes up as it runs, power is 0 to 1.
+function Rig.run(phase: number, power: number): Pose
+	local swing = math.sin(phase) * power
+	return {
+		legL = CFrame.Angles(swing, 0, 0),
+		legR = CFrame.Angles(-swing, 0, 0),
+		armL = CFrame.Angles(-swing * 0.9, 0, 0),
+		armR = CFrame.Angles(swing * 0.9, 0, 0),
+		body = CFrame.new(0, math.abs(math.cos(phase)) * 0.35 * power, 0) * CFrame.Angles(-0.12 * power, 0, math.sin(phase) * 0.05 * power),
+		spin = CFrame.Angles(0, phase * 0.5, 0),
+	}
+end
+
+-- Hopping on the spot, like something very pleased with itself
+function Rig.idle(time: number): Pose
+	local hop = math.abs(math.sin(time * 2.6))
+	return {
+		body = CFrame.new(0, hop * 0.3, 0) * CFrame.Angles(0, 0, math.sin(time * 2.6) * 0.07),
+		armL = CFrame.Angles(0, 0, -hop * 0.35),
+		armR = CFrame.Angles(0, 0, hop * 0.35),
+		flame = CFrame.new(0, 0, hop * 0.3),
+	}
+end
+
+function Rig.remove(rig: Rig)
+	rig.folder:Destroy()
+end
+
+return Rig

@@ -1,0 +1,79 @@
+# Race for Brainrots: guide by stage
+
+Everything below is already in `race-for-brainrots.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
+
+**Before you start:** open the file in Roblox Studio and press **Play**. In Studio only, a purple **TEST** button at the top right gives money, levels, brainrots, a rebirth, +200 m in a race, or "5 seconds left".
+
+**Where the scripts are**
+
+| Place in Explorer | What's in it |
+| --- | --- |
+| ServerScriptService > Server (Script) | The rules. Everything that counts happens here. 14 ModuleScripts inside |
+| ReplicatedStorage > Shared (Folder) | Numbers, brainrots, valleys, looks. 7 ModuleScripts |
+| StarterPlayer > StarterPlayerScripts > Client (LocalScript) | What a player sees and hears. 13 ModuleScripts inside |
+| ReplicatedStorage > Remotes (Folder) | Ask, State, Note, Race, Trade, Snap: how screens and server talk |
+| Workspace > Map | The plaza, entrance, shops, leaderboards and track |
+
+Bases are built by the game when a player joins, in Workspace > Bases.
+
+## Stage 1: map and bases
+- **Scripts:** Server > Bases. Shared > Plots (where things stand), Zones (the 7 valleys).
+- **Objects:** Workspace > Map > Plaza, Gate, SpeedShop, StrengthShop, Boards, Track.
+- **Test:** press Play. You see the race entrance, a shop on each side, and your base in the half circle with your name on it.
+
+## Stage 2: the race
+- **Scripts:** Server > Race, Course, Guard. Client > RaceView, Runner, Arrow.
+- **Objects:** Map > Gate > Entry (invisible, starts the race).
+- **Test:** follow the arrow and walk in. After 3, 2, 1 the clock runs from 2:00 to 0:00 and you're back by your base. The RACE button does the same.
+
+## Stage 3: racers
+- **Scripts:** Server > Racers. Client > Friends.
+- **Test:** the other five are your Roblox friends, with names and avatars. With fewer than 5 friends there are fewer racers. Someone with no friends gets made-up racers.
+
+## Stage 4: the Husatron
+- **Scripts:** Server > Husatron. Numbers in Shared > Config > `Husatron`.
+- **Test:** stand still in a race. He bonks you, your newest brainrot is gone, and you fly 30 to 80 meters back. Tap a brainrot card while he's close: he stops to eat it.
+- **To change his look or name:** his model is `MAKE.husatron` in Shared > Looks, his sounds are `Tung` and `Bonk` in Client > Sounds, and what he shouts is `Calls` in Config. His name is in the texts of Client > Hud and RaceView.
+
+## Stage 5: carrying
+- **Scripts:** Server > Race (checks each pick-up). Client > Stack. The sums are in Shared > Economy.
+- **Test:** pick up several. The pile grows, kilos go up, speed goes down right away. You start with room for 3.
+
+## Stage 6: the 50 brainrots
+- **Scripts:** Shared > Brainrots (name, rarity, income, weight), Looks (their models). Chances per valley are in Zones.
+- **Test:** open INDEX. TEST > "6 brainrots" gives one of each rarity.
+
+## Stage 7: money and upgrades
+- **Scripts:** Server > Shop, Sessions. Prices in Shared > Config.
+- **Test:** after a race, walk into the green COLLECT ZONE. The brainrots stand in your base and money shows on the green pads. Step on a pad to take it. Step on the circle at a shop to buy speed, strength or backpack. The yellow ball at the end of the carpet upgrades the base.
+
+## Stage 8: screen and animations
+- **Scripts:** Client > Hud, Panels, Ui, Rig, Displays, Skies, Sounds.
+- **Test:** press every button. In Studio's Device Emulator, pick a phone: there's a DASH button in races. On a computer, dash is Q.
+
+## Stage 9: saving, trading, rebirths
+- **Scripts:** Server > Saves, Data, Trades, Boards, Store.
+- **Test saving:** publish first, then turn on Game Settings > Security > **Enable Studio Access to API Services**. Play, stop, and play again.
+- **Test trading:** use Studio's local server test with 2 players. TRADE > ASK, and the other one says YES.
+- **Test rebirths:** TEST > "Rebirth". Rebirth 1 opens floor 2 with 5 slots, and 2, 3 and 4 each add one on the door side. Rebirth 5 opens floor 3 the same way.
+
+## Stage 10: testing
+- The code comes with 154 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
+- In Studio, open View > Output. Send any red text to Claude.
+
+# Publish
+
+1. **File > Publish to Roblox As...** and make a **new** game. Don't pick Anime Aura Trainer, or it gets replaced.
+2. In the game's settings, set the **maximum players to 8**. The half circle has 8 bases.
+3. Upload `art/icon.png` and the three thumbnails.
+4. Fill in the content questionnaire in the [Creator Dashboard](https://create.roblox.com/dashboard/creations). Nothing sold for Robux here is random. Players can trade brainrots with each other.
+5. For Robux, create these and put their numbers in Shared > Items, or send them to Claude. Until then they stay hidden.
+
+| Type | Name | Suggested price |
+| --- | --- | --- |
+| Pass | 2x Money | 149 |
+| Pass | Turbo Shoes (15% faster) | 99 |
+| Pass | Giant Backpack (carry 2 more) | 99 |
+| Developer product | Money Truck (30 minutes of income) | 39 |
+
+**Updating later:** open the new file, then File > Publish to Roblox As... and pick this same game. Progress is kept. Changes made by hand in Studio are lost with a new file, so tell Claude about them.

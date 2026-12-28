@@ -1,0 +1,1179 @@
+--!strict
+-- What everything alive looks like, built from plain parts: the brainrots, the
+-- Husatron, and racers for players who have no Roblox friends yet. Nothing here is copied or uploaded.
+-- All of them stand on y = 0 and face -Z. Parts belong to a group, such as "legL",
+-- so Rig.luau can move that group around its joint.
+export type Piece = {
+	group: string,
+	shape: string, -- "Block", "Ball" (any oval), "Cylinder" (lies along X), "Wedge"
+	size: Vector3,
+	place: CFrame,
+	color: Color3,
+	material: string,
+	clear: number,
+}
+export type Look = { pieces: { Piece }, joints: { [string]: Vector3 }, height: number }
+
+local Looks = {}
+
+local function rgb(r: number, g: number, b: number): Color3
+	return Color3.fromRGB(r, g, b)
+end
+local WHITE, BLACK, PINK = rgb(255, 255, 255), rgb(24, 22, 28), rgb(255, 140, 165)
+local GREY, STEEL, GOLD, WOOD = rgb(120, 124, 136), rgb(196, 204, 216), rgb(255, 200, 48), rgb(150, 98, 56)
+local RED, ORANGE, YELLOW, GREEN = rgb(236, 62, 56), rgb(255, 146, 44), rgb(255, 220, 66), rgb(82, 190, 84)
+local BLUE, SKY, PURPLE, BROWN = rgb(52, 112, 232), rgb(128, 214, 255), rgb(150, 84, 224), rgb(120, 76, 46)
+
+local Build = {}
+Build.__index = Build
+type Builder = typeof(setmetatable({} :: { look: Look, group: string }, Build))
+
+local function start(): Builder
+	return setmetatable({ look = { pieces = {}, joints = { body = Vector3.new(0, 1.6, 0) }, height = 5 }, group = "body" }, Build)
+end
+
+-- x, y, z is where its middle is; turns are in degrees
+function Build.add(self: Builder, shape: string, x: number, y: number, z: number, w: number, h: number, d: number, color: Color3, turnX: number?, turnY: number?, turnZ: number?, material: string?, clear: number?)
+	local turn = CFrame.Angles(math.rad(turnX or 0), math.rad(turnY or 0), math.rad(turnZ or 0))
+	table.insert(self.look.pieces, {
+		group = self.group, shape = shape, size = Vector3.new(w, h, d), place = CFrame.new(x, y, z) * turn,
+		color = color, material = material or "SmoothPlastic", clear = clear or 0,
+	})
+end
+function Build.box(self: Builder, x: number, y: number, z: number, w: number, h: number, d: number, color: Color3, tx: number?, ty: number?, tz: number?, material: string?)
+	self:add("Block", x, y, z, w, h, d, color, tx, ty, tz, material)
+end
+function Build.ball(self: Builder, x: number, y: number, z: number, w: number, h: number, d: number, color: Color3, tx: number?, ty: number?, tz: number?, material: string?)
+	self:add("Ball", x, y, z, w, h, d, color, tx, ty, tz, material)
+end
+-- A round pillar: h tall, w across
+function Build.post(self: Builder, x: number, y: number, z: number, w: number, h: number, color: Color3, tx: number?, tz: number?, material: string?)
+	self:add("Cylinder", x, y, z, h, w, w, color, tx, 0, (tz or 0) + 90, material)
+end
+-- A coin facing forward
+function Build.disc(self: Builder, x: number, y: number, z: number, w: number, thick: number, color: Color3, material: string?)
+	self:add("Cylinder", x, y, z, thick, w, w, color, 0, 90, 0, material)
+end
+function Build.wheel(self: Builder, x: number, y: number, z: number, w: number, thick: number, color: Color3)
+	self:add("Cylinder", x, y, z, thick, w, w, color)
+end
+
+-- Big round eyes that don't quite agree on where to look
+function Build.eyes(self: Builder, y: number, z: number, apart: number, size: number, sleepy: Color3?)
+	for _, side in { -1, 1 } do
+		local x = side * apart / 2
+		self:ball(x, y, z, size, size * 1.1, size * 0.6, WHITE)
+		self:ball(x + size * 0.1, y - side * size * 0.07, z - size * 0.24, size * 0.46, size * 0.52, size * 0.2, BLACK)
+		self:ball(x + size * 0.2, y + size * 0.14, z - size * 0.32, size * 0.15, size * 0.15, size * 0.08, WHITE)
+		if sleepy then
+			self:ball(x, y + size * 0.26, z - size * 0.03, size * 1.08, size * 0.66, size * 0.7, sleepy)
+		end
+	end
+end
+function Build.grin(self: Builder, y: number, z: number, width: number)
+	self:ball(0, y, z, width, width * 0.42, 0.2, BLACK)
+	self:ball(0, y - width * 0.08, z - 0.06, width * 0.6, width * 0.2, 0.16, PINK)
+	self:box(0, y + width * 0.12, z - 0.07, width * 0.5, width * 0.12, 0.12, WHITE)
+end
+
+-- Two legs in big shoes. top is where they join the body.
+function Build.legs(self: Builder, top: number, apart: number, thick: number, leg: Color3, shoe: Color3)
+	local before = self.group
+	for _, side in { -1, 1 } do
+		self.group = if side < 0 then "legL" else "legR"
+		self.look.joints[self.group] = Vector3.new(side * apart / 2, top, 0)
+		self:post(side * apart / 2, top / 2 + 0.15, 0, thick, top, leg)
+		self:ball(side * apart / 2, 0.32, -0.22, thick * 1.9, 0.68, thick * 2.9, shoe)
+		self:box(side * apart / 2, 0.1, -0.22, thick * 1.7, 0.2, thick * 2.6, WHITE)
+	end
+	self.group = before
+end
+function Build.arms(self: Builder, y: number, apart: number, thick: number, length: number, color: Color3, hand: Color3, out: number?)
+	local before = self.group
+	for _, side in { -1, 1 } do
+		self.group = if side < 0 then "armL" else "armR"
+		self.look.joints[self.group] = Vector3.new(side * apart / 2, y, 0)
+		local turn = math.rad(out or 24)
+		local dx, dy = math.sin(turn) * length, math.cos(turn) * length
+		self:post(side * (apart / 2 + dx / 2), y - dy / 2, 0, thick, length, color, 0, side * (out or 24))
+		self:ball(side * (apart / 2 + dx), y - dy, 0, thick * 1.7, thick * 1.7, thick * 1.7, hand)
+	end
+	self.group = before
+end
+function Build.joint(self: Builder, group: string, x: number, y: number, z: number)
+	self.group = group
+	self.look.joints[group] = Vector3.new(x, y, z)
+end
+
+local MAKE: { [string]: (Builder) -> () } = {}
+
+-- COMMON
+function MAKE.toast(b)
+	b:legs(1.3, 1.1, 0.4, rgb(214, 160, 96), RED)
+	b:box(0, 2.7, 0, 2.7, 2.4, 0.8, rgb(176, 106, 48))
+	b:box(0, 2.7, -0.06, 2.3, 2.1, 0.8, rgb(250, 214, 150))
+	b:ball(-0.65, 3.95, 0, 1.5, 1.1, 0.82, rgb(176, 106, 48))
+	b:ball(0.65, 3.95, 0, 1.5, 1.1, 0.82, rgb(176, 106, 48))
+	b:box(0.55, 3.75, -0.42, 0.9, 0.7, 0.24, rgb(255, 240, 130), 0, 0, 14)
+	b:eyes(3, -0.45, 0.95, 0.8)
+	b:grin(2.1, -0.46, 1)
+	b:arms(2.9, 2.7, 0.3, 1.1, rgb(214, 160, 96), WHITE, 40)
+	b.look.height = 4.6
+end
+function MAKE.banana(b)
+	for _, z in { -1.1, 1.1 } do
+		b:wheel(-0.5, 0.35, z, 0.7, 0.3, BLACK)
+		b:wheel(0.5, 0.35, z, 0.7, 0.3, BLACK)
+	end
+	b:box(0, 0.78, 0, 1.4, 0.2, 3.6, RED)
+	b:box(0, 0.95, -2, 1.4, 0.2, 0.7, RED, 28)
+	b:legs(1.9, 0.8, 0.3, YELLOW, SKY)
+	b:ball(0, 2.4, 0.1, 1.5, 2, 1.5, YELLOW, 10)
+	b:ball(0, 3.5, 0, 1.4, 2, 1.4, YELLOW, -4)
+	b:ball(0, 4.5, -0.25, 1.05, 1.7, 1.05, YELLOW, -22)
+	b:post(0, 5.35, -0.65, 0.35, 0.7, BROWN, -24)
+	b:eyes(3.8, -0.7, 0.75, 0.75)
+	b:grin(3.05, -0.72, 0.85)
+	b:arms(3.1, 1.3, 0.25, 1.2, YELLOW, WHITE, 70)
+	b.look.height = 5.6
+end
+function MAKE.sock(b)
+	b:legs(1.1, 1.1, 0.35, rgb(190, 206, 160), BROWN)
+	b:ball(0, 1.6, -0.7, 1.9, 1.5, 2.7, rgb(236, 240, 214))
+	b:post(0, 2.9, 0.2, 1.7, 2.8, rgb(236, 240, 214))
+	b:post(0, 4.2, 0.2, 1.95, 0.7, RED)
+	b:post(0, 3.55, 0.2, 1.78, 0.35, BLUE)
+	b:ball(0, 1.6, -1.8, 1.4, 1.1, 0.8, BLUE)
+	b:eyes(2.75, -0.7, 0.9, 0.9)
+	b:grin(1.75, -2.16, 0.8)
+	for i, spot in { Vector3.new(-1.3, 4.6, 0), Vector3.new(1.35, 5.1, 0.3), Vector3.new(-0.6, 5.4, 0.2) } do
+		b:ball(spot.X, spot.Y, spot.Z, 0.7 - i * 0.1, 0.45, 0.5, rgb(150, 206, 72))
+	end
+	b.look.height = 5.4
+end
+function MAKE.duck(b)
+	b:legs(1, 0.9, 0.3, ORANGE, ORANGE)
+	b:ball(0, 1.8, 0.1, 2.3, 1.9, 2.8, YELLOW)
+	b:ball(0, 2.1, 1.5, 0.9, 0.7, 1, YELLOW, 35)
+	b:ball(-1.15, 1.85, 0.1, 0.45, 1.1, 1.7, rgb(246, 196, 44))
+	b:ball(1.15, 1.85, 0.1, 0.45, 1.1, 1.7, rgb(246, 196, 44))
+	b:ball(0, 3.25, -0.7, 1.7, 1.6, 1.6, YELLOW)
+	b:ball(0, 3, -1.6, 1, 0.4, 0.9, ORANGE)
+	b:eyes(3.5, -1.3, 0.8, 0.6)
+	b:post(0, 4.6, -0.6, 0.14, 1.6, STEEL)
+	b:ball(0, 5.2, -0.6, 3.2, 1.1, 3.2, PURPLE)
+	b:ball(0, 5.24, -0.6, 1.5, 1.2, 3.24, PINK)
+	b:ball(0, 5.85, -0.6, 0.25, 0.4, 0.25, STEEL)
+	b.look.height = 6
+end
+function MAKE.cactus(b)
+	b:legs(0.9, 1, 0.4, rgb(58, 146, 72), ORANGE)
+	b:post(0, 1.2, 0, 2.1, 0.9, rgb(206, 104, 62))
+	b:post(0, 1.6, 0, 2.4, 0.35, rgb(226, 124, 76))
+	b:post(0, 2.8, 0, 1.7, 2.2, rgb(74, 176, 86))
+	b:ball(0, 3.9, 0, 1.7, 1.5, 1.7, rgb(74, 176, 86))
+	for _, x in { -0.55, 0, 0.55 } do
+		b:box(x, 2.8, -0.72 - (if x == 0 then 0.13 else 0), 0.08, 2.2, 0.08, rgb(170, 230, 130))
+	end
+	b:ball(0, 4.8, 0, 1, 0.6, 1, PINK)
+	b:ball(0, 5, 0, 0.4, 0.4, 0.4, YELLOW)
+	b:eyes(3.6, -0.72, 0.8, 0.72)
+	b:grin(2.8, -0.86, 0.9)
+	b:arms(2.9, 1.6, 0.6, 1.3, rgb(74, 176, 86), rgb(92, 196, 100), 100)
+	b.look.height = 5.2
+end
+
+-- UNCOMMON
+function MAKE.mouse(b)
+	b:legs(0.9, 0.8, 0.3, PINK, SKY)
+	b:ball(0, 1.4, 0, 1.2, 1, 1.2, rgb(226, 164, 92))
+	b:post(0, 2, 0, 1.7, 0.9, rgb(226, 164, 92))
+	b:post(0, 2.5, 0, 2.3, 0.4, rgb(202, 136, 66))
+	b:ball(0, 3.1, 0, 2.5, 1.5, 2.5, rgb(255, 176, 206))
+	b:ball(0, 4, -0.05, 1.9, 1.6, 1.8, rgb(206, 210, 222))
+	for _, side in { -1, 1 } do
+		b:disc(side * 1.05, 4.95, 0.1, 1.3, 0.25, rgb(206, 210, 222))
+		b:disc(side * 1.05, 4.95, -0.04, 0.85, 0.12, PINK)
+		b:box(side * 0.85, 3.75, -0.9, 0.9, 0.05, 0.05, BLACK, 0, 0, side * 8)
+	end
+	b:ball(0, 3.8, -1, 0.35, 0.3, 0.3, RED)
+	b:eyes(4.3, -0.76, 0.85, 0.7)
+	b:ball(0.5, 4.95, 0, 0.55, 0.55, 0.55, RED)
+	b.look.height = 5.6
+end
+function MAKE.pizza(b)
+	b:legs(1.3, 1.5, 0.7, rgb(150, 172, 206), RED)
+	b:ball(0, 2.5, 0.2, 2.9, 2.6, 2.9, rgb(150, 172, 206))
+	b:ball(0, 3.8, -0.6, 2.2, 2, 2, rgb(150, 172, 206))
+	for _, side in { -1, 1 } do
+		b:disc(side * 1.85, 4, -0.4, 2.4, 0.24, rgb(206, 136, 62))
+		b:disc(side * 1.85, 4, -0.5, 2, 0.2, rgb(255, 208, 84))
+		for _, spot in { Vector2.new(-0.4, 0.4), Vector2.new(0.42, 0.2), Vector2.new(-0.1, -0.5) } do
+			b:disc(side * 1.85 + spot.X, 4 + spot.Y, -0.6, 0.55, 0.14, RED)
+		end
+	end
+	b:ball(0, 3.3, -1.7, 0.8, 0.8, 1.2, rgb(150, 172, 206))
+	b:ball(0, 2.6, -2.1, 0.65, 1.5, 0.65, rgb(150, 172, 206))
+	b:ball(0, 1.95, -2.4, 0.55, 0.55, 0.9, rgb(150, 172, 206))
+	b:eyes(4.2, -1.45, 1, 0.8)
+	b.look.height = 5.2
+end
+function MAKE.snail(b)
+	b:ball(0, 0.5, 0, 1.6, 1, 4.6, rgb(255, 214, 150))
+	b:ball(0, 1.4, -1.8, 1.2, 2.2, 1.1, rgb(255, 214, 150), 12)
+	for _, side in { -1, 1 } do
+		b:post(side * 0.4, 2.8, -1.9, 0.18, 1, rgb(255, 214, 150), 0, side * -14)
+	end
+	b:eyes(3.35, -1.95, 1, 0.72)
+	b:grin(1.8, -2.36, 0.7)
+	b:add("Cylinder", 0, 2, 0.5, 3.2, 2.2, 2.2, BLUE, 0, 90, 0)
+	b:ball(0, 2, -1.1, 2.2, 2.2, 2, RED)
+	b:add("Cylinder", 0, 2, 0.2, 0.4, 2.3, 2.3, YELLOW, 0, 90, 0)
+	b:add("Cylinder", 0, 2, 2.3, 0.6, 1.6, 1.6, GREY, 0, 90, 0)
+	for _, side in { -1, 1 } do
+		b:box(side * 1.35, 2, 1.7, 1, 0.2, 1.1, RED, 0, side * -20)
+	end
+	b:box(0, 3.35, 1.7, 0.2, 1, 1.1, RED, -20)
+	b:joint("flame", 0, 2, 2.6)
+	b:ball(0, 2, 3.1, 1.1, 1.1, 1.9, ORANGE, 0, 0, 0, "Neon")
+	b:ball(0, 2, 2.9, 0.6, 0.6, 1.3, YELLOW, 0, 0, 0, "Neon")
+	b.look.height = 3.8
+end
+function MAKE.teapot(b)
+	b:legs(1.1, 1.1, 0.4, PURPLE, PURPLE)
+	for _, side in { -1, 1 } do
+		b:post(side * 1.2, 0.7, 0.8, 0.4, 1.5, PURPLE, 20, side * 30)
+		b:post(side * 1.3, 0.7, -0.6, 0.4, 1.5, PURPLE, -20, side * 34)
+	end
+	b:ball(0, 2.5, 0, 3, 2.6, 3, rgb(120, 218, 206))
+	b:ball(0, 2.5, 0, 3.06, 0.6, 3.06, WHITE)
+	b:ball(0, 3.75, 0, 1.7, 0.6, 1.7, WHITE)
+	b:ball(0, 4.15, 0, 0.5, 0.5, 0.5, GOLD)
+	b:post(1.8, 2.9, 0, 0.5, 1.6, rgb(120, 218, 206), 0, -46)
+	b:box(-1.7, 3.1, 0, 0.9, 0.3, 0.4, rgb(120, 218, 206))
+	b:box(-2.05, 2.5, 0, 0.3, 1.4, 0.4, rgb(120, 218, 206))
+	b:box(-1.7, 1.9, 0, 0.9, 0.3, 0.4, rgb(120, 218, 206))
+	b:eyes(3, -1.24, 1, 0.8)
+	b:grin(2.1, -1.36, 0.9)
+	b:ball(2.6, 4, 0, 0.6, 0.6, 0.6, WHITE)
+	b:ball(2.9, 4.6, 0, 0.45, 0.45, 0.45, WHITE)
+	b.look.height = 4.7
+end
+function MAKE.crab(b)
+	b:box(0, 0.25, 0, 2.2, 0.5, 4, WHITE)
+	b:box(0, 0.95, 0.3, 2, 1.1, 3.2, SKY)
+	b:ball(0, 0.85, -1.4, 2, 1.1, 1.3, WHITE)
+	b:box(0, 1.8, 1.2, 1.9, 1.4, 1.3, SKY)
+	for i = 0, 2 do
+		b:box(0, 1.55 + i * 0.05, -0.6 + i * 0.5, 1.3, 0.12, 0.16, WHITE)
+	end
+	b:ball(0, 2.7, 0.3, 2.7, 1.8, 2.1, RED)
+	for _, side in { -1, 1 } do
+		b:post(side * 0.45, 3.7, -0.2, 0.16, 0.8, RED)
+		b:box(side * 1.3, 1.8, 0.2, 0.2, 1.1, 0.2, RED, 0, 0, side * 24)
+	end
+	b:eyes(4.2, -0.3, 0.9, 0.7)
+	b:grin(2.7, -0.72, 0.9)
+	b:arms(2.9, 2.5, 0.4, 1, RED, RED, 120)
+	for _, side in { -1, 1 } do
+		b.group = if side < 0 then "armL" else "armR"
+		b:ball(side * 2.3, 3.8, 0, 1.1, 1.2, 0.7, RED)
+		b:box(side * 2.3, 4.3, 0, 0.2, 0.7, 0.8, rgb(150, 26, 30))
+	end
+	b.look.height = 4.7
+end
+
+-- UNCOMMON AND LEGENDARY
+function MAKE.penguin(b)
+	b:legs(0.7, 1.1, 0.4, ORANGE, ORANGE)
+	b:post(0, 1.2, 0, 2.6, 1, GREY)
+	b:disc(0, 1.2, -1.28, 0.5, 0.15, RED)
+	b:add("Cylinder", 0, 3, 0, 2.7, 2.4, 2.4, SKY, 0, 0, 90, "Glass", 0.55)
+	b:ball(0, 2.8, 0, 1.9, 2.5, 1.8, rgb(38, 44, 66))
+	b:ball(0, 2.6, -0.3, 1.4, 1.9, 1.4, WHITE)
+	b:ball(0, 3.05, -1.06, 0.5, 0.35, 0.7, ORANGE)
+	b:eyes(3.55, -0.75, 0.75, 0.6)
+	b:post(0, 4.5, 0, 2.5, 0.4, rgb(38, 44, 66))
+	b:post(0, 4.9, 0, 0.9, 0.5, RED)
+	b:joint("spin", 0, 1.8, 0)
+	b:box(0, 1.85, 0, 2, 0.12, 0.3, STEEL)
+	b.look.height = 5.2
+end
+function MAKE.pig(b)
+	b:legs(1.1, 1.3, 0.45, PINK, BLACK)
+	b:box(0, 2.4, 0.1, 3, 2, 2.4, STEEL, 0, 0, 0, "Metal")
+	b:box(0, 3.45, 0.1, 2.6, 0.2, 2, GREY)
+	b:box(-0.5, 3.9, 0.1, 0.5, 1.5, 1.6, rgb(226, 160, 84))
+	b:box(0.5, 3.8, 0.1, 0.5, 1.4, 1.6, rgb(226, 160, 84))
+	b:ball(0, 2.5, -1.2, 2.2, 1.9, 1.2, PINK)
+	b:ball(0, 2.3, -1.85, 0.95, 0.7, 0.5, rgb(255, 106, 142))
+	b:ball(-0.2, 2.3, -2.1, 0.18, 0.28, 0.12, rgb(150, 40, 70))
+	b:ball(0.2, 2.3, -2.1, 0.18, 0.28, 0.12, rgb(150, 40, 70))
+	b:eyes(2.95, -1.62, 1, 0.6)
+	b:arms(2.9, 3, 0.18, 0.3, WHITE, WHITE, 90)
+	for _, side in { -1, 1 } do
+		b.group = if side < 0 then "armL" else "armR"
+		b:ball(side * 2.5, 3.2, 0.3, 1.9, 0.3, 1.1, WHITE, 0, 0, side * 22)
+		b:ball(side * 2.3, 2.85, 0.4, 1.4, 0.26, 0.9, rgb(226, 236, 255), 0, 0, side * 8)
+	end
+	b.look.height = 4.8
+end
+function MAKE.hippo(b)
+	b:post(0, 0.2, 0, 4, 0.35, WHITE)
+	b:post(0, 1.5, 0, 3, 2.4, rgb(255, 92, 92))
+	b:post(0, 1.6, 0, 3.06, 0.6, WHITE)
+	b:box(2, 2.1, 0, 0.9, 0.3, 0.4, rgb(255, 92, 92))
+	b:box(2.3, 1.5, 0, 0.3, 1.4, 0.4, rgb(255, 92, 92))
+	b:box(2, 1, 0, 0.9, 0.3, 0.4, rgb(255, 92, 92))
+	b:post(0, 2.66, 0, 2.7, 0.12, rgb(92, 54, 32))
+	b:ball(0, 3.6, 0, 2.3, 2, 2.1, rgb(158, 128, 190))
+	b:ball(0, 3.2, -1, 2.3, 1.4, 1.6, rgb(180, 150, 208))
+	b:ball(-0.5, 3.6, -1.7, 0.25, 0.2, 0.2, BLACK)
+	b:ball(0.5, 3.6, -1.7, 0.25, 0.2, 0.2, BLACK)
+	b:box(-0.4, 2.65, -1.65, 0.35, 0.4, 0.2, WHITE)
+	b:box(0.4, 2.65, -1.65, 0.35, 0.4, 0.2, WHITE)
+	b:ball(-0.85, 4.6, 0.1, 0.6, 0.6, 0.4, rgb(158, 128, 190))
+	b:ball(0.85, 4.6, 0.1, 0.6, 0.6, 0.4, rgb(158, 128, 190))
+	b:eyes(4.2, -0.75, 1, 0.66)
+	b.look.height = 5
+end
+function MAKE.giraffe(b)
+	b:legs(1.6, 1.1, 0.45, rgb(255, 200, 92), BROWN)
+	b:ball(0, 2.2, 0.3, 2, 1.7, 2.6, rgb(255, 200, 92))
+	for _, spot in { Vector3.new(0.95, 2.3, 0), Vector3.new(-0.95, 2.1, 0.8), Vector3.new(0.9, 2.2, 1), Vector3.new(-0.95, 2.5, -0.2) } do
+		b:ball(spot.X, spot.Y, spot.Z, 0.24, 0.6, 0.6, BROWN)
+	end
+	b:post(0, 3.2, -0.5, 0.6, 2.2, GREY)
+	b:box(0, 5, -0.5, 1.5, 3, 1.1, rgb(44, 48, 56))
+	b:disc(0, 5.95, -1.1, 0.8, 0.3, RED, "Neon")
+	b:disc(0, 5, -1.1, 0.8, 0.3, YELLOW, "Neon")
+	b:disc(0, 4.05, -1.1, 0.8, 0.3, GREEN, "Neon")
+	b:ball(0, 7.1, -0.7, 1.4, 1.2, 1.6, rgb(255, 200, 92))
+	b:ball(0, 6.85, -1.45, 1, 0.7, 0.9, rgb(255, 226, 164))
+	b:eyes(7.35, -1.2, 0.9, 0.62)
+	for _, side in { -1, 1 } do
+		b:post(side * 0.35, 7.95, -0.6, 0.16, 0.7, BROWN)
+		b:ball(side * 0.35, 8.35, -0.6, 0.35, 0.35, 0.35, BROWN)
+	end
+	b.look.height = 8.4
+end
+function MAKE.koala(b)
+	b:post(0, 0.2, 0, 2.6, 0.4, WOOD)
+	b:post(0, 2.6, 0, 0.35, 4.8, GOLD)
+	b:ball(0, 2, -0.7, 1.7, 1.8, 1.4, rgb(150, 160, 178))
+	b:ball(0, 1.9, -1.2, 1.1, 1.3, 0.7, WHITE)
+	b:ball(0, 3.4, -0.8, 1.9, 1.6, 1.5, rgb(150, 160, 178))
+	for _, side in { -1, 1 } do
+		b:ball(side * 1.1, 3.9, -0.7, 0.9, 0.9, 0.5, rgb(150, 160, 178))
+		b:ball(side * 1.1, 3.9, -0.9, 0.5, 0.5, 0.3, PINK)
+		b:ball(side * 0.6, 2.4, -0.3, 0.6, 0.5, 1.3, rgb(150, 160, 178), 0, side * 24)
+		b:ball(side * 0.6, 1.3, -0.3, 0.6, 0.5, 1.4, rgb(150, 160, 178), 0, side * 24)
+	end
+	b:ball(0, 3.3, -1.55, 0.5, 0.7, 0.4, BLACK)
+	b:eyes(3.65, -1.35, 1, 0.6, rgb(126, 136, 156))
+	b:post(0, 5.2, 0, 3, 0.7, rgb(255, 226, 150), 0, 0, "Neon")
+	b:post(0, 5.8, 0, 2.3, 0.7, rgb(255, 236, 180), 0, 0, "Neon")
+	b:post(0, 6.3, 0, 1.6, 0.4, rgb(255, 226, 150), 0, 0, "Neon")
+	b.look.height = 6.5
+end
+
+-- MORE COMMON ONES
+function MAKE.egg(b)
+	b:legs(1.1, 1, 0.35, YELLOW, RED)
+	b:ball(0, 2.7, 0, 2.4, 3, 2.3, rgb(255, 244, 224))
+	b:ball(0, 3.7, 0.1, 2.6, 1.8, 2.6, BLUE)
+	b:box(0, 3.5, -1.25, 1.8, 0.2, 0.7, BLUE)
+	b:box(0, 4.3, 0, 0.4, 0.8, 2, WHITE)
+	b:eyes(2.9, -1, 0.95, 0.8)
+	b:grin(2.05, -1.06, 0.9)
+	b:arms(2.6, 2.3, 0.28, 1, YELLOW, WHITE, 50)
+	b.look.height = 4.8
+end
+function MAKE.pencil(b)
+	b:legs(1.1, 0.8, 0.3, BLACK, GREEN)
+	b:post(0, 1.4, 0, 1.4, 0.8, PINK)
+	b:post(0, 1.95, 0, 1.46, 0.4, STEEL)
+	b:post(0, 3.5, 0, 1.4, 2.8, YELLOW)
+	b:post(0, 5.05, 0, 1.15, 0.4, rgb(240, 206, 156))
+	b:post(0, 5.4, 0, 0.8, 0.4, rgb(240, 206, 156))
+	b:post(0, 5.75, 0, 0.4, 0.5, BLACK)
+	b:eyes(4, -0.66, 0.75, 0.7)
+	b:ball(0, 3.4, -1.1, 0.5, 0.5, 1.3, rgb(255, 176, 60))
+	b:grin(2.8, -0.68, 0.7)
+	b:arms(3.2, 1.4, 0.24, 1.2, BLACK, WHITE, 60)
+	b.look.height = 6
+end
+function MAKE.apple(b)
+	b:legs(1, 1.1, 0.35, BROWN, WHITE)
+	b:ball(-0.35, 2.4, 0, 2.3, 2.7, 2.5, RED)
+	b:ball(0.35, 2.4, 0, 2.3, 2.7, 2.5, RED)
+	b:post(0, 3.95, 0, 0.22, 0.9, BROWN, 0, 12)
+	b:ball(0.6, 4.1, 0, 1.1, 0.25, 0.6, GREEN, 0, 0, 20)
+	b:eyes(2.8, -1.1, 1, 0.8)
+	b:grin(1.9, -1.16, 0.9)
+	b:ball(1.35, 3, -0.6, 0.6, 0.6, 0.6, rgb(90, 20, 24))
+	b:ball(1.75, 3.2, -0.8, 0.55, 0.55, 0.9, rgb(160, 226, 96), 0, -50)
+	b:ball(2, 3.65, -1, 0.65, 0.75, 0.65, rgb(160, 226, 96))
+	b:ball(1.88, 3.75, -1.3, 0.2, 0.22, 0.14, BLACK)
+	b:ball(2.12, 3.75, -1.3, 0.2, 0.22, 0.14, BLACK)
+	b.look.height = 4.5
+end
+function MAKE.lemon(b)
+	b:legs(1.1, 1, 0.35, rgb(240, 200, 40), BLUE)
+	b:ball(0, 2.5, 0, 2.4, 2.7, 2.3, YELLOW)
+	b:ball(0, 3.95, 0, 0.7, 0.7, 0.7, YELLOW)
+	b:ball(0.4, 4.3, 0, 1, 0.22, 0.5, GREEN, 0, 0, 24)
+	b:box(0, 3, -1.1, 1.9, 0.18, 0.2, BLACK)
+	b:box(-0.5, 2.8, -1.16, 0.85, 0.6, 0.18, BLACK)
+	b:box(0.5, 2.8, -1.16, 0.85, 0.6, 0.18, BLACK)
+	b:box(-0.62, 2.92, -1.27, 0.3, 0.12, 0.04, WHITE, 0, 0, 30)
+	b:box(0.38, 2.92, -1.27, 0.3, 0.12, 0.04, WHITE, 0, 0, 30)
+	b:grin(1.95, -1.05, 0.9)
+	b:arms(2.5, 2.3, 0.28, 1.1, rgb(240, 200, 40), WHITE, 34)
+	b.look.height = 4.5
+end
+function MAKE.roll(b)
+	b:legs(1.1, 1, 0.3, SKY, PINK)
+	b:post(0, 2.7, 0, 2.5, 2.7, WHITE)
+	b:post(0, 4.07, 0, 1, 0.08, rgb(170, 130, 96))
+	b:post(0, 4.1, 0, 0.7, 0.08, BLACK)
+	b:box(1.2, 1.9, 0.5, 0.1, 2.9, 1.8, rgb(240, 244, 255), 0, 0, 5)
+	b:box(1.75, 0.45, 0.5, 1.2, 0.1, 1.8, rgb(240, 244, 255), 0, 0, -8)
+	b:eyes(3.1, -1.15, 0.95, 0.8)
+	b:grin(2.25, -1.24, 0.9)
+	b:arms(2.6, 2.4, 0.26, 1, SKY, WHITE, 40)
+	b.look.height = 4.2
+end
+function MAKE.mushroom(b)
+	b:legs(0.9, 0.9, 0.35, rgb(246, 232, 206), BROWN)
+	b:ball(0, 1.9, 0, 1.9, 2.4, 1.8, rgb(246, 232, 206))
+	b:ball(0, 3.6, 0, 3.8, 2.4, 3.8, PURPLE)
+	b:ball(0, 3, 0, 3.4, 0.7, 3.4, rgb(246, 232, 206))
+	for _, spot in { Vector3.new(0, 4.6, -0.7), Vector3.new(-1.2, 4, -0.8), Vector3.new(1.25, 4.05, -0.6), Vector3.new(0.3, 3.75, -1.6), Vector3.new(0.6, 4.3, 1) } do
+		b:ball(spot.X, spot.Y, spot.Z, 0.75, 0.6, 0.75, WHITE)
+	end
+	b:eyes(2.4, -0.85, 0.8, 0.65)
+	b:grin(1.7, -0.86, 0.7)
+	b.look.height = 5
+end
+function MAKE.carrot(b)
+	b:legs(0.9, 0.7, 0.3, ORANGE, RED)
+	b:ball(0, 1.5, 0, 1.1, 1.6, 1.1, ORANGE)
+	b:ball(0, 2.5, 0, 1.6, 2.2, 1.5, ORANGE)
+	b:ball(0, 3.5, 0, 1.9, 2, 1.8, ORANGE)
+	b:box(0, 4.15, -0.05, 1.86, 0.35, 1.76, WHITE)
+	b:box(0, 4.15, -0.08, 1.88, 0.14, 1.78, RED)
+	for i = -1, 1 do
+		b:ball(i * 0.4, 5.1, 0, 0.4, 1.7, 0.4, GREEN, 0, 0, i * -20)
+	end
+	b:eyes(3.55, -0.8, 0.85, 0.7)
+	b:grin(2.75, -0.76, 0.75)
+	b:arms(2.9, 1.6, 0.26, 1.1, ORANGE, WHITE, 74)
+	b.look.height = 5.8
+end
+
+-- MORE ANIMAL MASHUPS
+-- A simple round animal: body, belly, head and ears. head is where its head is.
+local function animal(b: Builder, color: Color3, belly: Color3, y: number, wide: number, headY: number)
+	b:ball(0, y, 0.1, wide, wide * 0.95, wide * 0.95, color)
+	b:ball(0, y - 0.1, -0.35, wide * 0.7, wide * 0.72, wide * 0.6, belly)
+	b:ball(0, headY, -0.2, wide * 0.92, wide * 0.78, wide * 0.8, color)
+	b:eyes(headY + 0.25, -0.2 - wide * 0.36, wide * 0.42, wide * 0.27)
+end
+function MAKE.bee(b)
+	b:add("Cylinder", 0, 1.9, 0.4, 2.2, 0.9, 0.9, GREY, 0, 90, 0)
+	b:ball(0, 2, -1, 1.9, 1.9, 1.9, STEEL, 0, 0, 0, "Metal")
+	b:ball(0, 2, -1, 1.98, 0.3, 1.98, BLACK)
+	b:ball(0, 2.1, 0.7, 1.9, 1.8, 2.4, YELLOW)
+	for i = 0, 1 do
+		b:add("Cylinder", 0, 2.1, 0.4 + i * 0.8, 0.35, 1.84 - i * 0.2, 1.84 - i * 0.2, BLACK, 0, 90, 0)
+	end
+	b:ball(0, 2, 1.95, 0.3, 0.3, 0.7, BLACK)
+	b:eyes(2.4, -1.7, 0.9, 0.7)
+	b:grin(1.6, -1.9, 0.7)
+	for _, side in { -1, 1 } do
+		b:post(side * 0.4, 3.3, -1, 0.1, 0.9, BLACK, 0, side * -20)
+		b:ball(side * 0.56, 3.75, -1, 0.3, 0.3, 0.3, BLACK)
+	end
+	b:arms(2.9, 1, 0.1, 0.1, WHITE, WHITE, 90)
+	for _, side in { -1, 1 } do
+		b.group = if side < 0 then "armL" else "armR"
+		b:ball(side * 1.3, 3.2, 0.5, 1.8, 0.16, 1.1, rgb(226, 244, 255), 0, side * 16, side * 26)
+	end
+	b.look.height = 4
+end
+function MAKE.turtle(b)
+	b:legs(0.8, 1.8, 0.6, GREEN, GREEN)
+	b:post(0, 1.2, 0.2, 3.3, 0.6, rgb(232, 166, 84))
+	b:post(0, 1.62, 0.2, 3.5, 0.3, rgb(110, 60, 36))
+	b:box(0, 1.85, 0.2, 3.1, 0.14, 3.1, YELLOW, 0, 45)
+	b:post(0, 2, 0.2, 3.6, 0.2, rgb(120, 210, 86))
+	b:post(0, 2.2, 0.2, 3.3, 0.24, RED)
+	b:ball(0, 2.5, 0.2, 3.5, 2.3, 3.5, rgb(236, 170, 86))
+	for i = 0, 6 do
+		local a = i * 2.4
+		b:ball(math.cos(a) * (0.3 + i * 0.13), 3.6 - i * 0.05, 0.2 + math.sin(a) * (0.3 + i * 0.13), 0.24, 0.16, 0.16, rgb(255, 240, 200))
+	end
+	b:ball(0, 2.2, -2, 1.5, 1.4, 1.5, GREEN)
+	b:eyes(2.55, -2.45, 0.85, 0.62)
+	b:grin(1.95, -2.7, 0.7)
+	b.look.height = 3.9
+end
+function MAKE.hedgehog(b)
+	b:legs(0.8, 1, 0.35, rgb(244, 206, 160), BLUE)
+	b:ball(0, 2, 0, 2.2, 2, 2.4, rgb(244, 206, 160))
+	b:ball(0, 2.3, 0.4, 2.4, 2.2, 2.4, SKY)
+	for ring = 0, 2 do
+		for i = 0, 5 do
+			local a = i / 5 * math.pi
+			b:post(math.cos(a) * (1 - ring * 0.1), 2.5 + math.sin(a) * 1.1, 0.2 + ring * 0.55, 0.22, 1.1, if i % 2 == 0 then WHITE else BLUE, 0, math.deg(a) - 90)
+		end
+	end
+	b:ball(0, 1.9, -1.3, 0.8, 0.7, 1, rgb(244, 206, 160))
+	b:ball(0, 2, -1.8, 0.4, 0.36, 0.36, BLACK)
+	b:eyes(2.45, -1.05, 0.9, 0.65)
+	b:arms(1.9, 2, 0.24, 0.9, rgb(244, 206, 160), WHITE, 50)
+	b.look.height = 4.4
+end
+function MAKE.fox(b)
+	b:legs(1.1, 1.1, 0.4, BLACK, BLACK)
+	b:box(0, 2.3, 0.1, 2.3, 1.7, 2.6, RED)
+	b:add("Cylinder", 0, 3.15, 0.1, 2.6, 2.3, 2.3, RED, 0, 90, 0)
+	b:box(0, 2.9, -1.22, 1.5, 0.22, 0.1, BLACK)
+	b:box(0, 2.4, -1.4, 1.2, 0.8, 0.12, WHITE, -14)
+	b:ball(0, 2.45, -1.5, 0.3, 0.3, 0.12, RED)
+	b:box(1.25, 3, 0.4, 0.14, 0.9, 0.2, YELLOW)
+	b:ball(0, 4.7, -0.3, 2.1, 1.6, 1.7, ORANGE)
+	b:ball(0, 4.4, -1.1, 1, 0.7, 1.2, WHITE)
+	b:ball(0, 4.55, -1.7, 0.36, 0.3, 0.3, BLACK)
+	b:add("Wedge", -0.7, 5.75, -0.2, 0.5, 0.9, 0.7, ORANGE, 0, 90)
+	b:add("Wedge", 0.7, 5.75, -0.2, 0.5, 0.9, 0.7, ORANGE, 0, -90)
+	b:eyes(5, -0.95, 0.9, 0.58)
+	b:ball(0, 2.3, 2, 0.9, 0.9, 1.8, ORANGE, 30)
+	b:ball(0, 2.8, 2.8, 0.7, 0.7, 0.9, WHITE, 30)
+	b.look.height = 6.2
+end
+function MAKE.panda(b)
+	b:legs(1, 1.3, 0.6, BLACK, BLACK)
+	for _, side in { -1, 1 } do
+		b:add("Cylinder", side * 1.05, 2.5, 0.2, 0.3, 3.6, 3.6, rgb(246, 196, 82), 0, 0, side * -12)
+		for i = -1, 1 do
+			b:ball(side * 0.75, 4.1, 0.2 + i * 0.9, 0.7, 0.6, 0.9, if i == 0 then RED else rgb(110, 206, 80))
+		end
+	end
+	b:ball(0, 2.4, 0, 1.9, 2.4, 2.8, WHITE)
+	b:ball(0, 4.1, -1, 2.2, 1.9, 1.8, WHITE)
+	for _, side in { -1, 1 } do
+		b:ball(side * 0.9, 5, -0.9, 0.75, 0.75, 0.5, BLACK)
+		b:ball(side * 0.48, 4.3, -1.72, 0.76, 0.86, 0.4, BLACK)
+	end
+	b:eyes(4.35, -1.88, 0.95, 0.48)
+	b:ball(0, 3.85, -1.9, 0.36, 0.26, 0.2, BLACK)
+	b:grin(3.55, -1.78, 0.6)
+	b.look.height = 5.4
+end
+function MAKE.octopus(b)
+	for i = 0, 7 do
+		local a = (i + 0.5) / 8 * math.pi * 2
+		b.group = if i % 2 == 0 then "legL" else "legR"
+		b.look.joints[b.group] = Vector3.new(0, 1.9, 0)
+		b:post(math.cos(a) * 0.9, 1.1, math.sin(a) * 0.9, 0.46, 1.8, rgb(255, 120, 170), math.sin(a) * -22, math.cos(a) * 22)
+		b:ball(math.cos(a) * 1.35, 0.3, math.sin(a) * 1.35, 0.8, 0.5, 0.8, rgb(255, 120, 170))
+	end
+	b.group = "body"
+	b:ball(0, 2.1, 0, 2.4, 1.2, 2.4, rgb(255, 120, 170))
+	b:joint("spin", 0, 3.9, 0)
+	b:ball(0, 3.9, 0, 3, 3, 3, STEEL, 0, 0, 0, "Metal")
+	for row = -2, 2 do
+		local lift = row * 0.5
+		local r = math.sqrt(1.5 ^ 2 - lift ^ 2)
+		for i = 0, 7 do
+			if (i + row) % 2 == 0 then
+				local a = i / 8 * 360
+				b:box(math.sin(math.rad(a)) * r, 3.9 + lift, math.cos(math.rad(a)) * r, 0.5, 0.42, 0.2, ({ PINK, SKY, YELLOW, PURPLE })[1 + (i // 2 + row) % 4], 0, a)
+			end
+		end
+	end
+	b.group = "body"
+	b:eyes(3.9, -1.6, 1, 0.85)
+	b:grin(3, -1.5, 0.8)
+	b.look.height = 5.5
+end
+function MAKE.snake(b)
+	b:ball(0, 0.5, 0, 3.4, 1, 3.2, rgb(110, 210, 120))
+	b:ball(0, 1.2, 0.1, 2.6, 0.9, 2.4, rgb(76, 176, 96))
+	b:ball(0, 1.8, 0.2, 1.8, 0.8, 1.7, rgb(110, 210, 120))
+	b:post(0, 3.1, 0.3, 0.8, 2.6, STEEL, 0, 0, "Metal")
+	b:box(0, 4.3, 0.3, 1.9, 0.3, 0.3, STEEL, 0, 0, 0, "Metal")
+	b:ball(-0.95, 4.3, 0.3, 0.6, 0.6, 0.6, RED)
+	b:ball(0.95, 4.3, 0.3, 0.6, 0.6, 0.6, BLUE)
+	b:ball(0, 4.7, -0.4, 1.5, 1.2, 2.2, rgb(110, 210, 120))
+	b:eyes(5.1, -0.95, 0.95, 0.65)
+	b:box(0, 4.35, -1.7, 0.18, 0.06, 0.8, RED)
+	b:ball(0, 3.4, -1.1, 0.45, 0.7, 0.45, SKY)
+	b:ball(0, 2.5, -1.2, 0.35, 0.55, 0.35, SKY)
+	b.look.height = 5.5
+end
+function MAKE.gorilla(b)
+	b:legs(1, 1.7, 0.7, rgb(66, 66, 82), BLACK)
+	b:box(0, 3, 0.1, 3, 4, 2.2, RED)
+	b:box(-0.35, 3.2, -1.03, 1.9, 2.8, 0.1, rgb(160, 226, 255))
+	for row = 0, 2 do
+		for i = 0, 2 do
+			b:post(-0.95 + i * 0.6, 2.3 + row * 0.85, -1.12, 0.36, 0.56, ({ ORANGE, GREEN, PURPLE, YELLOW, BLUE })[1 + (row * 3 + i) % 5])
+		end
+	end
+	b:box(1.05, 3.6, -1.05, 0.5, 0.8, 0.12, BLACK)
+	b:box(0, 1.35, -1.05, 2.2, 0.4, 0.12, BLACK)
+	b:ball(0, 5.8, -0.1, 2.3, 2, 1.9, rgb(66, 66, 82))
+	b:ball(0, 5.55, -0.8, 1.7, 1.3, 0.9, rgb(150, 140, 150))
+	b:ball(-0.2, 5.6, -1.24, 0.2, 0.16, 0.12, BLACK)
+	b:ball(0.2, 5.6, -1.24, 0.2, 0.16, 0.12, BLACK)
+	b:eyes(6.05, -1, 0.85, 0.55)
+	b:grin(5.15, -1.16, 0.8)
+	b:arms(4.6, 3.1, 0.9, 2.3, rgb(66, 66, 82), rgb(46, 46, 58), 20)
+	b.look.height = 6.9
+end
+function MAKE.phoenix(b)
+	b:legs(1.2, 0.9, 0.24, ORANGE, YELLOW)
+	b:ball(0, 2.2, 0.1, 1.9, 2, 2.2, RED)
+	b:ball(0, 2.1, -0.4, 1.4, 1.5, 1.3, ORANGE)
+	b:add("Cylinder", 0, 4, -0.4, 2.6, 1.6, 1.6, PINK, 0, 90, 0)
+	b:add("Cylinder", 0, 4, -1.8, 0.4, 1.8, 1.8, BLACK, 0, 90, 0)
+	b:add("Cylinder", 0, 4, 1, 0.3, 1.4, 1.4, GREY, 0, 90, 0)
+	b:eyes(4.5, -1.1, 1.5, 0.7)
+	b:joint("flame", 0, 4, -2)
+	b:ball(0, 4, -2.5, 1.2, 1.2, 1.6, ORANGE, 0, 0, 0, "Neon")
+	b:ball(0, 4, -2.3, 0.7, 0.7, 1.1, YELLOW, 0, 0, 0, "Neon")
+	b.group = "body"
+	for i = -1, 1 do
+		b:ball(i * 0.5, 5.2, -0.2, 0.4, 1.2, 0.5, if i == 0 then YELLOW else ORANGE, 0, 0, i * -24)
+		b:ball(i * 0.7, 2.2, 1.8, 0.6, 0.5, 2.2, if i == 0 then YELLOW else ORANGE, 20, i * 20)
+	end
+	b:arms(2.9, 1.7, 0.2, 0.2, RED, RED, 90)
+	for _, side in { -1, 1 } do
+		b.group = if side < 0 then "armL" else "armR"
+		b:ball(side * 1.8, 3, 0.2, 2.1, 0.4, 1.3, RED, 0, side * 10, side * 24)
+		b:ball(side * 2.1, 2.7, 0.4, 1.6, 0.3, 1, YELLOW, 0, side * 16, side * 10)
+	end
+	b.look.height = 5.7
+end
+function MAKE.rhino(b)
+	for _, side in { -1, 1 } do
+		b:box(side * 1.35, 0.7, 0.2, 0.9, 1.4, 4, BLACK)
+		for i = -1, 1 do
+			b:wheel(side * 1.82, 0.7, 0.2 + i * 1.2, 0.9, 0.1, YELLOW)
+		end
+	end
+	b:box(0, 1.8, 0.4, 2.6, 1.3, 3.6, YELLOW)
+	b:ball(0, 2.8, 0.5, 2.7, 2.2, 3.2, rgb(150, 156, 172))
+	b:ball(0, 3.3, -1.2, 2, 1.9, 2, rgb(150, 156, 172))
+	b:ball(0, 2.9, -2.1, 1.5, 1.2, 1.3, rgb(170, 176, 190))
+	b:ball(0, 3.8, -2.5, 0.5, 1.5, 0.5, WHITE, -24)
+	b:ball(0, 3.9, -1.75, 0.36, 0.8, 0.36, WHITE, -14)
+	b:ball(-0.75, 4.35, -0.8, 0.4, 0.7, 0.3, rgb(150, 156, 172))
+	b:ball(0.75, 4.35, -0.8, 0.4, 0.7, 0.3, rgb(150, 156, 172))
+	b:eyes(3.7, -1.95, 1.4, 0.6)
+	b:box(0, 1, -3, 3.8, 1.6, 0.3, STEEL, 10, 0, 0, "Metal")
+	b:box(-1.1, 1.3, -2, 0.25, 0.3, 1.8, YELLOW)
+	b:box(1.1, 1.3, -2, 0.25, 0.3, 1.8, YELLOW)
+	b.look.height = 4.8
+end
+function MAKE.trex(b)
+	b:legs(1.6, 1.5, 0.8, rgb(96, 190, 90), RED)
+	b:ball(0, 2.7, 0.2, 2.4, 2.4, 2.8, rgb(96, 190, 90))
+	b:ball(0, 2.6, -0.4, 1.8, 2, 1.8, rgb(220, 246, 170))
+	b:ball(0, 2.2, 2, 1.2, 1.1, 2.4, rgb(96, 190, 90), -12)
+	b:ball(0, 2.1, 3.3, 0.7, 0.7, 1.8, rgb(96, 190, 90), 10)
+	b:ball(0, 5, -0.5, 2.1, 1.9, 2.3, rgb(96, 190, 90))
+	b:ball(0, 4.6, -1.6, 1.8, 1.1, 1.8, rgb(96, 190, 90))
+	b:box(0, 4.15, -1.7, 1.4, 0.3, 1.3, BLACK)
+	for i = -1, 1 do
+		b:box(i * 0.45, 4.25, -2.36, 0.24, 0.3, 0.14, WHITE)
+	end
+	b:post(0, 5.55, -0.4, 2.14, 0.35, RED)
+	b:eyes(5.5, -1.45, 1.1, 0.72)
+	b:post(0, 3.2, -2, 0.2, 4.6, STEEL, 0, 90, "Metal")
+	for _, side in { -1, 1 } do
+		b:post(side * 0.7, 3.1, -1.4, 0.32, 1.2, rgb(96, 190, 90), 90)
+		b:wheel(side * 1.9, 3.2, -2, 1.7, 0.4, BLACK)
+		b:wheel(side * 2.25, 3.2, -2, 1.2, 0.3, BLUE)
+	end
+	b.look.height = 6.2
+end
+function MAKE.ufo(b)
+	b:ball(0, 2.1, 0, 4.4, 1.2, 4.4, STEEL, 0, 0, 0, "Metal")
+	b:ball(0, 1.8, 0, 2.6, 1, 2.6, PURPLE)
+	b:joint("spin", 0, 2.1, 0)
+	for i = 0, 7 do
+		local a = i / 8 * math.pi * 2
+		b:ball(math.cos(a) * 2, 2.15, math.sin(a) * 2, 0.46, 0.46, 0.46, if i % 2 == 0 then YELLOW else rgb(255, 80, 200), 0, 0, 0, "Neon")
+	end
+	b.group = "body"
+	b:ball(0, 3.2, 0, 1.6, 1.9, 1.5, rgb(140, 236, 90))
+	b:eyes(3.6, -0.6, 0.75, 0.72)
+	b:grin(2.95, -0.72, 0.6)
+	b:post(0, 4.5, 0, 0.1, 0.8, rgb(140, 236, 90))
+	b:ball(0, 4.9, 0, 0.36, 0.36, 0.36, rgb(255, 80, 200))
+	b:add("Ball", 0, 3.1, 0, 2.7, 3, 2.7, SKY, 0, 0, 0, "Glass", 0.65)
+	b:post(0, 0.7, 0, 1.6, 1.2, rgb(190, 255, 160), 0, 0, "Neon")
+	b.look.height = 5.1
+end
+function MAKE.volcano(b)
+	b:legs(0.8, 1.8, 0.6, rgb(84, 62, 62), RED)
+	b:post(0, 1.2, 0, 4, 0.9, rgb(98, 74, 72))
+	b:post(0, 2, 0, 3.3, 0.9, rgb(110, 84, 80))
+	b:post(0, 2.8, 0, 2.6, 0.9, rgb(98, 74, 72))
+	b:post(0, 3.5, 0, 2, 0.7, rgb(110, 84, 80))
+	b:post(0, 3.88, 0, 1.7, 0.16, ORANGE, 0, 0, "Neon")
+	b:ball(-0.6, 3.3, -0.9, 0.5, 1.5, 0.5, ORANGE, -20, 0, 0, "Neon")
+	b:ball(0.8, 2.9, -1, 0.5, 2, 0.6, ORANGE, -24, 0, 0, "Neon")
+	b:eyes(2.7, -1.4, 1.2, 0.85, rgb(84, 62, 62))
+	b:grin(1.6, -1.95, 1)
+	b:ball(1.5, 5, 0, 1.1, 0.9, 0.9, WHITE)
+	b:ball(2.2, 5.9, 0, 0.8, 0.7, 0.7, WHITE)
+	b:ball(1.1, 4.3, 0, 0.6, 0.5, 0.5, WHITE)
+	b.look.height = 5.4
+end
+function MAKE.astrochick(b)
+	b:legs(1, 1, 0.45, WHITE, ORANGE)
+	animal(b, WHITE, rgb(226, 232, 246), 2.2, 2.3, 4)
+	b:ball(0, 3.75, -1.25, 0.5, 0.4, 0.8, ORANGE)
+	b:ball(0, 3.4, -1.15, 0.36, 0.5, 0.3, RED)
+	for i = -1, 1 do
+		b:ball(0, 5 - math.abs(i) * 0.1, -0.2 + i * 0.4, 0.3, 0.7, 0.5, RED)
+	end
+	b:add("Ball", 0, 4.15, -0.3, 3.1, 2.9, 3, SKY, 0, 0, 0, "Glass", 0.7)
+	b:post(0, 3, 0, 2, 0.35, GREY)
+	b:box(0, 2.3, 1.4, 1.6, 1.8, 0.8, GREY)
+	b:box(0, 2.2, -1.05, 0.9, 0.5, 0.2, BLUE)
+	b:ball(-0.25, 2.2, -1.18, 0.2, 0.2, 0.1, RED)
+	b:ball(0.2, 2.2, -1.18, 0.2, 0.2, 0.1, GREEN)
+	b:arms(2.8, 2.2, 0.5, 0.9, WHITE, ORANGE, 60)
+	b.look.height = 5.7
+end
+function MAKE.planet(b)
+	b:ball(0, 3, 0, 3.4, 3.4, 3.4, rgb(110, 70, 210))
+	b:ball(0, 3.5, 0, 3.3, 0.7, 3.3, rgb(170, 110, 255))
+	b:ball(0, 2.5, 0, 3.36, 0.5, 3.36, rgb(255, 130, 210))
+	b:add("Wedge", -1.05, 4.9, 0, 0.7, 1.2, 1, rgb(110, 70, 210), 0, 90)
+	b:add("Wedge", 1.05, 4.9, 0, 0.7, 1.2, 1, rgb(110, 70, 210), 0, -90)
+	b:eyes(3.3, -1.5, 1.2, 1)
+	b:ball(0, 2.8, -1.75, 0.35, 0.26, 0.3, PINK)
+	b:grin(2.35, -1.62, 0.7)
+	b:joint("spin", 0, 3, 0)
+	for i = 0, 15 do
+		local a = i / 16 * 360
+		local r = math.rad(a)
+		b:box(math.sin(r) * 2.6, 3, math.cos(r) * 2.6, 1.1, 0.12, 0.7, if i % 2 == 0 then GOLD else rgb(255, 236, 160), 0, a)
+	end
+	b:ball(2.9, 3.6, 0.6, 0.7, 0.7, 0.7, SKY)
+	b:ball(-2.6, 2.3, 1.4, 0.5, 0.5, 0.5, YELLOW, 0, 0, 0, "Neon")
+	b.look.height = 5.6
+end
+
+-- LEGENDARY
+function MAKE.frog(b)
+	b:legs(1, 1.7, 0.5, GREEN, YELLOW)
+	b:post(0, 1.9, 0, 3, 1.9, RED)
+	b:post(0, 2.85, 0, 3.15, 0.2, GOLD)
+	b:post(0, 0.98, 0, 3.15, 0.2, GOLD)
+	b:post(0, 2.98, 0, 2.8, 0.16, WHITE)
+	for i = 0, 5 do
+		local a = i / 6 * math.pi * 2
+		b:box(math.cos(a) * 1.5, 1.9, math.sin(a) * 1.5, 0.16, 1.7, 0.16, WHITE, 0, -math.deg(a))
+	end
+	b:ball(0, 3.8, 0, 2.7, 1.8, 2.3, GREEN)
+	b:ball(0, 3.55, -0.5, 2.2, 1.1, 1.6, rgb(200, 244, 156))
+	b:box(0, 3.7, -1.2, 1.6, 0.1, 0.2, rgb(24, 92, 44))
+	b:eyes(4.8, -0.5, 1.4, 0.95)
+	b:arms(3.4, 2.6, 0.35, 1.2, GREEN, GREEN, 70)
+	for _, side in { -1, 1 } do
+		b.group = if side < 0 then "armL" else "armR"
+		b:post(side * 2.4, 3.6, -0.5, 0.16, 1.8, WOOD, 60)
+		b:ball(side * 2.4, 4.05, -1.3, 0.45, 0.45, 0.45, WHITE)
+	end
+	b.look.height = 5.4
+end
+function MAKE.unicorn(b)
+	for _, x in { -1, 1 } do
+		for _, z in { -1.2, 1.2 } do
+			b:wheel(x, 0.35, z, 0.7, 0.25, BLACK)
+		end
+	end
+	b:box(0, 0.9, 0, 2.4, 0.2, 3.2, STEEL)
+	for _, side in { -1, 1 } do
+		b:box(side * 1.25, 1.7, 0, 0.12, 0.14, 3.3, STEEL)
+		b:box(side * 1.25, 2.4, 0, 0.16, 0.18, 3.4, RED)
+		for z = -1, 1 do
+			b:box(side * 1.25, 1.65, z * 1.4, 0.12, 1.5, 0.12, STEEL)
+		end
+	end
+	b:box(0, 2.8, 2, 2.6, 0.2, 0.2, RED)
+	b:ball(0, 2.1, 0.2, 2, 2, 2.7, WHITE)
+	b:ball(0, 3.4, -0.9, 1.1, 2.2, 1.2, WHITE, 18)
+	b:ball(0, 4.4, -1.4, 1.4, 1.3, 1.9, WHITE)
+	b:ball(0, 4.1, -2.1, 1.1, 0.9, 0.9, PINK)
+	b:post(0, 5.6, -1.6, 0.4, 0.8, GOLD, -14)
+	b:post(0, 6.2, -1.75, 0.24, 0.7, GOLD, -14)
+	b:eyes(4.65, -1.95, 1.1, 0.62)
+	for i, color in { RED, ORANGE, YELLOW, GREEN, BLUE, PURPLE } do
+		b:ball(0, 5.3 - i * 0.48, -0.75 + i * 0.13, 0.55, 0.65, 0.8, color)
+	end
+	b.look.height = 6.5
+end
+function MAKE.bear(b)
+	b:legs(1, 1.7, 0.7, BROWN, BLUE)
+	b:box(0, 2.6, 0, 3.2, 3.2, 2.6, WHITE)
+	b:box(0, 3.9, -1.32, 2.9, 0.45, 0.1, SKY)
+	b:disc(1.1, 3.9, -1.42, 0.35, 0.14, RED)
+	b:disc(0, 2.4, -1.34, 2.3, 0.2, GREY)
+	b:disc(0, 2.4, -1.42, 1.9, 0.16, SKY)
+	b:joint("spin", 0, 2.4, -1.5)
+	b:ball(0.35, 2.2, -1.5, 0.9, 0.45, 0.2, PINK, 0, 0, 30)
+	b:ball(-0.35, 2.6, -1.5, 0.7, 0.4, 0.2, YELLOW, 0, 0, 80)
+	b.group = "body"
+	b:ball(0, 5.1, -0.1, 2.4, 2.1, 2.1, BROWN)
+	b:ball(-0.95, 6, 0, 0.8, 0.8, 0.5, BROWN)
+	b:ball(0.95, 6, 0, 0.8, 0.8, 0.5, BROWN)
+	b:ball(0, 4.8, -1.05, 1.1, 0.85, 0.7, rgb(226, 186, 140))
+	b:ball(0, 5.05, -1.4, 0.4, 0.3, 0.25, BLACK)
+	b:eyes(5.45, -0.95, 1, 0.62)
+	b:arms(3.6, 3.2, 0.6, 1.4, BROWN, BROWN, 30)
+	b:ball(-1.3, 6.6, -0.2, 0.6, 0.6, 0.6, SKY)
+	b:ball(1.2, 6.9, 0.2, 0.45, 0.45, 0.45, SKY)
+	b.look.height = 6.6
+end
+function MAKE.owl(b)
+	b:legs(1, 0.9, 0.3, GOLD, GOLD)
+	b:ball(0, 2.4, 0, 2.2, 2.6, 2, rgb(140, 92, 60))
+	b:ball(0, 2.2, -0.5, 1.6, 1.9, 1.2, rgb(240, 212, 164))
+	b:ball(0, 3.9, 0, 2.2, 1.7, 1.8, rgb(140, 92, 60))
+	b:add("Wedge", -0.8, 4.85, 0, 0.5, 0.8, 0.5, rgb(110, 70, 46), 0, 90)
+	b:add("Wedge", 0.8, 4.85, 0, 0.5, 0.8, 0.5, rgb(110, 70, 46), 0, -90)
+	b:eyes(4.05, -0.8, 1.05, 1)
+	b:add("Cylinder", 0, 3.4, -1.7, 1.6, 0.4, 0.4, GOLD, 0, 90, 0, "Metal")
+	b:add("Cylinder", 0, 3.4, -2.6, 0.4, 0.9, 0.9, GOLD, 0, 90, 0, "Metal")
+	b:add("Cylinder", 0, 3.4, -2.9, 0.3, 1.6, 1.6, GOLD, 0, 90, 0, "Metal")
+	b:add("Cylinder", 0, 3.4, -3.07, 0.05, 1.2, 1.2, rgb(130, 84, 20), 0, 90, 0)
+	b:arms(2.9, 2, 0.4, 0.5, rgb(110, 70, 46), rgb(110, 70, 46), 60)
+	for _, side in { -1, 1 } do
+		b.group = if side < 0 then "armL" else "armR"
+		b:ball(side * 1.55, 2.4, 0.1, 0.5, 1.8, 1.3, rgb(110, 70, 46), 0, 0, side * 28)
+	end
+	b.look.height = 5.2
+end
+
+-- BRAINROT GOD
+function MAKE.dragon(b)
+	b:legs(1.1, 1.2, 0.5, RED, GREEN)
+	b:ball(0, 2.2, 0.1, 2.1, 2.2, 2.3, RED)
+	b:ball(0, 2.1, -0.45, 1.5, 1.7, 1.4, ORANGE)
+	b:ball(0, 1.7, 1.5, 1.1, 1, 1.8, RED, -16)
+	b:ball(0, 2, 2.6, 0.7, 0.7, 1.5, rgb(196, 30, 36), 20)
+	b:ball(0, 3.8, -0.4, 2, 1.7, 1.9, RED)
+	b:ball(0, 3.5, -1.3, 1.5, 0.95, 1.2, RED)
+	b:ball(-0.3, 3.75, -1.8, 0.2, 0.2, 0.2, BLACK)
+	b:ball(0.3, 3.75, -1.8, 0.2, 0.2, 0.2, BLACK)
+	b:ball(0, 4.65, -0.3, 1.4, 0.6, 1.4, GREEN)
+	b:post(0, 5.15, -0.2, 0.3, 0.8, GREEN, 20)
+	b:eyes(4.2, -1.05, 1, 0.66)
+	b:arms(2.9, 1.8, 0.3, 0.3, GREEN, GREEN, 90)
+	for _, side in { -1, 1 } do
+		b.group = if side < 0 then "armL" else "armR"
+		b:ball(side * 1.9, 3.5, 0.6, 2, 1.5, 0.22, GREEN, 0, side * -14, side * 24)
+		b:ball(side * 2.2, 3.1, 0.65, 1.3, 1, 0.2, rgb(140, 224, 100), 0, side * -14, side * 10)
+	end
+	b:joint("flame", 0, 3.3, -2)
+	b:ball(0, 3.25, -2.5, 0.8, 0.8, 1.6, ORANGE, 0, 0, 0, "Neon")
+	b:ball(0, 3.25, -2.3, 0.45, 0.45, 1, YELLOW, 0, 0, 0, "Neon")
+	b.look.height = 5.5
+end
+function MAKE.whale(b)
+	for _, x in { -1.2, 1.2 } do
+		for _, z in { -1.5, 1.6 } do
+			b:wheel(x, 0.55, z, 1.1, 0.4, BLACK)
+			b:wheel(x * 1.12, 0.55, z, 0.5, 0.3, STEEL)
+		end
+	end
+	b:box(0, 1.7, 0.2, 2.8, 1.8, 4.6, BLUE)
+	b:ball(0, 2.5, 0.1, 2.9, 2.4, 5.2, BLUE)
+	b:ball(0, 1.5, -1.6, 2.7, 1.7, 2.4, WHITE)
+	for _, side in { -1, 1 } do
+		for z = 0, 2 do
+			b:box(side * 1.42, 2.4, -0.3 + z * 0.95, 0.12, 0.7, 0.7, SKY)
+		end
+		b:ball(side * 0.8, 3.5, 3.5, 1.5, 0.3, 1, BLUE, 0, side * 20, side * 16)
+		b:disc(side * 0.9, 1.4, -2.72, 0.5, 0.2, YELLOW, "Neon")
+	end
+	b:ball(0, 2.8, 2.9, 0.9, 0.9, 1.5, BLUE, -30)
+	b:eyes(2.7, -2.15, 1.7, 0.8)
+	b:post(0, 4.1, -0.2, 0.3, 0.9, SKY)
+	b:ball(-0.5, 4.7, -0.2, 0.9, 0.5, 0.5, SKY)
+	b:ball(0.5, 4.7, -0.2, 0.9, 0.5, 0.5, SKY)
+	b.look.height = 5
+end
+function MAKE.robocat(b)
+	b:legs(1.2, 1.3, 0.5, STEEL, PURPLE)
+	b:box(0, 2.3, 0.1, 2.2, 2, 1.5, STEEL, 0, 0, 0, "Metal")
+	b:box(0, 2.3, -0.75, 1.7, 1.6, 0.3, rgb(224, 156, 70))
+	for i = -1, 1 do
+		b:box(i * 0.55, 2.3, -0.92, 0.12, 1.6, 0.12, rgb(250, 200, 116))
+		b:box(0, 2.3 + i * 0.5, -0.92, 1.7, 0.12, 0.12, rgb(250, 200, 116))
+	end
+	b:box(0, 4.2, 0, 2.6, 1.8, 1.8, STEEL, 0, 0, 0, "Metal")
+	b:box(0, 4.2, -0.92, 2.2, 1.4, 0.12, BLACK)
+	for _, side in { -1, 1 } do
+		b:add("Wedge", side * 0.9, 5.4, 0, 0.5, 0.8, 0.8, PURPLE, 0, side * -90)
+		b:box(side * 0.55, 4.4, -1.02, 0.55, 0.55, 0.1, rgb(90, 255, 230), 0, 0, 45, "Neon")
+		b:wheel(side * 1.4, 4.2, 0, 0.8, 0.3, PURPLE)
+	end
+	b:box(0, 3.8, -1.02, 0.7, 0.12, 0.1, rgb(90, 255, 230), 0, 0, 0, "Neon")
+	b:box(0.4, 5.2, -0.2, 0.9, 0.35, 0.9, YELLOW)
+	b:arms(2.9, 2.2, 0.35, 1.3, STEEL, PURPLE, 34)
+	b.look.height = 5.8
+end
+function MAKE.lion(b)
+	b:legs(1.2, 1.2, 0.5, rgb(244, 176, 76), RED)
+	b:ball(0, 2.2, 0.3, 2, 1.9, 2.3, rgb(244, 176, 76))
+	b:post(0, 2.5, 1.6, 0.2, 1.4, rgb(244, 176, 76), 40)
+	b:ball(0, 3.1, 2, 0.6, 0.6, 0.6, BROWN)
+	b:disc(0, 4.1, 0.1, 3.7, 0.2, GREY)
+	b:joint("spin", 0, 4.1, -0.2)
+	for i = 0, 7 do
+		local a = i / 8 * 360
+		local r = math.rad(a)
+		b:ball(math.sin(r) * 1.25, 4.1 + math.cos(r) * 1.25, -0.2, 0.95, 1.3, 0.24, if i % 2 == 0 then ORANGE else rgb(206, 84, 30), 0, 16, -a)
+	end
+	b.group = "body"
+	b:ball(0, 4.1, -0.7, 1.9, 1.8, 1.4, rgb(255, 200, 104))
+	b:ball(0, 3.75, -1.35, 0.95, 0.65, 0.5, rgb(255, 232, 186))
+	b:ball(0, 3.98, -1.55, 0.36, 0.26, 0.25, BLACK)
+	b:eyes(4.4, -1.25, 0.9, 0.58)
+	b:arms(2.6, 1.8, 0.4, 1.1, rgb(244, 176, 76), rgb(255, 200, 104), 36)
+	b.look.height = 6
+end
+
+-- SECRET
+function MAKE.ghost(b)
+	b:ball(0, 3.2, 0, 2.8, 3, 2.4, rgb(236, 242, 255))
+	b:post(0, 2, 0, 2.6, 2, rgb(236, 242, 255))
+	for i = 0, 5 do
+		local a = i / 6 * math.pi * 2
+		b:ball(math.cos(a) * 0.9, 1, math.sin(a) * 0.9, 0.9, 1, 0.9, rgb(214, 224, 255))
+	end
+	b:box(0, 2.6, -1.28, 1.8, 2.9, 0.3, BLACK)
+	b:box(0, 2.6, -1.42, 1.6, 2.5, 0.1, rgb(94, 214, 255), 0, 0, 0, "Neon")
+	b:eyes(3.1, -1.5, 0.8, 0.62)
+	b:grin(2.3, -1.52, 0.9)
+	b:post(0.9, 5, 0, 0.12, 1.4, GREY)
+	b:ball(0.9, 5.8, 0, 0.4, 0.4, 0.4, RED)
+	b:arms(2.8, 2.6, 0.55, 0.9, rgb(236, 242, 255), rgb(236, 242, 255), 80)
+	b.look.height = 5.8
+end
+function MAKE.sloth(b)
+	b:add("Cylinder", 0, 1.6, 0.2, 4.6, 1.9, 1.9, WHITE, 0, 90, 0)
+	b:ball(0, 1.6, -2.1, 1.9, 1.9, 2.4, RED)
+	b:add("Cylinder", 0, 1.6, 1, 0.4, 2, 2, RED, 0, 90, 0)
+	b:add("Cylinder", 0, 1.6, 2.8, 0.7, 1.4, 1.4, GREY, 0, 90, 0)
+	for _, side in { -1, 1 } do
+		b:box(side * 1.35, 1.6, 2, 1.2, 0.2, 1.3, RED, 0, side * -22)
+		b:ball(side * 0.85, 2.3, -0.7, 0.55, 1.6, 0.6, rgb(150, 116, 84), 0, 0, side * 14)
+		b:ball(side * 0.95, 2.2, 0.8, 0.55, 1.5, 0.6, rgb(150, 116, 84), 0, 0, side * 14)
+	end
+	b:box(0, 2.9, 2, 0.2, 1.2, 1.3, RED, -22)
+	b:ball(0, 3, 0.1, 1.8, 1.4, 2.4, rgb(150, 116, 84))
+	b:ball(0, 3.9, -0.9, 1.9, 1.6, 1.5, rgb(150, 116, 84))
+	b:ball(0, 3.85, -1.35, 1.5, 1.2, 0.8, rgb(236, 214, 180))
+	b:ball(0, 3.75, -1.75, 0.4, 0.3, 0.2, BLACK)
+	b:eyes(4.05, -1.6, 0.85, 0.55, rgb(110, 82, 58))
+	b:box(0, 3.45, -1.73, 0.6, 0.08, 0.1, BLACK)
+	b:joint("flame", 0, 1.6, 3.1)
+	b:ball(0, 1.6, 3.8, 1.2, 1.2, 2.2, ORANGE, 0, 0, 0, "Neon")
+	b:ball(0, 1.6, 3.5, 0.7, 0.7, 1.5, YELLOW, 0, 0, 0, "Neon")
+	b.look.height = 4.8
+end
+function MAKE.cube(b)
+	b:legs(1.1, 1.4, 0.45, BLACK, rgb(255, 50, 200))
+	b:box(0, 2.7, 0, 2.6, 2.6, 2.6, rgb(30, 30, 44))
+	b:box(0.24, 2.84, 0.14, 2.6, 2.3, 2.6, rgb(0, 214, 220))
+	b:box(-0.24, 2.56, 0.14, 2.6, 2.3, 2.6, rgb(255, 50, 200))
+	b:box(-0.9, 4.3, 0.4, 0.8, 0.8, 0.8, rgb(0, 214, 220))
+	b:box(1.7, 3.6, -0.3, 0.6, 0.6, 0.6, rgb(255, 50, 200))
+	b:box(1, 4.5, -0.6, 0.45, 0.45, 0.45, YELLOW)
+	b:box(-1.8, 1.9, 0.5, 0.45, 0.45, 0.45, WHITE)
+	b:box(-0.6, 3, -1.36, 0.8, 0.8, 0.12, WHITE)
+	b:box(-0.5, 2.9, -1.44, 0.4, 0.4, 0.1, BLACK)
+	b:box(0.6, 3, -1.36, 0.75, 0.2, 0.12, RED, 0, 0, 45)
+	b:box(0.6, 3, -1.36, 0.75, 0.2, 0.12, RED, 0, 0, -45)
+	for i = 0, 4 do
+		b:box(-0.8 + i * 0.4, 2.05 + (i % 2) * 0.22, -1.36, 0.42, 0.22, 0.12, WHITE)
+	end
+	b:arms(2.8, 2.9, 0.35, 1.2, BLACK, rgb(0, 214, 220), 44)
+	b.look.height = 4.9
+end
+
+-- FANTASTIC
+function MAKE.king(b)
+	b:legs(1.2, 1.4, 0.5, rgb(255, 214, 120), RED)
+	b:post(0, 1.5, 0, 3.3, 0.5, WHITE)
+	b:ball(0, 2.1, 0, 3.2, 1.6, 3.2, rgb(255, 214, 120))
+	for i = 0, 7 do
+		local a = i / 8 * math.pi * 2
+		b:ball(math.cos(a) * 1.3, 2.1 + (i % 2) * 0.4, math.sin(a) * 1.3, 1.1, 0.4, 1.5, if i % 2 == 0 then rgb(255, 226, 146) else rgb(244, 190, 84), 0, i * 45, 20)
+	end
+	b:ball(0, 3.3, 0, 2.8, 2.4, 2.6, rgb(255, 214, 120))
+	b:ball(0, 4.3, 0, 2.6, 1, 2.4, RED)
+	b:ball(-0.9, 3.8, -0.9, 0.6, 1.3, 0.5, RED)
+	b:ball(1, 3.9, -0.8, 0.5, 1, 0.5, RED)
+	b:ball(-1.2, 4.7, 0.2, 1, 1, 1, rgb(140, 72, 44))
+	b:ball(1.2, 4.7, 0.2, 1, 1, 1, rgb(140, 72, 44))
+	b:post(0, 5, 0, 1.9, 0.6, GOLD, 0, 0, "Metal")
+	for i = 0, 5 do
+		local a = i / 6 * math.pi * 2
+		b:box(math.cos(a) * 0.85, 5.6, math.sin(a) * 0.85, 0.36, 0.8, 0.36, GOLD, 0, -math.deg(a), 0, "Metal")
+		b:ball(math.cos(a) * 0.85, 6.1, math.sin(a) * 0.85, 0.35, 0.35, 0.35, if i % 2 == 0 then RED else BLUE)
+	end
+	b:eyes(3.6, -1.2, 1.1, 0.95)
+	b:ball(-0.45, 2.95, -1.4, 1, 0.35, 0.4, BROWN, 0, 0, 16)
+	b:ball(0.45, 2.95, -1.4, 1, 0.35, 0.4, BROWN, 0, 0, -16)
+	b:arms(3, 2.6, 0.35, 1.4, rgb(255, 214, 120), GOLD, 50)
+	b.group = "armR"
+	b:post(2.45, 2.8, -0.4, 0.2, 3.4, STEEL)
+	for i = -1, 1 do
+		b:box(2.45 + i * 0.3, 4.9, -0.4, 0.12, 0.9, 0.12, STEEL)
+	end
+	b:box(2.45, 4.5, -0.4, 0.8, 0.14, 0.14, STEEL)
+	b.look.height = 6.4
+end
+
+-- The Husatron: a big, goofy wooden log with a drumming bat, in the style of Tung
+-- Tung Tung Sahur. To change who he is, change this function, his calls in
+-- Config.Husatron.Calls and his sounds in client/Sounds.luau.
+local function husatron(b: Builder, baby: boolean)
+	local bark, face, dark = rgb(168, 108, 58), rgb(206, 148, 90), rgb(104, 62, 32)
+	b.look.joints.body = Vector3.new(0, 2, 0)
+	for _, side in { -1, 1 } do
+		b.group = if side < 0 then "legL" else "legR"
+		b.look.joints[b.group] = Vector3.new(side * 0.5, 2, 0)
+		b:post(side * 0.5, 1.2, 0, 0.4, 1.7, bark)
+		b:ball(side * 0.5, 1.1, 0, 0.5, 0.5, 0.5, dark)
+		b:ball(side * 0.55, 0.28, -0.35, 0.85, 0.56, 1.6, face)
+		for i = -1, 1 do
+			b:ball(side * 0.55 + i * 0.25, 0.26, -1.1, 0.26, 0.3, 0.34, face)
+		end
+	end
+	b.group = "body"
+	b:post(0, 4.4, 0, 2.1, 5, bark, 0, 0, "Wood")
+	b:ball(0, 1.95, 0, 2.1, 0.8, 2.1, bark)
+	b:post(0, 6.92, 0, 2.16, 0.16, dark)
+	b:post(0, 7, 0, 1.9, 0.1, face)
+	b:post(0, 7.04, 0, 1.2, 0.1, bark)
+	b:post(0, 7.08, 0, 0.6, 0.1, face)
+	b:ball(0, 5.2, -0.42, 1.8, 2.7, 1.4, face)
+	for _, side in { -1, 1 } do
+		b:ball(side * 0.46, 5.75, -0.98, 0.86, 0.92, 0.5, WHITE)
+		b:ball(side * 0.46 + 0.05, 5.72, -1.2, 0.36, 0.42, 0.16, BLACK)
+		b:ball(side * 0.46 + 0.13, 5.82, -1.27, 0.12, 0.12, 0.06, WHITE)
+		b:ball(side * 0.48, 6.36, -1, 0.9, 0.2, 0.3, dark, 0, 0, side * (if baby then -14 else 12))
+		b:ball(side * 0.95, 5.1, -0.75, 0.4, 0.3, 0.3, rgb(236, 142, 100))
+	end
+	b:ball(0, 5.15, -1.2, 0.36, 0.72, 0.5, rgb(188, 126, 70))
+	b:ball(0, 4.42, -1.02, 1.1, 0.5, 0.3, rgb(70, 30, 24))
+	b:box(0, 4.56, -1.15, 0.8, 0.16, 0.1, WHITE)
+	b:ball(0, 4.3, -1.14, 0.5, 0.16, 0.12, PINK)
+	for i, spot in { Vector3.new(0.7, 3.2, -0.72), Vector3.new(-0.5, 2.7, -0.86), Vector3.new(-0.8, 3.6, -0.62) } do
+		b:ball(spot.X, spot.Y, spot.Z, 0.16, 0.5 + i * 0.12, 0.16, dark)
+	end
+	b:arms(4.3, 2, 0.34, 2, bark, face, 22)
+	b.group = "armR" -- his drumming bat
+	b:add("Cylinder", 1.75, 2.75, -1.1, 1.7, 0.3, 0.3, dark, 0, 90, 0, "Wood")
+	b:add("Cylinder", 1.75, 2.75, -2.7, 2.2, 0.56, 0.56, rgb(222, 172, 110), 0, 90, 0, "Wood")
+	b:ball(1.75, 2.75, -3.8, 0.56, 0.56, 0.5, rgb(222, 172, 110))
+	b:ball(1.75, 2.75, -0.2, 0.42, 0.42, 0.3, dark)
+	b.look.height = 7.2
+	if baby then
+		b.group = "body"
+		b:ball(0, 4.15, -1.35, 0.8, 0.6, 0.3, YELLOW)
+		b:ball(0, 4.15, -1.55, 0.4, 0.4, 0.3, RED)
+		b:ball(0, 7.4, 0, 0.7, 0.7, 0.7, PINK)
+	end
+end
+function MAKE.baby(b)
+	husatron(b, true)
+	for _, piece in b.look.pieces do
+		piece.size *= 0.7
+		piece.place = CFrame.new(piece.place.Position * 0.7) * piece.place.Rotation
+	end
+	for group, joint in b.look.joints do
+		b.look.joints[group] = joint * 0.7
+	end
+	b.look.height = 5.3
+end
+function MAKE.husatron(b)
+	husatron(b, false)
+end
+
+-- A made-up racer, or a shopkeeper. style picks clothes, skin and hat.
+local SKINS = { rgb(255, 214, 178), rgb(222, 168, 120), rgb(160, 106, 70), rgb(110, 72, 50), rgb(255, 216, 70), rgb(132, 214, 120) }
+local SHIRTS = { RED, BLUE, GREEN, PURPLE, ORANGE, rgb(38, 44, 60), rgb(255, 110, 180), rgb(30, 190, 190) }
+function Looks.racer(style: number): Look
+	local b = start()
+	local skin = SKINS[1 + style % #SKINS]
+	local shirt = SHIRTS[1 + (style * 3) % #SHIRTS]
+	local pants = SHIRTS[1 + (style * 5 + 2) % #SHIRTS]
+	for _, side in { -1, 1 } do
+		b:joint(if side < 0 then "legL" else "legR", side * 0.5, 2, 0)
+		b:box(side * 0.5, 1.1, 0, 0.92, 1.8, 0.95, pants)
+		b:box(side * 0.5, 0.2, -0.12, 0.96, 0.4, 1.25, WHITE)
+	end
+	b:joint("body", 0, 2, 0)
+	b:box(0, 3, 0, 2, 2, 1, shirt)
+	b:box(0, 3.1, -0.52, 1, 0.7, 0.06, WHITE)
+	for _, side in { -1, 1 } do
+		b:joint(if side < 0 then "armL" else "armR", side * 1.5, 3.8, 0)
+		b:box(side * 1.5, 3.55, 0, 0.94, 0.9, 0.96, shirt)
+		b:box(side * 1.5, 2.55, 0, 0.9, 1.1, 0.92, skin)
+	end
+	b:joint("head", 0, 4, 0)
+	b:post(0, 4.65, 0, 1.35, 1.25, skin)
+	b:eyes(4.8, -0.6, 0.6, 0.42)
+	b:grin(4.38, -0.66, 0.55)
+	local hat = style % 6
+	if hat == 0 then
+		b:post(0, 5.35, 0, 1.5, 0.35, shirt)
+		b:box(0, 5.25, -0.9, 1.2, 0.12, 0.8, shirt)
+	elseif hat == 1 then
+		for i = -1, 1 do
+			b:ball(i * 0.4, 5.45, 0, 0.6, 1, 0.9, BROWN, 0, 0, i * -20)
+		end
+	elseif hat == 2 then
+		b:post(0, 5.35, 0, 2.1, 0.16, BLACK)
+		b:post(0, 5.85, 0, 1.3, 0.9, BLACK)
+		b:post(0, 5.55, 0, 1.34, 0.2, RED)
+	elseif hat == 3 then
+		b:ball(0, 5.2, 0.1, 1.7, 1.2, 1.7, YELLOW)
+	elseif hat == 4 then
+		b:post(0, 5.2, 0, 1.45, 0.3, RED)
+		b:box(0, 5.2, 0.85, 0.5, 0.2, 0.7, RED, 20)
+	else
+		b:ball(0, 5.35, 0, 1.5, 0.9, 1.5, PURPLE)
+		b:ball(0, 5.95, 0, 0.5, 0.5, 0.5, WHITE)
+	end
+	b.look.height = 6
+	return b.look
+end
+
+local made: { [string]: Look } = {}
+function Looks.get(id: string): Look
+	local look = made[id]
+	if not look then
+		local b = start()
+		MAKE[id](b)
+		look = b.look
+		made[id] = look
+	end
+	return look
+end
+
+return Looks
