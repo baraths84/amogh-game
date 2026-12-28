@@ -777,10 +777,11 @@ def path(x1, z1, x2, z2, width=11):
                 rot=yaw(math.degrees(math.atan2(x2 - x1, z2 - z1))))
 
 
+SPAWN_TURN = 58  # new players face the sunset, between the gym and the Sunken Blade
 ground = round_island(0, 0, START_RADIUS)
 ground += [disc("PlazaTrim", 0, 0, 0.3, 20, 0.6, STONE, "Slate"), disc("Plaza", 0, 0, 0.42, 18.5, 0.6, PATH, "Cobblestone"),
            disc("PlazaRing", 0, 0, 0.46, 10, 0.6, LEAF_GOLD, "SmoothPlastic"), disc("PlazaMiddle", 0, 0, 0.5, 9.2, 0.6, PATH, "Slate")]
-ground.append(part("Spawn", (0, 0.5, 0), (10, 0.4, 10), STONE, "Slate", cls="SpawnLocation", Neutral=True, Duration=0, Transparency=1))
+ground.append(part("Spawn", (0, 0.5, 0), (10, 0.4, 10), STONE, "Slate", rot=yaw(SPAWN_TURN), cls="SpawnLocation", Neutral=True, Duration=0, Transparency=1))
 ground += wide_island(GYM_X + 2, 0, 88, 82)
 ground += wide_island(TRACK_X, 0, 168, 118)
 ground += wide_island(BRAWL_X, BRAWL_Z + 6, 150, 214)
@@ -804,7 +805,8 @@ for (x1, z1), (x2, z2) in [((-48, 0), (-84, 0)), ((48, 0), (83, 0)), ((0, 48), (
     bridges += bridge((x1, 0.06, z1), (x2, 0.06, z2))
     far = math.hypot(x1, z1)
     ground.append(path(x1 / far * 18, z1 / far * 18, x1, z1))
-    bridges += shrine_gate(x1 * 0.93, z1 * 0.93, math.degrees(math.atan2(x1, z1)))
+    if x1 * z1 == 0:  # the diagonal roads stay open, so you can see the sky
+        bridges += shrine_gate(x1 * 0.93, z1 * 0.93, math.degrees(math.atan2(x1, z1)))
 bridges += bridge((AFK_X - AFK_RADIUS + 2, 0.06, GUARD_Z), (GUARD_X + GUARD_RADIUS - 2, 0.06, GUARD_Z))
 before = (0, PLAZA_Z, 0, 43)
 for x, z, y in CLIMB:
@@ -903,26 +905,11 @@ for n in range(84):
     if min(abs(x), abs(z)) > 9 and abs(abs(x) - abs(z)) > 9:  # not on a path
         trees += tuft(x, z)
 
-# A market along the roads, with paper lanterns strung over them
+# A small market by the roads
 trees += stall(-19, 28, 90, AMBER, [AMBER, RED, LEAF_PINK]) + stall(-34, 14, 100, LEAF_PINK, [PURPLE, AMBER, RED])
-for a in range(0, 360, 45):
-    if a in (225, 135, 0, 90, 270, 315):  # not over the sword and the boards
-        for side in (-1, 1):
-            if a % 90:
-                trees += stone_lantern(*Spot([], 0, 0, a).where(side * 11, 40), a)
-        wire = Spot(trees, 0, 0, a)
-        for side in (-1, 1):
-            wire.post("LanternPole", side * 10, 35, 0, 13, 0.25, RED, "Wood")
-            wire.add("PoleCap", side * 10, 13.2, 35, 0.9, 0.5, 0.9, AMBER, "Metal")
-        for n in range(5):
-            dx = (n - 2) * 4
-            wire.add("PaperLantern", dx, 11.1 + dx * dx * 0.03, 35, 1.4, 1.7, 1.4, [rgb(255, 196, 130), rgb(255, 160, 130)][n % 2], "Neon", shape="Ball")
-            wire.add("LanternCap", dx, 12 + dx * dx * 0.03, 35, 0.8, 0.25, 0.8, DARK, "Wood")
-        for side in (-1, 1):
-            wire.add("LanternString", side * 5, 12.55, 35, 10.1, 0.1, 0.1, DARK, rot=tilt(side * 5, a))
 
 # The small islands and what's on them. src/shared/Islets.luau knows where they are.
-CHEST_X, CHEST_Z, RANGE_X, RANGE_Z, SHRINE_X, SHRINE_Z, HIGH = 70, -30, 66, 64, -66, -38, 26
+CHEST_X, CHEST_Z, RANGE_X, RANGE_Z, SHRINE_X, SHRINE_Z, HIGH = 70, -30, 66, 64, -66, 40, 26
 ground += round_island(CHEST_X, CHEST_Z, 12) + round_island(RANGE_X, RANGE_Z, 12, HIGH) + round_island(SHRINE_X, SHRINE_Z, 12, HIGH)
 bridges += bridge((46, 0.06, -19.7), (60, 0.06, -25.7), 7)
 islets = [disc("TreasureSand", CHEST_X, CHEST_Z, 0.2, 8, 0.4, SAND, "Sand"), sign(CHEST_X, 12, CHEST_Z, "TREASURE", "Fills up every 20 minutes", AMBER, "宝")]
@@ -956,8 +943,8 @@ for n in range(9):  # nine painted targets, hung in three rows from paper lanter
     islets.append({"name": f"Target{n + 1}", "className": "Model", "properties": {}, "children": rings})
     islets.append(column("TargetString", tx, tz, ty + 1.6, 1 if row < 2 else 1.6, 0.06, DARK, "Fabric", CanCollide=False, CanQuery=False, CastShadow=False))
     if row == 2:
-        islets.append(part("PaperLantern", (tx, ty + 4, tz), (2.2, 2.6, 2.2), rgb(255, 214, 150), "Neon", "Ball", CanCollide=False, CanQuery=False, CastShadow=False))
-        islets.append(column("LanternCap", tx, tz, ty + 5.1, 0.3, 0.7, DARK, "Wood", CanCollide=False, CanQuery=False, CastShadow=False))
+        islets.append(part("TargetFloat", (tx, ty + 4, tz), (2.2, 2.6, 2.2), rgb(255, 214, 150), "Neon", "Ball", CanCollide=False, CanQuery=False, CastShadow=False))
+        islets.append(column("FloatCap", tx, tz, ty + 5.1, 0.3, 0.7, DARK, "Wood", CanCollide=False, CanQuery=False, CastShadow=False))
 trees += bush(RANGE_X - 8, RANGE_Z - 3, LEAF, HIGH) + bush(RANGE_X - 2, RANGE_Z - 9, LEAF_PINK, HIGH)
 
 islets += [disc("ShrineFloor", SHRINE_X, SHRINE_Z, HIGH + 0.25, 6.5, 0.5, ASH, "Slate"), disc("ShrineRing", SHRINE_X, SHRINE_Z, HIGH + 0.3, 4.6, 0.5, TEAL, "Neon", Transparency=0.4),
@@ -1005,14 +992,6 @@ for a in (75, 195, 315):  # hammocks
         dx = (n - 3) * 0.95
         nap.add("Hammock", dx, 3.3 + dx * dx * 0.12, 21, 1.1, 0.25, 3, [RED, PALE][n % 2], "Fabric", rot=tilt(dx * 9, a))
     nap.add("Pillow", 2.6, 4.4, 21, 1, 0.6, 2.2, PALE, "Fabric", rot=tilt(24, a))
-for a in range(20, 380, 60):  # lanterns on strings
-    pole = Spot(afk, AFK_X, AFK_Z, a)
-    pole.post("LanternPole", 0, 15.4, 0, 9, 0.22, WOOD, "Wood")
-    pole.add("PaperLantern", 0, 8.6, 14.2, 1.5, 1.7, 1.5, rgb(255, 220, 168), "Neon", shape="Ball")
-    chord = Spot(afk, *pole.where(0, 15.4), 0)
-    x1, z1 = pole.where(0, 15.4)
-    x2, z2 = Spot([], AFK_X, AFK_Z, a + 60).where(0, 15.4)
-    afk.append(part("LanternString", ((x1 + x2) / 2, 8.8, (z1 + z2) / 2), (0.1, 0.1, math.dist((x1, z1), (x2, z2))), DARK, rot=yaw(a + 120), CanCollide=False, CanQuery=False, CastShadow=False))
 trees += tree(AFK_X + 25, AFK_Z - 3, 9, LEAF_TEAL) + tree(AFK_X - 4, AFK_Z - 25, 9, LEAF) + pine(AFK_X + 8, AFK_Z + 25, 13)
 for dx, dz in ((20, 14), (-25, -5), (-14, -20), (2, 26)):
     trees += bush(AFK_X + dx, AFK_Z + dz, LEAF_PINK)
@@ -2329,6 +2308,31 @@ def sunlit(items):
 
 
 sunlit(brawl + arena_lot + aura + [arenas[0]])
+
+# The sunset lights the main islands. No lamps, strings of lanterns or glowing
+# dots there: only the boss islands and the Sky Tower have lights of their own.
+OUT = {"Firefly", "StepGlow", "BridgeLamp", "LampBase", "LampPost", "Lantern", "BrazierFlame", "PaperLantern"}
+UNLIT = {"LanternGlow": rgb(120, 108, 100), "LanternBox": rgb(120, 108, 100), "TargetFloat": rgb(236, 206, 170), "FlowerHeart": rgb(244, 206, 120)}
+
+
+def unlit(items):
+    kept = []
+    for item in items:
+        props, name = item.get("properties", {}), item.get("name", "")
+        if name in OUT or item.get("className") == "PointLight" or (name == "LanternCap" and props.get("Material") != "Slate"):
+            continue
+        if props.get("Material") == "Neon" and name != "TreeCrown":
+            props["Material"] = "SmoothPlastic"
+            if name in UNLIT:
+                props["Color"] = UNLIT[name]
+        if "children" in item:
+            item["children"] = unlit(item["children"])
+        kept.append(item)
+    return kept
+
+
+for group in (ground, bridges, trees, track, aura, elder, brawl, arena_lot, afk, islets, boards, gates, cover, arenas, sky):
+    group[:] = unlit(group)
 
 PAINTED = {"Wood", "WoodPlanks", "Slate", "Brick", "Metal", "Fabric", "Ground", "Cobblestone", "Limestone", "Basalt", "Sandstone",
            "Marble", "Concrete", "Rubber", "Plaster", "Leather", "Sand", "CorrodedMetal", "DiamondPlate", "Snow"}

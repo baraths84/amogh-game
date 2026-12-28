@@ -175,7 +175,7 @@ local function Signal()
 end
 
 local EVENTS = { "Activated", "MouseClick", "InputBegan", "InputEnded", "AttributeChanged", "CharacterAdded", "PlayerAdded",
-	"PlayerRemoving", "OnServerEvent", "OnClientEvent", "WindowFocusReleased", "Completed", "PreSimulation",
+	"PlayerRemoving", "OnServerEvent", "OnClientEvent", "WindowFocusReleased", "Completed", "PreSimulation", "PreRender",
 	"PromptGamePassPurchaseFinished", "JumpRequest", "Triggered", "MouseEnter", "MouseLeave", "Idled", "MenuClosed", "Destroying" }
 local function typeof(value) return if getmetatable(value) == v3 then "Vector3" else type(value) end
 local RaycastParams = { new = function() return {} end }
@@ -274,6 +274,7 @@ function methods:LoadAsync() if NO_VOICE then error("speech is down") end return
 function methods:GetState() return self.state or "HumanoidStateType.Running" end
 function methods:IsKeyDown() return false end
 function methods:PreloadAsync(list, done) done(list[1].SoundId, "AssetFetchStatus.Success") end
+function methods:GetSunDirection() return Vector3.new(-0.95, 0.2, 0.2) end
 function methods:GetServerTimeNow() return clock + 1000000 end
 -- Where a point is on screen, for a camera with a 70 degree view
 function methods:WorldToViewportPoint(point)

@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Worlds = require(Shared:WaitForChild("Worlds"))
 local Chrome = require(script.Parent.Chrome)
+local Sunset = require(script.Parent.Sunset)
 local Glow = require(script.Parent.Glow)
 local Guide = require(script.Parent.Guide)
 local Kairo = require(script.Parent.Kairo)
@@ -120,6 +121,7 @@ local function weather(): (boolean) -> ()
 		if clouds and clouds:IsA("Clouds") then
 			clouds.Enabled = not dark
 		end
+		Sunset.show(not dark)
 	end
 end
 

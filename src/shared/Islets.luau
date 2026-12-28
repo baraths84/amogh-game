@@ -5,7 +5,7 @@ local Islets = {}
 
 Islets.Chest = Vector3.new(70, 0, -30)
 Islets.Range = Vector3.new(66, 26, 64)
-Islets.Shrine = Vector3.new(-66, 26, -38)
+Islets.Shrine = Vector3.new(-66, 26, 40)
 
 Islets.RingCount = 8
 Islets.RingRadius = 6

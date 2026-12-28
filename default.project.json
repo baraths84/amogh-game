@@ -60,48 +60,48 @@
     },
     "Lighting": {
       "$properties": {
-        "ClockTime": 17.75,
-        "Brightness": 1.75,
+        "ClockTime": 17.2,
+        "Brightness": 2.3,
         "GlobalShadows": true,
-        "ExposureCompensation": -0.2,
+        "ExposureCompensation": -0.05,
         "Ambient": [
-          0.34,
-          0.27,
+          0.36,
+          0.28,
           0.38
         ],
         "OutdoorAmbient": [
-          0.46,
-          0.36,
+          0.5,
+          0.38,
           0.5
         ],
         "ColorShift_Top": [
-          0.84,
+          0.9,
           0.42,
-          0.24
+          0.16
         ],
         "ColorShift_Bottom": [
-          0.55,
-          0.3,
-          0.5
+          0.5,
+          0.26,
+          0.44
         ]
       },
       "Atmosphere": {
         "$className": "Atmosphere",
         "$properties": {
-          "Density": 0.31,
-          "Haze": 1.7,
-          "Glare": 0.12,
+          "Density": 0.12,
+          "Haze": 0.4,
+          "Glare": 0,
           "Color": [
-            0.86,
-            0.48,
-            0.4
+            1,
+            0.66,
+            0.46
           ],
           "Decay": [
-            0.5,
-            0.24,
-            0.42
+            0.72,
+            0.36,
+            0.46
           ],
-          "Offset": 0.25
+          "Offset": 0
         }
       },
       "Bloom": {
@@ -116,26 +116,20 @@
         "$className": "Sky",
         "$properties": {
           "StarCount": 0,
-          "SunAngularSize": 30
+          "SunAngularSize": 30,
+          "CelestialBodiesShown": false
         }
       },
       "SunsetColor": {
         "$className": "ColorCorrectionEffect",
         "$properties": {
-          "Saturation": 0.1,
-          "Contrast": 0.09,
+          "Saturation": 0.12,
+          "Contrast": 0.08,
           "TintColor": [
-            0.97,
-            0.9,
-            0.91
+            1,
+            0.95,
+            0.92
           ]
-        }
-      },
-      "SunRays": {
-        "$className": "SunRaysEffect",
-        "$properties": {
-          "Intensity": 0.05,
-          "Spread": 0.7
         }
       }
     },
