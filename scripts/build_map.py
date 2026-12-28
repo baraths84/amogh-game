@@ -356,6 +356,10 @@ BRAWL_X, BRAWL_Z = -110, -200  # the Brawl Yard, ahead on the left
 ARENA_X, ARENA_Z = 110, -156  # the battle courts, ahead on the right
 CLIMB = [(120 * math.cos(math.radians(a)), PLAZA_Z + 120 * math.sin(math.radians(a)), 16 + 16 * i)
          for i, a in enumerate((5, 55, 105, 155))]  # x, z and height of each rebirth island
+# The later ones carry on up, in a wider sweep behind the Spirit Tree
+CLIMB += [(far * math.cos(math.radians(a)), PLAZA_Z + far * math.sin(math.radians(a)), 80 + 16 * i)
+          for i, (a, far) in enumerate(((130, 190), (102, 215), (75, 215), (48, 205)))]
+CLIMB_REBIRTHS = (1, 2, 3, 4, 7, 13, 19, 25)  # the same as Config.Arenas
 CLIMB_RADIUS = 31
 
 
@@ -831,8 +835,8 @@ for x, z, h, tint in [(42, 14, 9, LEAF_PINK), (-44, 14, 10, LEAF_PINK),
                       (30, PLAZA_Z - 28, 9, LEAF_TEAL), (-30, PLAZA_Z - 27, 10, LEAF), (-12, PLAZA_Z + 37, 10, LEAF_GOLD), (16, PLAZA_Z + 36, 9, LEAF)]:
     trees += tree(x, z, h, tint)
 for x, z, y in CLIMB:
-    a = math.atan2(z - PLAZA_Z, x)
-    trees += tree(x + 27 * math.cos(a), z + 27 * math.sin(a), 8, LEAF_TEAL, y)
+    a = math.atan2(z - PLAZA_Z, x) + 0.95  # clear of the landmark
+    trees += tree(x + 26 * math.cos(a), z + 26 * math.sin(a), 8, LEAF_TEAL, y)
 for x, z, h in [(-164, -20, 14), (-164, 18, 12), (-92, 40, 11), (-176, -104, 15), (-48, -104, 13), (-8, -96, 13), (228, -96, 14), (243, -30, 14), (243, 26, 12), (36, PLAZA_Z + 14, 12), (-33, PLAZA_Z + 20, 14)]:
     trees += pine(x, z, h)
 for n, (x, z) in enumerate([(22, 22), (39, 34), (24, 40), (-46, 8), (-22, 42), (46, -9), (-46, -9), (-97, -14), (-97, 14), (-97, -22), (-97, 22), (-84, 22), (-88, -20),
@@ -1747,10 +1751,17 @@ def petal_tree(x, z, h, color):
             part("Blossom", (x + 2.5, h + 0.6, z + 1.5), (5, 4, 5), color, "Grass", "Ball", CanCollide=False)]
 
 
+def beside(index, z):
+    """Where an arena's sign floats: to one side, so it never hides the landmark."""
+    x2, z2, _ = CLIMB[index - 1]
+    out = math.atan2(z2 - PLAZA_Z, x2) - 1.25
+    return round(ARX + 25 * math.cos(out), 2), 17, round(z + 25 * math.sin(out), 2)
+
+
 def arena(index, z, title, bonus, base, glow, middle):
     items = [disc("Base", ARX, z, 0.8, ARR, 0.9, base, "Slate"), disc("Glow", ARX, z, 0.95, 13, 0.9, glow, "SmoothPlastic"),
              disc("Middle", ARX, z, 1.05, 12, 0.9, middle, "Slate"), disc("Heart", ARX, z, 1.15, 4, 0.9, glow, "Neon", children=[light(glow, 30, 0.8)]),
-             sign(ARX, 31, z, title, f"{bonus}x aura", glow, ["桜", "炎", "氷", "宙"][index - 1], math.degrees(math.atan2(*CLIMB[index - 1][:2])))]
+             sign(*beside(index, z), title, f"Rebirth {CLIMB_REBIRTHS[index - 1]}: {bonus}x aura", glow, ["桜", "炎", "氷", "宙", "月", "龍", "書", "暁"][index - 1], math.degrees(math.atan2(*CLIMB[index - 1][:2])))]
     # The gate is see-through, so everyone can see what they are working for.
     walls = []
     for i in range(16):
@@ -1758,7 +1769,6 @@ def arena(index, z, title, bonus, base, glow, middle):
         a = math.radians(angle)
         x2, z2 = ARX + (ARR + 1) * math.cos(a), z + (ARR + 1) * math.sin(a)
         walls.append(part("Gate", (x2, 9, z2), (0.5, 18, 8.8), glow, rot=yaw(-angle), Transparency=0.82, CanQuery=False))
-    walls.append(label(ARX, 22, z, "BARE ROCK, FOR NOW", f"Rebirth {index} gets it built", [1, 1, 1]))
     gates.append(folder(f"Arena{index}", walls))
     return items
 
@@ -1901,6 +1911,8 @@ for i, (dx, dz) in enumerate(points):  # a star map on the floor
         void.add("MapLine", (dx + px) / 2, 1.08, (dz + pz) / 2, 0.15, 0.06, math.dist((dx, dz), (px, pz)), rgb(116, 104, 160),
                  turn=math.degrees(math.atan2(dx - px, dz - pz)))
 arenas.append(folder("Arena4", items))
+
+exec(compile((Path(__file__).parent / "landmarks.py").read_text(), "landmarks.py", "exec"))  # the later islands, and a landmark for each
 
 for i, (x, z, y) in enumerate(CLIMB):  # they were laid out in a row, so carry each one up to its island
     for group in (arenas[i], gates[i]):

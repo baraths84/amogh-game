@@ -21,9 +21,9 @@ local Builds = {}
 type Piece = { item: Instance, home: Instance, goal: CFrame?, far: number }
 type Island = { rebirths: number, center: Vector3, pieces: { Piece } }
 
--- What's always there: the rock floor and its sign
+-- What's always there: the floor, the sign, and the landmark you can see from afar
 local function always(item: Instance): boolean
-	return item.Name == "Base" or item.Name == "FloatingSign"
+	return item.Name == "Base" or item.Name == "FloatingSign" or item.Name == "Landmark"
 end
 
 local function takeDown(folder: Instance, center: Vector3): { Piece }

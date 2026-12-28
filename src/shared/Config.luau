@@ -227,6 +227,10 @@ local Config = {
 		{ zone = "Arena2", name = "Lava Forge", rebirths = 2, bonus = 4 },
 		{ zone = "Arena3", name = "Ice Temple", rebirths = 3, bonus = 5 },
 		{ zone = "Arena4", name = "Cosmic Void", rebirths = 4, bonus = 7 },
+		{ zone = "Arena5", name = "Moon Terrace", rebirths = 7, bonus = 9 },
+		{ zone = "Arena6", name = "Dragon's Rest", rebirths = 13, bonus = 12 },
+		{ zone = "Arena7", name = "Sky Library", rebirths = 19, bonus = 16 },
+		{ zone = "Arena8", name = "Throne of Dawn", rebirths = 25, bonus = 20 },
 	} :: { Arena },
 
 	WindRebirths = 6,
