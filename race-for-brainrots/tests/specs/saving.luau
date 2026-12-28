@@ -33,7 +33,7 @@ w3.run(40)
 check("no progress is risked when Roblox is down", w3.session(sad) == nil and sad.kicked ~= nil)
 -- Broken saves are repaired
 local clean = w3.server("Data").clean({ money = 0 / 0, speed = -9, backpack = 99, tier = -4, rebirths = 1, items = { { kind = "egg", slot = 1 }, { kind = "egg", slot = 1 }, { kind = "nope" }, 5, { kind = "bee", slot = 99 } }, holding = { "x", "bee" } })
-check("a broken save is repaired", clean.money == 0 and clean.speed == 0 and clean.backpack == 2 and clean.tier == 1 and #clean.items == 3 and clean.items[2].slot == nil and clean.items[3].slot == nil and #clean.holding == 1)
+check("a broken save is repaired", clean.money == 0 and clean.speed == 0 and clean.backpack == 2 and clean.skin == "classic" and #clean.items == 3 and clean.items[2].slot == nil and clean.items[3].slot == nil and #clean.holding == 1)
 -- Leaving in a race
 local store = {}
 local w4 = newWorld(store, { friends = 3 })

@@ -14,7 +14,6 @@ local Plots = {
 	PadSize = 5.4,
 	CollectZone = Vector3.new(0, 0, -34), -- the middle of it
 	CollectSize = Vector3.new(16, 8, 11),
-	Button = Vector3.new(0, 0, 21), -- the yellow button that upgrades the base
 }
 
 local FIRST_RING = 8

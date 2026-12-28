@@ -60,8 +60,9 @@ function Economy.kilos(kinds: { string }): number
 	return math.floor(total + 0.5)
 end
 
-function Economy.bonus(tier: number, rebirths: number): number
-	return Config.BaseTiers[tier].bonus * Config.Rebirth.money ^ rebirths
+-- base is the bonus of the best base skin they own
+function Economy.bonus(base: number, rebirths: number): number
+	return base * Config.Rebirth.money ^ rebirths
 end
 
 local function round(price: number): number
@@ -89,6 +90,16 @@ function Economy.upgradesPrice(which: string, level: number, count: number): num
 	return total
 end
 
+-- What a brainrot of this level makes in a second, before your own bonus
+function Economy.earns(kind: string, level: number): number
+	return Brainrots.ById[kind].income * (1 + Config.Level.adds * (level - 1))
+end
+
+-- What the next level costs. There is no last one.
+function Economy.levelPrice(kind: string, level: number): number
+	return math.max(1, round(Brainrots.ById[kind].income * Config.Level.first * Config.Level.growth ^ (level - 1)))
+end
+
 -- How many slots are open on each floor after this many rebirths
 function Economy.floors(rebirths: number): { number }
 	local out = { Config.FirstFloorSlots }
@@ -111,11 +122,6 @@ end
 -- How many brainrots fit in base and storage together
 function Economy.room(rebirths: number): number
 	return math.max(Config.MaxItems, Economy.slots(rebirths) + Config.SpareItems)
-end
-
-function Economy.basePrice(tier: number): number?
-	local after = Config.BaseTiers[tier + 1]
-	return if after then after.price else nil
 end
 
 function Economy.rebirthPrice(rebirths: number): number
@@ -185,6 +191,11 @@ function Economy.short(amount: number): string
 	end
 	local text = string.format(if amount >= 100 then "%d" else "%.1f", math.floor(amount * 10) / 10)
 	return (string.gsub(text, "%.0$", "")) .. ENDINGS[step]
+end
+
+-- The same for money a second, where 1.2 is not 1
+function Economy.rate(amount: number): string
+	return if amount < 10 then (string.gsub(string.format("%.1f", amount), "%.0$", "")) else Economy.short(amount)
 end
 
 return Economy

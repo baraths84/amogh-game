@@ -8,6 +8,7 @@ local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Items = require(Shared:WaitForChild("Items"))
+local Skins = require(Shared:WaitForChild("Skins"))
 local Data = require(script.Parent.Data)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -71,7 +72,7 @@ end
 -- plain leaves out the Golden Bat
 function Sessions.bonus(session: Session, plain: boolean?): number
 	local bat = if session.data.boosts.bat > 0 and not plain then Items.BatTimes else 1
-	return Economy.bonus(session.data.tier, session.data.rebirths) * (if session.passes.money then 2 else 1) * bat
+	return Economy.bonus(Skins.best(session.data.skins), session.data.rebirths) * (if session.passes.money then 2 else 1) * bat
 end
 
 -- How many studs a second they really run with empty hands
@@ -84,10 +85,32 @@ function Sessions.income(session: Session, plain: boolean?): number
 	local total = 0
 	for _, item in session.data.items do
 		if item.slot then
-			total += Brainrots.ById[item.kind].income
+			total += Economy.earns(item.kind, item.level)
 		end
 	end
 	return total * Sessions.bonus(session, plain)
+end
+
+-- Remembers the most they could make a second with their best brainrots out, so nobody
+-- gets a low price in the item shop by hiding them
+function Sessions.climb(session: Session)
+	local data = session.data
+	local all = {}
+	for _, item in data.items do
+		table.insert(all, Economy.earns(item.kind, item.level))
+	end
+	table.sort(all, function(a, b)
+		return a > b
+	end)
+	local total = 0
+	for i = 1, math.min(#all, Economy.slots(data.rebirths)) do
+		total += all[i]
+	end
+	local now = total * Sessions.bonus(session, true)
+	if now > data.peak then
+		data.peak = now
+		session.dirty = true
+	end
 end
 
 function Sessions.earn(session: Session, amount: number)
@@ -148,26 +171,28 @@ function Sessions.cashIn(session: Session, item: Data.Item): number
 end
 
 -- Adds a brainrot. It takes a free slot, or the place of the worst one if it's better.
-function Sessions.give(session: Session, kind: string): Data.Item?
+function Sessions.give(session: Session, kind: string, itsLevel: number?): Data.Item?
+	local level = itsLevel or 1
+	local earns = Economy.earns(kind, level)
 	local data = session.data
 	if #data.items >= Economy.room(data.rebirths) then
 		-- No room at all, so the worst one is sold, which may be this one
 		local worst: Data.Item? = nil
 		for _, other in data.items do
-			if not worst or Brainrots.ById[other.kind].income < Brainrots.ById[worst.kind].income then
+			if not worst or Economy.earns(other.kind, other.level) < Economy.earns(worst.kind, worst.level) then
 				worst = other
 			end
 		end
-		local sold = if worst and Brainrots.ById[worst.kind].income < Brainrots.ById[kind].income then worst.kind else kind
-		Sessions.earn(session, Brainrots.ById[sold].income * Config.SellSeconds)
-		Sessions.note(session.player, `Storage is full, so {Brainrots.ById[sold].name} was sold`, "info")
-		if sold == kind then
+		local swap = worst ~= nil and Economy.earns(worst.kind, worst.level) < earns
+		Sessions.earn(session, (if swap and worst then Economy.earns(worst.kind, worst.level) else earns) * Config.SellSeconds)
+		Sessions.note(session.player, `Storage is full, so {Brainrots.ById[if swap and worst then worst.kind else kind].name} was sold`, "info")
+		if not swap then
 			data.found[kind] = true
 			return nil
 		end
 		Sessions.take(session, (worst :: Data.Item).id)
 	end
-	local item: Data.Item = { id = data.nextId, kind = kind, slot = nil, cash = 0 }
+	local item: Data.Item = { id = data.nextId, kind = kind, level = level, slot = nil, cash = 0 }
 	data.nextId += 1
 	table.insert(data.items, item)
 	data.found[kind] = true
@@ -175,11 +200,11 @@ function Sessions.give(session: Session, kind: string): Data.Item?
 	if not slot then
 		local worst: Data.Item? = nil
 		for _, other in data.items do
-			if other.slot and (not worst or Brainrots.ById[other.kind].income < Brainrots.ById[worst.kind].income) then
+			if other.slot and (not worst or Economy.earns(other.kind, other.level) < Economy.earns(worst.kind, worst.level)) then
 				worst = other
 			end
 		end
-		if worst and Brainrots.ById[worst.kind].income < Brainrots.ById[kind].income then
+		if worst and Economy.earns(worst.kind, worst.level) < earns then
 			Sessions.cashIn(session, worst)
 			slot, worst.slot = worst.slot, nil
 		end
@@ -218,11 +243,12 @@ function Sessions.push(session: Session)
 	local data = session.data
 	local items = {}
 	for _, item in data.items do
-		table.insert(items, { id = item.id, kind = item.kind, slot = item.slot })
+		table.insert(items, { id = item.id, kind = item.kind, level = item.level, slot = item.slot })
 	end
 	Remotes.State:FireClient(session.player, {
 		money = data.money, speed = data.speed, strength = data.strength, backpack = data.backpack,
-		tier = data.tier, rebirths = data.rebirths, best = data.best, races = data.races, wins = data.wins,
+		skins = data.skins, skin = data.skin, trails = data.trails, trail = data.trail, peak = data.peak, stock = data.stock,
+		rebirths = data.rebirths, best = data.best, races = data.races, wins = data.wins,
 		items = items, holding = data.holding, found = data.found, tips = data.tips,
 		speedShown = Sessions.speed(session), runSpeed = Sessions.running(session), capacity = Sessions.capacity(session),
 		income = Sessions.income(session), bonus = Sessions.bonus(session), passes = session.passes, plot = session.plot,

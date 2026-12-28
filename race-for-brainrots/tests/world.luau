@@ -69,6 +69,7 @@ local function newWorld(records, options)
 	workspace.CurrentCamera = Instance.new("Camera")
 	workspace.CurrentCamera.CFrame = CFrame.new(0, 20, 100)
 	workspace.CurrentCamera.ViewportSize = options.view or Vector2.new(1280, 720)
+	SCREEN.size = workspace.CurrentCamera.ViewportSize
 	local function place(item, parent)
 		local new = Instance.new(item.c, item.n)
 		if item.p then

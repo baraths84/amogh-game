@@ -176,7 +176,7 @@ function Ui.model(kind: string, position: UDim2, size: UDim2, parent: Instance, 
 	Rig.pose(rig, CFrame.new(0, 0, 0), {})
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = 30
-	local back = if shape then math.max(1, look.wide * 1.12 / (look.height * 1.2 * shape)) else 1
+	local back = if shape then math.max(1, (look.tall / look.height - 0.47) / 0.53, (look.wide * 0.9 + look.deep * 0.44) / (look.height * 1.12 * shape)) else 1
 	local middle = Vector3.new(0, look.height * 0.47, 0)
 	camera.CFrame = CFrame.lookAt(middle + Vector3.new(-look.height * 0.95, look.height * 0.38, -look.height * 1.95) * back, middle)
 	camera.Parent = view

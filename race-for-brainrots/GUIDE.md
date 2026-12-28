@@ -1,6 +1,6 @@
 # Huss for BrainRots: guide by stage
 
-Everything below is already in `huss-for-brainrots-7.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
+Everything below is already in `huss-for-brainrots-8.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
 
 **Before you start:** open the file in Roblox Studio and press **Play**. In Studio only, a purple **TEST** button at the top right gives money, levels, brainrots, a rebirth, +200 m in a race, "5 seconds left", a free Huss Pack, or the next huss sound.
 
@@ -53,6 +53,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 ## Stage 7: money and upgrades
 - **Scripts:** Server > Shop, Sessions. Prices in Shared > Config.
 - **Test:** after a race, walk into the green COLLECT ZONE. The brainrots stand in your base and money shows on the green pads. Step on a pad to take it. Press SPEED or STRENGTH on the right, or stand on the circle at a shop's counter and hold E (on a phone, hold the button on the screen), to buy +1, +5 or +10. Speed and strength have no maximum; the backpack stops at 5 brainrots. The speed number climbs into the thousands, while your real running speed grows much more slowly, so you can still steer. Later levels add more to the number than the first ones. `SpeedCurve` in Config sets how big the numbers get, and `RunPower` how much of it you feel. After changing them, change `speed` in Zones too. The yellow ball at the end of the carpet upgrades the base.
+- **Leveling up brainrots:** in your base, every brainrot has an orange button in front of it with the price and "Level 1 > Level 2". Click or tap it, or stand close and hold E. It is brown while you can't pay. Each level adds a quarter of what the brainrot earned at level 1, and costs 1.5x more than the last. There is no maximum. Levels stay through saving, rebirths and trades, and the trade menu shows them. The numbers are `Level` in Shared > Config.
 
 ## Stage 8: screen and animations
 - **Scripts:** Client > Hud, Panels, Ui, Rig, Displays, Skies, Sounds.

@@ -8,7 +8,7 @@ local sa, sb = w.session(a), w.session(b)
 local S = w.server("Sessions")
 local gui = a.PlayerGui.Game
 check("each has their own base", sa.plot == 1 and sb.plot == 2)
-local mine, theirs = S.give(sa, "egg"), S.give(sb, "king")
+local mine, theirs = S.give(sa, "egg"), S.give(sb, "king", 7)
 S.give(sa, "bee")
 w.run(0.5)
 gui.Side.Trade.Activated:Fire()
@@ -41,6 +41,9 @@ w.ask(a, "sell", mine.id)
 w.run(6)
 local function has(session, kind) for _, i in session.data.items do if i.kind == kind then return true end end return false end
 check("the swap happens", has(sa, "king") and not has(sb, "king"))
+check("and keeps its level", (function() for _, i in sa.data.items do if i.kind == "king" then return i.level == 7 end end return false end)())
+local copy = w.server("Data").clean(sa.data)
+check("levels are saved", (function() for _, i in copy.items do if i.kind == "king" then return i.level == 7 end end return false end)())
 check("nothing is doubled or lost", #sa.data.items + #sb.data.items == 3)
 check("both are saved right away", true)
 -- Someone leaves in the middle

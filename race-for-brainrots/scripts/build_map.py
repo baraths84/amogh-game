@@ -277,8 +277,7 @@ def gate():
 
 
 # THE SHOPS
-def shop(name, words, side, main, light, icon):
-    x, z = side * 64, 14
+def shop(name, words, x, z, main, light, icon):
     out = [
         part("Floor", (x, 0.25, z), (30, 0.5, 18), light, solid=True, material="WoodPlanks"),
         part("Back", (x, 7, z - 8), (30, 14, 1.4), blend(main, "FFFFFF", 0.42), solid=True, shadow=False),
@@ -304,6 +303,19 @@ def shop(name, words, side, main, light, icon):
             out.append(oval("Shoe", sx - 0.4, 8.2, z - 6.6, 3.6, 1.2, 1.4, color))
             out.append(part("ShoeBack", (sx + 0.8, 8.8, z - 6.6), (1.3, 1.6, 1.2), color))
             out.append(part("Sole", (sx - 0.2, 7.75, z - 6.6), (3.6, 0.3, 1.4), "FFFFFF"))
+    elif icon == "items":  # a pile of coins, and bottles, a helmet and a bat on the wall
+        for i in range(4):
+            out.append(post("Coin", x - 3 + (i % 2) * 0.4, 21 + i * 0.9, z + 7, 5, 0.8, "FFC930" if i % 2 else "E89A18"))
+        for i in range(2):
+            out.append(post("Coin", x + 2.8 + i * 0.3, 21 + i * 0.9, z + 7, 5, 0.8, "E89A18" if i % 2 else "FFC930"))
+        for sx in (-9, 0, 9):
+            out.append(part("Shelf", (x + sx, 7.4, z - 6.8), (6, 0.4, 2), "FFFFFF"))
+        for i, color in enumerate(("5AA8FF", "58F08A", "FF7AC8")):
+            out.append(post("Bottle", x - 10.6 + i * 1.6, 7.6, z - 6.6, 1.2, 1.8, color))
+            out.append(post("Cap", x - 10.6 + i * 1.6, 9.4, z - 6.6, 0.6, 0.6, "FFFFFF"))
+        out.append(oval("Helmet", x, 8.6, z - 6.6, 3, 2.6, 2, "8F48E0"))
+        out.append(part("Bat", (x + 9, 8.3, z - 6.6), (4.4, 1, 1), "FFC930", shape="Cylinder"))
+        out.append(part("BatGrip", (x + 6.4, 8.3, z - 6.6), (1.4, 0.6, 0.6), "6B4020", shape="Cylinder"))
     else:  # a big dumbbell, and weights on the wall
         out.append(part("Bar", (x, 24, z + 7), (10, 0.9, 0.9), "D8DEE8", shape="Cylinder"))
         for s in (-1, 1):
@@ -610,7 +622,8 @@ def track():
 spawn = part("Spawn", (0, 0.4, 84), (14, 0.6, 14), "FFFFFF", solid=True, clear=1, kind="SpawnLocation", shadow=False)
 spawn["properties"].update(Neutral=True, Duration=0, Enabled=True)
 everything = {"className": "Folder", "children": [
-    plaza(), gate(), shop("SpeedShop", "SPEED SHOP", -1, "2F8BF0", "BFE2FF", "speed"), shop("StrengthShop", "STRENGTH SHOP", 1, "E8413C", "FFD2C4", "strength"),
+    plaza(), gate(), shop("SpeedShop", "SPEED SHOP", -64, 14, "2F8BF0", "BFE2FF", "speed"), shop("StrengthShop", "STRENGTH SHOP", 64, 14, "E8413C", "FFD2C4", "strength"),
+    shop("ItemShop", "ITEM SHOP", 100, 58, "F08A1E", "FFE2B8", "items"),
     boards(), track(), spawn]}
 
 

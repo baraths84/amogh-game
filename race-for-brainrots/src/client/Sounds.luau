@@ -103,7 +103,20 @@ function Sounds.nextHuss(): string
 		tried = first
 	end
 	useHuss(tried)
-	Sounds.huss()
+	local new = voice
+	if new and not new.IsLoaded then
+		task.spawn(function() -- it has to come in first
+			local stop = os.clock() + 6
+			while not new.IsLoaded and os.clock() < stop do
+				task.wait(0.1)
+			end
+			if voice == new then
+				Sounds.huss()
+			end
+		end)
+	else
+		Sounds.huss()
+	end
 	local one = Config.HussChoices[tried]
 	return if one then `Huss sound {tried} of {#Config.HussChoices}: {one.name}` else "Your own huss sound"
 end

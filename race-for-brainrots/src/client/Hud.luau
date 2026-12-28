@@ -124,7 +124,7 @@ function Hud.carry(kinds: { string }, room: number)
 		Ui.edge(card, 3).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 		if kind then
 			Ui.model(kind, UDim2.fromScale(0.04, 0.02), UDim2.fromScale(0.92, 0.92), card)
-			Ui.text("Toss", "✕", UDim2.new(1, -24, 0, -6), UDim2.fromOffset(28, 28), 20, card, Color3.fromRGB(255, 120, 110))
+			Ui.text("Toss", "X", UDim2.new(1, -24, 0, -6), UDim2.fromOffset(28, 28), 20, card, Color3.fromRGB(255, 120, 110))
 			card.Activated:Connect(function()
 				Ask:FireServer("toss", i)
 			end)
@@ -218,8 +218,10 @@ function Hud.start()
 	local function fit()
 		local camera = Workspace.CurrentCamera
 		if camera then
-			local size = camera.ViewportSize
-			scale.Scale = math.clamp(math.min(size.X / 1280, size.Y / 720), 0.52, 1.5)
+			local size = gui.AbsoluteSize -- the screen without the bar at the top
+			if size.Y > 0 then
+				scale.Scale = math.clamp(math.min(size.X / 1280, size.Y / 720), 0.42, 1.5)
+			end
 		end
 	end
 	fit()
@@ -238,7 +240,7 @@ function Hud.start()
 	end
 
 	-- Left: Slow Mode, and four pictures two by two, no wider than "Speed: 20" below them
-	side = Ui.group("Side", UDim2.new(0, 24, 0.5, if touch then 46 else 20), UDim2.fromOffset(161, 164), LEFT, gui)
+	side = Ui.group("Side", UDim2.new(0, 24, 0.5, if touch then 24 else 20), UDim2.fromOffset(161, 164), LEFT, gui)
 	for i, one in { { "Shop", "basket" }, { "Index", "book" }, { "Rebirth", "rebirth" }, { "Trade", "trade" } } do
 		iconButton(one[1], string.upper(one[1]), one[2], (i - 1) % 2 * 89, (i - 1) // 2 * 92, 72, side, 19)
 	end
@@ -321,12 +323,12 @@ function Hud.start()
 	flow.Parent = cards
 	weight = Ui.text("Weight", "0 kg", UDim2.new(0.5, -170, 1, -126), UDim2.fromOffset(160, 30), 26, race)
 	speed = Ui.text("Speed", "", UDim2.new(0.5, 10, 1, -126), UDim2.fromOffset(160, 30), 26, race, Color3.fromRGB(130, 220, 255))
-	dash = Ui.button("Dash", if touch then "HUSS" else "HUSS\n[Shift]", if touch then UDim2.new(1, -184, 1, -60) else UDim2.new(1, -24, 1, -24), UDim2.fromOffset(110, 110), Vector2.new(1, 1), Ui.Blue, gui, if touch then 30 else 25)
+	dash = Ui.button("Dash", if touch then "HUSS" else "HUSS\n[Shift]", if touch then UDim2.new(1, -224, 1, -50) else UDim2.new(1, -24, 1, -24), UDim2.fromOffset(110, 110), Vector2.new(1, 1), Ui.Blue, gui, if touch then 30 else 25)
 	Ui.round(dash, 55)
 	dash.Visible = false
 	dash.Activated:Connect(Runner.dash)
 	-- Phones get a big button to hold. It shows up next to a brainrot or a shop.
-	hold = Ui.button("Hold", "HOLD TO\nPICK UP", UDim2.new(1, -170, 1, -190), UDim2.fromOffset(130, 130), Vector2.new(1, 1), Ui.Green, gui, 25)
+	hold = Ui.button("Hold", "HOLD TO\nPICK UP", UDim2.new(1, -214, 1, -176), UDim2.fromOffset(130, 130), Vector2.new(1, 1), Ui.Green, gui, 25)
 	Ui.round(hold, 65)
 	hold.Visible = false
 	local finger: InputObject? = nil
@@ -348,6 +350,7 @@ function Hud.start()
 	end)
 
 	toasts = Ui.group("Toasts", UDim2.new(0.5, 0, 1, -170), UDim2.fromOffset(900, 220), Vector2.new(0.5, 1), gui)
+	toasts.ZIndex = 9 -- also in front of the windows
 	local pile = Instance.new("UIListLayout")
 	pile.VerticalAlignment = Enum.VerticalAlignment.Bottom
 	pile.HorizontalAlignment = Enum.HorizontalAlignment.Center
@@ -362,7 +365,7 @@ function Hud.start()
 
 	State.watch(function(state)
 		pace.Text = `Speed: {Hud.number(state.speedShown)}`
-		income.Text = `+${Economy.short(state.income)}/s`
+		income.Text = `+${Economy.rate(state.income)}/s`
 	end)
 	RunService.Heartbeat:Connect(function(dt)
 		local state = State.now
@@ -391,7 +394,7 @@ end
 
 -- Only in Studio: buttons for trying things out
 function Hud.tests()
-	local box = Ui.group("Tests", UDim2.new(1, -16, 0, 64), UDim2.fromOffset(150, 300), Vector2.new(1, 0), gui)
+	local box = Ui.group("Tests", UDim2.new(1, -16, 0, 104), UDim2.fromOffset(150, 300), Vector2.new(1, 0), gui)
 	local open = false
 	local list = Ui.group("List", UDim2.fromOffset(0, 42), UDim2.new(1, 0, 1, -42), Vector2.zero, box)
 	list.Visible = false

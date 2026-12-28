@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Bases = require(script.Parent.Bases)
+local Data = require(script.Parent.Data)
 local Sessions = require(script.Parent.Sessions)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -28,7 +29,7 @@ local function tell(trade: Trade)
 			for _, id in from.offer do
 				local item = Sessions.item(from.session, id)
 				if item then
-					table.insert(out, { id = id, kind = item.kind })
+					table.insert(out, { id = id, kind = item.kind, level = item.level })
 				end
 			end
 			return out
@@ -97,18 +98,18 @@ local function swap(trade: Trade)
 			return
 		end
 	end
-	local moving: { { string } } = { {}, {} }
+	local moving: { { Data.Item } } = { {}, {} }
 	for i, side in trade.sides do
 		for _, id in side.offer do
 			local item = Sessions.take(side.session, id)
 			if item then
-				table.insert(moving[i], item.kind)
+				table.insert(moving[i], item)
 			end
 		end
 	end
 	for i, side in trade.sides do
-		for _, kind in moving[3 - i] do
-			Sessions.give(side.session, kind)
+		for _, item in moving[3 - i] do
+			Sessions.give(side.session, item.kind, item.level)
 		end
 		Bases.show(side.session)
 	end

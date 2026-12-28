@@ -6,15 +6,22 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
+local Skins = require(Shared:WaitForChild("Skins"))
+local Stock = require(Shared:WaitForChild("Stock"))
 
-export type Item = { id: number, kind: string, slot: number?, cash: number }
+export type Item = { id: number, kind: string, level: number, slot: number?, cash: number }
 export type Save = {
 	money: number,
 	earned: number, -- all money ever made, for the leaderboard
 	speed: number,
 	strength: number,
 	backpack: number,
-	tier: number,
+	skins: { [string]: boolean }, -- looks for the base they own...
+	skin: string, -- ...and the one it has now
+	trails: { [string]: boolean },
+	trail: string, -- the one they run with, or ""
+	peak: number, -- the most money a second they ever made. Item shop prices follow it.
+	stock: { day: number, bought: { [string]: number } }, -- what they bought in the item shop that day
 	rebirths: number,
 	best: number, -- farthest run, in meters
 	races: number,
@@ -35,7 +42,8 @@ local Data = {}
 
 function Data.new(): Save
 	return {
-		money = 0, earned = 0, speed = 0, strength = 0, backpack = 0, tier = 1, rebirths = 0,
+		money = 0, earned = 0, speed = 0, strength = 0, backpack = 0, rebirths = 0,
+		skins = { classic = true }, skin = "classic", trails = {}, trail = "", peak = 0, stock = { day = 0, bought = {} },
 		best = 0, races = 0, wins = 0, nextId = 1, items = {}, holding = {}, found = {}, tips = {}, seen = 0, receipts = {},
 		paid = { speed = 0, strength = 0 }, boosts = { juice = 0, bat = 0 }, helmets = 0,
 	}
@@ -71,7 +79,28 @@ function Data.clean(raw: any): Save
 	data.speed = math.floor(number(raw.speed, MOST_LEVELS))
 	data.strength = math.floor(number(raw.strength, MOST_LEVELS))
 	data.backpack = math.floor(number(raw.backpack, Config.Upgrades.backpack.max))
-	data.tier = math.max(1, math.floor(number(raw.tier, #Config.BaseTiers)))
+	for id in flags(raw.skins) do
+		if Skins.ById[id] then
+			data.skins[id] = true
+		end
+	end
+	for i = 2, math.min(number(raw.tier, 5), 5) do -- saves from before there were skins to choose from
+		data.skins[Skins.List[i].id] = true
+	end
+	data.skin = if data.skins[raw.skin] then raw.skin else "classic"
+	for id in flags(raw.trails) do
+		if Stock.ById[id] and Stock.ById[id].trail then
+			data.trails[id] = true
+		end
+	end
+	data.trail = if data.trails[raw.trail] then raw.trail else ""
+	data.peak = number(raw.peak, MOST_MONEY)
+	if type(raw.stock) == "table" and type(raw.stock.bought) == "table" then
+		data.stock.day = number(raw.stock.day, 1e9)
+		for id in Stock.ById do
+			data.stock.bought[id] = number(raw.stock.bought[id], 1000)
+		end
+	end
 	data.rebirths = math.floor(number(raw.rebirths, 1000))
 	data.best = number(raw.best, Config.TrackMeters)
 	data.races = math.floor(number(raw.races, 1e9))
@@ -90,7 +119,7 @@ function Data.clean(raw: any): Save
 				else
 					taken[slot] = true
 				end
-				table.insert(data.items, { id = highest, kind = item.kind, slot = slot, cash = number(item.cash, MOST_MONEY) })
+				table.insert(data.items, { id = highest, kind = item.kind, level = math.max(1, math.floor(number(item.level, 1e5))), slot = slot, cash = number(item.cash, MOST_MONEY) })
 			end
 		end
 	end

@@ -12,7 +12,10 @@ export type Piece = {
 	material: string,
 	clear: number,
 }
-export type Look = { pieces: { Piece }, joints: { [string]: Vector3 }, height: number, wide: number }
+export type Look = { pieces: { Piece }, joints: { [string]: Vector3 }, height: number, wide: number, tall: number, deep: number }
+
+local Skins = require(script.Parent:WaitForChild("Skins"))
+local Stock = require(script.Parent:WaitForChild("Stock"))
 
 local Looks = {}
 
@@ -29,7 +32,7 @@ Build.__index = Build
 type Builder = typeof(setmetatable({} :: { look: Look, group: string }, Build))
 
 local function start(): Builder
-	return setmetatable({ look = { pieces = {}, joints = { body = Vector3.new(0, 1.6, 0) }, height = 5, wide = 4 }, group = "body" }, Build)
+	return setmetatable({ look = { pieces = {}, joints = { body = Vector3.new(0, 1.6, 0) }, height = 5, wide = 4, tall = 5, deep = 2 }, group = "body" }, Build)
 end
 
 -- x, y, z is where its middle is; turns are in degrees
@@ -1383,6 +1386,33 @@ end
 
 require(script.Parent:WaitForChild("MoreLooks"))(MAKE :: any)
 
+-- Small pictures of the base skins, and of the trails
+for _, skin in Skins.List do
+	(MAKE :: any)["skin_" .. skin.id] = function(b)
+		for _, piece in Skins.small(skin.id) do
+			table.insert(b.look.pieces, {
+				group = "body", shape = piece.shape, size = piece.size * 0.1, color = piece.color, material = piece.material, clear = piece.clear,
+				place = CFrame.new(piece.place.Position * 0.1) * piece.place.Rotation,
+			})
+		end
+		b.look.height = 3.6
+	end
+end
+for _, good in Stock.Rare do
+	local colors = good.trail
+	if colors then
+		(MAKE :: any)["trail_" .. good.id] = function(b)
+			for i = 0, 11 do -- a wave of it, with a shoe in front
+				local color = colors[1 + i * #colors // 12]
+				b:box(-1.2 + i * 0.26, 1.5 + math.sin(i * 0.7) * 0.22, 0, 0.34, 1.7 - i * 0.1, 0.5, color, 0, 0, math.cos(i * 0.7) * 16)
+			end
+			b:ball(-1.6, 1.4, -0.1, 1.5, 1.7, 1.2, WHITE)
+			b:eyes(1.6, -0.62, 0.62, 0.5)
+			b.look.height = 3
+		end
+	end
+end
+
 local made: { [string]: Look } = {}
 function Looks.get(id: string): Look
 	local look = made[id]
@@ -1390,13 +1420,15 @@ function Looks.get(id: string): Look
 		local b = start()
 		MAKE[id](b)
 		look = b.look
-		local reach = 0
+		local reach, top, back = 0, 0, 0
 		for _, piece in look.pieces do
 			local at, size = piece.place, piece.size
 			local half = (math.abs(at.RightVector.X) * size.X + math.abs(at.UpVector.X) * size.Y + math.abs(at.LookVector.X) * size.Z) / 2
+			top = math.max(top, at.Position.Y + (math.abs(at.RightVector.Y) * size.X + math.abs(at.UpVector.Y) * size.Y + math.abs(at.LookVector.Y) * size.Z) / 2)
+			back = math.max(back, math.abs(at.Position.Z) + (math.abs(at.RightVector.Z) * size.X + math.abs(at.UpVector.Z) * size.Y + math.abs(at.LookVector.Z) * size.Z) / 2)
 			reach = math.max(reach, math.abs(at.Position.X) + half)
 		end
-		look.wide = reach * 2
+		look.wide, look.tall, look.deep = reach * 2, top, back * 2
 		made[id] = look
 	end
 	return look

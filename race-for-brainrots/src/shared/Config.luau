@@ -41,6 +41,10 @@ local Config = {
 	DashWait = 2,
 	-- What you hear on every huss. Until there is a recording, Roblox's computer voice
 	-- says it. To use your own: upload the sound to Roblox and put its number in recording.
+	-- Leveling up a brainrot: each level adds this share of what it earned at level 1. The
+	-- first one costs this many seconds of its income, and every next one costs more.
+	Level = { adds = 0.25, first = 60, growth = 1.5 },
+
 	-- THE HUSS SOUND: the number of the one Barath uploaded to Roblox. To change it, put another here.
 	HussSound = 102579593338204,
 	HussSeconds = 1.87, -- it stops here, before the next huss can start
@@ -103,13 +107,6 @@ local Config = {
 	WholeSideSlots = 5,
 	DoorSideSlots = 3,
 	-- Paid looks for the base. Each one makes everything in it earn more.
-	BaseTiers = {
-		{ name = "Gray Base", bonus = 1, price = 0 },
-		{ name = "Brick Base", bonus = 1.25, price = 5e3 },
-		{ name = "Candy Base", bonus = 1.6, price = 6e5 },
-		{ name = "Gold Base", bonus = 2, price = 12e7 },
-		{ name = "Cosmic Base", bonus = 3, price = 25e9 },
-	},
 	MaxItems = 120, -- brainrots one player can own...
 	SpareItems = 60, -- ...or this many more than there are slots, if that is more
 	SellSeconds = 60, -- selling pays this many seconds of income

@@ -11,22 +11,32 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Looks = require(Shared:WaitForChild("Looks"))
+local Skins = require(Shared:WaitForChild("Skins"))
 local Rig = require(script.Parent.Rig)
+local Hud = require(script.Parent.Hud)
+local Sounds = require(script.Parent.Sounds)
+local State = require(script.Parent.State)
 local Ui = require(script.Parent.Ui)
 
+local Ask = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Ask") :: RemoteEvent
 local MOVING = 90 -- studs. Farther ones stand still, which costs nothing
 -- Bases can get very tall, so only the brainrots nearest to you are drawn
 local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local MOST, REACH = if phone then 30 else 80, if phone then 110 else 220
 local PER_LOOK = 8 -- new ones at a time, so nothing stutters
 
-type Shown = { slab: BasePart, kind: string, rig: Rig.Rig, at: CFrame, seed: number }
+type Board = { part: BasePart, price: TextLabel, levels: TextLabel, prompt: ProximityPrompt }
+type Shown = { slab: BasePart, kind: string, rig: Rig.Rig, at: CFrame, seed: number, board: Board? }
 
 local Displays = {}
 local shown: { [BasePart]: Shown } = {}
 local slabs: { [BasePart]: boolean } = {} -- every open slot in every base
 
-local function tag(kind: string, income: number, height: number, parent: BasePart): BillboardGui
+local function rank(kind: string, level: number): string
+	return Brainrots.ById[kind].rarity .. (if level > 1 then `  Lv {level}` else "")
+end
+
+local function tag(kind: string, income: number, height: number, parent: BasePart, level: number?): BillboardGui
 	local one = Brainrots.ById[kind]
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Tag"
@@ -38,9 +48,9 @@ local function tag(kind: string, income: number, height: number, parent: BasePar
 		local label = Ui.text("Line", words, UDim2.fromScale(0, y), UDim2.fromScale(1, tall), 20, gui, color)
 		label.TextScaled = true
 	end
-	line(one.name, 0.02, 0.34, Ui.White)
-	line(one.rarity, 0.36, 0.29, Brainrots.RarityById[one.rarity].color)
-	line(`${Economy.short(income)}/s`, 0.66, 0.31, Ui.Money)
+	line(one.name, 0, 0.3, Ui.White)
+	line(rank(kind, level or 1), 0.3, 0.27, Brainrots.RarityById[one.rarity].color)
+	line(`${Economy.rate(income)}/s`, 0.57, 0.43, Ui.Money)
 	gui.Parent = parent
 	return gui
 end
@@ -67,12 +77,90 @@ local function drop(slab: BasePart)
 	local old = shown[slab]
 	if old then
 		Rig.remove(old.rig)
+		if old.board then
+			old.board.part:Destroy()
+		end
 		shown[slab] = nil
 		local label = slab:FindFirstChild("Tag")
 		if label then
 			label:Destroy()
 		end
 	end
+end
+
+-- The orange button in front of a brainrot of yours. Tap it, or hold E.
+local function board(slab: BasePart, inward: number): Board
+	local side, index = slab:GetAttribute("Side") :: number? or 1, slab:GetAttribute("Index") :: number
+	local new = Instance.new("Part")
+	new.Name = "LevelButton"
+	new.Anchored, new.CanCollide, new.CanTouch, new.CastShadow = true, false, false, false
+	new.Material = Enum.Material.SmoothPlastic
+	new.Size = Vector3.new(6.8, 2.5, 0.5)
+	-- On the edge of the slot by the carpet, leaning back so you can read it from above
+	new.CFrame = slab.CFrame * CFrame.new(-side * 3.5, 1.2, 0) * CFrame.Angles(0, inward, 0) * CFrame.Angles(0.6, 0, 0)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.LightInfluence = 0
+	local function label(name: string, x: number, y: number, wide: number, tall: number, color: Color3): TextLabel
+		local text = Ui.text(name, "", UDim2.fromScale(x, y), UDim2.fromScale(wide, tall), 40, gui, color)
+		text.TextScaled = true
+		return text
+	end
+	-- An arrow up
+	for _, one in { { 0.115, 0.56, 9, 52, 0 }, { 0.075, 0.36, 9, 36, 45 }, { 0.155, 0.36, 9, 36, -45 } } do
+		local bar = Instance.new("Frame")
+		bar.Name = "Arrow"
+		bar.AnchorPoint = Vector2.new(0.5, 0.5)
+		bar.Position, bar.Size = UDim2.fromScale(one[1], one[2]), UDim2.fromOffset(one[3], one[4])
+		bar.Rotation = one[5]
+		bar.BorderSizePixel = 0
+		bar.BackgroundColor3 = Ui.Yellow
+		bar.Parent = gui
+	end
+	local cost = label("Price", 0.22, 0.04, 0.75, 0.52, Ui.White)
+	local levels = label("Levels", 0.22, 0.57, 0.75, 0.36, Ui.Money)
+	gui.Parent = new
+	local function buy()
+		Ask:FireServer("level", index)
+	end
+	local click = Instance.new("ClickDetector")
+	click.MaxActivationDistance = 22
+	click.MouseClick:Connect(buy)
+	click.Parent = new
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "Level"
+	prompt.ActionText = "Level up"
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.HoldDuration = 0.3
+	prompt.MaxActivationDistance = 8
+	prompt.RequiresLineOfSight = false
+	prompt.PromptShown:Connect(function()
+		Hud.offer(prompt, "HOLD TO\nLEVEL UP")
+	end)
+	prompt.PromptHidden:Connect(function()
+		Hud.offer(nil)
+	end)
+	prompt.Triggered:Connect(buy)
+	prompt.Parent = new
+	new.Parent = slab
+	return { part = new, price = cost, levels = levels, prompt = prompt }
+end
+
+-- Writes the price on it. Orange if you can pay it, brown if not.
+local function price(one: Shown)
+	local on = one.board
+	if not on then
+		return
+	end
+	local level = one.slab:GetAttribute("Level") :: number? or 1
+	local cost = Economy.levelPrice(one.kind, level)
+	local state = State.now
+	on.price.Text = `${Economy.short(cost)}`
+	on.levels.Text = `Level {level} > Level {level + 1}`
+	on.prompt.ObjectText = on.levels.Text
+	on.part.Color = if state and state.money >= cost then Color3.fromRGB(255, 150, 30) else Color3.fromRGB(150, 104, 66)
 end
 
 local function stand(slab: BasePart, kind: string)
@@ -86,7 +174,11 @@ local function stand(slab: BasePart, kind: string)
 	shown[slab] = { slab = slab, kind = kind, rig = rig, at = at, seed = index * 1.7 }
 	Rig.pose(rig, at, {})
 	Rig.ground(rig, at, math.min(6.8, Looks.get(kind).wide * rig.height / Looks.get(kind).height * 0.85))
-	tag(kind, slab:GetAttribute("Income") :: number? or 0, rig.height, slab)
+	tag(kind, slab:GetAttribute("Income") :: number? or 0, rig.height, slab, slab:GetAttribute("Level") :: number?)
+	if slab.Parent and slab.Parent.Parent and slab.Parent.Parent:GetAttribute("Owner") == Players.LocalPlayer.UserId then
+		shown[slab].board = board(slab, inward)
+		price(shown[slab])
+	end
 end
 
 -- Draws the ones that came near and takes away the ones that are far now
@@ -133,12 +225,23 @@ local function draw(slab: BasePart)
 		local income = slab:GetAttribute("Income") :: number? or 0
 		if label then
 			local lines = label:GetChildren()
-			local words = `${Economy.short(income)}/s`
+			local words = `${Economy.rate(income)}/s`
 			local last = lines[#lines] :: TextLabel
+			local second = lines[#lines - 1] :: TextLabel
+			local name = rank(old.kind, slab:GetAttribute("Level") :: number? or 1)
+			if second.Text ~= name then
+				second.Text = name
+				if old.board then
+					Sounds.play("Win", 0.6, 1.2)
+				end
+			end
 			if last.Text ~= words then
 				last.Text = words
 			end
 		end
+	end
+	if shown[slab] then
+		price(shown[slab])
 	end
 	local pad = slab.Parent and slab.Parent:FindFirstChild(`Pad{index}`) :: BasePart?
 	if pad then
@@ -205,6 +308,33 @@ local function mark(base: Instance)
 	gui.Parent = sign
 end
 
+-- The sign in front of your base: pictures of the skins, and E to choose one
+local function skins(sign: BasePart)
+	for _, skin in Skins.List do
+		local tile = sign:FindFirstChild(`Tile_{skin.id}`, true)
+		if tile then
+			Ui.model("skin_" .. skin.id, UDim2.fromScale(0.02, 0.02), UDim2.fromScale(0.96, 0.96), tile, false, 1.5)
+		end
+	end
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "Open"
+	prompt.ActionText, prompt.ObjectText = "Base skins", ""
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.HoldDuration = 0.35
+	prompt.MaxActivationDistance = 12
+	prompt.RequiresLineOfSight = false
+	prompt.PromptShown:Connect(function()
+		Hud.offer(prompt, "HOLD FOR\nSKINS")
+	end)
+	prompt.PromptHidden:Connect(function()
+		Hud.offer(nil)
+	end)
+	prompt.Triggered:Connect(function()
+		Hud.onButton.Skins()
+	end)
+	prompt.Parent = sign
+end
+
 local function onBase(base: Instance)
 	local owner = base:GetAttribute("Owner")
 	if not owner then
@@ -219,16 +349,18 @@ local function onBase(base: Instance)
 	slots.ChildAdded:Connect(function(slab)
 		onSlab(slab :: BasePart)
 	end)
-	if owner ~= Players.LocalPlayer.UserId then
-		local button = base:WaitForChild("UpgradeButton", 10)
-		local prompt = button and button:WaitForChild("Prompt", 10) :: ProximityPrompt?
-		if prompt then
-			prompt.Enabled = false -- only the owner sees it
-		end
+	local board = base:WaitForChild("SkinSign", 10) :: BasePart?
+	if board and owner == Players.LocalPlayer.UserId then
+		skins(board)
 	end
 end
 
 function Displays.start()
+	State.watch(function()
+		for _, one in shown do
+			price(one)
+		end
+	end)
 	local bases = Workspace:WaitForChild("Bases")
 	bases.ChildAdded:Connect(onBase)
 	for _, base in bases:GetChildren() do
@@ -237,9 +369,9 @@ function Displays.start()
 	-- The shopkeepers
 	local map = Workspace:WaitForChild("Map")
 	local keepers: { { rig: Rig.Rig, at: CFrame } } = {}
-	for i, name in { "SpeedShop", "StrengthShop" } do
+	for i, name in { "SpeedShop", "StrengthShop", "ItemShop" } do
 		local spot = map:WaitForChild(name):WaitForChild("Keeper") :: BasePart
-		local rig = Rig.new(Looks.racer(if i == 1 then 1 else 9), Workspace, 1.35)
+		local rig = Rig.new(Looks.racer(({ 1, 9, 5 })[i]), Workspace, 1.35)
 		table.insert(keepers, { rig = rig, at = CFrame.new(spot.Position) * CFrame.Angles(0, math.pi, 0) })
 	end
 	local lookAt = 0

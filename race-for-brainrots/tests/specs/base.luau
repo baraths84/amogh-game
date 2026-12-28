@@ -157,17 +157,44 @@ w.run(1.2)
 check("a pass you have says YOURS", field.Page2.money.Buy.Words.Text == "YOURS")
 s.passes.money = nil s.dirty = true
 press("Shop", "Close")
--- Base looks
-s.data.money = 0
+-- Base skins
 local base = function() return w.workspace.Bases:FindFirstChild("Base1") end
-base().UpgradeButton.Prompt.Triggered:Fire(p)
-check("a better base isn't free", s.data.tier == 1)
-s.data.money = 1e12
-base().UpgradeButton.Prompt.Triggered:Fire(p)
+check("there's no yellow button", base():FindFirstChild("UpgradeButton") == nil)
+local sign = base():FindFirstChild("SkinSign")
+sign.Open.Triggered:Fire(p)
+w.run(0.3)
+check("the sign opens the skins", gui.Skins.Visible and not gui.Skins.Field.rainbow.Visible)
+check("the Husatron one needs valley 27", string.find(gui.Skins.Field.husatron.Buy.Words.Text, "27") ~= nil)
+s.data.money = 0
+press("Skins", "Field", "candy", "Buy")
+check("a skin isn't free", s.data.skin == "classic" and not s.data.skins.candy)
+s.data.money = 1e18
+press("Skins", "Field", "galaxy", "Buy")
 w.run(1.2)
-check("the base can be upgraded", s.data.tier == 2 and #w.workspace.Bases:GetChildren() == 8)
-for _ = 1, 6 do base().UpgradeButton.Prompt.Triggered:Fire(p) end
-check("up to the last one", s.data.tier == #C.BaseTiers)
+check("you can buy any of them", s.data.skin == "galaxy" and s.data.money < 1e18 and #w.workspace.Bases:GetChildren() == 8)
+check("the best one counts", S.bonus(s, true) == 3)
+check("the base is built again with it", base():FindFirstChild("Decor") ~= nil and base():FindFirstChild("SkinSign"):FindFirstChild("Open") ~= nil)
+press("Skins", "Field", "husatron", "Buy")
+w.ask(p, "skin", "rainbow")
+w.ask(p, "skin", "nonsense")
+check("no skipping ahead", not s.data.skins.husatron and not s.data.skins.rainbow and s.data.skin == "galaxy")
+local kept = s.data.money
+press("Skins", "Field", "classic", "Buy")
+w.run(1.2)
+check("switching back is free and keeps the bonus", s.data.skin == "classic" and s.data.money == kept and S.bonus(s, true) == 3)
+local far = s.data.best
+s.data.best = 2650
+w.ask(p, "skin", "husatron")
+check("the Husatron one after valley 27", s.data.skin == "husatron" and S.bonus(s, true) == 4)
+s.data.best = far
+local was = root.CFrame
+root.CFrame = CFrame.new(root.Position + Vector3.new(30, 0, 0))
+w.run(0.5)
+check("walking off closes them", not gui.Skins.Visible)
+root.CFrame = was
+for _, skin in w.shared("Skins").List do
+	check(skin.name .. " base isn't too heavy", #w.shared("Skins").decor(skin.id, 3) <= 125)
+end
 -- Items
 for _ = 1, 10 do S.give(s, "egg") end
 S.give(s, "king")
@@ -177,6 +204,26 @@ local bySlot = S.bySlot(s)
 local kings = 0
 for _, item in bySlot do if item.kind == "king" then kings += 1 end end
 check("a better one takes a slot from the worst", kings == 1 and #s.data.items == 11)
+-- Levels
+local top = S.bySlot(s)[1]
+s.data.money = E.levelPrice(top.kind, 1) - 1
+w.ask(p, "level", 1) w.run(0.3)
+check("a level isn't free", top.level == 1)
+s.data.money = E.levelPrice(top.kind, 1)
+local before, was = S.income(s), E.earns(top.kind, 1) * S.bonus(s)
+local stood = root.Position
+root.Position = (base().Slots.Slot1.CFrame * CFrame.new(-6, 4, 0)).Position
+w.run(1)
+local button = base().Slots.Slot1:FindFirstChild("LevelButton")
+check("the orange button shows price and levels", button ~= nil and button:FindFirstChild("Levels", true).Text == "Level 1 > Level 2")
+s.data.money = E.levelPrice(top.kind, 1)
+button.Level.Triggered:Fire() w.run(0.5)
+check("holding E there buys a level", top.level == 2 and s.data.money < E.levelPrice(top.kind, 1))
+check("which earns a quarter more", math.abs(S.income(s) - before - was * 0.25) < 0.01)
+check("the button and the name say so", button:FindFirstChild("Levels", true).Text == "Level 2 > Level 3" and string.find(base().Slots.Slot1.Tag:GetChildren()[2].Text .. base().Slots.Slot1.Tag:GetChildren()[3].Text, "Lv 2") ~= nil)
+check("the next one costs more", E.levelPrice(top.kind, 2) > E.levelPrice(top.kind, 1) and E.levelPrice(top.kind, 4000) < math.huge)
+root.Position = stood
+w.ask(p, "level", 999) w.ask(p, "level", "x") w.run(0.3)
 -- Rebirths
 s.data.money = 10
 press("Side", "Rebirth")
@@ -194,6 +241,7 @@ for n = 1, 11 do
 	for _, part in base().Slots:GetChildren() do if string.sub(part.Name, 1, 3) == "Pad" then pads += 1 end end
 	check(`and {E.slots(n)} pads`, pads == E.slots(n))
 end
+check("levels stay after a rebirth", top.level == 2)
 check("stored brainrots moved onto new slots", (function() for _, i in s.data.items do if not i.slot then return false end end return true end)())
 press("Rebirth", "Close")
 -- Every upper floor can be walked into: stairs, landing and door line up, with room for a head

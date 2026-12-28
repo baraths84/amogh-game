@@ -187,9 +187,11 @@ local PARTS = { Part = true, SpawnLocation = true, WedgePart = true }
 local methods = {}
 local meta = {}
 local Instance = {}
+local SCREEN = { size = Vector2.new(1280, 720) }
 function Instance.new(class, name)
 	local self = setmetatable({ props = { ClassName = class, Name = name or class }, kids = {}, attrs = {}, events = {} }, meta)
 	if PARTS[class] then self.props.Position, self.props.CFrame, self.props.Size = Vector3.zero, CFrame.new(0, 0, 0), Vector3.new(4, 1, 2) end
+	if class == "ScreenGui" then self.props.AbsoluteSize = SCREEN.size end
 	if class == "UIStroke" then self.props.Enabled = true end
 	if string.find(class, "^Text") or class == "Frame" or class == "ScrollingFrame" then self.props.Visible, self.props.Text = true, "" end
 	if class == "Sound" then self.props.PlaybackLoudness, self.props.IsLoaded, self.props.IsPlaying, self.props.TimeLength = 200, true, true, 120 end

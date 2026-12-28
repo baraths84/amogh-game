@@ -38,7 +38,6 @@ end
 Trades.save = function(session)
 	save(session, false)
 end
-Bases.onUpgrade = Shop.base
 
 -- Puts someone somewhere, and turns their camera the same way
 local function send(player: Player, to: CFrame)
@@ -63,6 +62,7 @@ local function onCharacter(player: Player, character: Model)
 	character:WaitForChild("HumanoidRootPart", 10)
 	local session = Sessions.all[player]
 	if session then
+		Shop.wear(session)
 		task.wait() -- after Roblox has put them at the spawn
 		if session.race then
 			Race.returned(session)
@@ -136,7 +136,7 @@ local ACTIONS: { [string]: (Sessions.Session, any, any) -> () } = {
 		end
 	end,
 	go = function(session, where) -- the SPEED and STRENGTH buttons take you to that shop
-		if (where == "SpeedShop" or where == "StrengthShop") and not session.race and not Trades.busy(session.player) then
+		if (where == "SpeedShop" or where == "StrengthShop" or where == "ItemShop") and not session.race and not Trades.busy(session.player) then
 			local pad = ((Workspace :: any).Map[where].Zone :: BasePart).Position
 			local at = Vector3.new(pad.X, 3.8, pad.Z)
 			send(session.player, CFrame.lookAt(at, at - Vector3.zAxis))
@@ -150,6 +150,17 @@ local ACTIONS: { [string]: (Sessions.Session, any, any) -> () } = {
 	place = function(session, id)
 		if not Trades.busy(session.player) then
 			Shop.place(session, id)
+		end
+	end,
+	skin = function(session, id)
+		Shop.skin(session, id)
+	end,
+	coin = function(session, id)
+		Shop.coin(session, id)
+	end,
+	level = function(session, slot)
+		if not Trades.busy(session.player) then
+			Shop.level(session, slot)
 		end
 	end,
 	best = Shop.best,
@@ -234,6 +245,7 @@ task.spawn(function()
 			session.asked = 0
 			Bases.grow(session, now - last)
 			Sessions.tick(session, now - last)
+			Sessions.climb(session)
 			Bases.build(session) -- does nothing if it stands there already
 			Bases.show(session)
 		end

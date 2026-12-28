@@ -5,10 +5,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Plots = require(Shared:WaitForChild("Plots"))
+local Skins = require(Shared:WaitForChild("Skins"))
 local Sessions = require(script.Parent.Sessions)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -20,15 +20,6 @@ end
 -- like this, they read right for someone walking in.
 local READ = CFrame.Angles(0, math.pi / 2, 0)
 local GREEN, WHITE = rgb(64, 226, 84), rgb(255, 255, 255)
--- wall, floor, trim, carpet, sign
-local STYLES = {
-	{ wall = rgb(240, 244, 252), floor = rgb(208, 216, 232), trim = rgb(120, 170, 240), carpet = rgb(236, 58, 48), sign = rgb(52, 126, 240) },
-	{ wall = rgb(188, 92, 66), floor = rgb(236, 208, 170), trim = rgb(255, 246, 230), carpet = rgb(40, 120, 226), sign = rgb(255, 214, 120) },
-	{ wall = rgb(255, 146, 198), floor = rgb(255, 230, 242), trim = rgb(120, 220, 255), carpet = rgb(170, 92, 240), sign = rgb(255, 255, 255) },
-	{ wall = rgb(250, 194, 46), floor = rgb(255, 240, 186), trim = rgb(255, 255, 255), carpet = rgb(196, 30, 46), sign = rgb(255, 224, 110) },
-	{ wall = rgb(66, 48, 150), floor = rgb(116, 98, 214), trim = rgb(110, 240, 255), carpet = rgb(255, 86, 206), sign = rgb(150, 122, 255) },
-}
-
 local folder = Workspace:FindFirstChild("Bases") or Instance.new("Folder")
 folder.Name = "Bases"
 folder.Parent = Workspace
@@ -52,6 +43,16 @@ local function part(parent: Instance, frame: CFrame, name: string, at: Vector3, 
 	new.CastShadow = false -- a roof's shadow made everything inside grey
 	new.Parent = parent
 	return new
+end
+
+-- Gives the walls and the floor what they're made of
+local function dress(model: Model, style: Skins.Skin)
+	for _, one in model:GetChildren() do
+		local made = if one.Name == "Floor" then style.floorMade elseif one.Name == "Pillar" or one.Name == "Roof" or one.Name == "Landing" or one.Name == "Step" then style.wallMade elseif one.Name == "LowWall" or one.Name == "TopWall" or one.Name == "BackWall" then style.trimMade else nil
+		if made then
+			(one :: BasePart).Material = (Enum.Material :: any)[made]
+		end
+	end
 end
 
 local function words(on: BasePart, face: Enum.NormalId, text: string, color: Color3): TextLabel
@@ -78,7 +79,7 @@ local function words(on: BasePart, face: Enum.NormalId, text: string, color: Col
 end
 
 -- One storey: floor, corner posts, low walls, windows, slots and pads
-local function buildFloor(model: Model, frame: CFrame, floor: number, floors: number, style: any)
+local function buildFloor(model: Model, frame: CFrame, floor: number, floors: number, style: Skins.Skin)
 	local wide, deep, tall = Plots.Width, Plots.Depth, Plots.FloorHeight
 	local top = Plots.FloorTop + (floor - 1) * tall
 	part(model, frame, "Floor", Vector3.new(0, top - 0.5, 0), Vector3.new(wide, 1, deep), style.floor, true)
@@ -95,7 +96,7 @@ local function buildFloor(model: Model, frame: CFrame, floor: number, floors: nu
 		for _, span in spans do
 			local long, middle = span[2] - span[1], (span[1] + span[2]) / 2
 			part(model, frame, "LowWall", Vector3.new(x * (wide / 2 - 0.6), top + 1.5, middle), Vector3.new(1.2, 3, long), style.trim, true)
-			local glass = part(model, frame, "Window", Vector3.new(x * (wide / 2 - 0.6), top + 7, middle), Vector3.new(0.4, 8, long), rgb(200, 236, 255), true)
+			local glass = part(model, frame, "Window", Vector3.new(x * (wide / 2 - 0.6), top + 7, middle), Vector3.new(0.4, 8, long), style.glass, true)
 			glass.Material = Enum.Material.Glass
 			glass.Transparency = 0.7
 			glass.CastShadow = false
@@ -115,7 +116,7 @@ end
 
 -- Stairs up the outside to this floor's door, with a landing. From floor 4 on they go
 -- back and forth in two lanes, so nobody bumps into the stairs above.
-local function buildStairs(model: Model, frame: CFrame, floor: number, floors: number, style: any)
+local function buildStairs(model: Model, frame: CFrame, floor: number, floors: number, style: Skins.Skin)
 	local from = Plots.FloorTop + (floor - 2) * Plots.FloorHeight
 	local x = -Plots.Width / 2 - 3.6
 	local outer = x - 7.2
@@ -141,12 +142,12 @@ end
 
 function Bases.build(session: Sessions.Session)
 	local data = session.data
-	local look = `{data.tier}/{data.rebirths}`
+	local look = `{data.skin}/{data.rebirths}`
 	if session.built == look then
 		return
 	end
 	local old = models[session.plot]
-	local style = STYLES[data.tier]
+	local style = Skins.ById[data.skin]
 	local frame = Plots.place(session.plot)
 	local model = Instance.new("Model")
 	model.Name = `Base{session.plot}`
@@ -158,6 +159,7 @@ function Bases.build(session: Sessions.Session)
 			buildStairs(model, frame, floor, #open, style)
 		end
 	end
+	dress(model, style)
 	-- The green mat in front
 	part(model, frame, "CollectRim", Vector3.new(0, 0.12, Plots.CollectZone.Z), Vector3.new(17, 0.24, 11.6), WHITE, false)
 	local mat = part(model, frame, "CollectMat", Vector3.new(0, 0.2, Plots.CollectZone.Z), Vector3.new(10.2, 0.3, 15.6), GREEN, false)
@@ -170,46 +172,66 @@ function Bases.build(session: Sessions.Session)
 	for _, side in { -1, 1 } do
 		part(model, frame, "Hook", Vector3.new(side * 9, 15.2, -Plots.Depth / 2 - 2.2), Vector3.new(0.5, 1.6, 0.5), style.trim, false)
 	end
-	-- The yellow button at the end of the carpet
-	local button = part(model, frame, "UpgradeButton", Vector3.new(0, Plots.FloorTop + 0.4, Plots.Button.Z), Vector3.new(4, 0.8, 4), rgb(255, 214, 40), false)
-	button.Material = Enum.Material.Neon
-	button.Shape = Enum.PartType.Ball
-	button.Size = Vector3.new(3, 3, 3)
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = "Prompt"
-	prompt.HoldDuration = 0.4
-	prompt.MaxActivationDistance = 12
-	prompt.RequiresLineOfSight = false
-	local price = Economy.basePrice(data.tier)
-	prompt.ObjectText = if price then Config.BaseTiers[data.tier + 1].name else Config.BaseTiers[data.tier].name
-	prompt.ActionText = if price then `Upgrade ${Economy.short(price)}` else "Best base!"
-	prompt.Enabled = price ~= nil
-	prompt.Parent = button
-	local player = session.player
-	prompt.Triggered:Connect(function(who: Player)
-		if who == player and Bases.onUpgrade then
-			Bases.onUpgrade(session)
+	-- Everything that makes this look special
+	for i, piece in Skins.decor(data.skin, #open) do
+		local new = part(model, frame, "Decor", Vector3.zero, piece.size * (1 + i % 7 * 0.002), piece.color, false)
+		if piece.shape == "Ball" then -- can be stretched
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType = Enum.MeshType.Sphere
+			mesh.Parent = new
+		elseif piece.shape == "Cylinder" then
+			new.Shape = Enum.PartType.Cylinder
 		end
-	end)
+		new.CFrame = frame * piece.place
+		new.Material = (Enum.Material :: any)[piece.material]
+		new.Transparency = piece.clear
+		new.CanQuery = false
+	end
+	-- The sign outside: every skin on it, and its owner holds E there to choose
+	local at = CFrame.new(15.2, 0, -37) * CFrame.Angles(0, math.rad(-14), 0)
+	for _, x in { -4.6, 4.6 } do
+		part(model, frame, "SkinPost", Vector3.zero, Vector3.new(0.7, 7, 0.7), style.wall, true).CFrame = frame * at * CFrame.new(x, 3.5, 0.2)
+	end
+	part(model, frame, "SkinEdge", Vector3.zero, Vector3.new(10.6, 6.2, 0.5), WHITE, true).CFrame = frame * at * CFrame.new(0, 4.6, 0.1)
+	local board = part(model, frame, "SkinSign", Vector3.zero, Vector3.new(10, 5.6, 0.6), rgb(28, 34, 58), true)
+	board.CFrame = frame * at * CFrame.new(0, 4.6, 0)
+	local title = words(board, Enum.NormalId.Front, "BASE SKINS", WHITE)
+	title.Size = UDim2.fromScale(1, 0.24)
+	local gui = title.Parent :: SurfaceGui
+	local count = 0
+	for _, skin in Skins.List do
+		if skin.id ~= "classic" and not skin.limited then
+			local tile = Instance.new("Frame")
+			tile.Name = `Tile_{skin.id}`
+			tile.Position = UDim2.fromScale(0.03 + count % 3 * 0.32, 0.27 + count // 3 * 0.355)
+			tile.Size = UDim2.fromScale(0.3, 0.335)
+			tile.BackgroundColor3 = skin.sign
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0.12, 0)
+			corner.Parent = tile
+			tile.Parent = gui
+			count += 1
+		end
+	end
 	-- Slots and their pads. Screens read the attributes and draw the rest.
 	local slots = Instance.new("Folder")
 	slots.Name = "Slots"
 	slots.Parent = model
-	local count = Economy.slots(data.rebirths)
+	local most = Economy.slots(data.rebirths)
 	local index = 1
 	while true do
 		local spot = Plots.spot(index)
 		if spot.floor > #open then
 			break
 		end
-		local isOpen = index <= count
+		local isOpen = index <= most
 		local slab = part(slots, frame, `Slot{index}`, spot.slot + Vector3.new(0, 0.2, 0), Vector3.new(7.6, 0.4, 7.6), if isOpen then rgb(172, 190, 222) else rgb(82, 84, 96), false)
 		slab:SetAttribute("Index", index)
 		slab:SetAttribute("Open", isOpen)
 		slab:SetAttribute("Side", spot.side)
 		if isOpen then
 			local pad = part(slots, frame, `Pad{index}`, spot.pad + Vector3.new(0, 0.15, 0), Vector3.new(Plots.PadSize, 0.3, Plots.PadSize), GREEN, false)
-			pad.CFrame *= READ
+			pad.CFrame *= CFrame.Angles(0, if spot.side > 0 then math.pi else 0, 0) -- reads right from the carpet
 			pad:SetAttribute("Index", index)
 		end
 		index += 1
@@ -225,7 +247,7 @@ end
 
 -- A base nobody lives in yet, so the half circle is never bare
 function Bases.empty(plot: number)
-	local style, frame = STYLES[1], Plots.place(plot)
+	local style, frame = Skins.ById.classic, Plots.place(plot)
 	local model = Instance.new("Model")
 	model.Name = `Base{plot}`
 	buildFloor(model, frame, 1, 1, style)
@@ -263,7 +285,8 @@ function Bases.show(session: Sessions.Session)
 			local item = used[index]
 			slab:SetAttribute("Kind", if item then item.kind else nil)
 			slab:SetAttribute("Money", if item then math.floor(item.cash) else nil)
-			slab:SetAttribute("Income", if item then Brainrots.ById[item.kind].income * bonus else nil)
+			slab:SetAttribute("Income", if item then Economy.earns(item.kind, item.level) * bonus else nil)
+			slab:SetAttribute("Level", if item then item.level else nil)
 		end
 	end
 end
@@ -309,7 +332,7 @@ function Bases.grow(session: Sessions.Session, seconds: number, plain: boolean?)
 	local bonus = Sessions.bonus(session, plain)
 	for _, item in session.data.items do
 		if item.slot then
-			item.cash += Brainrots.ById[item.kind].income * bonus * seconds
+			item.cash += Economy.earns(item.kind, item.level) * bonus * seconds
 		end
 	end
 end
@@ -341,7 +364,5 @@ function Bases.stand(session: Sessions.Session, at: Vector3)
 		end
 	end
 end
-
-Bases.onUpgrade = nil :: ((Sessions.Session) -> ())?
 
 return Bases
