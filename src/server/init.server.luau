@@ -188,6 +188,7 @@ local function closeSession(player: Player)
 		return
 	end
 	Sessions.all[player] = nil -- so this only ever runs once per player
+	pcall(Rewards.finishSpins, player, session)
 	if session.canSave then
 		-- First, so nothing that goes wrong below can cost anyone their progress
 		task.spawn(finalSave, player.UserId, Sessions.toSave(session))

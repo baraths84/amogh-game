@@ -135,6 +135,26 @@ function actions.Jar(_, session)
 	return "Your jar is as full as after 4 hours away"
 end
 
+-- Roblox says you own every pass in your own game. This shows it as a new
+-- player sees it, with prices, until you press it again.
+function actions.NoPasses(player, session)
+	if session.heldPasses then
+		session.passes, session.heldPasses = session.heldPasses, nil
+		return "You have your passes back"
+	end
+	session.heldPasses = session.passes
+	for key in session.passes do
+		player:SetAttribute(key, nil)
+	end
+	session.passes = {}
+	return "You own no passes. The SHOP shows prices, like for a new player"
+end
+
+function actions.Spins(_, session)
+	session.data.spins += 5
+	return "+5 wheel spins"
+end
+
 function actions.Replay(player, session)
 	session.data.tutorial = 0
 	session.data.sparked = 0

@@ -271,7 +271,7 @@ local ICONS = { StarterBundle = "Gift", HeroBundle = "Crown", Vip = "Crown", Dou
 local function robuxItems(): { RobuxItem }
 	local list: { RobuxItem } = {}
 	for _, pass in Items.Passes do
-		if (pass.id ~= 0 or RunService:IsStudio()) then
+		if (pass.id ~= 0 or RunService:IsStudio()) and (not pass.line or pass.times == 2) then -- one card for all the steps
 			table.insert(list, { key = pass.key, name = pass.name, about = pass.about, pass = true, robux = pass.robux, line = pass.line, gives = pass.gives })
 		end
 	end
@@ -314,10 +314,10 @@ local function buildRobux(whole: Frame, robux: { RobuxItem })
 		Ui.round(tag, 12)
 		button.Activated:Connect(function()
 			local step = if item.line then Items.next(item.line, Panels.pass) else nil
-			if not Sale.open(item.key) then
-				return
+			local key = if step then step.key else item.key
+			if Sale.open(key) then
+				buyRemote:FireServer(key)
 			end
-			buyRemote:FireServer(if step then step.key else item.key)
 		end)
 		Panels.onRefresh(function()
 			local step = if item.line then Items.next(item.line, Panels.pass) else nil
@@ -759,6 +759,8 @@ local TESTS = {
 	{ "Under", "5 REBIRTHS" },
 	{ "NextDay", "SKIP TO TOMORROW" },
 	{ "Jar", "4 HOURS AWAY" },
+	{ "Spins", "+5 WHEEL SPINS" },
+	{ "NoPasses", "OWN NO PASSES: ON / OFF" },
 	{ "Replay", "REPLAY THE OPENING" },
 	{ "Reset", "BE A NEW PLAYER" },
 }
@@ -766,7 +768,7 @@ local function buildTest(gui: Instance)
 	local frame = panel("Tests", "TEST MENU", 500, gui)
 	for i, test in TESTS do
 		local column, row = (i - 1) % 2, (i - 1) // 2
-		local button = Ui.button(test[1], UDim2.fromOffset(20 + column * 296, 58 + row * 48), UDim2.fromOffset(284, 42), Vector2.zero, Ui.Panel, frame)
+		local button = Ui.button(test[1], UDim2.fromOffset(20 + column * 296, 56 + row * 43), UDim2.fromOffset(284, 38), Vector2.zero, Ui.Panel, frame)
 		button.Text = test[2]
 		button.TextSize = 17
 		button.Activated:Connect(function()

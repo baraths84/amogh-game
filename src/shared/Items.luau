@@ -7,7 +7,7 @@
 -- takes, for auras that are earned and never sold. under means it stays off the
 -- shelf until you know about the Under.
 export type Item = { id: string, kind: "Style" | "Title", name: string, price: number, color: Color3, look: string?, rebirths: number?, under: boolean? }
--- What a 2x upgrade is for
+-- What an upgrade is for
 export type Line = "Aura" | "Ryo" | "Keys"
 export type Pass = { key: string, name: string, about: string, robux: number, id: number, line: Line?, times: number?, gives: { string }?, cash: number? }
 export type Product = { key: string, name: string, about: string, robux: number, id: number, cash: number, boostMinutes: number, crate: string?, spins: number? }
@@ -47,8 +47,11 @@ local Items = {
 		{ key = "HeroBundle", name = "Hero Bundle", about = "VIP, Auto Train and the Nova Spirit", robux = 249, id = 2134167625, gives = { "Vip", "AutoTrain", "PetNova" } },
 		{ key = "DoubleStrength", name = "2x Strength", about = "Double strength forever", robux = 10, id = 2134095507 },
 		{ key = "DoubleStamina", name = "2x Stamina", about = "Double stamina forever", robux = 10, id = 2133652062 },
-		-- The 2x upgrades on the side of the screen. Each goes away once you own it.
+		-- The upgrades on the side of the screen, one step at a time. A bigger one replaces
+		-- the one before it, and a line goes away once you own its last.
 		{ key = "DoubleAura", name = "2x Aura", about = "Double aura forever", robux = 5, id = 2134117542, line = "Aura", times = 2 },
+		{ key = "Aura4", name = "4x Aura", about = "4x aura forever, instead of 2x", robux = 10, id = 2133977772, line = "Aura", times = 4 },
+		{ key = "Aura8", name = "8x Aura", about = "8x aura forever, instead of 4x", robux = 20, id = 2133799862, line = "Aura", times = 8 },
 		{ key = "DoubleRyo", name = "2x Ryo", about = "Double the Ryo you earn, forever", robux = 5, id = 2133971559, line = "Ryo", times = 2 },
 		{ key = "DoubleKeys", name = "2x Keys", about = "Double the keys you earn, forever", robux = 5, id = 2134000002, line = "Keys", times = 2 },
 		{ key = "AutoTrain", name = "Auto Train", about = "Pops the gym bubbles for you", robux = 79, id = 2134173268 },
@@ -87,7 +90,7 @@ function Items.times(line: Line, owns: (string) -> boolean): number
 	return best
 end
 
--- The upgrade to offer for a line, or nil if they own it
+-- The next upgrade to offer for a line, or nil if they own the last
 function Items.next(line: Line, owns: (string) -> boolean): Pass?
 	local best = Items.times(line, owns)
 	for _, pass in Items.Passes do -- in order

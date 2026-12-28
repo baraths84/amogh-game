@@ -53,6 +53,8 @@ export type Session = {
 	member: boolean, -- in your Roblox group
 	treeUntil: number, -- earning double until then
 	spinUntil: number,
+	spinPrizes: { any }, -- won on the wheel, and given when it stops
+	heldPasses: { [string]: boolean }?, -- put aside by the test menu
 	codeAgain: number, -- when another code can be tried
 	shrineUntil: number, -- calmed by the quiet shrine until then
 	treeReady: number,
@@ -146,6 +148,8 @@ function Sessions.create(data: Stats.Data, canSave: boolean): Session
 		member = false,
 		treeUntil = 0,
 		spinUntil = 0,
+		spinPrizes = {},
+		heldPasses = nil,
 		codeAgain = 0,
 		shrineUntil = 0,
 		treeReady = 0,

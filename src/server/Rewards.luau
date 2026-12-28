@@ -17,7 +17,8 @@ local Sessions = require(script.Parent.Sessions)
 local Stats = require(Shared:WaitForChild("Stats"))
 
 local GOLD, PINK = Color3.fromRGB(255, 215, 70), Color3.fromRGB(255, 170, 214)
-local SPIN_SECONDS = 5 -- the wheel in src/client/Treats.luau stops just before
+local SPIN_SECONDS = 4.6 -- the wheel in src/client/Treats.luau stops just before
+local SPIN_AGAIN = 4 -- a little sooner, so a press right after it stops always counts
 local DAY = 86400
 local CHAT_GAP = 4 -- seconds between chat messages, so it never fills up
 local CHAT_MOST = 6 -- waiting at once. Any more are left out
@@ -172,9 +173,23 @@ crateRemote.OnServerEvent:Connect(function(player: Player, id: unknown)
 	Rewards.open(player, session, crate.id)
 end)
 
+-- Hands over what the wheel landed on. Also runs when someone leaves mid-spin,
+-- so a spin is never lost.
+function Rewards.finishSpins(player: Player, session: Sessions.Session)
+	local prizes = session.spinPrizes
+	session.spinPrizes = {}
+	for _, prize in prizes do
+		Rewards.give(player, session, prize)
+	end
+end
+
+-- Always answers: with the prize the wheel lands on, or with why it won't turn.
 spinRemote.OnServerEvent:Connect(function(player: Player)
 	local session = Sessions.all[player]
-	if not session or os.clock() < session.spinUntil then
+	if not session then
+		return
+	elseif os.clock() < session.spinUntil then
+		spinRemote:FireClient(player, nil, "The wheel is still turning")
 		return
 	end
 	local data = session.data
@@ -183,16 +198,19 @@ spinRemote.OnServerEvent:Connect(function(player: Player)
 	elseif data.spins > 0 then
 		data.spins -= 1
 	else
+		Sessions.publish(player)
+		spinRemote:FireClient(player, nil, "No spins left")
 		return
 	end
-	session.spinUntil = os.clock() + SPIN_SECONDS
+	session.spinUntil = os.clock() + SPIN_AGAIN
 	Sessions.publish(player)
 	local prize, index = Prizes.pick(Prizes.Wheel, math.random())
+	table.insert(session.spinPrizes, prize)
 	spinRemote:FireClient(player, index)
 	-- The wheel turns first, then you get it.
 	task.delay(SPIN_SECONDS, function()
 		if Sessions.all[player] == session then
-			Rewards.give(player, session, prize :: any)
+			Rewards.finishSpins(player, session)
 		end
 	end)
 end)

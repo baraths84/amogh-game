@@ -400,7 +400,7 @@ local function statusText(): string
 	return table.concat(parts, "\n")
 end
 
--- The 2x upgrades you don't own yet, for the side of the screen. Aura comes first.
+-- The next step of each upgrade, for the side of the screen. Aura comes first.
 local function forSale(): { [string]: Items.Pass }
 	local steps = {}
 	for _, offer in hud.offers do

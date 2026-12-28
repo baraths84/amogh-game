@@ -53,7 +53,10 @@ local function newServer(records, options)
 	function methods:GetProductInfoAsync(id)
 		return (options.sale or error("no answer"))[id] or { IsForSale = true }
 	end
-	function methods:UserOwnsGamePassAsync(_, id) return options.passes ~= nil and options.passes[id] == true end
+	function methods:UserOwnsGamePassAsync(_, id)
+		if options.noPassCheck then error("Roblox is down") end
+		return options.passes ~= nil and options.passes[id] == true
+	end
 	function methods:GetPolicyInfoForPlayerAsync() return { ArePaidRandomItemsRestricted = options.restricted or false, IsPaidItemTradingAllowed = options.noTrades ~= true } end
 	function methods:PromptGamePassPurchase(_, id) options.prompted, options.kind = id, "pass" end
 	function methods:PromptProductPurchase(_, id) options.prompted, options.kind = id, "product" end
@@ -1577,8 +1580,26 @@ do
 	check("only 2x Aura is offered at first", aura and not ryo and not keys)
 	session.passes.DoubleAura = true
 	aura, ryo, keys = showing()
-	check("owning it swaps it for 2x Ryo and 2x Keys", not aura and ryo and keys and hud.OfferRyo.Body.Big.Text == "2x"
-		and hud.OfferKeys.Position.X.Offset < hud.OfferRyo.Position.X.Offset)
+	check("owning it brings 2x Ryo and 2x Keys, and offers 4x", aura and ryo and keys and hud.OfferRyo.Body.Big.Text == "2x"
+		and hud.OfferAura.Body.Big.Text == "4x" and hud.OfferRyo.Position.X.Offset < hud.OfferAura.Position.X.Offset)
+	session.passes.Aura4 = true
+	aura = showing()
+	check("then 8x", aura and hud.OfferAura.Body.Big.Text == "8x")
+	session.passes.Aura8 = true
+	aura, ryo, keys = showing()
+	check("and nothing after that", not aura and ryo and keys)
+	local gained = data.aura
+	sessions.addAura(session, 10)
+	gained = data.aura - gained
+	session.passes.DoubleAura, session.passes.Aura4 = nil, nil
+	local alone = data.aura
+	sessions.addAura(session, 10)
+	check("8x means 8 in all, also on its own", near(gained, data.aura - alone, 0.01))
+	session.passes.Aura8 = nil
+	local plain = data.aura
+	sessions.addAura(session, 10)
+	check("which is 8 times as much as without", near(gained, (data.aura - plain) * 8, 0.01))
+	session.passes.Aura8 = true
 	player:SetAttribute("MayBuyRandom", false)
 	aura, ryo, keys = showing()
 	check("keys aren't offered where random items can't be bought", ryo and not keys)
@@ -1631,6 +1652,72 @@ do
 	for _, pass in Items.Passes do check(pass.name .. " has its own id", pass.id ~= 0 and not ids[pass.id]); ids[pass.id] = true end
 end
 
+-- The Lantern Wheel turns for every spin you have
+do
+	local store = {}
+	local server = newServer(store)
+	local player = server.join(73, 0, 0)
+	local hud = server.client(player)
+	player:SetAttribute("Tutorial", 1)
+	advance(2)
+	local data = server.server("Sessions").all[player].data
+	server.fire(player, "Lantern")
+	local deliver = server.game:GetService("MarketplaceService").ProcessReceipt
+	server.screen("Panels").open("Wheel")
+	local go = hud.Wheel.Rim.Spin
+	local turns = 0
+	server.remote("Spin").OnClientEvent:Connect(function() turns += 1 end)
+	local function press()
+		local before = turns
+		go.Activated:Fire()
+		advance(0.2)
+		local turned = turns > before
+		for _ = 1, 40 do advance(0.2); server.frames(6) end
+		return turned
+	end
+	check("the free spin turns the wheel", press())
+	check("without spins it doesn't", not press())
+	deliver({ PlayerId = 73, ProductId = 3753939424, PurchaseId = "w5", CurrencySpent = 35 })
+	server.frames(40)
+	check("five bought spins show", string.find(hud.Wheel.Side.Ready.Text, "5 extra") ~= nil)
+	for i = 1, 5 do
+		check(`bought spin {i} turns the wheel`, press() and data.spins == 5 - i and go.Text ~= "")
+	end
+	check("then there are none left, and it says so", not press() and data.spins == 0 and hud.Wheel.Side.Go.Text == "NO SPINS LEFT")
+	deliver({ PlayerId = 73, ProductId = 3753939424, PurchaseId = "w6", CurrencySpent = 35 })
+	hud.Wheel.Side.Go.Activated:Fire()
+	advance(4.7)
+	go.Activated:Fire()
+	advance(0.2)
+	check("it turns again as soon as it stops", data.spins == 3)
+	local session = server.server("Sessions").all[player]
+	check("a prize waits for the wheel", #session.spinPrizes == 1)
+	server.leave(player)
+	check("leaving mid-spin still gives the prize", #session.spinPrizes == 0)
+	local back = newServer(store)
+	advance(2)
+	back.join(73, 0, 0)
+	check("bought spins are still there next time", back.server("Sessions").all[back.players:GetPlayerByUserId(73)].data.spins == 3)
+end
+
+do
+	local player = newServer({}, { noPassCheck = true, passes = { [2134195122] = true } }).join(75, 0, 0)
+	advance(1)
+	check("if Roblox can't say, a pass doesn't count as owned", not player:GetAttribute("Vip") and not player:GetAttribute("DoubleAura"))
+end
+
+-- The test menu can show the shop as a new player sees it
+do
+	local server = newServer({}, { studio = true, passes = { [2134195122] = true } })
+	local player = server.join(74, 0, 0)
+	advance(1)
+	check("a pass you own is owned, and no other", player:GetAttribute("Vip") == true and not player:GetAttribute("DoubleAura"))
+	server.fire(player, "Test", "NoPasses")
+	check("the test button puts them aside", player:GetAttribute("Vip") == nil)
+	server.fire(player, "Test", "NoPasses")
+	check("and gives them back", player:GetAttribute("Vip") == true)
+end
+
 -- Every Robux item opens its own purchase, and every product pays out once
 do
 	local options = {}
@@ -1642,11 +1729,11 @@ do
 	local data, seen = session.data, {}
 	for kind, list in { pass = Items.Passes, product = Items.Products } do
 		for _, item in list do
-			if item.line and item.line ~= "Aura" then session.passes.DoubleAura = true end
 			options.prompted, options.kind = nil, nil
 			server.fire(player, "Buy", item.key)
 			check(item.name .. " opens its own purchase", item.id ~= 0 and not seen[item.id] and options.prompted == item.id and options.kind == kind)
 			seen[item.id] = true
+			if item.line then session.passes[item.key] = true end -- the next step waits for this one
 		end
 	end
 	local deliver = server.game:GetService("MarketplaceService").ProcessReceipt

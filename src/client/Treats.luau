@@ -43,7 +43,7 @@ local Treats = {}
 local function jarHours(): number
 	return if Panels.pass("BigJar") then Config.BigJarHours else Config.JarHours
 end
-local spinning = false
+local turning, again = false, 0 -- is the wheel turning, and when it can turn again at the latest
 local shownJar, shownDays = false, false
 local nextLeave = 0
 
@@ -56,17 +56,21 @@ local function untilTomorrow(): string
 	return if left >= 3600 then `{left // 3600}h {left % 3600 // 60}m` else `{math.max(1, left // 60)}m`
 end
 
+local function busy(): boolean
+	return turning and os.clock() < again
+end
+
 function Treats.dayReady(): boolean
 	return player:GetAttribute("LastDaily") ~= nil and stat("LastDaily") < today()
 end
 
 function Treats.spinReady(): boolean
-	return player:GetAttribute("SpinDay") ~= nil and stat("SpinDay") < today() and not spinning
+	return player:GetAttribute("SpinDay") ~= nil and stat("SpinDay") < today() and not busy()
 end
 
 -- A free spin, or one that was bought
 local function maySpin(): boolean
-	return Treats.spinReady() or (stat("Spins") > 0 and not spinning)
+	return Treats.spinReady() or (stat("Spins") > 0 and not busy())
 end
 
 function Treats.eggReady(): boolean
@@ -260,11 +264,6 @@ local function buildWheel(gui: Instance)
 	go.ZIndex = 6
 	Ui.round(go, 52)
 	Ui.outline(go, Ui.Gold).Thickness = 4
-	go.Activated:Connect(function()
-		if maySpin() then
-			spinRemote:FireServer()
-		end
-	end)
 
 	-- Right: today's spin, spins you own, and more of them
 	local side = Ui.frame("Side", UDim2.fromOffset(470, 66), UDim2.fromOffset(212, 416), Vector2.zero, frame)
@@ -272,22 +271,42 @@ local function buildWheel(gui: Instance)
 	side.BackgroundColor3 = Panels.Card
 	Ui.round(side, 16)
 	Ui.outline(side, Panels.Rim)
-	local big = Ui.frame("Prize", UDim2.new(0.5, 0, 0, 12), UDim2.fromOffset(150, 126), Vector2.new(0.5, 0), side)
+	local big = Ui.frame("Prize", UDim2.new(0.5, 0, 0, 12), UDim2.fromOffset(136, 100), Vector2.new(0.5, 0), side)
 	big.BackgroundTransparency = 0
 	big.BackgroundColor3 = Color3.fromRGB(120, 84, 160):Lerp(Ui.Panel, 0.4)
 	Ui.round(big, 14)
 	Ui.outline(big, Pets.Rarities.Epic)
 	local glim = Pets.find("glim") :: Pets.Pet
 	Panels.petView(big)(glim, 1)
-	local words = Ui.label("About", UDim2.fromOffset(8, 142), UDim2.new(1, -16, 0, 20), 15, side)
+	local words = Ui.label("About", UDim2.fromOffset(8, 114), UDim2.new(1, -16, 0, 20), 15, side)
 	words.Text = `Top prize: {glim.name} the {glim.animal}`
-	local ready = Ui.label("Ready", UDim2.fromOffset(8, 172), UDim2.new(1, -16, 0, 48), 17, side)
+	local ready = Ui.label("Ready", UDim2.fromOffset(8, 136), UDim2.new(1, -16, 0, 42), 17, side)
 	ready.TextWrapped = true
 	ready.TextColor3 = Ui.Gold
+	local press = Ui.button("Go", UDim2.new(0.5, 0, 0, 182), UDim2.fromOffset(188, 50), Vector2.new(0.5, 0), Ui.Red, side)
+	local told, toldUntil = "", 0
+	local function tell(message: string)
+		told, toldUntil = message, os.clock() + 2.5
+		ready.Text = message
+	end
+	-- The middle of the wheel and the big button both turn it.
+	for _, button in { go, press } do
+		button.Activated:Connect(function()
+			if busy() then
+				tell("Let the wheel stop first")
+			elseif maySpin() then
+				spinRemote:FireServer()
+			elseif player:GetAttribute("MayBuyRandom") == true then
+				tell("No spins left. Get more below!")
+			else
+				tell(`No spins left. Free spin in {untilTomorrow()}`)
+			end
+		end)
+	end
 	local more = {}
 	for _, product in Items.Products do
 		if product.spins then
-			local buy = Ui.button(product.key, UDim2.new(0.5, 0, 0, 232 + #more * 62), UDim2.fromOffset(188, 54), Vector2.new(0.5, 0), Panels.Robux, side)
+			local buy = Ui.button(product.key, UDim2.new(0.5, 0, 0, 246 + #more * 54), UDim2.fromOffset(188, 48), Vector2.new(0.5, 0), Panels.Robux, side)
 			buy.TextSize = 17
 			buy.Activated:Connect(function()
 				buyRemote:FireServer(product.key)
@@ -313,8 +332,12 @@ local function buildWheel(gui: Instance)
 	end
 	light(0)
 	turnTo(0)
-	spinRemote.OnClientEvent:Connect(function(index: number)
-		spinning = true
+	spinRemote.OnClientEvent:Connect(function(index: number?, why: string?)
+		if not index then
+			tell(why or "Try again in a moment")
+			return
+		end
+		turning, again = true, os.clock() + SPIN_TIME + 0.5 -- never locked for longer than this, whatever happens
 		task.spawn(function()
 			local from = disc.Rotation % 360
 			-- Stops somewhere on the slice, never right on a line
@@ -336,6 +359,7 @@ local function buildWheel(gui: Instance)
 				task.wait()
 			end
 			turnTo(stop)
+			turning = false
 			pointer.Rotation = 45
 			win()
 			local plate = plates[index]
@@ -345,14 +369,18 @@ local function buildWheel(gui: Instance)
 			TweenService:Create(grow, TweenInfo.new(0.7, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1.12 }):Play()
 			task.wait(1.4)
 			grow:Destroy()
-			spinning = false
 		end)
 	end)
 	Panels.onRefresh(function()
 		local free, own = Treats.spinReady(), stat("Spins")
-		go.Text = if spinning then "" else "SPIN"
-		Panels.dim(go, not (maySpin() or spinning), Ui.Red)
-		ready.Text = if free
+		local left = own + (if free then 1 else 0)
+		go.Text = if busy() then "" else "SPIN"
+		Panels.dim(go, not (maySpin() or busy()), Ui.Red)
+		press.Text = if busy() then "TURNING..." elseif left > 1 then `SPIN  ({left} left)` elseif left == 1 then "SPIN" else "NO SPINS LEFT"
+		Panels.dim(press, not maySpin(), Ui.Red)
+		ready.Text = if os.clock() < toldUntil
+			then told
+			elseif free
 			then "Your free spin is ready!"
 			elseif own > 0 then `{own} extra {if own == 1 then "spin" else "spins"} left`
 			else `Free spin in {untilTomorrow()}`
