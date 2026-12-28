@@ -14,7 +14,7 @@ local Sessions = require(script.Parent.Sessions)
 type Session = Sessions.Session
 
 local mats = Workspace:WaitForChild("Map"):WaitForChild("Equipment")
-local popRemote = Sessions.remote("Pop") -- true for a pop, false for a bubble that got away
+local popRemote = Sessions.remote("Pop") -- true for a pop, "gold" for a gold one, false for a bubble that got away
 local leaveRemote = Sessions.remote("LeaveMat")
 local users: { [string]: Player } = {}
 
@@ -120,7 +120,7 @@ popRemote.OnServerEvent:Connect(function(player: Player, popped: unknown)
 	if not session or not session.station then
 		return
 	end
-	if popped ~= true then
+	if popped ~= true and popped ~= "gold" then
 		session.strengthCombo = session.strengthCombo // 2
 		player:SetAttribute("StrengthCombo", session.strengthCombo)
 		return
@@ -137,7 +137,13 @@ popRemote.OnServerEvent:Connect(function(player: Player, popped: unknown)
 	session.strengthCombo += if fast then 2 else 1
 	session.strengthComboAt = now
 	session.data.pops += 1
-	Sessions.addStrength(session, Config.StrengthPerPop * Stats.training(session.strengthCombo))
+	-- Gold bubbles only come every so often, whatever the player's screen says
+	session.sinceGold += 1
+	local gold = popped == "gold" and session.sinceGold >= Config.Gold.every
+	if gold then
+		session.sinceGold = 0
+	end
+	Sessions.addStrength(session, Config.StrengthPerPop * Stats.training(session.strengthCombo) * (if gold then Config.Gold.times else 1))
 	Sessions.publish(player)
 end)
 

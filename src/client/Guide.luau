@@ -57,7 +57,6 @@ local confirmUntil = 0
 local choices: Frame
 local chosen: string? = nil -- "Basics", "Quick" or "Skip"
 local pointing = 0
-local aiming = 0 -- which of Tour.Aims you're on once the tutorial ends. 0 is none
 
 local function playerAt(): Vector3?
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -109,13 +108,14 @@ local function rehearse()
 			Voice.prepare(Kairo.name(), wording(line))
 		end
 	end
-	ready(if stat("Sparked") == 0 then Tour.Welcome else Tour.Again)
-	if stat("Sparked") == 0 then
+	if stat("Tutorial") == 0 then
 		ready(Tour.Hello)
 		ready(Tour.Spark.goal)
 		ready(Tour.Spark.praise)
 		ready(Tour.Friend.line)
+		return
 	end
+	ready(Tour.Again)
 	for _, stop in Tour.Stops do
 		ready(stop.goal)
 		ready(stop.praise)
@@ -267,15 +267,13 @@ local function giveQuickTour(id: number)
 	endTour()
 	tutorialRemote:FireServer("Quick")
 	Kairo.say(wording(Tour.Quick))
-	aiming = if stat("Top") == 0 then 1 else 0
 end
 
 local function giveTour(id: number)
 	Kairo.setTalk(nil)
 	route = {}
 	over = nil
-	local new = stat("Sparked") == 0
-	local choice = choose(id, if new then Tour.Welcome else Tour.Again)
+	local choice = choose(id, Tour.Again)
 	if choice == "Skip" then
 		endTour()
 		tutorialRemote:FireServer(false)
@@ -287,18 +285,9 @@ local function giveTour(id: number)
 		return
 	end
 	status = `{Kairo.name()} is talking`
-	if new and not (quip(id, Tour.Hello, 1.4) and giveSpark(id)) then
-		return
-	end
 	for number, stop in Tour.Stops do
 		if not visit(id, number, stop) then
 			return
-		end
-		if number == 1 and new and player:GetAttribute("Found") == "" then
-			sparkRemote:FireServer("Friend")
-			if not quip(id, Tour.Friend.line, 2.6) then
-				return
-			end
 		end
 	end
 	-- A look at what's still to come, then one thing to do
@@ -312,21 +301,6 @@ local function giveTour(id: number)
 	endTour()
 	tutorialRemote:FireServer(true)
 	Kairo.say(wording(Tour.Last))
-	aiming = if stat("Top") == 0 then 1 else 0
-end
-
--- The one thing to aim for right after the tutorial, or nil. The second value says
--- if you've just finished one.
-function Guide.goal(): (Tour.Aim?, boolean)
-	if active then
-		return nil, false
-	end
-	local finished = false
-	while Tour.Aims[aiming] and stat(Tour.Aims[aiming].stat) >= Tour.Aims[aiming].need do
-		aiming += 1
-		finished = true
-	end
-	return Tour.Aims[aiming], finished
 end
 
 -- Points at a main button for a few seconds
@@ -351,10 +325,33 @@ function Guide.tour()
 	task.spawn(giveTour, run)
 end
 
--- After the animation: an arrow to Kairo
+-- A new player's first moments: a power, a spirit, and then straight into playing.
+-- There's no tutorial to sit through. Goals.luau has what comes next, and Kairo
+-- explains each thing as you reach it. The full tour is there if you ask him.
+local function begin(id: number)
+	status = `{Kairo.name()} is talking`
+	if stat("Sparked") == 0 and not (quip(id, Tour.Hello, 1.4) and giveSpark(id)) then
+		return
+	end
+	if player:GetAttribute("Found") == "" then
+		sparkRemote:FireServer("Friend")
+		if not quip(id, Tour.Friend.line, 2.4) then
+			return
+		end
+	end
+	endTour()
+	tutorialRemote:FireServer(true)
+end
+
+-- After the animation. If you've played before, there's an arrow to Kairo
 local function meet()
 	opening = false
 	Intro.stop()
+	if stat("Tutorial") == 0 then
+		run += 1
+		task.spawn(begin, run)
+		return
+	end
 	status = `Talk to {Kairo.name()}`
 	local at = Kairo.position()
 	route = { ground(at.X, at.Z) }

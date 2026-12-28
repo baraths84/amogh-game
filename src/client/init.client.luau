@@ -60,6 +60,7 @@ local Tower = require(script.Tower)
 local Ui = require(script.Ui)
 local Voice = require(script.Voice)
 local Waypoint = require(script.Waypoint)
+local Aims = require(script.Aims)
 
 local target: Waypoint.Goal? = nil -- where the arrow points
 local Workout = require(script.Workout)
@@ -525,11 +526,7 @@ while true do
 			elseif player:GetAttribute("Arena") == "Wilds" then "It pays nothing. Fight it off, or run for a light"
 			elseif fighting or gym then ""
 			else hintFor(zone)
-		local aim, aimDone = Guide.goal()
-		if aimDone then
-			notify("GOAL DONE!", Ui.Gold)
-		end
-		local goal = guide or Lessons.status() or (if aim then `{aim.text}  {math.floor(stat(aim.stat))}/{aim.need} {aim.unit}` else Story.status())
+		local goal = guide or Lessons.status() or Story.status() or (if fighting and player:GetAttribute("Arena") ~= "Brawl" then nil else Aims.text())
 		local round = Islets.status() -- a round has a clock, so it goes first
 		hud.setStatus(if gym then "" else round or Under.status() or goal or "")
 		hud.news.Text = if gym then "" else statusText()
@@ -572,20 +569,18 @@ while true do
 		local spot = root()
 		target = nil
 		if free and spot then
-			if aim then
-				if zone ~= aim.zone and player:GetAttribute("World") == nil then
-					target = { at = Vector3.new(aim.at[1], 0.5, aim.at[2]), way = aim.way }
-				end
-			else
-				target = Under.where(spot.Position) or (if Story.status() and player:GetAttribute("World") == nil and spot.Position.Y < 14 then Story.where() else nil)
+			target = Under.where(spot.Position)
+			if not target and player:GetAttribute("World") == nil and spot.Position.Y < 14 then
+				target = if Story.status() then Story.where() else Aims.where(zone)
 			end
 		end
+		Aims.update(free and not Panels.isOpen())
 		if not target then
 			Reminders.trail(if free and spot then spot.Position else nil)
 		end
 		local spirits = Index.prizeReady()
-		hud.lanterns.Battle.alert(if Workspace:GetAttribute("GuardianUntil") then "!" else nil)
-		hud.lanterns.Shop.alert(if Menus.giftReady() or Crates.canOpenFree() then "!" else nil)
+		hud.lanterns.Battle.alert(if Workspace:GetAttribute("GuardianUntil") or Aims.button() == "Battle" then "!" else nil)
+		hud.lanterns.Shop.alert(if Aims.button() == "Shop" or Menus.giftReady() or Crates.canOpenFree() then "!" else nil)
 		hud.lanterns.Spirits.alert(if spirits then "!" else nil)
 		hud.lanterns.Rewards.alert(if Treats.waiting() > 0 then tostring(Treats.waiting()) else nil)
 		hud.showOffers(if fighting or gym or Panels.isOpen() or Guide.touring() then {} else forSale())

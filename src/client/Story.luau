@@ -50,24 +50,33 @@ local function wantsBoss(): Bosses.Boss?
 	return nil
 end
 
--- The goal, for a little while after it changes and whenever a boss you need is awake
+-- The goal, but only while you can do it: a boss you need is awake, or the Hush is
+-- waiting in the tower. Never something you'd have to stand around for.
 function Story.status(): string?
 	if busy() or not List.Chapters[chapter() + 1] or Panels.stat("Level") < List.StartLevel then
 		return nil
 	end
 	local awake = Workspace:GetAttribute("GuardianUntil") ~= nil and wantsBoss() ~= nil
-	return if awake or os.clock() < goalUntil then Story.goal() else nil
+	local hush = chapter() + 1 == List.Last and os.clock() < goalUntil
+	return if awake or hush then Story.goal() else nil
 end
 
--- Where to walk for it: the island of the boss you need
-function Story.where(): Waypoint.Goal?
-	local boss = wantsBoss()
-	local map = Workspace:FindFirstChild("Map")
-	local zone = boss and map and map:WaitForChild("Zones"):FindFirstChild(Bosses.zone(boss))
-	if not boss or not zone or not zone:IsA("BasePart") then
+-- The island of the boss that's awake, or nil
+function Story.boss(): Waypoint.Goal?
+	if Workspace:GetAttribute("GuardianUntil") == nil then
+		return nil
+	end
+	local boss = Bosses.find(Workspace:GetAttribute("Boss") :: string?)
+	local zone = Workspace:WaitForChild("Map"):WaitForChild("Zones"):FindFirstChild(Bosses.zone(boss))
+	if not zone or not zone:IsA("BasePart") then
 		return nil
 	end
 	return { at = Vector3.new(zone.Position.X, 0.5, zone.Position.Z), way = boss.id }
+end
+
+-- Where to walk for the story, if it needs that boss
+function Story.where(): Waypoint.Goal?
+	return if wantsBoss() then Story.boss() else nil
 end
 
 -- Once the Hush is beaten, the Spirit Tree blooms for you.

@@ -354,6 +354,8 @@ function Deep.where(here: Vector3): Vector3?
 		return List.SuriAt
 	elseif now == 6 or Workspace:GetAttribute("HollowUntil") then
 		return Worlds.Heart
+	elseif (Workspace:GetAttribute("UnderRestUntil") :: number? or 0) > Workspace:GetServerTimeNow() then
+		return nil -- they can't be lit yet
 	else
 		local lit = "," .. (Workspace:GetAttribute("UnderLit") :: string? or "") .. ","
 		for number, at in Worlds.Lanterns do

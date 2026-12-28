@@ -73,6 +73,7 @@ export type Data = {
 	bossWins: { [string]: number },
 	keys: number,
 	crates: number, -- opened, ever
+	goal: number, -- how many of the goals in Goals.luau are done
 	spinDay: number, -- the day of your last free spin
 	spins: number, -- extra spins that were bought
 	eggDay: number, -- the day your egg was laid. It hatches the day after
@@ -178,6 +179,7 @@ function Stats.new(): Data
 		bossWins = {},
 		keys = 0,
 		crates = 0,
+		goal = 0,
 		spinDay = 0,
 		spins = 0,
 		eggDay = 0,

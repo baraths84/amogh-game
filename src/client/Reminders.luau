@@ -60,7 +60,8 @@ end
 
 topics.Story = function(): string?
 	local now = Story.Chapters[stat("Chapter") + 1]
-	return if now and stat("Level") >= Story.StartLevel then `{now.goal}. The Spirit Tree is waiting for us.` else nil
+	-- Bosses have their own reminder, once one is near
+	return if now and stat("Chapter") + 1 == Story.Last then `{now.goal}. The Spirit Tree is waiting for us.` else nil
 end
 
 topics.Chest = function(): string?

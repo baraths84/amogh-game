@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Deep = require(Shared:WaitForChild("Deep"))
 local Stats = require(Shared:WaitForChild("Stats"))
+local Goals = require(Shared:WaitForChild("Goals"))
 local Items = require(Shared:WaitForChild("Items"))
 local Pets = require(Shared:WaitForChild("Pets"))
 local Overhead = require(script.Parent.Overhead)
@@ -34,6 +35,9 @@ export type Session = {
 	speed: number,
 	strengthCombo: number,
 	strengthComboAt: number,
+	sinceGold: number, -- pops since the last gold bubble
+	nextGoal: number,
+	nextBoss: number,
 	staminaCombo: number,
 	staminaComboAt: number,
 	runnersNear: { [number]: boolean },
@@ -132,6 +136,9 @@ function Sessions.create(data: Stats.Data, canSave: boolean): Session
 		speed = 0,
 		strengthCombo = 0,
 		strengthComboAt = 0,
+		sinceGold = 0,
+		nextGoal = 0,
+		nextBoss = 0,
 		staminaCombo = 0,
 		staminaComboAt = 0,
 		runnersNear = {},
@@ -229,6 +236,8 @@ function Sessions.publish(player: Player)
 	player:SetAttribute("Sparked", data.sparked)
 	player:SetAttribute("Awake", data.awake)
 	player:SetAttribute("Matches", data.matches)
+	player:SetAttribute("GoalHave", Goals.have(data.goal, data))
+	player:SetAttribute("Goal", data.goal)
 	player:SetAttribute("Streak", data.streak)
 	player:SetAttribute("TourCode", if data.codes.TRAINEE then 1 else 0)
 	player:SetAttribute("BoostUntil", data.boostUntil)

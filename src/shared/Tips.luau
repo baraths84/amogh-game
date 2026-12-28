@@ -81,7 +81,7 @@ Tips.List = {
 		text = "You've got a key! It opens a crate in the SHOP. The odds are written on the side.",
 		point = "Shop",
 		ready = function(see)
-			return see("Keys") > 0
+			return see("Keys") > 0 and see("Goal") >= 2
 		end,
 	},
 	{
@@ -149,9 +149,10 @@ Tips.List = {
 	},
 	{
 		id = "duel",
-		text = "You can walk up to someone and press DUEL. Be nice about it.",
+		text = "You're not alone. Walk up to someone and press DUEL. Be nice about it.",
+		soon = true,
 		ready = function(see)
-			return see("Level") >= 5 and see("Players") > 1
+			return see("Level") >= 3 and see("Players") > 1
 		end,
 	},
 	{

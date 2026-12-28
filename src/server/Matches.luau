@@ -1,6 +1,7 @@
 --!strict
 -- 1v1, 2v2 and 3v3 aura battles for cash. Players are matched by level, and
 -- bots fill any empty places so nobody waits long.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -54,7 +55,7 @@ local function pick(mode: string): { Player }?
 		return nil
 	end
 	local places = Config.Modes[mode] * 2
-	if #queue < places and os.clock() - first.since < Config.QueueSeconds then
+	if #queue < places and os.clock() - first.since < (if #Players:GetPlayers() > 1 then Config.QueueSeconds else Config.QueueAlone) then
 		return nil
 	end
 	-- Whoever waited longest plays now, with the players closest to their level.

@@ -11,6 +11,7 @@ local Stats = require(Shared:WaitForChild("Stats"))
 local Track = require(Shared:WaitForChild("Track"))
 local Zones = require(Shared:WaitForChild("Zones"))
 local Combat = require(script.Parent.Combat)
+local Goals = require(script.Parent.Goals)
 local Missions = require(script.Parent.Missions)
 local Season = require(script.Parent.Season)
 local Story = require(script.Parent.Story)
@@ -72,6 +73,7 @@ local function train(player: Player, session: Session, elapsed: number)
 	Missions.update(player, session)
 	newAuras(player, session)
 	Story.update(player, session)
+	Goals.update(player, session)
 	Season.update(player, session)
 	local root = Sessions.rootOf(player)
 	if not root then
@@ -210,6 +212,7 @@ local function checkRunners(player: Player, session: Session)
 				local lunged = session.lungers[i] == true -- slipping past someone who went for you counts twice
 				session.staminaCombo += if lunged then 2 else 1
 				session.data.dodges += 1
+				Sessions.addStamina(session, Config.DodgeStamina * (if lunged then 2 else 1) * Stats.training(session.staminaCombo))
 				session.staminaComboAt = now
 				comboRemote:FireClient(player, if lunged then "Sidestep" else "Dodge")
 				player:SetAttribute("StaminaCombo", session.staminaCombo)

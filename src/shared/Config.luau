@@ -25,10 +25,11 @@ local Config = {
 	StrengthComboSeconds = 2.5, -- a combo ends after this long without a pop
 	GymIdleSeconds = 20, -- step off the mat after this long without a pop
 	Bubbles = {
-		most = 3, -- on screen at once
-		every = { 0.7, 0.45 }, -- seconds between bubbles, with no combo and with a full one
+		most = 4, -- on screen at once
+		every = { 0.6, 0.35 }, -- seconds between bubbles, with no combo and with a full one
 		life = { 1.8, 1.2 }, -- seconds before a bubble vanishes
 	},
+	Gold = { every = 8, times = 5 }, -- every eighth bubble is gold, and worth five
 	-- Mats in Workspace.Map.Equipment are named after these, plus a number.
 	Exercises = {
 		Squat = "Squat Rack",
@@ -42,6 +43,7 @@ local Config = {
 	StaminaWalking = 3, -- per second
 	StaminaSprinting = 4.5, -- per second
 	StaminaComboSeconds = 6,
+	DodgeStamina = 5, -- for each dodge, and double when a runner went for you
 
 	-- Working out and running always pay 2x, and a full combo pays 3x.
 	TrainingBonus = 2,
@@ -49,7 +51,7 @@ local Config = {
 	MaxCombo = 10,
 
 	-- Aura: stand still anywhere to meditate. Arenas are faster.
-	AuraPerSecond = 1,
+	AuraPerSecond = 2,
 	MeditateAfter = 1, -- seconds of standing still
 	-- While you're away, a spirit jar fills at half the AFK island's speed. It holds
 	-- a few hours, and never more than you already have, so nobody skips ahead.
@@ -149,13 +151,13 @@ local Config = {
 
 	-- The island bosses, who take turns. See Bosses.luau
 	-- Wild spirits: one turns up on an island for a while, and everyone can catch it
-	WildFirst = 90, -- seconds after a server starts
-	WildEvery = 300,
+	WildFirst = 60, -- seconds after a server starts
+	WildEvery = 200,
 	WildSeconds = 150,
 	WildPets = { "mochi", "kiln", "lily", "pip", "umber", "gust", "saffron", "fizz" }, -- they take turns
 
-	GuardianFirst = 240, -- seconds after a server starts
-	GuardianEvery = 480,
+	GuardianFirst = 180, -- seconds after a server starts
+	GuardianEvery = 360,
 	GuardianSeconds = 180, -- how long you have to beat it
 	GuardianHealth = 200,
 	GuardianHits = 160, -- extra health for each fighter, counted in their own blasts
@@ -219,12 +221,13 @@ local Config = {
 	ShieldCooldown = 8,
 
 	-- The Brawl Yard: beating a bot trains all three stats, without the 2x
-	BrawlReward = 6,
+	BrawlReward = 10,
 	BrawlBots = 8,
 
 	-- Aura battles for cash
 	Modes = { ["1v1"] = 1, ["2v2"] = 2, ["3v3"] = 3 } :: { [string]: number },
-	QueueSeconds = 12, -- bots fill empty places after this long
+	QueueSeconds = 10, -- bots fill empty places after this long
+	QueueAlone = 3, -- when nobody else is in the server, there's nobody to wait for
 	MatchSeconds = 90,
 	WinCash = 100,
 	LoseCash = 30,

@@ -20,12 +20,13 @@ local Ui = require(script.Parent.Ui)
 
 local BUBBLE_SIZE = 96
 local REP_SECONDS = 0.42
+local FULL = Color3.fromRGB(255, 122, 92) -- bubbles with a full combo
 local AUTO_POP_AFTER = 0.5 -- for the Auto Train pass
 local FIRST_TALK_SECONDS = 2.8
 local VIEW_DISTANCE = 150
 
 type Joint = Motor6D | AnimationConstraint
-type Bubble = { button: TextButton, ring: Frame, born: number, life: number }
+type Bubble = { gold: boolean, button: TextButton, ring: Frame, born: number, life: number }
 type Prop = { part: BasePart, offset: CFrame, hand: string? }
 type Lifter = {
 	station: string,
@@ -96,6 +97,7 @@ local speed: TextLabel
 local hiddenWhileTraining: { GuiObject } = {}
 local popTimes: { number } = {}
 local hit: () -> () -- the phonk hit that every pop plays
+local sinceGold = 0 -- pops since the last gold bubble
 local streak = 0 -- bubbles popped without missing one
 local bubbles: { Bubble } = {}
 local nextBubble = 0
@@ -120,12 +122,12 @@ local function remove(bubble: Bubble)
 end
 
 -- Counts every bubble in a row: 1 COMBO, 2 COMBO, 3 COMBO...
-local function showStreak(at: UDim2)
+local function showStreak(at: UDim2, gold: boolean)
 	local pop = Ui.frame("ComboPop", at, UDim2.fromOffset(300, 64), Vector2.new(0.5, 0.5), area)
 	pop.BackgroundTransparency = 1
 	pop.ZIndex = 20
 	pop.Rotation = math.random(-6, 6)
-	Lettering.write(`{streak} COMBO`, nil, pop, Vector2.new(-0.012, 0.09))
+	Lettering.write(if gold then `GOLD! {Config.Gold.times}x` else `{streak} COMBO`, nil, pop, Vector2.new(-0.012, 0.09))
 	local size = Instance.new("UIScale")
 	size.Scale = 0.4
 	size.Parent = pop
@@ -143,13 +145,14 @@ local function pop(bubble: Bubble)
 		return
 	end
 	remove(bubble)
-	popRemote:FireServer(true)
+	popRemote:FireServer(if bubble.gold then "gold" else true)
+	sinceGold = if bubble.gold then 0 else sinceGold + 1
 	ownRep = true
 	local now = os.clock()
 	table.insert(popTimes, now)
 	hit()
 	streak += 1
-	showStreak(bubble.button.Position)
+	showStreak(bubble.button.Position, bubble.gold)
 	bubble.ring.Visible = false
 	local burst = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	TweenService:Create(bubble.button, burst, {
@@ -182,12 +185,16 @@ end
 
 local function addBubble()
 	local x, y = freeSpot()
-	local color = if combo() >= Config.MaxCombo then Ui.Gold else Color3.fromRGB(120, 190, 235)
+	local gold = sinceGold >= Config.Gold.every - 1
+	for _, other in bubbles do
+		gold = gold and not other.gold -- one at a time
+	end
+	local color = if gold then Ui.Gold elseif combo() >= Config.MaxCombo then FULL else Color3.fromRGB(120, 190, 235)
 	local button =
 		Ui.button("Bubble", UDim2.new(0.5, x, 0.5, y), UDim2.fromOffset(BUBBLE_SIZE, BUBBLE_SIZE), Vector2.new(0.5, 0.5), color, area)
 	button.AutoButtonColor = false
 	button.BackgroundTransparency = 0.25
-	button.Text = ""
+	button.Text = if gold then `{Config.Gold.times}x` else ""
 	button.TextSize = 30
 	Ui.round(button, BUBBLE_SIZE)
 	local shine = Ui.frame("Shine", UDim2.fromScale(0.3, 0.28), UDim2.fromScale(0.22, 0.16), Vector2.new(0.5, 0.5), button)
@@ -202,7 +209,7 @@ local function addBubble()
 	stroke.Color = color
 	stroke.Thickness = 3
 	stroke.Parent = ring
-	local bubble: Bubble = { button = button, ring = ring, born = os.clock(), life = byCombo(Config.Bubbles.life) }
+	local bubble: Bubble = { button = button, ring = ring, gold = gold, born = os.clock(), life = byCombo(Config.Bubbles.life) }
 	button.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			pop(bubble)

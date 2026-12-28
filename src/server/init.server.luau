@@ -28,6 +28,7 @@ local Gym = require(script.Gym)
 local Matches = require(script.Matches)
 local Overhead = require(script.Overhead)
 local Rewards = require(script.Rewards)
+local Goals = require(Shared:WaitForChild("Goals"))
 local Saves = require(script.Saves)
 local Sessions = require(script.Sessions)
 local Store = require(script.Store)
@@ -44,7 +45,6 @@ local sparkRemote = Sessions.remote("Spark") -- the first aura, from Kairo
 local tutorialRemote = Sessions.remote("Tutorial") -- true if finished, "Quick" after the quick tour, false if skipped
 local tipRemote = Sessions.remote("Tip") -- Kairo has just taught you this
 local savesInProgress = 0
-local TOUR_SECONDS = 25 -- nobody can really finish the tour faster than this
 local FRIENDS_SECONDS = 600 -- how long an answer about two friends is kept
 
 -- Pays every rebirth prize you've earned and don't have. Run when you join too, so
@@ -182,6 +182,7 @@ local function onPlayer(player: Player)
 		Live.step(player, 1, "Joined")
 	end
 	Rewards.catchUp(session)
+	Goals.catchUp(session.data)
 	prizes(player, session)
 	Store.welcome(player, session)
 	Sessions.publish(player)
@@ -337,7 +338,7 @@ sparkRemote.OnServerEvent:Connect(function(player: Player, what: unknown)
 	local session = Sessions.all[player]
 	if session and session.data.tutorial == 0 then
 		spark(player, session)
-		if what == "Friend" and session.data.pops > 0 then
+		if what == "Friend" then
 			friend(player, session)
 		end
 		Sessions.publish(player)
@@ -354,10 +355,6 @@ tutorialRemote.OnServerEvent:Connect(function(player: Player, finished: unknown)
 	friend(player, session)
 	Live.step(player, 3, "Tour over")
 	Live.count(player, if finished == true then "TourFinished" elseif finished == "Quick" then "TourQuick" else "TourSkipped")
-	if finished == true and session.data.timePlayed >= TOUR_SECONDS then
-		session.data.cash += Tour.Cash
-		Sessions.notify(player, `Tutorial complete! +{Tour.Cash} Ryo`, Color3.fromRGB(255, 200, 70))
-	end
 	Sessions.publish(player)
 end)
 
