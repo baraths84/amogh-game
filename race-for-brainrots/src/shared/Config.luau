@@ -10,9 +10,9 @@ local Config = {
 	Lanes = { 10, -10, 20, -20, 30 }, -- where the bots stand. You get the middle.
 	StudsPerMeter = 6,
 	TrackMeters = 2700,
-	TrackHalfWidth = 38, -- studs from the middle to the edge you can run on
+	TrackHalfWidth = 60, -- studs from the middle to the edge you can run on
 	Bots = 5,
-	PickupEveryMeters = 5, -- one brainrot about this often
+	PickupEveryMeters = 4, -- one brainrot about this often
 	PickupReturns = 14, -- seconds until something new appears where one was taken
 	GrabReach = 10, -- studs
 	HoldSeconds = { 0.35, 0.45, 0.55, 0.7, 0.85, 1 }, -- how long you hold E, from Common to Fantastic
@@ -35,15 +35,25 @@ local Config = {
 	EasySpeed = 80,
 	TopSpeed = 130,
 	MinSpeedShare = 0.35, -- never slower than this, however much you carry
-	-- The HUSS: a quick burst sideways, or forward if you run straight
+	-- SPRINT, on Shift: everyone has it. In a race it lasts a moment and then has to
+	-- recharge. In the safe zone you can hold it as long as you like.
+	Sprint = { times = 1.25, seconds = 2, wait = 4, home = 1.6 },
+	-- THE HUSS, on Q: a burst sideways (or forward if you run straight), and then you run
+	-- a lot faster for a while. Beginners have one per race. The huss trainer gives more.
 	DashStuds = 28,
 	DashSeconds = 0.2,
-	DashWait = 2,
-	-- What you hear on every huss. Until there is a recording, Roblox's computer voice
-	-- says it. To use your own: upload the sound to Roblox and put its number in recording.
-	-- Leveling up a brainrot: each level adds this share of what it earned at level 1. The
-	-- first one costs this many seconds of its income, and every next one costs more.
-	Level = { adds = 0.25, first = 60, growth = 1.5 },
+	Huss = {
+		times = 1.7, seconds = 2, husses = 1,
+		most = 20, -- the highest huss level
+		longer = 0.2, -- seconds more for each level
+		moreEvery = 4, -- one more huss per race every so many levels
+		first = 15, growth = 1.5, -- seconds of training for level 1, and how much more each next one takes
+	},
+	-- The huss trainer costs game money. Every upgrade makes it train faster and look cooler.
+	Trainer = { first = 100, growth = 12, most = 10, faster = 1.8 },
+	-- Leveling up a brainrot: each level multiplies what it earns. The first one costs this
+	-- many seconds of its income, and the price climbs faster than what it earns.
+	Level = { times = 1.5, first = 120, growth = 3 },
 
 	-- THE HUSS SOUND: the number of the one Barath uploaded to Roblox. To change it, put another here.
 	HussSound = 102579593338204,
@@ -92,7 +102,7 @@ local Config = {
 		LandBehind = 90,
 		LeapSeconds = 1.3,
 		DanceSeconds = 2.6, -- how long it celebrates a catch
-		SafeSeconds = 5.5, -- how long after a catch you can't be caught
+		SafeSeconds = 3.9, -- how long after a catch you can't be caught: until he has landed behind you
 		FlingMin = 30, -- meters you're thrown back
 		FlingMax = 80,
 		FlingSeconds = 1.5,
@@ -107,6 +117,8 @@ local Config = {
 	WholeSideSlots = 5,
 	DoorSideSlots = 3,
 	-- Paid looks for the base. Each one makes everything in it earn more.
+	FriendBoost = 0.1, -- 10% more money for each Roblox friend in your server...
+	FriendBoostMost = 0.5, -- ...up to this
 	MaxItems = 120, -- brainrots one player can own...
 	SpareItems = 60, -- ...or this many more than there are slots, if that is more
 	SellSeconds = 60, -- selling pays this many seconds of income
@@ -115,7 +127,7 @@ local Config = {
 
 	-- Upgrades: price = first * growth ^ level. Without a max they go on forever.
 	Upgrades = {
-		speed = { first = 15, growth = 1.383 },
+		speed = { first = 15, growth = 1.397 },
 		strength = { first = 60, growth = 2.45 },
 		backpack = { max = 2, first = 500, growth = 13 },
 	},

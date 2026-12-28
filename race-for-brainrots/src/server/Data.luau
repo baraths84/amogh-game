@@ -34,6 +34,9 @@ export type Save = {
 	seen: number, -- when they last played
 	receipts: { [string]: number },
 	boosts: { [string]: number }, -- seconds left of what was bought in the shop
+	trainer: number, -- 0 is not bought yet
+	huss: number, -- huss level
+	hussTrained: number, -- on the way to the next one
 	helmets: number, -- bonks that won't take their brainrots
 	paid: { speed: number, strength: number }, -- levels bought with Robux, which a rebirth keeps
 }
@@ -46,6 +49,7 @@ function Data.new(): Save
 		skins = { classic = true }, skin = "classic", trails = {}, trail = "", peak = 0, stock = { day = 0, bought = {} },
 		best = 0, races = 0, wins = 0, nextId = 1, items = {}, holding = {}, found = {}, tips = {}, seen = 0, receipts = {},
 		paid = { speed = 0, strength = 0 }, boosts = { juice = 0, bat = 0 }, helmets = 0,
+		trainer = 0, huss = 0, hussTrained = 0,
 	}
 end
 
@@ -106,6 +110,9 @@ function Data.clean(raw: any): Save
 	data.races = math.floor(number(raw.races, 1e9))
 	data.wins = math.floor(number(raw.wins, 1e9))
 	data.seen = number(raw.seen, 1e12)
+	data.trainer = math.floor(number(raw.trainer, Config.Trainer.most))
+	data.huss = math.floor(number(raw.huss, Config.Huss.most))
+	data.hussTrained = number(raw.hussTrained, 1e9)
 	data.found = flags(raw.found)
 	data.tips = flags(raw.tips)
 	local slots, taken, highest = Economy.slots(data.rebirths), {}, 0
@@ -119,7 +126,7 @@ function Data.clean(raw: any): Save
 				else
 					taken[slot] = true
 				end
-				table.insert(data.items, { id = highest, kind = item.kind, level = math.max(1, math.floor(number(item.level, 1e5))), slot = slot, cash = number(item.cash, MOST_MONEY) })
+				table.insert(data.items, { id = highest, kind = item.kind, level = math.max(1, math.floor(number(item.level, 500))), slot = slot, cash = number(item.cash, MOST_MONEY) })
 			end
 		end
 	end

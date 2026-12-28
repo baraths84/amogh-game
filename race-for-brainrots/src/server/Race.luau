@@ -45,6 +45,9 @@ export type Race = {
 	flungTo: number?, -- where they should be when they land
 	safeUntil: number,
 	boostUntil: number,
+	husses: number, -- left in this race
+	hussSeconds: number, hussUntil: number,
+	sprintUntil: number,
 	away: boolean, -- has left the start area, so coming back means leaving
 	holdId: number, holdAt: number, -- the brainrot they hold E at, and since when
 	firstHome: number?, -- which bot was back first
@@ -82,7 +85,7 @@ end
 local function spawnAt(race: Race, d: number): Racers.Pickup
 	local x, near = 0, d
 	for _ = 1, 8 do
-		x, near = race.random:NextNumber() * 62 - 31, d + race.random:NextNumber() * 12 - 6
+		x, near = race.random:NextNumber() * 104 - 52, d + race.random:NextNumber() * 12 - 6
 		if Course.clear(x, near, 3) then
 			break
 		end
@@ -118,10 +121,11 @@ function Race.begin(session: Sessions.Session): boolean
 	local now = Workspace:GetServerTimeNow()
 	local random = Random.new(math.floor(now * 1000) % 2 ^ 31 + player.UserId % 1000)
 	local start = now + Config.LineUpSeconds + Config.CountdownSeconds
+	local hussSeconds, husses = Economy.huss(session.data.huss)
 	local race: Race = {
 		session = session, start = start, pickups = {}, coming = {}, nextPickup = 1, bots = {},
 		hus = Husatron.new(start, Sessions.running(session, true)), guard = Guard.new(START_D, 0), carry = {}, best = 0, bestAt = start, caught = 0,
-		flungUntil = 0, safeUntil = 0, boostUntil = 0, away = false, firstHome = nil, holdId = 0, holdAt = 0, random = random, over = false,
+		flungUntil = 0, safeUntil = 0, boostUntil = 0, husses = husses, hussSeconds = hussSeconds, hussUntil = 0, sprintUntil = 0, away = false, firstHome = nil, holdId = 0, holdAt = 0, random = random, over = false,
 	}
 	local roll = roller(race)
 	for i = 1, session.friends do
@@ -144,7 +148,7 @@ function Race.begin(session: Sessions.Session): boolean
 	for _, bot in race.bots do
 		table.insert(bots, { d = bot.d, x = bot.x })
 	end
-	Remotes.Race:FireClient(player, "start", { start = start, pickups = pickups, bots = bots, first = session.data.races == 0 })
+	Remotes.Race:FireClient(player, "start", { start = start, pickups = pickups, bots = bots, first = session.data.races == 0, husses = husses, hussSeconds = hussSeconds })
 	return true
 end
 
@@ -152,12 +156,12 @@ local function flungTo(race: Race, d: number): (number, number)
 	local rules = Config.Husatron
 	local back = (rules.FlingMin + race.random:NextNumber() * (rules.FlingMax - rules.FlingMin)) * Config.StudsPerMeter
 	local toD = math.max(START_D, d - back)
-	local toX = race.random:NextNumber() * 56 - 28
+	local toX = race.random:NextNumber() * 96 - 48
 	for _ = 1, 6 do
 		if Course.clear(toX, toD, 4) then
 			break
 		end
-		toX = race.random:NextNumber() * 56 - 28
+		toX = race.random:NextNumber() * 96 - 48
 	end
 	return toD, toX
 end
@@ -206,6 +210,40 @@ function Race.hold(session: Sessions.Session, id: any)
 	local race = session.race :: Race?
 	if race and type(id) == "number" and race.pickups[id] then
 		race.holdId, race.holdAt = id, Workspace:GetServerTimeNow()
+	end
+end
+
+-- Q: one of their husses
+function Race.huss(session: Sessions.Session)
+	local race = session.race :: Race?
+	local now = Workspace:GetServerTimeNow()
+	if race and race.husses > 0 and now >= race.start - 0.5 and now >= race.flungUntil - 0.5 and now >= race.hussUntil - 1 then
+		race.husses -= 1
+		race.hussUntil = now + race.hussSeconds + 0.5
+		Guard.huss(race.guard)
+	end
+end
+
+-- Shift: a short sprint, which has to recharge
+function Race.sprint(session: Sessions.Session)
+	local race = session.race :: Race?
+	local now, rules = Workspace:GetServerTimeNow(), Config.Sprint
+	if race and now >= race.sprintUntil + rules.wait - 1 then
+		race.sprintUntil = now + rules.seconds + 0.5
+	end
+end
+
+-- On their own screen the Husatron touched them. Messages take a moment, so here he can
+-- still be a few steps away. Saying it never helps anyone, so there's nothing to cheat.
+function Race.touched(session: Sessions.Session)
+	local race = session.race :: Race?
+	local now = Workspace:GetServerTimeNow()
+	if not race or race.over or race.hus.mode ~= "chase" or now < race.safeUntil or now < race.start then
+		return
+	end
+	local reach = Config.Husatron.CatchReach + 14 + Race.carrySpeed(race) * 0.4
+	if (race.hus.d - race.guard.d) ^ 2 + (race.hus.x - race.guard.x) ^ 2 < reach ^ 2 then
+		catch(race, 0, now)
 	end
 end
 
@@ -334,7 +372,7 @@ local function step(race: Race, now: number, dt: number)
 	if root then
 		local d, x = -root.Position.Z, root.Position.X
 		if now < race.start then
-			if d > START_D + 6 or d < -6 or math.abs(x) > 40 then
+			if d > START_D + 6 or d < -6 or math.abs(x) > Config.TrackHalfWidth then
 				put(session.player, START_D, 0) -- no early starts
 			end
 			Guard.moved(guard, START_D, 0, now + 0.3)
@@ -342,7 +380,7 @@ local function step(race: Race, now: number, dt: number)
 			if Course.onBoost(x, d, 8 + dt * 80) then
 				race.boostUntil = now + Config.BoostSeconds + 0.5
 			end
-			local speed = Race.carrySpeed(race) * (if now < race.boostUntil then Config.BoostTimes else 1)
+			local speed = Race.carrySpeed(race) * (if now < race.boostUntil then Config.BoostTimes else 1) * (if now < race.hussUntil then Config.Huss.times elseif now < race.sprintUntil then Config.Sprint.times else 1)
 			local landing = race.flungTo
 			if landing and now >= race.flungUntil + 0.8 then
 				race.flungTo = nil
@@ -352,7 +390,7 @@ local function step(race: Race, now: number, dt: number)
 					d = landing
 				end
 			end
-			local inside = d > -10 and d < Config.TrackMeters * Config.StudsPerMeter + 4 and math.abs(x) < 46 and root.Position.Y > -20 and root.Position.Y < 60
+			local inside = d > -10 and d < Config.TrackMeters * Config.StudsPerMeter + 4 and math.abs(x) < Config.TrackHalfWidth + 2 and root.Position.Y > -20 and root.Position.Y < 60
 			if inside and Guard.allow(guard, now, dt, d, x, speed) then
 				if d > race.best then
 					race.best, race.bestAt = d, now

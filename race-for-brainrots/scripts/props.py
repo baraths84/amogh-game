@@ -202,25 +202,3 @@ GROWN = [
     (frame, arcade, pixeltree),
     (cane, lollipop, cupcake),
 ]
-
-# Islands in the sky: top, rock, glowing rim, and what grows on them
-FLOATING = [
-    ("6FD64F", "A87848", None, tree, "Grass"),
-    ("F7D27A", "C9783C", None, saguaro, "Sand"),
-    ("5E4650", "2E222A", "FF8A3C", ember, "Basalt"),
-    ("4AB562", "6B7A5A", None, kapok, "LeafyGrass"),
-    ("7A44E8", "4A3296", "FFA02C", glowstalks, "SmoothPlastic"),
-    ("2AB8B4", "14506A", "FF32C8", pixeltree, "SmoothPlastic"),
-    ("FFF0B8", "FF9ECF", "FFD93A", lollipop, "Sand"),
-]
-
-
-def island(out, n, x, y, z, side, s):
-    top, rock, rim, grows, look = FLOATING[n]
-    out.append(post("Island", x, y - 2 * s, z, 26 * s, 3 * s, top, shadow=False, material=look))
-    if rim:
-        out.append(post("IslandRim", x, y - 3.2 * s, z, 28 * s, 1.3 * s, rim, shadow=False, material="Neon"))
-    for k, w in enumerate((21, 14, 7)):
-        out.append(part("IslandRock", (x, y - (5.4 + k * 5) * s, z), (w * s, 5.4 * s, w * s), rock, (0, k * 28, 0), shadow=False))
-    grows(out, x - 4 * s, y + s * 0.9, z, side, s * 0.9)
-    grows(out, x + 6 * s, y + s * 0.9, z - 4 * s, side, s * 0.6)

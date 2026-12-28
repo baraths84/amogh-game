@@ -2,6 +2,7 @@
 -- Reads the track out of Workspace.Map once, so racers know what to run around.
 -- d is always how many studs past the start line something is.
 local Workspace = game:GetService("Workspace")
+local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
 
 export type Block = { x: number, d: number, wide: number, deep: number }
 
@@ -50,7 +51,7 @@ function Course.dodge(x: number, d: number): number?
 		local room = block.wide / 2 + 3
 		if math.abs(x - block.x) < room then
 			local side = if x >= block.x then 1 else -1
-			if math.abs(block.x + side * room) > 35 then
+			if math.abs(block.x + side * room) > Config.TrackHalfWidth - 3 then
 				side = -side
 			end
 			return block.x + side * (room + 1)

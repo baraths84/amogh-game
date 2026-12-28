@@ -20,12 +20,12 @@ def folder(name, children, kind="Folder"):
     return {"name": name, "className": kind, "children": children}
 
 
-def part(name, at, size, color, turn=(0, 0, 0), shape="Block", material="SmoothPlastic", solid=False, clear=0, shadow=None, kind="Part", children=None, studs=False):
+def part(name, at, size, color, turn=(0, 0, 0), shape="Block", material="SmoothPlastic", solid=False, clear=0, shadow=None, kind="Part", children=None):
     props = {
         "Anchored": True, "CanCollide": solid, "CanTouch": False, "CanQuery": solid,
         "CFrame": {"CFrame": {"position": [round(v, 3) for v in at], "orientation": turned(*turn)}},
         "Size": [round(max(0.05, v), 3) for v in size], "Color": hexed(color) if isinstance(color, str) else color, "Material": material,
-        "TopSurface": "Studs" if studs else "Smooth", "BottomSurface": "Smooth", "CastShadow": (max(size) > 5) if shadow is None else shadow,
+        "TopSurface": "Smooth", "BottomSurface": "Smooth", "CastShadow": (max(size) > 5) if shadow is None else shadow,
     }
     if clear:
         props["Transparency"] = clear
@@ -46,10 +46,13 @@ def oval(name, x, y, z, w, h, d, color, turn=(0, 0, 0), **more):
     return part(name, (x, y, z), (w, h, d), color, turn, "Oval", **more)
 
 
+FONT = {"family": "rbxasset://fonts/families/Montserrat.json", "weight": "Heavy", "style": "Normal"}
+
+
 def text_face(words, face, color="FFFFFF", scale=30, height=1.0, name="Sign"):
     """Words painted on one side of a part."""
     stroke = {"name": "Line", "className": "UIStroke", "properties": {"Thickness": 5, "Color": [0.05, 0.04, 0.08]}}
     label = {"name": "Words", "className": "TextLabel", "properties": {
         "Size": {"UDim2": [[1, 0], [height, 0]]}, "BackgroundTransparency": 1, "Text": words, "TextScaled": True, "TextColor3": hexed(color),
-        "FontFace": {"Font": {"family": "rbxasset://fonts/families/FredokaOne.json", "weight": "Regular", "style": "Normal"}}}, "children": [stroke]}
+        "FontFace": {"Font": FONT}}, "children": [stroke]}
     return {"name": name, "className": "SurfaceGui", "properties": {"Face": face, "SizingMode": "PixelsPerStud", "PixelsPerStud": scale, "LightInfluence": 0}, "children": [label]}

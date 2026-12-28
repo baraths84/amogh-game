@@ -24,6 +24,8 @@ export type Session = {
 	built: string, -- what their base looked like last time it was built
 	nextGate: number, -- when they may walk into the race again
 	friends: number, -- how many bots race them, one for each Roblox friend
+	fresh: boolean, -- the very first visit, until they have been put in front of the race
+	friendBoost: number, -- 0.1 is 10% more money
 	asked: number, -- for slowing down anyone who sends too much
 }
 
@@ -73,7 +75,7 @@ end
 -- plain leaves out the Golden Bat
 function Sessions.bonus(session: Session, plain: boolean?): number
 	local bat = if session.data.boosts.bat > 0 and not plain then Items.BatTimes else 1
-	return Economy.bonus(Skins.best(session.data.skins), session.data.rebirths) * (if session.passes.money then 2 else 1) * bat
+	return Economy.bonus(Skins.best(session.data.skins), session.data.rebirths) * (if session.passes.money then 2 else 1) * bat * (if plain then 1 else 1 + session.friendBoost)
 end
 
 -- How many studs a second they really run with empty hands
@@ -252,8 +254,8 @@ function Sessions.push(session: Session)
 		rebirths = data.rebirths, best = data.best, races = data.races, wins = data.wins,
 		items = items, holding = data.holding, found = data.found, tips = data.tips,
 		speedShown = Sessions.speed(session), runSpeed = Sessions.running(session), capacity = Sessions.capacity(session),
-		income = Sessions.income(session), bonus = Sessions.bonus(session), passes = session.passes, plot = session.plot,
-		boosts = data.boosts, helmets = data.helmets,
+		income = Sessions.income(session), bonus = Sessions.bonus(session), passes = session.passes, friendBoost = session.friendBoost, plot = session.plot,
+		boosts = data.boosts, helmets = data.helmets, trainer = data.trainer, huss = data.huss,
 	})
 	local stats = session.player:FindFirstChild("leaderstats")
 	if stats then

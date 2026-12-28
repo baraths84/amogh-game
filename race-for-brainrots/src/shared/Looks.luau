@@ -1177,26 +1177,34 @@ function MAKE.basket(b)
 	b.look.height = 3.1
 end
 function MAKE.book(b)
-	b:box(0, 1.5, 0, 2.2, 2.8, 0.7, rgb(44, 158, 70), 0, 0, 6)
-	b:box(0.14, 1.5, 0, 2.1, 2.55, 0.5, WHITE, 0, 0, 6)
-	b:box(0, 1.5, -0.32, 2.2, 2.8, 0.14, rgb(62, 190, 88), 0, 0, 6)
-	b:box(-0.95, 1.42, -0.36, 0.3, 2.8, 0.14, rgb(34, 128, 56), 0, 0, 6)
-	b:disc(0.15, 1.55, -0.42, 1.1, 0.1, YELLOW)
+	b:box(0, 1.5, 0, 2.4, 2.9, 0.8, rgb(24, 104, 214), 0, 0, 24)
+	b:box(0.16, 1.42, 0, 2.4, 2.7, 0.56, rgb(255, 214, 120), 0, 0, 24)
+	b:box(0, 1.5, -0.36, 2.4, 2.9, 0.16, rgb(52, 146, 246), 0, 0, 24)
+	b:box(0.12, 1.86, -0.46, 1.4, 0.2, 0.06, rgb(140, 204, 255), 0, 0, 24)
+	b:box(0.02, 1.46, -0.46, 1.4, 0.2, 0.06, rgb(140, 204, 255), 0, 0, 24)
 	b.look.height = 3.1
 end
 -- Two arrows chasing each other around a circle
 function MAKE.rebirth(b)
 	for half = 0, 1 do
-		local color = if half == 0 then rgb(255, 96, 160) else rgb(120, 220, 255)
+		local color = if half == 0 then rgb(226, 44, 74) else rgb(236, 250, 255)
 		for i = 0, 5 do
 			local a = half * math.pi + math.rad(12 + i * 22)
-			b:box(math.cos(a) * 1.1, 1.5 + math.sin(a) * 1.1, 0, 0.56, 0.56, 0.5, color, 0, 0, math.deg(a))
+			b:box(math.cos(a) * 1.05, 1.5 + math.sin(a) * 1.05, 0, 0.8, 0.6, 0.5, color, 0, 0, math.deg(a))
 		end
 		local a = half * math.pi + math.rad(150)
 		for _, side in { -1, 1 } do -- the head
-			local r = 1.1 + side * 0.3
-			b:box(math.cos(a) * r, 1.5 + math.sin(a) * r, 0, 0.95, 0.42, 0.5, color, 0, 0, math.deg(a) + 90 + side * 42)
+			local r = 1.05 + side * 0.36
+			b:box(math.cos(a) * r, 1.5 + math.sin(a) * r, 0, 1.1, 0.5, 0.5, color, 0, 0, math.deg(a) + 90 + side * 42)
 		end
+	end
+	b.look.height = 3
+end
+-- The picture on the calamity button
+function MAKE.crystal(b)
+	for _, one in { { 0, 1.5, 0.8, 2.8, 0 }, { -0.75, 1.1, 0.6, 1.9, 20 }, { 0.75, 1.15, 0.6, 2, -20 } } do
+		b:box(one[1], one[2], 0, one[3], one[4], one[3], rgb(120, 255, 170), 0, 45, one[5])
+		b:box(one[1] - 0.14, one[2] + 0.1, -0.3, one[3] * 0.3, one[4] * 0.8, 0.3, rgb(214, 255, 230), 0, 45, one[5])
 	end
 	b.look.height = 3
 end
@@ -1458,7 +1466,7 @@ local MUTATE: { [string]: (Builder, number, number, number) -> () } = {
 	end,
 	cosmic = function(b, w, h, d)
 		paint(b, rgb(112, 60, 226), 0.72)
-		b:post(0, h * 0.2, 0, math.min(math.max(w, d) * 1.45, w * 1.6 + 1), 0.09, rgb(190, 150, 255), 6, 7)
+		b:post(0, h * 0.62, 0, math.min(math.max(w, d) * 1.45, w * 1.6 + 1), 0.09, rgb(190, 150, 255), 6, 7)
 		for i = 0, 8 do
 			local a = i * 2.4
 			b:box(math.cos(a) * w * 0.55, h * (0.2 + (i * 5 % 9) / 10), math.sin(a) * d * 0.6 - 0.2, 0.28, 0.28, 0.28, if i % 2 == 0 then YELLOW else rgb(150, 230, 255), 45, 0, 45, "Neon")

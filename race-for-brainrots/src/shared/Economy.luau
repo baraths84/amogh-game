@@ -92,7 +92,23 @@ end
 
 -- What a brainrot of this level makes in a second, before your own bonus
 function Economy.earns(kind: string, level: number): number
-	return Brainrots.ById[kind].income * (1 + Config.Level.adds * (level - 1))
+	return Brainrots.ById[kind].income * Config.Level.times ^ (level - 1)
+end
+
+-- What a huss of this level is: how many seconds it lasts, and how many you have per race
+function Economy.huss(level: number): (number, number)
+	local rules = Config.Huss
+	return rules.seconds + rules.longer * level, rules.husses + level // rules.moreEvery
+end
+
+-- How much training the next huss level takes, or nil at the highest one
+function Economy.training(level: number): number?
+	return if level >= Config.Huss.most then nil else Config.Huss.first * Config.Huss.growth ^ level
+end
+
+-- What buying or upgrading the huss trainer costs, or nil if it's the best one
+function Economy.trainerPrice(level: number): number?
+	return if level >= Config.Trainer.most then nil else round(Config.Trainer.first * Config.Trainer.growth ^ level)
 end
 
 -- What the next level costs. There is no last one.

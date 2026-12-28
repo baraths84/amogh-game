@@ -133,10 +133,12 @@ check("strength makes a pile lighter", E.weightShare({ 1, 1, 1, 1, 1 }, 10) > E.
 check("five without strength is very heavy", E.weightShare({ 1, 1, 1, 1, 1 }, 0) <= 0.55)
 check("one is normal", E.weightShare({ 1 }, 0) == 1)
 
--- Slow Mode
-press("Side", "SlowMode")
+-- The settings
+p.PlayerGui.Top.Settings.Activated:Fire()
+check("the gear opens the settings", gui.Settings.Visible)
+press("Settings", "Body", "SlowMode")
 check("Slow Mode walks", hum.WalkSpeed == 16)
-press("Side", "SlowMode")
+press("Settings", "Body", "SlowMode")
 check("and off again", hum.WalkSpeed > 16)
 -- Side menu
 for _, name in { "Shop", "Rebirth", "Trade", "Index" } do
@@ -160,10 +162,10 @@ press("Shop", "Close")
 -- Base skins
 local base = function() return w.workspace.Bases:FindFirstChild("Base1") end
 check("there's no yellow button", base():FindFirstChild("UpgradeButton") == nil)
-local sign = base():FindFirstChild("SkinSign")
-sign.Open.Triggered:Fire(p)
-w.run(0.3)
-check("the sign opens the skins", gui.Skins.Visible and not gui.Skins.Field.rainbow.Visible)
+check("and no sign for the skins", base():FindFirstChild("SkinSign") == nil)
+press("Side", "Shop")
+press("Shop", "Field", "BaseSkins")
+check("the shop opens the skins", gui.Skins.Visible and not gui.Skins.Field.rainbow.Visible)
 check("the Husatron one needs valley 27", string.find(gui.Skins.Field.husatron.Buy.Words.Text, "27") ~= nil)
 s.data.money = 0
 press("Skins", "Field", "candy", "Buy")
@@ -173,7 +175,7 @@ press("Skins", "Field", "galaxy", "Buy")
 w.run(1.2)
 check("you can buy any of them", s.data.skin == "galaxy" and s.data.money < 1e18 and #w.workspace.Bases:GetChildren() == 8)
 check("the best one counts", S.bonus(s, true) == 3)
-check("the base is built again with it", base():FindFirstChild("Decor") ~= nil and base():FindFirstChild("SkinSign"):FindFirstChild("Open") ~= nil)
+check("the base is built again with it", base():FindFirstChild("Decor") ~= nil)
 press("Skins", "Field", "husatron", "Buy")
 w.ask(p, "skin", "rainbow")
 w.ask(p, "skin", "nonsense")
@@ -187,11 +189,7 @@ s.data.best = 2650
 w.ask(p, "skin", "husatron")
 check("the Husatron one after valley 27", s.data.skin == "husatron" and S.bonus(s, true) == 4)
 s.data.best = far
-local was = root.CFrame
-root.CFrame = CFrame.new(root.Position + Vector3.new(30, 0, 0))
-w.run(0.5)
-check("walking off closes them", not gui.Skins.Visible)
-root.CFrame = was
+press("Skins", "Close")
 for _, skin in w.shared("Skins").List do
 	check(skin.name .. " base isn't too heavy", #w.shared("Skins").decor(skin.id, 3) <= 125)
 end
@@ -219,7 +217,7 @@ check("the orange button shows price and levels", button ~= nil and button:FindF
 s.data.money = E.levelPrice(top.kind, 1)
 button.Level.Triggered:Fire() w.run(0.5)
 check("holding E there buys a level", top.level == 2 and s.data.money < E.levelPrice(top.kind, 1))
-check("which earns a quarter more", math.abs(S.income(s) - before - was * 0.25) < 0.01)
+check("which earns 1.5 times as much", math.abs(S.income(s) - before - was * 0.5) < 0.01)
 check("the button and the name say so", button:FindFirstChild("Levels", true).Text == "Level 2 > Level 3" and string.find(base().Slots.Slot1.Tag:GetChildren()[2].Text .. base().Slots.Slot1.Tag:GetChildren()[3].Text, "Lv 2") ~= nil)
 check("the next one costs more", E.levelPrice(top.kind, 2) > E.levelPrice(top.kind, 1) and E.levelPrice(top.kind, 4000) < math.huge)
 root.Position = stood
@@ -341,7 +339,7 @@ local planets = 0
 for _, i in s.data.items do if i.kind == "planet" then planets += 1 end end
 check("a full storage still keeps a rare one", planets == 1 and #s.data.items == C.MaxItems)
 -- Other buttons
-press("Sound") press("Sound")
+press("Settings", "Body", "Sound") press("Settings", "Body", "Sound")
 press("Tests", "Test")
 for _, name in { "money", "levels", "brainrots", "rebirth" } do press("Tests", name) end
 check("the Studio test buttons work", s.data.rebirths == 12)
@@ -355,6 +353,30 @@ for _, one in { { "Speed", "SpeedShop" }, { "Strength", "StrengthShop" } } do
 end
 w.ask(p, "go", "Gate") w.ask(p, "go", {})
 gui.StrengthShop.Close.Activated:Fire()
+-- The huss trainer
+local court = map.Trainer
+s.data.money = 99
+court.Screen.Buy.Triggered:Fire() w.run(0.5)
+check("the huss trainer isn't free", s.data.trainer == 0)
+root.CFrame = CFrame.new(court.Zone.Position)
+w.run(3)
+check("and does nothing before you buy it", s.data.huss == 0 and s.data.hussTrained == 0)
+s.data.money = 100
+court.Screen.Buy.Triggered:Fire() w.run(0.5)
+check("it costs $100", s.data.trainer == 1 and s.data.money < 100)
+check("the lock is gone", court.Lock.LocalTransparencyModifier == 1 and court.Arrow.LocalTransparencyModifier == 1)
+w.run(18)
+check("standing on the treadmill trains your huss", s.data.huss >= 1)
+s.data.money = E.trainerPrice(1)
+court.Screen.Buy.Triggered:Fire() w.run(0.5)
+check("it can be upgraded", s.data.trainer == 2 and string.find(court.Screen.Words.Under.Text, "Level 2 > 3") ~= nil)
+s.data.trainer, s.data.huss = 10, 19 s.data.hussTrained = E.training(19) - 1 s.dirty = true
+w.run(1)
+s.data.money = 1e30
+w.ask(p, "trainer") w.run(1)
+local long, many = E.huss(s.data.huss)
+check("the best huss lasts 6 seconds, six times a race", s.data.huss == 20 and math.abs(long - 6) < 0.01 and many == 6 and s.data.trainer == 10)
+root.CFrame = CFrame.new(0, 3, 60) w.run(0.5)
 press("Go", "Race")
 w.run(0.3)
 check("the JOIN RACE button starts a race", s.race ~= nil)

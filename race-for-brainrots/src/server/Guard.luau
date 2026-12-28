@@ -1,6 +1,6 @@
 --!strict
 -- Watches where a racer really is, and pulls back anyone who moves faster than
--- they can run. A little slack is saved up, so lag and dashes are fine.
+-- they can run. A little slack is saved up, so lag is fine.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -24,10 +24,15 @@ function Guard.pulled(guard: Guard, holdUntil: number)
 	guard.holdUntil, guard.slack = holdUntil, 0
 end
 
+-- They used one of their husses, so they shoot sideways
+function Guard.huss(guard: Guard)
+	guard.slack += Config.DashStuds * 1.5
+end
+
 -- True if this move is possible. speed is the most they can run right now.
 function Guard.allow(guard: Guard, now: number, dt: number, d: number, x: number, speed: number): boolean
 	local most = 45 + speed * 0.6
-	guard.slack = math.min(most, guard.slack + (speed * 1.2 + Config.DashStuds / Config.DashWait) * dt)
+	guard.slack = math.min(math.max(most, guard.slack), guard.slack + speed * 1.2 * dt)
 	local moved = math.sqrt((d - guard.d) ^ 2 + (x - guard.x) ^ 2)
 	if now >= guard.trustUntil and moved > guard.slack then
 		guard.strikes += 1

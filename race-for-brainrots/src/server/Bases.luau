@@ -19,7 +19,7 @@ end
 -- Roblox writes on the top of a part with the words' heads toward its -X side. Turned
 -- like this, they read right for someone walking in.
 local READ = CFrame.Angles(0, math.pi / 2, 0)
-local GREEN, WHITE = rgb(64, 226, 84), rgb(255, 255, 255)
+local GREEN, WHITE, RIM = rgb(64, 226, 84), rgb(255, 255, 255), rgb(78, 84, 100)
 local folder = Workspace:FindFirstChild("Bases") or Instance.new("Folder")
 folder.Name = "Bases"
 folder.Parent = Workspace
@@ -45,12 +45,23 @@ local function part(parent: Instance, frame: CFrame, name: string, at: Vector3, 
 	return new
 end
 
+-- Classic studs on every side. Roblox only draws them on Plastic.
+local function studs(one: BasePart)
+	one.Material = Enum.Material.Plastic
+	for _, side in { "TopSurface", "BottomSurface", "LeftSurface", "RightSurface", "FrontSurface", "BackSurface" } do
+		(one :: any)[side] = Enum.SurfaceType.Studs
+	end
+end
+
 -- Gives the walls and the floor what they're made of
 local function dress(model: Model, style: Skins.Skin)
 	for _, one in model:GetChildren() do
 		local made = if one.Name == "Floor" then style.floorMade elseif one.Name == "Pillar" or one.Name == "Roof" or one.Name == "Landing" or one.Name == "Step" then style.wallMade elseif one.Name == "LowWall" or one.Name == "TopWall" or one.Name == "BackWall" then style.trimMade else nil
 		if made then
 			(one :: BasePart).Material = (Enum.Material :: any)[made]
+			if made == "Plastic" then
+				studs(one :: BasePart)
+			end
 		end
 	end
 end
@@ -65,7 +76,7 @@ local function words(on: BasePart, face: Enum.NormalId, text: string, color: Col
 	label.Name = "Words"
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json")
+	label.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
 	label.TextScaled = true
 	label.TextColor3 = color
 	label.Text = text
@@ -76,6 +87,13 @@ local function words(on: BasePart, face: Enum.NormalId, text: string, color: Col
 	label.Parent = gui
 	gui.Parent = on
 	return label
+end
+
+-- The board with the owner's name, hanging over the front
+local function nameSign(model: Model, frame: CFrame, style: Skins.Skin, text: string)
+	studs(part(model, frame, "SignRim", Vector3.new(0, 12.6, -Plots.Depth / 2 - 2.5), Vector3.new(30, 8, 0.8), style.sign:Lerp(Color3.new(0, 0, 0), 0.22), false))
+	local sign = part(model, frame, "Sign", Vector3.new(0, 12.6, -Plots.Depth / 2 - 2.7), Vector3.new(28, 6, 0.8), style.sign, false)
+	words(sign, Enum.NormalId.Front, text, WHITE)
 end
 
 -- One storey: floor, corner posts, low walls, windows, slots and pads
@@ -166,9 +184,7 @@ function Bases.build(session: Sessions.Session)
 	mat.CFrame *= READ
 	words(mat, Enum.NormalId.Top, "COLLECT\nZONE", WHITE)
 	part(model, frame, "Step", Vector3.new(0, 0.25, -Plots.Depth / 2 - 0.4), Vector3.new(11, 0.5, 1), style.carpet, true)
-	-- The name sign, hanging over the front
-	local sign = part(model, frame, "Sign", Vector3.new(0, 12.6, -Plots.Depth / 2 - 2.6), Vector3.new(28, 6, 0.8), style.sign, false)
-	words(sign, Enum.NormalId.Front, `{session.player.DisplayName}'s Base`, WHITE)
+	nameSign(model, frame, style, `{session.player.DisplayName}'s Base`)
 	for _, side in { -1, 1 } do
 		part(model, frame, "Hook", Vector3.new(side * 9, 15.2, -Plots.Depth / 2 - 2.2), Vector3.new(0.5, 1.6, 0.5), style.trim, false)
 	end
@@ -187,32 +203,6 @@ function Bases.build(session: Sessions.Session)
 		new.Transparency = piece.clear
 		new.CanQuery = false
 	end
-	-- The sign outside: every skin on it, and its owner holds E there to choose
-	local at = CFrame.new(15.2, 0, -37) * CFrame.Angles(0, math.rad(-14), 0)
-	for _, x in { -4.6, 4.6 } do
-		part(model, frame, "SkinPost", Vector3.zero, Vector3.new(0.7, 7, 0.7), style.wall, true).CFrame = frame * at * CFrame.new(x, 3.5, 0.2)
-	end
-	part(model, frame, "SkinEdge", Vector3.zero, Vector3.new(10.6, 6.2, 0.5), WHITE, true).CFrame = frame * at * CFrame.new(0, 4.6, 0.1)
-	local board = part(model, frame, "SkinSign", Vector3.zero, Vector3.new(10, 5.6, 0.6), rgb(28, 34, 58), true)
-	board.CFrame = frame * at * CFrame.new(0, 4.6, 0)
-	local title = words(board, Enum.NormalId.Front, "BASE SKINS", WHITE)
-	title.Size = UDim2.fromScale(1, 0.24)
-	local gui = title.Parent :: SurfaceGui
-	local count = 0
-	for _, skin in Skins.List do
-		if skin.id ~= "classic" and not skin.limited then
-			local tile = Instance.new("Frame")
-			tile.Name = `Tile_{skin.id}`
-			tile.Position = UDim2.fromScale(0.03 + count % 3 * 0.32, 0.27 + count // 3 * 0.355)
-			tile.Size = UDim2.fromScale(0.3, 0.335)
-			tile.BackgroundColor3 = skin.sign
-			local corner = Instance.new("UICorner")
-			corner.CornerRadius = UDim.new(0.12, 0)
-			corner.Parent = tile
-			tile.Parent = gui
-			count += 1
-		end
-	end
 	-- Slots and their pads. Screens read the attributes and draw the rest.
 	local slots = Instance.new("Folder")
 	slots.Name = "Slots"
@@ -225,7 +215,8 @@ function Bases.build(session: Sessions.Session)
 			break
 		end
 		local isOpen = index <= most
-		local slab = part(slots, frame, `Slot{index}`, spot.slot + Vector3.new(0, 0.2, 0), Vector3.new(7.6, 0.4, 7.6), if isOpen then rgb(172, 190, 222) else rgb(82, 84, 96), false)
+		part(model, frame, "SlotRim", spot.slot + Vector3.new(0, 0.12, 0), Vector3.new(8.8, 0.3, 8.8), RIM, false)
+		local slab = part(slots, frame, `Slot{index}`, spot.slot + Vector3.new(0, 0.2, 0), Vector3.new(7.6, 0.4, 7.6), if isOpen then rgb(204, 210, 222) else rgb(104, 108, 122), false)
 		slab:SetAttribute("Index", index)
 		slab:SetAttribute("Open", isOpen)
 		slab:SetAttribute("Side", spot.side)
@@ -253,11 +244,11 @@ function Bases.empty(plot: number)
 	buildFloor(model, frame, 1, 1, style)
 	for index = 1, Config.FirstFloorSlots do
 		local spot = Plots.spot(index)
-		part(model, frame, "Slab", spot.slot + Vector3.new(0, 0.2, 0), Vector3.new(7.6, 0.4, 7.6), rgb(206, 212, 226), false)
+		part(model, frame, "SlotRim", spot.slot + Vector3.new(0, 0.12, 0), Vector3.new(8.8, 0.3, 8.8), RIM, false)
+		part(model, frame, "Slab", spot.slot + Vector3.new(0, 0.2, 0), Vector3.new(7.6, 0.4, 7.6), rgb(204, 210, 222), false)
 		part(model, frame, "Mat", spot.pad + Vector3.new(0, 0.15, 0), Vector3.new(Plots.PadSize, 0.3, Plots.PadSize), GREEN, false)
 	end
-	local sign = part(model, frame, "Sign", Vector3.new(0, 12.6, -Plots.Depth / 2 - 2.6), Vector3.new(28, 6, 0.8), style.sign, false)
-	words(sign, Enum.NormalId.Front, "Empty Base", WHITE)
+	nameSign(model, frame, style, "Empty Base")
 	models[plot] = model
 	model.Parent = folder
 end

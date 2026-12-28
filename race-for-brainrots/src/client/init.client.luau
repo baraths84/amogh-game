@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Plots = require(Shared:WaitForChild("Plots"))
+local Zones = require(Shared:WaitForChild("Zones"))
 local Arrow = require(script.Arrow)
 local Displays = require(script.Displays)
 local Friends = require(script.Friends)
@@ -14,11 +15,11 @@ local Hud = require(script.Hud)
 local Panels = require(script.Panels)
 local RaceView = require(script.RaceView)
 local Runner = require(script.Runner)
-local Skies = require(script.Skies)
 local Valleys = require(script.Valleys)
 local Sounds = require(script.Sounds)
 local StormView = require(script.StormView)
 local State = require(script.State)
+local TrainerView = require(script.TrainerView)
 local Ui = require(script.Ui)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -34,8 +35,8 @@ Runner.start()
 Arrow.start(Ui.Font)
 Displays.start()
 RaceView.begin()
-Skies.show(1)
 StormView.start()
+task.spawn(TrainerView.start)
 task.spawn(Valleys.start);
 
 (Remotes:WaitForChild("State") :: RemoteEvent).OnClientEvent:Connect(State.set);
@@ -53,12 +54,18 @@ local function guide()
 	local state = State.now
 	if not state or player:GetAttribute("Racing") then
 		Arrow.to(nil)
+		Hud.goal(nil)
 	elseif #state.holding > 0 then
-		Arrow.to((Plots.place(state.plot) * CFrame.new(Plots.CollectZone)).Position, "PUT THEM IN YOUR BASE!")
+		Hud.goal("Put your brainrots in your base!")
+		Arrow.to((Plots.place(state.plot) * CFrame.new(Plots.CollectZone)).Position, "COLLECT ZONE")
 	elseif not state.tips.race then
 		Arrow.to(entry.Position, "WALK IN TO RACE!")
+		Hud.goal("Race for your first brainrot!")
 	else
 		Arrow.to(nil)
+		local _, reached = Zones.at(state.best)
+		local next = reached + 1
+		Hud.goal(if Zones.List[next] then `Reach {Zones.List[next].name}!` else "You reached every valley!")
 	end
 end
 State.watch(guide)

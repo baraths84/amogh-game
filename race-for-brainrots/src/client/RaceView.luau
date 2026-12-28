@@ -20,7 +20,6 @@ local Panels = require(script.Parent.Panels)
 local Storms = require(Shared:WaitForChild("Storms"))
 local Rig = require(script.Parent.Rig)
 local Runner = require(script.Parent.Runner)
-local Skies = require(script.Parent.Skies)
 local Valleys = require(script.Parent.Valleys)
 local Sounds = require(script.Parent.Sounds)
 local Stack = require(script.Parent.Stack)
@@ -257,6 +256,7 @@ local function makeHusatron()
 	hus = { rig = rig, move = mover(-Config.Husatron.StartBehind, 0), mode = "sleep", since = os.clock(), speed = 0, phase = 0, beat = 0, face = 0, bubble = bubble, gui = gui, swingAt = -10 }
 end
 
+local touchedAt = 0
 local function drawHusatron(dt: number, time: number, you: Vector3)
 	local h = hus
 	if not h then
@@ -316,6 +316,11 @@ local function drawHusatron(dt: number, time: number, you: Vector3)
 		spin = -sinceSwing * 3
 	end
 	Rig.pose(h.rig, CFrame.new(x, y, -d) * CFrame.Angles(0, h.face + spin, 0), pose)
+	-- He touches you on your screen, so he hits you, however slow the connection is
+	if h.mode == "chase" and far < Config.Husatron.CatchReach and not Runner.flying and time > touchedAt + 0.3 then
+		touchedAt = time
+		Ask:FireServer("touched")
+	end
 end
 
 local function setMode(index: number)
@@ -558,7 +563,6 @@ local function slowFrame()
 	end
 	local here = Economy.meters(root.Position.Z)
 	local zone, index = Zones.at(here)
-	Skies.show(index)
 	Valleys.show(index)
 	Hud.distance(here, zone.name, zone.color)
 	local gap = math.sqrt((h.move.seenD + root.Position.Z) ^ 2 + (h.move.seenX - root.Position.X) ^ 2) / Config.StudsPerMeter
@@ -603,7 +607,6 @@ local function stop()
 	Runner.racing, Runner.held = false, false
 	hideOthers(false)
 	Hud.racing(false)
-	Skies.show(1)
 	Valleys.show(1)
 end
 
@@ -635,7 +638,7 @@ function EVENTS.start(info: any)
 		dress(bot)
 	end
 	makeHusatron()
-	Runner.reset()
+	Runner.reset(info.husses, info.hussSeconds)
 	Runner.racing, Runner.held = true, true
 	setCarry({})
 	Hud.racing(true)
@@ -917,6 +920,9 @@ function RaceView.begin()
 			words(root.Position + Vector3.new(0, 5, 0), "HUSS!", Ui.White, 2.6)
 			pop(root.Position - Vector3.new(0, 2.4, 0), Color3.fromRGB(235, 230, 215), 6)
 		end
+	end
+	Runner.onEmpty = function()
+		Hud.toast("No husses left! The HUSS TRAINER by the shops gives you more.", "info")
 	end
 	folder = Instance.new("Folder")
 	folder.Name = "Race"

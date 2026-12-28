@@ -1,6 +1,6 @@
 --!strict
 -- How your own character moves. In a race you build up speed, sharp turns cost
--- some, Shift, Q or the HUSS button makes you huss sideways, and brainrots weigh you down.
+-- some, brainrots weigh you down, Shift sprints, and Q is a huss: a burst sideways and a lot of speed.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -11,6 +11,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Sounds = require(script.Parent.Sounds)
+local Ask = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Ask") :: RemoteEvent
 local State = require(script.Parent.State)
 
 type Patch = { x: number, z: number, wide: number, deep: number }
@@ -20,14 +21,17 @@ Runner.racing = false
 Runner.held = false -- can't move yet, during 3, 2, 1
 Runner.share = 1 -- what's left of your speed after the weight
 Runner.speed = 0 -- right now, for the screen
-Runner.dashAt = 0 -- when you can dash again
+Runner.husses = 0 -- left in this race
+Runner.hussUntil = 0 -- while a huss lasts
+Runner.sprintUntil, Runner.sprintAt = 0, 0 -- how long this sprint lasts, and when the next one can start
 Runner.flying = false -- being flung
 Runner.slow = false -- Slow Mode: a normal walk around the bases, however fast you are
 Runner.grabbing = false -- holding E at a brainrot, which slows you down
 
-local EDGE = 35 -- a huss stops going sideways here, just before the wall
+local EDGE = Config.TrackHalfWidth - 3 -- a huss stops going sideways here, just before the wall
 local slow: { Patch }, boosts: { Patch } = {}, {}
-local pace, boostUntil, dashUntil = 0, 0, 0
+local pace, boostUntil, dashUntil, hussSeconds = 0, 0, 0, Config.Huss.seconds
+local sprinting = false -- Shift or the SPRINT button is held
 local lastWay = Vector3.zero
 local push: LinearVelocity? = nil -- what shoves you during a huss
 
@@ -55,14 +59,27 @@ function Runner.weigh(kinds: { string })
 end
 
 Runner.onHuss = nil :: (() -> ())?
+Runner.onEmpty = nil :: (() -> ())? -- no husses left
 
--- HUSS! A burst sideways with A or D, or straight ahead
+function Runner.sprint(on: boolean)
+	sprinting = on
+end
+
+-- HUSS! A burst sideways with A or D, or straight ahead, and then fast for a while
 function Runner.dash()
 	local root, humanoid = body()
 	local now = os.clock()
-	if not root or not humanoid or not Runner.racing or Runner.held or Runner.flying or now < Runner.dashAt then
+	if not root or not humanoid or not Runner.racing or Runner.held or Runner.flying or now < Runner.hussUntil then
 		return
 	end
+	if Runner.husses < 1 then
+		if Runner.onEmpty then
+			Runner.onEmpty()
+		end
+		return
+	end
+	Runner.husses -= 1
+	Ask:FireServer("huss")
 	local way = humanoid.MoveDirection
 	if way.Magnitude < 0.1 then
 		way = root.CFrame.LookVector
@@ -75,7 +92,7 @@ function Runner.dash()
 	-- Bumping into something at this speed would knock you flat for seconds
 	humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
 	humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
-	dashUntil, Runner.dashAt = now + Config.DashSeconds, now + Config.DashWait
+	dashUntil, Runner.hussUntil = now + Config.DashSeconds, now + hussSeconds
 	if push then
 		push:Destroy()
 	end
@@ -120,8 +137,9 @@ function Runner.fling(toD: number, toX: number, done: () -> ())
 	local loop: RBXScriptConnection
 	loop = RunService.PreSimulation:Connect(function()
 		local share = math.min(1, (os.clock() - started) / Config.Husatron.FlingSeconds)
-		if not root.Parent then
+		if not root.Parent or not Runner.racing then -- the race ended in mid-air, and the server has sent them home
 			loop:Disconnect()
+			humanoid.PlatformStand = false
 			Runner.flying = false
 			return
 		end
@@ -140,8 +158,9 @@ function Runner.fling(toD: number, toX: number, done: () -> ())
 	end)
 end
 
-function Runner.reset()
-	pace, boostUntil, dashUntil, Runner.dashAt = 0, 0, 0, 0
+function Runner.reset(husses: number, seconds: number)
+	pace, boostUntil, dashUntil, Runner.hussUntil, Runner.sprintUntil, Runner.sprintAt = 0, 0, 0, 0, 0, 0
+	Runner.husses, hussSeconds = husses, seconds
 	Runner.grabbing = false
 end
 
@@ -156,8 +175,18 @@ function Runner.start()
 		table.insert(boosts, { x = part.Position.X, z = part.Position.Z, wide = part.Size.X * 0.7, deep = part.Size.Z * 0.6 })
 	end
 	UserInputService.InputBegan:Connect(function(input, used)
-		if not used and (input.KeyCode == Enum.KeyCode.Q or input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.ButtonB) then
+		if used then
+			return
+		end
+		if input.KeyCode == Enum.KeyCode.Q or input.KeyCode == Enum.KeyCode.ButtonB then
 			Runner.dash()
+		elseif input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.RightShift or input.KeyCode == Enum.KeyCode.ButtonL3 then
+			sprinting = true
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.RightShift or input.KeyCode == Enum.KeyCode.ButtonL3 then
+			sprinting = false
 		end
 	end)
 	RunService.PreSimulation:Connect(function(dt)
@@ -178,6 +207,9 @@ function Runner.start()
 		local now = os.clock()
 		if not Runner.racing then
 			humanoid.WalkSpeed = if Runner.slow then 16 else math.clamp(state.runSpeed, 24, 44) -- the plaza is no place to go too fast
+			if sprinting then -- as long as you like
+				humanoid.WalkSpeed *= Config.Sprint.home
+			end
 			Runner.speed = humanoid.WalkSpeed
 			return
 		end
@@ -209,6 +241,16 @@ function Runner.start()
 			speed *= Config.BoostTimes
 		elseif grounded and over(slow, root.Position) then
 			speed *= Config.SlowTimes
+		end
+		if sprinting and way.Magnitude > 0.1 and now >= Runner.sprintAt and now >= Runner.hussUntil then
+			Runner.sprintUntil = now + Config.Sprint.seconds
+			Runner.sprintAt = Runner.sprintUntil + Config.Sprint.wait
+			Ask:FireServer("sprint")
+		end
+		if now < Runner.hussUntil then
+			speed *= Config.Huss.times
+		elseif now < Runner.sprintUntil then
+			speed *= Config.Sprint.times
 		end
 		if Runner.grabbing then
 			speed *= Config.HoldSlows

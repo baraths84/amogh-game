@@ -22,15 +22,19 @@ local function rgb(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
 end
 local FALLS: { [string]: Fall } = {
-	soaked = { count = 90, shape = "Block", size = Vector3.new(0.24, 5, 0.24), colors = { rgb(150, 205, 255), rgb(110, 180, 250) }, speed = 95, wind = Vector3.new(8, 0, 0), clear = 0.25 },
+	soaked = { count = 170, shape = "Block", size = Vector3.new(0.24, 5, 0.24), colors = { rgb(150, 205, 255), rgb(110, 180, 250) }, speed = 95, wind = Vector3.new(8, 0, 0), clear = 0.25 },
 	windy = { count = 40, shape = "Block", size = Vector3.new(1.3, 0.2, 0.9), colors = { rgb(120, 200, 90), rgb(226, 190, 90), rgb(240, 255, 246) }, speed = 9, wind = Vector3.new(60, 0, 14), turns = true },
-	frozen = { count = 90, shape = "Ball", size = Vector3.new(0.9, 0.9, 0.9), colors = { rgb(255, 255, 255), rgb(226, 242, 255) }, speed = 20, wind = Vector3.new(26, 0, 6) },
+	frozen = { count = 190, shape = "Block", size = Vector3.new(0.45, 0.45, 0.45), colors = { rgb(255, 255, 255), rgb(226, 242, 255) }, speed = 20, wind = Vector3.new(26, 0, 6), turns = true },
 	lava = { count = 34, shape = "Ball", size = Vector3.new(2, 2, 2), colors = { rgb(255, 130, 30), rgb(255, 180, 50), rgb(90, 64, 62) }, speed = 42, wind = Vector3.new(12, 0, 0), material = "Neon" },
 	cosmic = { count = 18, shape = "Ball", size = Vector3.new(3.2, 3.2, 3.2), colors = { rgb(150, 70, 240), rgb(236, 90, 220) }, speed = 75, wind = Vector3.new(48, 0, 20), material = "Neon", tail = true },
 	huss = { count = 26, shape = "Cylinder", size = Vector3.new(5.4, 1.2, 1.2), colors = { rgb(214, 164, 104), rgb(168, 112, 62) }, speed = 34, wind = Vector3.zero, turns = true },
 }
 
+-- How grey the air gets
+local GREY: { [string]: number } = { soaked = 0.42, windy = 0.34, frozen = 0.42 }
+
 local StormView = {}
+local roofs: { Vector3 } = {} -- the bases near the race have one
 local folder: Folder? = nil
 local step: ((number, number) -> ())? = nil -- moves everything of the one that's here
 local tint: ColorCorrectionEffect
@@ -74,6 +78,12 @@ local function falling(rules: Fall): (number, number) -> ()
 			spots[i] = Vector3.new(at.X, y, at.Z)
 			local x = (at.X - from.X) % (REACH * 2) - REACH + from.X
 			local z = (at.Z - from.Z) % (REACH * 2) - REACH + from.Z
+			for _, roof in roofs do -- it stays dry inside
+				if y < roof.Y and (x - roof.X) ^ 2 + (z - roof.Z) ^ 2 < 26 ^ 2 then
+					y = -60
+					break
+				end
+			end
 			local place = CFrame.new(x, y, z)
 			if rules.turns then
 				place *= CFrame.Angles(time * 4 + turns[i], turns[i], time * 3 + turns[i])
@@ -166,6 +176,17 @@ local BIG: { [string]: () -> (number, number) -> () } = {
 	end,
 }
 
+local function findRoofs()
+	table.clear(roofs)
+	local bases = Workspace:FindFirstChild("Bases")
+	for _, base in if bases then bases:GetChildren() else {} do
+		local roof = base:FindFirstChild("Roof") :: BasePart?
+		if roof then
+			table.insert(roofs, roof.Position)
+		end
+	end
+end
+
 local function show(id: string?)
 	step = nil
 	if folder then
@@ -173,10 +194,11 @@ local function show(id: string?)
 		folder = nil
 	end
 	local storm = if id then Storms.ById[id] else nil
-	TweenService:Create(tint, TweenInfo.new(3), { TintColor = if storm then storm.tint else Color3.new(1, 1, 1) }):Play()
+	TweenService:Create(tint, TweenInfo.new(3), { TintColor = if storm then storm.tint else Color3.new(1, 1, 1), Saturation = -(if id then GREY[id] or 0 else 0) }):Play()
 	if not storm then
 		return
 	end
+	findRoofs()
 	local new = Instance.new("Folder")
 	new.Name = "Storm"
 	new.Parent = Workspace

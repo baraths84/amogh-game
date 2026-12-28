@@ -1,9 +1,11 @@
 --!strict
--- What's always on screen: your money, your speed, the pictures to tap (Shop, Index, Rebirth and
--- Trade on the left; Strength, Join Race and Speed on the right), and during a race the clock, distance, weight, speed, standings and the Husatron.
+-- What's always on screen, laid out like Barath's design: money at the top, square buttons on both
+-- sides, speed and Friend Boost at the bottom left, the calamity at the bottom right, and during a race the clock, distance, weight, speed, standings and the Husatron.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local SocialService = game:GetService("SocialService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
@@ -27,12 +29,15 @@ local Hud = {}
 Hud.gui = nil :: any
 Hud.onButton = {} :: { [string]: () -> () }
 
+local TILE = 78 -- how big the square buttons are
+local CALM = Color3.fromRGB(38, 170, 92)
 local TOP, LEFT = Vector2.new(0.5, 0), Vector2.new(0, 0.5)
 local gui: ScreenGui
+local goal: Frame
 local purse: Frame, pace: TextLabel, money: TextLabel, income: TextLabel
-local side: Frame, go: Frame
+local side: Frame, go: Frame, low: Frame
 local race: Frame, clock: TextLabel, place: TextLabel
-local cards: Frame, weight: TextLabel, speed: TextLabel, dash: TextButton, hold: TextButton
+local cards: Frame, weight: TextLabel, speed: TextLabel, dash: TextButton, sprint: TextButton, hold: TextButton
 local offered: ProximityPrompt? = nil
 local danger: Frame, dangerFill: Frame
 local standings: Frame
@@ -40,25 +45,60 @@ local rows: { TextLabel } = {}
 local toasts: Frame, tip: Frame, center: TextLabel
 local shownMoney = 0
 
--- One of the big pictures on the left or right
-local function iconButton(name: string, words: string, picture: string, x: number, y: number, size: number, parent: Instance, most: number)
-	Ui.icon(name, words, picture, UDim2.fromOffset(x, y), size, parent, most).Activated:Connect(function()
+-- Lighter at the top, like the numbers on a price tag
+local function green(label: TextLabel)
+	local shade = Instance.new("UIGradient")
+	shade.Color = ColorSequence.new(Color3.fromRGB(160, 255, 100), Color3.fromRGB(84, 226, 48))
+	shade.Rotation = 90
+	shade.Parent = label
+end
+
+-- One of the square buttons on the left or right
+local function tile(name: string, words: string, picture: string, y: number, color: Color3, parent: Instance, size: number?): TextButton
+	local new = Ui.tile(name, words, picture, UDim2.fromOffset(0, y), size or TILE, color, parent)
+	new.Activated:Connect(function()
 		local act = Hud.onButton[name]
 		if act then
 			act()
 		end
 	end)
+	return new
+end
+
+local function time(seconds: number): string
+	local whole = math.max(0, math.ceil(seconds))
+	return string.format("%d:%02d", whole // 60, whole % 60)
+end
+
+-- What to do next, in big words under your money
+function Hud.goal(words: string?)
+	goal.Visible = words ~= nil and not race.Visible
+	goal:SetAttribute("On", words ~= nil);
+	(goal:FindFirstChild("Words") :: TextLabel).Text = words or ""
+end
+
+-- Dark in the middle, gone at the ends
+local function fade(strip: Frame)
+	local shade = Instance.new("UIGradient")
+	shade.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.68), NumberSequenceKeypoint.new(0.75, 0.68), NumberSequenceKeypoint.new(1, 1) })
+	shade.Parent = strip
 end
 
 local TONES = { info = Ui.White, good = Ui.Money, bad = Color3.fromRGB(255, 120, 110), big = Ui.Yellow }
 -- A line of news that floats up and fades
 function Hud.toast(words: string, tone: string?)
-	local label = Ui.text("Toast", words, UDim2.new(), UDim2.new(1, 0, 0, if tone == "big" then 40 else 30), if tone == "big" then 32 else 25, toasts, TONES[tone or "info"] or Ui.White)
+	local strip = Instance.new("Frame") -- dark behind the words, so they can be read over anything
+	strip.Name = "Strip"
+	strip.Size = UDim2.new(1, 0, 0, if tone == "big" then 40 else 30)
+	strip.BackgroundColor3, strip.BorderSizePixel = Color3.new(0, 0, 0), 0
+	fade(strip)
+	strip.Parent = toasts
+	local label = Ui.text("Toast", words, UDim2.new(), UDim2.fromScale(1, 1), if tone == "big" then 29 else 23, strip, TONES[tone or "info"] or Ui.White)
 	label.TextWrapped = false
 	local list = toasts:GetChildren()
 	if #list > 5 then
 		for _, old in list do
-			if old:IsA("TextLabel") then
+			if old:IsA("Frame") then
 				old:Destroy()
 				break
 			end
@@ -73,7 +113,7 @@ function Hud.toast(words: string, tone: string?)
 			TweenService:Create(line, TweenInfo.new(0.4), { Transparency = 1 }):Play()
 		end
 		task.wait(0.45)
-		label:Destroy()
+		strip:Destroy()
 	end)
 end
 
@@ -136,11 +176,6 @@ function Hud.carry(kinds: { string }, room: number)
 	weight.TextColor3 = Ui.White:Lerp(Ui.Red, math.clamp((1 - Runner.share) * 1.7, 0, 1))
 end
 
-local function time(seconds: number): string
-	local whole = math.max(0, math.ceil(seconds))
-	return string.format("%d:%02d", whole // 60, whole % 60)
-end
-
 local lastTick = 0
 function Hud.clock(seconds: number)
 	local going = seconds <= Config.RaceSeconds
@@ -184,8 +219,10 @@ end
 function Hud.racing(on: boolean)
 	race.Visible, side.Visible, go.Visible = on, not on, not on
 	dash.Visible = on
+	sprint.Visible = on or touch
 	hold.Visible = false
-	purse.Visible = not on
+	purse.Visible, low.Visible = not on, not on
+	goal.Visible = not on and goal:GetAttribute("On") == true
 	center.Visible = false
 	tip.Visible = false
 end
@@ -204,6 +241,53 @@ end
 function Hud.number(value: number): string
 	value = math.floor(value + 0.5)
 	return if value >= 10000 then Economy.short(value) else tostring(value)
+end
+
+-- The settings gear, right next to Roblox's own buttons at the top left
+local function gear()
+	local top = Instance.new("ScreenGui")
+	top.Name = "Top"
+	top.ResetOnSpawn = false
+	top.IgnoreGuiInset = true
+	top.DisplayOrder = 2
+	top.Parent = gui.Parent
+	local new = Instance.new("TextButton")
+	new.Name = "Settings"
+	new.Text = ""
+	new.Size = UDim2.fromOffset(44, 44)
+	new.BackgroundColor3, new.BackgroundTransparency = Color3.fromRGB(18, 18, 21), 0.08
+	Ui.round(new, 22)
+	for i = 0, 3 do -- the teeth
+		local bar = Instance.new("Frame")
+		bar.AnchorPoint, bar.Position, bar.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(6, 24)
+		bar.Rotation = i * 45
+		bar.BorderSizePixel = 0
+		bar.BackgroundColor3 = Ui.White
+		Ui.round(bar, 2)
+		bar.Parent = new
+	end
+	for _, one: any in { { 18, Ui.White }, { 8, Color3.fromRGB(18, 18, 21) } } do
+		local disc = Instance.new("Frame")
+		disc.AnchorPoint, disc.Position, disc.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(one[1], one[1])
+		disc.BorderSizePixel = 0
+		disc.BackgroundColor3 = one[2]
+		Ui.round(disc, one[1] / 2)
+		disc.Parent = new
+	end
+	new.Activated:Connect(function()
+		Ui.bounce(new)
+		if Hud.onButton.Settings then
+			Hud.onButton.Settings()
+		end
+	end)
+	local function place() -- Roblox says where its own buttons end
+		local free = GuiService.TopbarInset
+		local left = if free and free.Min.X > 0 then free.Min.X else 164
+		new.Position = UDim2.fromOffset(left + 8, if free and free.Max.Y > 0 then free.Min.Y + (free.Height - 44) / 2 else 11)
+	end
+	place()
+	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(place)
+	new.Parent = top
 end
 
 function Hud.start()
@@ -228,61 +312,146 @@ function Hud.start()
 	fit()
 	RunService.Heartbeat:Connect(fit)
 
-	-- Money, bottom left, or higher up on a phone so the thumbstick has room
-	purse = Ui.group("Purse", if touch then UDim2.new(0, 14, 0, 56) else UDim2.new(0, 24, 1, -14), UDim2.fromOffset(420, 140), if touch then Vector2.zero else Vector2.new(0, 1), gui)
-	pace = Ui.text("Speed", "", UDim2.new(), UDim2.new(1, 0, 0, 50), 44, purse, Color3.fromRGB(110, 230, 255))
-	money = Ui.text("Money", "$0", UDim2.fromOffset(0, 50), UDim2.new(1, 0, 0, 60), 58, purse, Ui.Money)
-	income = Ui.text("Income", "", UDim2.fromOffset(2, 110), UDim2.new(1, 0, 0, 28), 22, purse, Ui.White)
-	for _, label in { pace, money, income } do
-		label.TextXAlignment = Enum.TextXAlignment.Left
-	end
-	for _, label in { pace, money } do
-		label.FontFace = Font.new(Ui.Font.Family, Enum.FontWeight.Regular, Enum.FontStyle.Italic)
-	end
+	-- Money, at the very top in the middle, beside Roblox's own buttons
+	purse = Ui.group("Purse", UDim2.new(0.5, 0, 0, -44), UDim2.fromOffset(420, 90), TOP, gui)
+	money = Ui.text("Money", "$0", UDim2.new(), UDim2.new(1, 0, 0, 56), 56, purse, Ui.White)
+	green(money)
+	income = Ui.text("Income", "", UDim2.fromOffset(0, 54), UDim2.new(1, 0, 0, 28), 23, purse, Ui.Money)
 
-	-- Left: Slow Mode, and four pictures two by two, no wider than "Speed: 20" below them
-	side = Ui.group("Side", UDim2.new(0, 24, 0.5, if touch then 24 else 20), UDim2.fromOffset(161, 164), LEFT, gui)
-	for i, one in { { "Shop", "basket" }, { "Index", "book" }, { "Rebirth", "rebirth" }, { "Trade", "trade" } } do
-		iconButton(one[1], string.upper(one[1]), one[2], (i - 1) % 2 * 89, (i - 1) // 2 * 92, 72, side, 19)
+	-- What to do next
+	goal = Ui.group("Goal", UDim2.new(0.5, 0, 0, 46), UDim2.fromOffset(820, 60), TOP, gui)
+	goal.BackgroundTransparency, goal.BackgroundColor3, goal.BorderSizePixel = 0, Color3.new(0, 0, 0), 0
+	fade(goal)
+	Ui.text("Words", "", UDim2.new(), UDim2.fromScale(1, 1), 36, goal)
+
+	-- Your speed, bottom left, and under it what friends in your server give you
+	-- How wide the words are, in our own size. Roblox measures them in pixels on the screen.
+	local function wide(label: TextLabel, whole: number, each: number): number
+		local bounds, seen = label.TextBounds, label.AbsoluteSize
+		return if bounds and seen and bounds.X > 0 and seen.X > 0 then bounds.X * whole / seen.X else #label.Text * each
 	end
-	Ui.text("SlowWords", "Slow Mode", UDim2.fromOffset(-4, -92), UDim2.fromOffset(130, 30), 24, side)
-	local switch = Ui.button("SlowMode", "", UDim2.fromOffset(4, -60), UDim2.fromOffset(100, 44), Vector2.zero, Ui.Grey, side)
-	Ui.round(switch, 22)
-	local knob = Ui.box("Knob", UDim2.fromOffset(4, 4), UDim2.fromOffset(36, 36), Vector2.zero, Ui.White, switch, 18)
-	switch.Activated:Connect(function()
-		Runner.slow = not Runner.slow
-		switch.BackgroundColor3 = if Runner.slow then Ui.Green else Ui.Grey
-		TweenService:Create(knob, TweenInfo.new(0.15), { Position = UDim2.fromOffset(if Runner.slow then 60 else 4, 4) }):Play()
+	low = Ui.group("Low", UDim2.new(0, 14, 1, 0), UDim2.fromOffset(460, 92), Vector2.new(0, 1), gui)
+	Ui.model("shoe", UDim2.fromOffset(-3, -5), UDim2.fromOffset(58, 58), low, true)
+	Ui.model("shoe", UDim2.fromOffset(0, -2), UDim2.fromOffset(52, 52), low)
+	pace = Ui.text("Speed", "", UDim2.fromOffset(60, 2), UDim2.fromOffset(200, 48), 44, low, Color3.fromRGB(255, 176, 44))
+	local more = Ui.plus("More", UDim2.fromOffset(100, 26), 36, Color3.fromRGB(255, 176, 44), low)
+	more.Activated:Connect(function()
+		if Hud.onButton.Speed then
+			Hud.onButton.Speed()
+		end
 	end)
+	local friends = Ui.text("Friends", "Friend Boost: +0%", UDim2.fromOffset(2, 56), UDim2.fromOffset(300, 32), 23, low)
+	friends.FontFace = Font.new(Ui.Font.Family, Enum.FontWeight.Heavy, Enum.FontStyle.Italic)
+	local invite = Ui.plus("Invite", UDim2.fromOffset(250, 72), 28, Color3.fromRGB(120, 222, 66), low)
+	invite.Activated:Connect(function()
+		local ok, can = pcall(function()
+			return SocialService:CanSendGameInviteAsync(Players.LocalPlayer)
+		end)
+		if ok and can then
+			pcall(function()
+				SocialService:PromptGameInvite(Players.LocalPlayer)
+			end)
+		else
+			Hud.toast(`Every friend in your server gives you +{math.floor(Config.FriendBoost * 100 + 0.5)}% money!`, "info")
+		end
+	end)
+	for _, label in { pace, friends } do
+		label.TextXAlignment, label.TextWrapped = Enum.TextXAlignment.Left, false
+	end
+	local function line() -- the plus buttons stand right behind the words
+		more.Position = UDim2.fromOffset(60 + wide(pace, 200, 27) + 12, 26)
+		invite.Position = UDim2.fromOffset(2 + wide(friends, 300, 14) + 10, 72)
+	end
+	pace:GetPropertyChangedSignal("TextBounds"):Connect(line)
+	friends:GetPropertyChangedSignal("TextBounds"):Connect(line)
+	pace:GetPropertyChangedSignal("Text"):Connect(line)
+	friends:GetPropertyChangedSignal("Text"):Connect(line)
+	line()
+
+	-- Left: four square buttons
+	side = Ui.group("Side", UDim2.new(0, 9, 0.5, if touch then -44 else 5), UDim2.fromOffset(TILE, TILE * 4 + 9), LEFT, gui)
+	for i, one: any in { { "Shop", "basket", Color3.fromRGB(252, 172, 66) }, { "Index", "book", Color3.fromRGB(148, 44, 232) }, { "Rebirth", "rebirth", Color3.fromRGB(62, 170, 240) }, { "Trade", "trade", Color3.fromRGB(240, 92, 40) } } do
+		local new = tile(one[1], one[1], one[2], (i - 1) * (TILE + 3), one[3], side)
+		if i == 1 then
+			local badge = Ui.box("New", UDim2.fromOffset(TILE + 8, -7), UDim2.fromOffset(42, 19), Vector2.new(1, 0), Color3.fromRGB(226, 48, 48), new, 6)
+			badge.ZIndex = 3
+			Ui.text("Words", "NEW!", UDim2.new(), UDim2.fromScale(1, 1), 12, badge)
+		end
+	end
 
 	-- Right: the race, with a shop on each side
-	go = Ui.group("Go", UDim2.new(1, -28, 0.5, if touch then -48 else 44), UDim2.fromOffset(126, 354), Vector2.new(1, 0.5), gui)
-	iconButton("Speed", "SPEED", "shoe", 15, 0, 96, go, 22)
-	iconButton("Race", "JOIN RACE", "flag", 0, 112, 126, go, 22)
-	iconButton("Strength", "STRENGTH", "dumbbell", 15, 256, 96, go, 22)
+	local small = if touch then 88 else 66 -- the same size for all three, and always fully on the screen
+	go = Ui.group("Go", UDim2.new(1, -12, 0.5, if touch then -72 else 28), UDim2.fromOffset(small, small * 3 + 18), Vector2.new(1, 0.5), gui)
+	tile("Speed", "Speed", "shoe", 0, Color3.fromRGB(246, 154, 56), go, small)
+	tile("Race", "Join Race", "flag", small + 9, Color3.fromRGB(134, 62, 30), go, small)
+	tile("Strength", "Strength", "dumbbell", small * 2 + 18, Color3.fromRGB(246, 154, 56), go, small)
 	Hud.onButton.Race = function()
 		Ask:FireServer("race")
 	end
 
-	local mute = Ui.button("Sound", "♪", UDim2.new(1, -16, 0, 10), UDim2.fromOffset(44, 44), Vector2.new(1, 0), Ui.Panel, gui, 28)
-	mute.Activated:Connect(function()
-		mute.BackgroundColor3 = if Sounds.toggle() then Ui.Panel else Ui.Grey
+	gear()
+
+	-- The calamity: a small square with a countdown. Its color and crystal show the mutation.
+	-- On a phone it's at the top, because the jump button is in the corner.
+	local event = Instance.new("TextButton")
+	event.Name = "Event"
+	event.Text = ""
+	event.AutoButtonColor = false
+	event.AnchorPoint = if touch then Vector2.new(1, 0) else Vector2.new(1, 1)
+	event.Position = if touch then UDim2.new(1, -11, 0, 8) else UDim2.new(1, -11, 1, -12)
+	event.Size = UDim2.fromOffset(54, 54)
+	event.BackgroundColor3 = CALM
+	event.BorderSizePixel = 0
+	Ui.edge(event, 2.5, Color3.new(0, 0, 0)).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	event.Parent = gui
+	Ui.model("crystal", UDim2.fromScale(0.08, 0.02), UDim2.fromScale(0.84, 0.84), event)
+	local when = Ui.text("When", "", UDim2.new(-0.3, 0, 0.72, 0), UDim2.new(1.6, 0, 0.4, 0), 17, event)
+	local what = Ui.text("What", "", UDim2.new(1, -190, 0, -24), UDim2.fromOffset(190, 22), 16, event)
+	what.TextXAlignment, what.TextWrapped = Enum.TextXAlignment.Right, false
+	event.Activated:Connect(function()
+		local storm = Storms.ById[tostring(Workspace:GetAttribute("Storm") or Workspace:GetAttribute("StormSoon"))]
+		Hud.toast(if storm then `{storm.name} brainrots earn {storm.bonus}x money!` else "Calamities mutate brainrots, and those earn more!", "info")
+	end)
+	-- The blue board over the safe zone says the same
+	local signs: { TextLabel } = {}
+	task.spawn(function()
+		local plaza = Workspace:WaitForChild("Map"):WaitForChild("Plaza", 30)
+		local board = plaza and plaza:WaitForChild("EventBoard", 30)
+		for _, face in { "Sign", "Behind" } do
+			local label = board and (board:WaitForChild(face):WaitForChild("Words") :: TextLabel)
+			if label then
+				label.RichText = true
+				table.insert(signs, label)
+			end
+		end
 	end)
 
-	-- What's left of anything from the shop, next to the sound button
-	local boosts = Ui.text("Boosts", "", UDim2.new(1, -330, 0, 8), UDim2.fromOffset(258, 108), 20, gui, Ui.Yellow)
+	-- What's left of anything from the shop, at the top right
+	local boosts = Ui.text("Boosts", "", UDim2.new(1, if touch then -336 else -270, 0, 8), UDim2.fromOffset(258, 80), 18, gui, Ui.Yellow)
 	boosts.TextXAlignment, boosts.TextYAlignment = Enum.TextXAlignment.Right, Enum.TextYAlignment.Top
 	RunService.Heartbeat:Connect(function()
 		local state = State.now
 		if not state then
 			return
 		end
-		local lines = {}
 		local at = Workspace:GetAttribute("StormAt") :: number?
+		event.Visible = at ~= nil
 		if at then
-			local here = Storms.ById[tostring(Workspace:GetAttribute("Storm") or Workspace:GetAttribute("StormSoon"))]
-			table.insert(lines, `{if here then here.storm else "Calamity in"} {time(at - Workspace:GetServerTimeNow())}`)
+			local left = time(at - Workspace:GetServerTimeNow())
+			if when.Text ~= left then
+				when.Text = left
+				local on = Workspace:GetAttribute("Storm")
+				local storm = Storms.ById[tostring(on or Workspace:GetAttribute("StormSoon"))]
+				event.BackgroundColor3 = if storm then storm.color:Lerp(Color3.new(0, 0, 0), 0.12) else CALM
+				what.Text = if storm then storm.name else ""
+				what.TextColor3 = if storm then storm.color else Ui.White
+				local title = if not storm then "Calamity Starts in" elseif on then `{storm.storm} Ends in` else `{storm.storm} Starts in`
+				for _, label in signs do
+					label.Text = `<font color="#F03E5C">{title}</font> {left}`
+				end
+			end
 		end
+		local lines = {}
 		for _, key in { "juice", "bat" } do
 			local left = state.boosts[key] - (os.clock() - state.boostsAt)
 			if left > 0 then
@@ -329,10 +498,27 @@ function Hud.start()
 	flow.Parent = cards
 	weight = Ui.text("Weight", "0 kg", UDim2.new(0.5, -170, 1, -126), UDim2.fromOffset(160, 30), 26, race)
 	speed = Ui.text("Speed", "", UDim2.new(0.5, 10, 1, -126), UDim2.fromOffset(160, 30), 26, race, Color3.fromRGB(130, 220, 255))
-	dash = Ui.button("Dash", if touch then "HUSS" else "HUSS\n[Shift]", if touch then UDim2.new(1, -224, 1, -50) else UDim2.new(1, -24, 1, -24), UDim2.fromOffset(110, 110), Vector2.new(1, 1), Ui.Blue, gui, if touch then 30 else 25)
+	-- Q and Shift. On a phone they stay clear of Roblox's jump button in the corner.
+	dash = Ui.button("Dash", "HUSS", if touch then UDim2.new(1, -20, 1, -124) else UDim2.new(1, -24, 1, -84), UDim2.fromOffset(110, 110), Vector2.new(1, 1), Ui.Blue, gui, 24)
 	Ui.round(dash, 55)
 	dash.Visible = false
 	dash.Activated:Connect(Runner.dash)
+	sprint = Ui.button("Sprint", if touch then "SPRINT" else "SPRINT\n[Shift]", if touch then UDim2.new(1, -224, 1, -50) else UDim2.new(1, -146, 1, -84), UDim2.fromOffset(110, 110), Vector2.new(1, 1), Ui.Orange, gui, 22)
+	Ui.round(sprint, 55)
+	sprint.Visible = touch -- phones can also hold it in the safe zone
+	local thumb: InputObject? = nil
+	sprint.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			thumb = input
+			Runner.sprint(true)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input == thumb then
+			thumb = nil
+			Runner.sprint(false)
+		end
+	end)
 	-- Phones get a big button to hold. It shows up next to a brainrot or a shop.
 	hold = Ui.button("Hold", "HOLD TO\nPICK UP", UDim2.new(1, -214, 1, -176), UDim2.fromOffset(130, 130), Vector2.new(1, 1), Ui.Green, gui, 25)
 	Ui.round(hold, 65)
@@ -363,14 +549,15 @@ function Hud.start()
 	pile.Parent = toasts
 
 	tip = Ui.box("Tip", UDim2.new(1, -14, 0.5, TIP_Y), UDim2.fromOffset(310, 104), Vector2.new(1, 0.5), Ui.Blue, gui, 16)
-	Ui.text("Words", "", UDim2.fromOffset(12, 8), UDim2.new(1, -24, 1, -16), 24, tip)
+	Ui.fit(Ui.text("Words", "", UDim2.fromOffset(12, 8), UDim2.new(1, -24, 1, -16), 24, tip), 24)
 	tip.Visible = false
 
 	center = Ui.text("Center", "", UDim2.new(0.5, -400, 0.32, -60), UDim2.fromOffset(800, 120), 100, gui)
 	center.Visible = false
 
 	State.watch(function(state)
-		pace.Text = `Speed: {Hud.number(state.speedShown)}`
+		pace.Text = Hud.number(state.speedShown)
+		friends.Text = `Friend Boost: +{math.floor(state.friendBoost * 100 + 0.5)}%`
 		income.Text = `+${Economy.rate(state.income)}/s`
 	end)
 	RunService.Heartbeat:Connect(function(dt)
@@ -389,8 +576,11 @@ function Hud.start()
 		end
 		if race.Visible then
 			speed.Text = `{Hud.number(Runner.speed * (state.speedShown / state.runSpeed))} speed`
-			local left = Runner.dashAt - os.clock()
-			dash.BackgroundColor3 = if left > 0 then Ui.Grey else Ui.Blue
+			local now = os.clock()
+			local left = Runner.hussUntil - now
+			dash.BackgroundColor3 = if left > 0 then Ui.Green elseif Runner.husses > 0 then Ui.Blue else Ui.Grey
+			Ui.say(dash, (if touch then "HUSS\n" else "HUSS [Q]\n") .. if left > 0 then string.format("%.1f", left) else `{Runner.husses} left`)
+			sprint.BackgroundColor3 = if now < Runner.sprintUntil then Ui.Green elseif now < Runner.sprintAt then Ui.Grey else Ui.Orange
 		end
 	end)
 	if RunService:IsStudio() then
@@ -400,7 +590,7 @@ end
 
 -- Only in Studio: buttons for trying things out
 function Hud.tests()
-	local box = Ui.group("Tests", UDim2.new(1, -16, 0, 104), UDim2.fromOffset(150, 300), Vector2.new(1, 0), gui)
+	local box = Ui.group("Tests", UDim2.new(1, -100, 0, 104), UDim2.fromOffset(150, 300), Vector2.new(1, 0), gui)
 	local open = false
 	local list = Ui.group("List", UDim2.fromOffset(0, 42), UDim2.new(1, 0, 1, -42), Vector2.zero, box)
 	list.Visible = false

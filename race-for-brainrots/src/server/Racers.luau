@@ -109,9 +109,9 @@ function Racers.step(racer: Racer, now: number, dt: number, pickups: { [number]:
 		racer.thinkAt = now + 0.25 + roll() * 0.35
 		racer.want = if #racer.carry < racer.room then choose(racer, pickups, way) else nil
 		if chased then
-			racer.aim = math.clamp(racer.x + (if roll() < 0.5 then -16 else 16), -33, 33) -- zigzags in a panic
+			racer.aim = math.clamp(racer.x + (if roll() < 0.5 then -16 else 16), -54, 54) -- zigzags in a panic
 		elseif roll() < 0.12 then
-			racer.aim = math.clamp(racer.x + (roll() - 0.5) * 30, -33, 33)
+			racer.aim = math.clamp(racer.x + (roll() - 0.5) * 30, -54, 54)
 		end
 	end
 	local want = racer.want and pickups[racer.want]
@@ -122,7 +122,7 @@ function Racers.step(racer: Racer, now: number, dt: number, pickups: { [number]:
 	racer.pace = math.min(1, racer.pace + dt * 0.8)
 	local speed = racer.speed * racer.pace * Economy.weightShare(Economy.weights(racer.carry), racer.strength) * (if chased then 1.06 else 1)
 	local side = math.clamp(target - racer.x, -speed * dt * 0.7, speed * dt * 0.7)
-	racer.x = math.clamp(racer.x + side, -36, 36)
+	racer.x = math.clamp(racer.x + side, -58, 58)
 	racer.d = math.min(finish, racer.d + way * math.sqrt(math.max(0, (speed * dt) ^ 2 - side ^ 2)))
 	if way == -1 and racer.d < Config.StartD - 7 then
 		racer.state = "home"

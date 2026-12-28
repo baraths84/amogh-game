@@ -18,7 +18,7 @@ end
 local Skins = {}
 -- needs is how many meters someone must have run. limited ones only come from the item shop.
 Skins.List = {
-	{ id = "classic", name = "Classic", bonus = 1, price = 0, wall = rgb(240, 244, 252), floor = rgb(208, 216, 232), trim = rgb(120, 170, 240), carpet = rgb(236, 58, 48), sign = rgb(52, 126, 240), glass = rgb(200, 236, 255), wallMade = "SmoothPlastic", trimMade = "SmoothPlastic", floorMade = "SmoothPlastic" },
+	{ id = "classic", name = "Classic", bonus = 1, price = 0, wall = rgb(158, 166, 184), floor = rgb(176, 180, 192), trim = rgb(44, 65, 82), carpet = rgb(240, 62, 48), sign = rgb(224, 162, 118), glass = rgb(214, 226, 236), wallMade = "Plastic", trimMade = "SmoothPlastic", floorMade = "Plastic" },
 	{ id = "candy", name = "Candy", bonus = 1.25, price = 5e3, wall = rgb(255, 150, 204), floor = rgb(255, 232, 244), trim = rgb(255, 196, 226), carpet = rgb(126, 220, 255), sign = rgb(255, 84, 160), glass = rgb(255, 206, 236), wallMade = "SmoothPlastic", trimMade = "SmoothPlastic", floorMade = "SmoothPlastic" },
 	{ id = "ice", name = "Ice", bonus = 1.6, price = 6e5, wall = rgb(150, 218, 255), floor = rgb(224, 244, 255), trim = rgb(196, 236, 255), carpet = rgb(42, 124, 226), sign = rgb(36, 132, 226), glass = rgb(170, 230, 255), wallMade = "Ice", trimMade = "Ice", floorMade = "SmoothPlastic" },
 	{ id = "lava", name = "Lava", bonus = 2, price = 12e7, wall = rgb(58, 48, 54), floor = rgb(96, 82, 86), trim = rgb(78, 62, 66), carpet = rgb(255, 122, 26), sign = rgb(206, 52, 20), glass = rgb(255, 150, 70), wallMade = "Basalt", trimMade = "Basalt", floorMade = "SmoothPlastic" },
@@ -57,12 +57,17 @@ local function disc(put: Put, x: number, y: number, z: number, wide: number, thi
 end
 
 -- r is the top of the roof
-function DECOR.classic(put, r)
-	put("Block", 0, r + 0.5, -29.4, 48, 1, 1.2, rgb(52, 126, 240))
-	for _, side in { -1, 1 } do -- a flag on each front corner
-		post(put, side * 21, r + 5, -27, 10, 0.6, WHITE)
-		put("Ball", side * 21, r + 10.2, -27, 1.2, 1.2, 1.2, rgb(255, 206, 50))
-		put("Block", side * 21 + 2.6, r + 8.2, -27, 4.8, 3, 0.3, if side < 0 then rgb(236, 58, 48) else rgb(52, 126, 240))
+function DECOR.classic(put, r) -- white frames around the windows, and nothing else
+	for floor = 0, math.floor((r - 1) / Plots.FloorHeight + 0.5) - 1 do
+		local y = Plots.FloorTop + floor * Plots.FloorHeight
+		for _, side in { -1, 1 } do
+			for _, up in { 3.3, Plots.FloorHeight - 3.3 } do
+				put("Block", side * 21.2, y + up, 0, 1.5, 0.6, 50.4, WHITE)
+			end
+		end
+		for _, up in { 3.3, Plots.FloorHeight - 3.3 } do
+			put("Block", 0, y + up, 27.2, 38.4, 0.6, 1.5, WHITE)
+		end
 	end
 end
 function DECOR.candy(put, r)

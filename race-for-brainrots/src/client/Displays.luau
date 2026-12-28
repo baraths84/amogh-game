@@ -12,7 +12,6 @@ local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Looks = require(Shared:WaitForChild("Looks"))
 local Storms = require(Shared:WaitForChild("Storms"))
-local Skins = require(Shared:WaitForChild("Skins"))
 local Rig = require(script.Parent.Rig)
 local Hud = require(script.Parent.Hud)
 local Sounds = require(script.Parent.Sounds)
@@ -118,7 +117,7 @@ local function board(slab: BasePart, inward: number): Board
 		bar.Position, bar.Size = UDim2.fromScale(one[1], one[2]), UDim2.fromOffset(one[3], one[4])
 		bar.Rotation = one[5]
 		bar.BorderSizePixel = 0
-		bar.BackgroundColor3 = Ui.Yellow
+		bar.BackgroundColor3 = Ui.White
 		bar.Parent = gui
 	end
 	local cost = label("Price", 0.22, 0.04, 0.75, 0.52, Ui.White)
@@ -310,33 +309,6 @@ local function mark(base: Instance)
 	gui.Parent = sign
 end
 
--- The sign in front of your base: pictures of the skins, and E to choose one
-local function skins(sign: BasePart)
-	for _, skin in Skins.List do
-		local tile = sign:FindFirstChild(`Tile_{skin.id}`, true)
-		if tile then
-			Ui.model("skin_" .. skin.id, UDim2.fromScale(0.02, 0.02), UDim2.fromScale(0.96, 0.96), tile, false, 1.5)
-		end
-	end
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = "Open"
-	prompt.ActionText, prompt.ObjectText = "Base skins", ""
-	prompt.KeyboardKeyCode = Enum.KeyCode.E
-	prompt.HoldDuration = 0.35
-	prompt.MaxActivationDistance = 12
-	prompt.RequiresLineOfSight = false
-	prompt.PromptShown:Connect(function()
-		Hud.offer(prompt, "HOLD FOR\nSKINS")
-	end)
-	prompt.PromptHidden:Connect(function()
-		Hud.offer(nil)
-	end)
-	prompt.Triggered:Connect(function()
-		Hud.onButton.Skins()
-	end)
-	prompt.Parent = sign
-end
-
 local function onBase(base: Instance)
 	local owner = base:GetAttribute("Owner")
 	if not owner then
@@ -351,10 +323,6 @@ local function onBase(base: Instance)
 	slots.ChildAdded:Connect(function(slab)
 		onSlab(slab :: BasePart)
 	end)
-	local board = base:WaitForChild("SkinSign", 10) :: BasePart?
-	if board and owner == Players.LocalPlayer.UserId then
-		skins(board)
-	end
 end
 
 function Displays.start()

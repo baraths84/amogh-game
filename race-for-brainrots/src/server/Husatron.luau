@@ -47,7 +47,7 @@ local function leap(hus: Husatron, now: number, runner: Runner)
 	hus.mode, hus.busyUntil = "leap", now + RULES.LeapSeconds
 	hus.fromD, hus.fromX = hus.d, hus.x
 	hus.toD = math.max(-RULES.StartBehind, runner.d - RULES.LandBehind)
-	hus.toX = math.clamp(runner.x * 0.5, -30, 30)
+	hus.toX = math.clamp(runner.x * 0.5, -48, 48)
 end
 
 -- He caught the player: he dances, then lands behind them

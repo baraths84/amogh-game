@@ -1,5 +1,5 @@
-"""Valleys 8 to 27. Each one says what it's made of, what stands on its walls, what is in
-the way, and its big sights. The first seven are in build_map.py and props.py.
+"""Valleys 8 to 27. Each one says what stands beside the track, what is in
+the way. The first seven are in build_map.py and props.py.
 
 Things are lists of pieces, drawn at size 1 and scaled when placed:
   ("b", x, y, z, wide, high, deep, color)   a block standing on y
@@ -34,21 +34,14 @@ def thing(*pieces):
     return build
 
 
-def big(what, s):
-    """The same thing as one of the big sights beside the track."""
-    return lambda out, x, z, side: what(out, x, 0, z, side, s)
-
-
 # 8 ICE
 pine = thing(("c", 0, 0, 0, 1.6, 4, "7A5A40"), ("c", 0, 3, 0, 9, 3, "3E8F7A"), ("c", 0, 6, 0, 7, 3, "F4FBFF"), ("c", 0, 9, 0, 5, 3, "3E8F7A"), ("c", 0, 12, 0, 2.6, 3, "F4FBFF"))
 snowman = thing(("o", 0, 3, 0, 7, "FFFFFF"), ("o", 0, 8, 0, 5, "FFFFFF"), ("o", 0, 11.6, 0, 3.6, "FFFFFF"), ("c", 0, 13, 0, 3.4, 2.4, "2A3040"), ("l", 0, 9.8, 0, 3.8, 1.2, "E8413C"), ("b", 0, 11.2, 2, 0.7, 0.7, 2, "FF8A3C"), ("o", -0.8, 12.2, 1.5, 0.7, "2A3040"), ("o", 0.8, 12.2, 1.5, 0.7, "2A3040"))
 icicles = thing(("b", 0, 0, 0, 3.4, 15, 3.4, "9ADCFF", 4, "Glass"), ("b", 3, 0, 1, 2.6, 9, 2.6, "C8F0FF", -16, "Glass"), ("b", -3, 0, 0, 2.6, 10, 2.6, "7CC8F8", 16, "Glass"))
-igloo = thing(("c", 0, 0, 0, 16, 3, "FFFFFF"), ("c", 0, 3, 0, 14, 3, "E4F4FF"), ("c", 0, 6, 0, 10, 2.4, "FFFFFF"), ("c", 0, 8.4, 0, 5, 1.4, "E4F4FF"), ("b", 0, 0, 7, 6, 5.6, 5, "E4F4FF"), ("b", 0, 0, 9.6, 3.6, 4, 0.3, "3A5A78"))
 # 9 OCEAN
 coral = thing(("c", 0, 0, 0, 2.4, 9, "FF7A8A"), ("c", -3, 4, 0, 1.8, 6, "FF7A8A"), ("l", -1.6, 4.6, 0, 3.6, 1.8, "FF7A8A"), ("c", 3, 6, 0, 1.8, 6, "FF9A7A"), ("l", 1.6, 6.6, 0, 3.6, 1.8, "FF9A7A"), ("o", 0, 9.4, 0, 3, "FFC0B0"), ("o", -3, 10.4, 0, 2.6, "FFC0B0"), ("o", 3, 12.4, 0, 2.6, "FFC0B0"))
 kelp = thing(*[("b", dx + (k % 2) * 1.2 - 0.6, k * 3.2, dz, 1.4, 3.8, 0.6, ("2FA25A", "4CC46E")[k % 2], (14, -14)[k % 2]) for dx, dz, n in ((-2.6, 0, 5), (0.4, 1, 6), (3.2, -1, 4)) for k in range(n)])
 jelly = thing(("c", 0, 12, 0, 8, 2.4, "FF9AE0"), ("c", 0, 14.4, 0, 5.4, 1.8, "FFC0F0"), *[("b", dx, 5, dz, 0.7, 7, 0.7, "FFC0F0", dx * 3) for dx, dz in ((-2.6, 0), (-0.9, 1.6), (0.9, -1.4), (2.6, 0.4))])
-ship = thing(("b", 0, 0, 0, 26, 7, 10, "8A5A34", 9, "WoodPlanks"), ("b", -11, 5, 0, 7, 6, 10, "A06E40", 9, "WoodPlanks"), ("c", 1, 6, 0, 1.4, 24, "6A4426", -9, "Wood"), ("b", 3, 14, 0.8, 14, 10, 0.4, "F4ECD8", 9), ("d", 3, 5, 5.2, 3, 0.4, "4FC8F0"), ("d", -4, 4, 5.2, 3, 0.4, "4FC8F0"))
 # 10 PUMPKIN
 pumpkin = thing(("o", 0, 3.6, 0, 8, "FF8A2C"), ("o", -2.4, 3.4, 0, 7, "F07A1C"), ("o", 2.4, 3.4, 0, 7, "F07A1C"), ("c", 0, 7, 0, 1.4, 2.4, "4C8A3A", 10), ("b", -1.6, 4, 3.6, 1.4, 1.6, 0.8, "FFE45C", 45, "Neon"), ("b", 1.6, 4, 3.6, 1.4, 1.6, 0.8, "FFE45C", 45, "Neon"), ("b", 0, 1.8, 3.7, 4.4, 1, 0.8, "FFE45C", "Neon"))
 scarecrow = thing(("c", 0, 0, 0, 0.9, 12, "8A5A34"), ("l", 0, 8.6, 0, 11, 1.4, "C8463A"), ("b", 0, 5.4, 0, 4.2, 5, 2, "C8463A"), ("o", 0, 12.2, 0, 4, "F2CB55"), ("c", 0, 13.6, 0, 6, 0.6, "7A4E2C"), ("c", 0, 14.2, 0, 3.2, 2.4, "7A4E2C"), ("o", -0.8, 12.6, 1.8, 0.6, "2A2028"), ("o", 0.8, 12.6, 1.8, 0.6, "2A2028"))
@@ -78,7 +71,6 @@ def shroom(cap, spot):
 
 
 redcap, bluecap = shroom("E8413C", "FFFFFF"), shroom("4C8AF0", "FFF0B0")
-house = thing(("c", 0, 0, 0, 9, 9, "FFF4E0"), ("c", 0, 8.6, 0, 17, 2.6, "E8413C"), ("c", 0, 11.2, 0, 13, 2.6, "E8413C"), ("c", 0, 13.8, 0, 7, 2.2, "E8413C"), ("b", 0, 0, 4.2, 3.6, 5.6, 0.8, "8A5A34"), ("d", 0, 7.2, 4.5, 2, 0.4, "7FDCFF"), ("c", 4, 13.8, 2, 2.6, 0.5, "FFFFFF"), ("c", -4, 13.8, 2, 2.6, 0.5, "FFFFFF"))
 # 16 GEARS
 def cog(color, dark):
     return thing(("b", 0, 0, 0, 3, 5, 3, "5A4A40", "Metal"), ("d", 0, 9, 0, 10, 2, color, "Metal"), *[("b", 0, 2.4, 0, 2.6, 13.2, 1.8, color, a, "Metal") for a in (0, 45, 90, 135)], ("d", 0, 9, 0.4, 4, 2.2, dark, "Metal"))
@@ -118,7 +110,6 @@ soda = thing(("c", 0, 0, 0, 6, 10, "E8413C"), ("c", 0, 3, 0, 6.3, 3.4, "FFFFFF")
 sakura = thing(("c", 0, 0, 0, 2, 10, "6A4A40", 5, "Wood"), ("o", 0, 13, 0, 11, "FFB4D4"), ("o", -4.6, 10.8, 1, 8, "FF9AC4"), ("o", 4.6, 11.4, -1, 8.4, "FFD0E4"))
 torii = thing(("c", -6, 0, 0, 1.8, 14, "E0402C"), ("c", 6, 0, 0, 1.8, 14, "E0402C"), ("b", 0, 10, 0, 15, 1.4, 1.4, "E0402C"), ("b", 0, 14, 0, 19, 1.8, 2.4, "2A2430"), ("b", 0, 11.4, 0, 2.4, 2.6, 1, "FFC930"))
 lantern = thing(("b", 0, 0, 0, 5, 1.4, 5, "9A98A8"), ("c", 0, 1.4, 0, 2, 5, "B4B2C0"), ("b", 0, 6.4, 0, 4, 3.4, 4, "FFE9B0", "Neon"), ("b", 0, 9.8, 0, 7, 1.4, 7, "9A98A8"), ("b", 0, 11.2, 0, 3.6, 1.2, 3.6, "9A98A8"))
-pagoda = thing(*[p for k in range(4) for p in (("b", 0, k * 5, 0, 13 - k * 2.4, 4, 13 - k * 2.4, "FFF0E0"), ("b", 0, 3.8 + k * 5, 0, 18 - k * 2.6, 1.3, 18 - k * 2.6, "C8382C"))], ("c", 0, 20, 0, 1, 5, "FFC930"))
 # 23 ROBOTS
 robot = thing(("b", 0, 4, 0, 8, 7, 5, "B8C4D4", "Metal"), ("b", 0, 11.6, 0, 6, 5, 5, "D8E0EC", "Metal"), ("o", -1.5, 14.4, 2.4, 1.6, "4FE8F0", "Neon"), ("o", 1.5, 14.4, 2.4, 1.6, "4FE8F0", "Neon"), ("b", 0, 12.2, 2.5, 3, 0.6, 0.3, "3A4054"), ("c", 0, 16.6, 0, 0.5, 2.4, "8A94A8"), ("o", 0, 19.4, 0, 1.4, "FF7A5A"), ("b", -5.4, 5, 0, 2, 6, 2.4, "8A94A8", -12), ("b", 5.4, 5, 0, 2, 6, 2.4, "8A94A8", 12), ("b", -2.2, 0, 0, 2.4, 4, 3, "8A94A8"), ("b", 2.2, 0, 0, 2.4, 4, 3, "8A94A8"))
 battery = thing(("c", 0, 0, 0, 6, 5, "3A4054"), ("c", 0, 5, 0, 6, 7, "F0A83A"), ("c", 0, 12, 0, 2.6, 1.4, "D8E0EC"), ("b", 0.5, 7, 3, 1.4, 3, 0.4, "FFFFFF", -24), ("b", -0.5, 5.4, 3, 1.4, 3, 0.4, "FFFFFF", -24))
@@ -131,7 +122,6 @@ bee = thing(("b", 0, 0, 0, 0.8, 7, 0.8, "4CB24A"), ("o", 0, 10, 0, 6.6, "FFD23A"
 hat = thing(("c", 0, 0, 0, 14, 1, "5A3AB4"), ("c", 0, 1, 0, 8.4, 3.4, "6A48CC"), ("c", 0, 1, 0, 8.8, 1.2, "FFD23A"), ("c", 0.4, 4.4, 0, 6, 3.4, "6A48CC", -6), ("c", 1.2, 7.6, 0, 3.8, 3.4, "7A58DC", -14), ("c", 2.6, 10.6, 0, 1.8, 3, "7A58DC", -26))
 potion = thing(("o", 0, 4.4, 0, 9, "8AF0B8", "Glass"), ("o", 0, 4, 0, 7.4, "3ADC8A", "Neon"), ("c", 0, 8, 0, 3, 3.6, "C8F8E0", "Glass"), ("c", 0, 11.6, 0, 3.6, 1.6, "A06E40"))
 wand = thing(("c", 0, 0, 0, 1.4, 11, "4A3226", 10), ("b", -1.4, 11, 0, 4.6, 4.6, 1.4, "FFE45C", 10, "Neon"), ("b", -1.4, 11, 0, 4.6, 4.6, 1.4, "FFE45C", 55, "Neon"))
-wizard = thing(*[("c", 0, k * 6, 0, 13 - k, 6, ("8A84A8", "9C96BA")[k % 2], "Brick") for k in range(4)], ("c", 0, 24, 0, 14, 2, "5A3AB4"), ("c", 0, 26, 0, 10, 4, "6A48CC"), ("c", 0, 30, 0, 6, 4, "6A48CC"), ("c", 0, 34, 0, 2.6, 4, "7A58DC"), ("d", 0, 16, 5.4, 4, 0.6, "FFE9A8", "Neon"), ("b", 0, 0, 6.2, 4, 6, 0.8, "6A4426"))
 # 26 STORM
 stormcloud = thing(("o", 0, 14, 0, 9, "6A7488"), ("o", -5, 13, 0, 7, "7C869A"), ("o", 5, 13, 0, 7, "7C869A"), ("b", 0.8, 5.6, 0, 1.8, 5, 1, "FFE45C", -24, "Neon"), ("b", -0.8, 1.6, 0, 1.8, 5, 1, "FFE45C", -24, "Neon"))
 rod = thing(("c", 0, 0, 0, 6, 2, "5A6478", "Slate"), ("c", 0, 2, 0, 1.2, 14, "C8D0E0", "Metal"), ("c", 0, 6, 0, 3.6, 0.9, "F0A83A"), ("c", 0, 9, 0, 3, 0.9, "F0A83A"), ("c", 0, 12, 0, 2.4, 0.9, "F0A83A"), ("o", 0, 17, 0, 2.6, "BFE8FF", "Neon"))
@@ -142,7 +132,6 @@ def log(color):
 
 
 logman = log("B87A46")
-goldman = thing(("b", 0, 0, 0, 11, 3, 11, "FFFFFF", "Marble"), ("c", 0, 3, 0, 6.4, 15, "FFC930", "Foil"), ("o", -1.5, 13.6, 2.9, 2.6, "FFFFFF"), ("o", 1.5, 13.6, 2.9, 2.6, "FFFFFF"), ("o", -1.5, 13.6, 4, 1.2, "2A2028"), ("o", 1.5, 13.6, 4, 1.2, "2A2028"), ("b", 5, 8, 0, 1.4, 7, 1.4, "FFC930", -40), ("c", 8.4, 11.6, 0, 2.2, 9, "FFE27A", -14), ("b", -5, 7, 0, 1.4, 7, 1.4, "FFC930", 40))
 bats = thing(("c", -2, 0, 0, 1.4, 6, "A06A3A", 14, "Wood"), ("c", -4.2, 6, 0, 2.6, 9, "C88A4C", 14, "Wood"), ("c", 2, 0, 0, 1.4, 6, "A06A3A", -14, "Wood"), ("c", 4.2, 6, 0, 2.6, 9, "C88A4C", -14, "Wood"))
 drum = thing(("c", 0, 0, 0, 10, 7, "C8463A"), ("c", 0, 0, 0, 10.5, 1, "FFC930"), ("c", 0, 6.4, 0, 10.5, 1, "FFC930"), ("c", 0, 7.4, 0, 9.4, 0.4, "FFF4E0"), ("l", 0, 9, 1, 9, 0.8, "A06A3A", 16))
 
@@ -152,64 +141,44 @@ drum = thing(("c", 0, 0, 0, 10, 7, "C8463A"), ("c", 0, 0, 0, 10.5, 1, "FFC930"),
 # in the way (thing, size, wide, deep, tall), walls (two colors, top, knobs, materials, height),
 # islands (top, rock, glowing rim or None), cloud color
 NEW = [
-    dict(name="Ice Valley", ground=("8FC8EC", "A8D8F4", "6FA3CC"), sign="3A9AD8", slow=("7CB8DC", "Slush"), look="Snow", peak=("8CB4D8", "FFFFFF", "Glacier"),
-         small=(("shard", ("9ADCFF", "C8F0FF")), ("pebble", ("FFFFFF", "D8ECF8"))), props=(pine, icicles, snowman), sights=(big(igloo, 3), big(snowman, 3.4)),
-         block=((icicles, 0.8, 6, 3.4, 11), (snowman, 0.8, 5.4, 5, 11)), walls=(("7CB4DC", "6CA4D0"), "FFFFFF", "BFE6FA", ("Glacier", "Snow"), 1), island=("FFFFFF", "7CB4DC", None), cloud="FFFFFF"),
-    dict(name="Ocean Valley", ground=("F0DCA0", "FFF0C4", "C8B078"), sign="1F8AB8", slow=("3AB0D8", "Puddle"), look="Sand", peak=("2A7AA8", "5CC8E0", "Rock"),
-         small=(("pebble", ("FF9A8A", "FFFFFF", "FFC0B0")), ("tuft", ("2FA25A", "4CC46E"))), props=(coral, kelp, jelly), sights=(big(ship, 2.6), big(coral, 3.4)),
-         block=((coral, 0.8, 7, 3, 11), (kelp, 0.7, 6, 3, 11)), walls=(("2F86B4", "2878A4"), "5CC8E0", "FF9A8A", ("Rock", "SmoothPlastic"), 1), island=("F0DCA0", "2878A4", "7AF0F0"), cloud="E0F8FF"),
-    dict(name="Pumpkin Valley", ground=("C89A4C", "DCB468", "9C7434"), sign="E8702C", slow=("7A5A34", "Mud"), look="Ground", peak=("8A4A34", "E8702C", "Rock"),
-         small=(("tuft", ("E8A03A", "D8702C")), ("pebble", ("FF8A2C", "F0A03A"))), props=(pumpkin, scarecrow, autumn), sights=(big(pumpkin, 4.6), big(autumn, 3.4)),
-         block=((pumpkin, 0.9, 9, 6, 8), (scarecrow, 0.9, 5, 2, 12)), walls=(("9A5A3A", "8A4C30"), "E0A24A", "FFC96A", ("Rock", "Grass"), 1), island=("DCB468", "8A4C30", None), cloud="FFE4C0"),
-    dict(name="Cheese Valley", ground=("FFD84A", "FFE884", "E8AE24"), sign="F26A3A", slow=("FFF4C0", "Fondue"), look="SmoothPlastic", peak=("F2B02C", "FFF0A0", "SmoothPlastic"),
-         small=(("pebble", ("FFE27A", "F2B02C")), ("bit", ("FFE27A", "FFC23A"))), props=(wedge, wheel, mousehole), sights=(big(wheel, 4), big(mousehole, 3.6)),
-         block=((wheel, 0.8, 9.6, 3.4, 10), (mousehole, 0.7, 7, 7, 8)), walls=(("FFC23A", "F2B02C"), "FFE884", "E09A1C", ("SmoothPlastic", "SmoothPlastic"), 0.9), island=("FFE884", "F2B02C", None), cloud="FFFFFF"),
-    dict(name="Toy Valley", ground=("6ACC7A", "8ADE98", "48A85C"), sign="E8413C", slow=("B060F0", "Slime"), look="Plastic", peak=("3A8BF0", "FFD84A", "Plastic"),
-         small=(("bit", ("E8413C", "2F8BF0", "FFC930", "FFFFFF")), ("lolly", ("E8413C", "FFC930"))), props=(bricks, rings, teddy), sights=(big(teddy, 3.8), big(rings, 3.4)),
-         block=((bricks, 0.8, 8, 5, 11), (rings, 0.7, 8.4, 8.4, 11)), walls=(("E8584C", "D84A40"), "FFD84A", "FF8A7A", ("Plastic", "Plastic"), 1), island=("8ADE98", "3A8BF0", None), cloud="FFFFFF"),
-    dict(name="Music Valley", ground=("5A3C8C", "7450AC", "40286A"), sign="C83A78", slow=("FF7AC0", "Bass"), look="SmoothPlastic", peak=("3A2664", "FF7AC0", "SmoothPlastic"),
-         small=(("lolly", ("FF7AC0", "5CD8FF", "FFE45C")), ("bit", ("FFFFFF", "2A2440"))), props=(note, speaker, keys), sights=(big(speaker, 3.6), big(note, 3.6)),
-         block=((speaker, 0.8, 6.4, 5, 11), (note, 0.8, 9, 3, 12)), walls=(("4A3078", "40286A"), "FF9AD0", "5CD8FF", ("SmoothPlastic", "SmoothPlastic"), 1), island=("7450AC", "40286A", "FF7AC0"), cloud="F0D8FF"),
-    dict(name="Gem Valley", ground=("5C6478", "747E96", "424A5C"), sign="2CB86A", slow=("3A6AF0", "Gem Dust"), look="Slate", peak=("4A5266", "9AF0B8", "Slate"),
-         small=(("shard", ("E83A5A", "2CB86A", "3A6AF0", "FFD23A")), ("pebble", ("8A94AC", "4A5266"))), props=(ruby, emerald, sapphire), sights=(big(cart, 3.6), big(ruby, 4.2), big(sapphire, 4.2)),
-         block=((emerald, 0.8, 8, 4, 10), (cart, 0.7, 8, 6, 8)), walls=(("4E586E", "444C60"), "8A94AC", "9AF0B8", ("Slate", "Slate"), 1.1), island=("747E96", "444C60", "9AF0B8"), cloud="E0E8FF"),
-    dict(name="Mushroom Valley", ground=("7AB85A", "94D070", "589440"), sign="E8413C", slow=("8A6AB0", "Spores"), look="Grass", peak=("4C7A5A", "94D070", "Rock"),
-         small=(("flower", ("FFFFFF", "FF9AC0", "4C8AF0")), ("tuft", ("589440", "94D070"))), props=(redcap, bluecap, redcap), sights=(big(house, 3), big(bluecap, 3.4)),
-         block=((redcap, 0.7, 5, 5, 11), (bluecap, 0.7, 5, 5, 11)), walls=(("8A7050", "7C6446"), "7AB85A", "F0D8B0", ("Rock", "LeafyGrass"), 1), island=("94D070", "7C6446", None), cloud="FFFFFF"),
-    dict(name="Gear Valley", ground=("A87C54", "C0946A", "80583A"), sign="B8623A", slow=("3A3038", "Oil"), look="Metal", peak=("6A4A3C", "E0A83A", "CorrodedMetal"),
-         small=(("bit", ("E0A83A", "D0703C", "8A94A8")), ("pebble", ("6A4A3C", "C0946A"))), props=(brass, boiler, copper), sights=(big(brass, 4), big(boiler, 2.8)),
-         block=((brass, 0.8, 9, 3, 12), (boiler, 0.6, 6, 6, 9)), walls=(("7A5442", "6C483A"), "E0A83A", "D0905C", ("Metal", "Metal"), 1.1), island=("C0946A", "6C483A", "FFC96A"), cloud="E8DCD0"),
-    dict(name="Dino Valley", ground=("8CB04A", "A8CC64", "688834"), sign="4AA04A", slow=("5A4A2C", "Tar"), look="LeafyGrass", peak=("7A5A40", "E8803C", "Rock"),
-         small=(("tuft", ("5CB85A", "A8CC64")), ("pebble", ("FFF4DC", "9A8464"))), props=(egg, dino, skull), sights=(big(dino, 3), big(skull, 4)),
-         block=((egg, 0.9, 7, 7, 9), (skull, 0.8, 7.4, 8, 9)), walls=(("9A7450", "8A6644"), "8CB04A", "C89C70", ("Rock", "LeafyGrass"), 1), island=("A8CC64", "8A6644", None), cloud="FFFFFF"),
-    dict(name="Cloud Valley", ground=("BCD8FA", "D0E4FC", "98BCE8"), sign="5CA8FF", slow=("B8D4F8", "Fog"), look="SmoothPlastic", peak=("C8DCF8", "FFFFFF", "SmoothPlastic"),
-         small=(("pebble", ("FFFFFF", "E4EEFF")), ("flower", ("FFE45C", "FF9AC0"))), props=(redballoon, puff, column, blueballoon), sights=(big(redballoon, 3), big(blueballoon, 3)),
-         block=((column, 0.8, 5.6, 5.6, 13), (puff, 0.7, 9, 5, 7)), walls=(("C4DAFA", "B4CEF6"), "FFFFFF", "EAF2FF", ("SmoothPlastic", "SmoothPlastic"), 0.9), island=("FFFFFF", "C4DAFA", "FFF4B0"), cloud="FFFFFF"),
-    dict(name="City Valley", ground=("5A6070", "6C7384", "8A92A4"), sign="3A6AC8", slow=("8A7060", "Wet Cement"), look="Asphalt", peak=("5A78A8", "FFE9A8", "Concrete"),
-         small=(("bit", ("FFFFFF", "FFD23A")), ("pebble", ("8A90A0", "B0B6C4"))), props=(tall, lights, wide), sights=(big(tall, 3.2), big(wide, 3.2)),
-         block=((cone, 1.1, 6, 6, 9), (lights, 0.8, 3, 3, 13)), walls=(("8A6A60", "7A5C54"), "C8CCD8", "FFE9A8", ("Brick", "Concrete"), 1.1), island=("6CC46A", "8A90A0", None), cloud="F0F0F8"),
-    dict(name="Pirate Valley", ground=("F2D48C", "FFE6AC", "D0AC60"), sign="2A2C38", slow=("4FC8F0", "Tide"), look="Sand", peak=("7A8A7A", "4CB24A", "Rock"),
-         small=(("pebble", ("FFD23A", "E8B83A")), ("tuft", ("5CB85A", "8CB04A"))), props=(chest, cannon, barrels), sights=(big(ship, 2.8), big(chest, 4)),
-         block=((barrels, 0.8, 7.6, 4, 10), (chest, 0.8, 8, 5, 8)), walls=(("8A6A48", "7C5E40"), "D8B470", "FFD23A", ("WoodPlanks", "Sand"), 1), island=("FFE6AC", "7C5E40", None), cloud="FFFFFF"),
-    dict(name="Pizza Valley", ground=("F0B45A", "FFCC7C", "C8883A"), sign="E0483A", slow=("E0483A", "Ketchup"), look="SmoothPlastic", peak=("C8583A", "FFD25A", "SmoothPlastic"),
-         small=(("bit", ("6ACC4A", "E8413C", "FFD25A")), ("pebble", ("E0483A", "FFF4DC"))), props=(burger, pizza, soda), sights=(big(burger, 4), big(pizza, 4)),
-         block=((soda, 0.9, 6, 6, 11), (burger, 0.7, 8.6, 8.6, 8)), walls=(("D8683E", "C85A34"), "FFD25A", "FFE9A8", ("SmoothPlastic", "SmoothPlastic"), 1), island=("FFCC7C", "C85A34", None), cloud="FFF4DC"),
-    dict(name="Sakura Valley", ground=("A8D48C", "C0E4A4", "80B068"), sign="E0402C", slow=("8AB8D8", "Pond"), look="Grass", peak=("8A8CB0", "FFFFFF", "Rock"),
-         small=(("flower", ("FFB4D4", "FFFFFF")), ("pebble", ("FFB4D4", "FFD0E4", "B4B2C0"))), props=(sakura, lantern, torii, sakura), sights=(big(pagoda, 2.2), big(torii, 3.4)),
-         block=((lantern, 0.9, 5.4, 5.4, 11), (sakura, 0.8, 4, 4, 13)), walls=(("9A98B4", "8C8AA8"), "FFC4DC", "FFE4F0", ("Slate", "Grass"), 1), island=("C0E4A4", "8C8AA8", None), cloud="FFE4F2"),
-    dict(name="Robot Valley", ground=("8A98B0", "A4B2CA", "66748C"), sign="F0A83A", slow=("4FE8F0", "Coolant"), look="DiamondPlate", peak=("5A6680", "4FE8F0", "Metal"),
-         small=(("bit", ("4FE8F0", "FF7A5A", "D8E0EC")), ("bit", ("66748C", "F0A83A"))), props=(robot, battery, dish), sights=(big(robot, 3.2), big(dish, 3.8)),
-         block=((battery, 0.9, 5.4, 5.4, 12), (robot, 0.7, 7.6, 4, 12)), walls=(("66748C", "5A6880"), "D8E0EC", "4FE8F0", ("Metal", "Metal"), 1.1), island=("A4B2CA", "5A6880", "4FE8F0"), cloud="E4F0FF"),
-    dict(name="Honey Valley", ground=("F2B83A", "FFD060", "C88C1C"), sign="5A3A14", slow=("FF9A1C", "Honey"), look="SmoothPlastic", peak=("C8841C", "FFE08A", "SmoothPlastic"),
-         small=(("flower", ("FFFFFF", "FF9AC0", "FFE45C")), ("tuft", ("4CB24A", "7CC85A"))), props=(hive, comb, bee), sights=(big(hive, 3.8), big(comb, 3.6)),
-         block=((hive, 0.7, 8, 8, 11), (comb, 0.7, 10, 3, 10)), walls=(("E09A1C", "D08C14"), "FFD060", "FFE9A0", ("SmoothPlastic", "SmoothPlastic"), 1), island=("7CC85A", "D08C14", "FFE08A"), cloud="FFF8E0"),
-    dict(name="Magic Valley", ground=("4C6AA8", "6484C4", "344C80"), sign="6A48CC", slow=("3ADC8A", "Potion"), look="Cobblestone", peak=("4A3A8C", "FFE45C", "Slate"),
-         small=(("shard", ("FFE45C", "8AF0B8", "C8A0FF")), ("flower", ("C8A0FF", "8AF0B8"))), props=(hat, potion, wand), sights=(big(wizard, 2.2), big(hat, 4)),
-         block=((potion, 0.8, 7, 7, 10), (hat, 0.8, 8, 8, 10)), walls=(("5A4A9C", "4E408C"), "B8A0F0", "FFE9A8", ("Brick", "SmoothPlastic"), 1.1), island=("6484C4", "4E408C", "FFE45C"), cloud="ECE0FF"),
-    dict(name="Storm Valley", ground=("5E6E80", "76889C", "44525F"), sign="F0A83A", slow=("3A5A8A", "Rain"), look="Slate", peak=("3E4A5C", "A8B8CC", "Rock"),
-         small=(("tuft", ("5A8A6A", "4A7A5C")), ("pebble", ("8A98AC", "44525F"))), props=(stormcloud, rod, umbrella), sights=(big(stormcloud, 3.8), big(umbrella, 3.6)),
-         block=((rod, 0.9, 5, 5, 14), (umbrella, 0.7, 4, 4, 11)), walls=(("4C5A6E", "424E60"), "8A98AC", "FFE45C", ("Slate", "Slate"), 1.2), island=("76889C", "424E60", "BFE8FF"), cloud="8A94A8"),
-    dict(name="Husatron Valley", ground=("C88A4C", "E0A868", "9A6430"), sign="C8463A", slow=("7A4A26", "Sawdust"), look="WoodPlanks", peak=("8A5A30", "FFC930", "Wood"),
-         small=(("pebble", ("F0D0A0", "A06A3A")), ("tuft", ("5CB85A", "FFC930"))), props=(logman, bats, drum), sights=(big(goldman, 3.2), big(logman, 4)),
-         block=((logman, 0.9, 6, 6, 12), (drum, 0.8, 8.4, 8.4, 8)), walls=(("A06A3A", "8E5C30"), "FFC930", "F0D0A0", ("Wood", "WoodPlanks"), 1.2), island=("E0A868", "8E5C30", "FFD93A"), cloud="FFF0D0"),
+    dict(name="Ice Valley", sign="3A9AD8", slow=("7CB8DC", "Slush"), props=(pine, icicles, snowman),
+         block=((icicles, 0.8, 6, 3.4, 11), (snowman, 0.8, 5.4, 5, 11))),
+    dict(name="Ocean Valley", sign="1F8AB8", slow=("3AB0D8", "Puddle"), props=(coral, kelp, jelly),
+         block=((coral, 0.8, 7, 3, 11), (kelp, 0.7, 6, 3, 11))),
+    dict(name="Pumpkin Valley", sign="E8702C", slow=("7A5A34", "Mud"), props=(pumpkin, scarecrow, autumn),
+         block=((pumpkin, 0.9, 9, 6, 8), (scarecrow, 0.9, 5, 2, 12))),
+    dict(name="Cheese Valley", sign="F26A3A", slow=("FFF4C0", "Fondue"), props=(wedge, wheel, mousehole),
+         block=((wheel, 0.8, 9.6, 3.4, 10), (mousehole, 0.7, 7, 7, 8))),
+    dict(name="Toy Valley", sign="E8413C", slow=("B060F0", "Slime"), props=(bricks, rings, teddy),
+         block=((bricks, 0.8, 8, 5, 11), (rings, 0.7, 8.4, 8.4, 11))),
+    dict(name="Music Valley", sign="C83A78", slow=("FF7AC0", "Bass"), props=(note, speaker, keys),
+         block=((speaker, 0.8, 6.4, 5, 11), (note, 0.8, 9, 3, 12))),
+    dict(name="Gem Valley", sign="2CB86A", slow=("3A6AF0", "Gem Dust"), props=(ruby, emerald, sapphire),
+         block=((emerald, 0.8, 8, 4, 10), (cart, 0.7, 8, 6, 8))),
+    dict(name="Mushroom Valley", sign="E8413C", slow=("8A6AB0", "Spores"), props=(redcap, bluecap, redcap),
+         block=((redcap, 0.7, 5, 5, 11), (bluecap, 0.7, 5, 5, 11))),
+    dict(name="Gear Valley", sign="B8623A", slow=("3A3038", "Oil"), props=(brass, boiler, copper),
+         block=((brass, 0.8, 9, 3, 12), (boiler, 0.6, 6, 6, 9))),
+    dict(name="Dino Valley", sign="4AA04A", slow=("5A4A2C", "Tar"), props=(egg, dino, skull),
+         block=((egg, 0.9, 7, 7, 9), (skull, 0.8, 7.4, 8, 9))),
+    dict(name="Cloud Valley", sign="5CA8FF", slow=("B8D4F8", "Fog"), props=(redballoon, puff, column, blueballoon),
+         block=((column, 0.8, 5.6, 5.6, 13), (puff, 0.7, 9, 5, 7))),
+    dict(name="City Valley", sign="3A6AC8", slow=("8A7060", "Wet Cement"), props=(tall, lights, wide),
+         block=((cone, 1.1, 6, 6, 9), (lights, 0.8, 3, 3, 13))),
+    dict(name="Pirate Valley", sign="2A2C38", slow=("4FC8F0", "Tide"), props=(chest, cannon, barrels),
+         block=((barrels, 0.8, 7.6, 4, 10), (chest, 0.8, 8, 5, 8))),
+    dict(name="Pizza Valley", sign="E0483A", slow=("E0483A", "Ketchup"), props=(burger, pizza, soda),
+         block=((soda, 0.9, 6, 6, 11), (burger, 0.7, 8.6, 8.6, 8))),
+    dict(name="Sakura Valley", sign="E0402C", slow=("8AB8D8", "Pond"), props=(sakura, lantern, torii, sakura),
+         block=((lantern, 0.9, 5.4, 5.4, 11), (sakura, 0.8, 4, 4, 13))),
+    dict(name="Robot Valley", sign="F0A83A", slow=("4FE8F0", "Coolant"), props=(robot, battery, dish),
+         block=((battery, 0.9, 5.4, 5.4, 12), (robot, 0.7, 7.6, 4, 12))),
+    dict(name="Honey Valley", sign="5A3A14", slow=("FF9A1C", "Honey"), props=(hive, comb, bee),
+         block=((hive, 0.7, 8, 8, 11), (comb, 0.7, 10, 3, 10))),
+    dict(name="Magic Valley", sign="6A48CC", slow=("3ADC8A", "Potion"), props=(hat, potion, wand),
+         block=((potion, 0.8, 7, 7, 10), (hat, 0.8, 8, 8, 10))),
+    dict(name="Storm Valley", sign="F0A83A", slow=("3A5A8A", "Rain"), props=(stormcloud, rod, umbrella),
+         block=((rod, 0.9, 5, 5, 14), (umbrella, 0.7, 4, 4, 11))),
+    dict(name="Husatron Valley", sign="C8463A", slow=("7A4A26", "Sawdust"), props=(logman, bats, drum),
+         block=((logman, 0.9, 6, 6, 12), (drum, 0.8, 8.4, 8.4, 8))),
 ]

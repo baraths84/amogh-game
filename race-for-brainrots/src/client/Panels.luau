@@ -4,6 +4,7 @@ local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -123,11 +124,7 @@ local function cell(kind: string, order: number, parent: Instance, line: string)
 	local most = Instance.new("UITextSizeConstraint")
 	most.MaxTextSize = 14
 	most.Parent = name
-	local under = Ui.text("Line", line, UDim2.new(0, 2, 0.84, 0), UDim2.new(1, -4, 0.15, 0), 14, new, Ui.Money)
-	under.TextScaled = true
-	local cap = Instance.new("UITextSizeConstraint")
-	cap.MaxTextSize = 14
-	cap.Parent = under
+	Ui.fit(Ui.text("Line", line, UDim2.new(0, 2, 0.84, 0), UDim2.new(1, -4, 0.15, 0), 14, new, Ui.Money), 14)
 	new.Parent = parent
 	return new
 end
@@ -151,7 +148,7 @@ local function buildIndex()
 	local body = panel.body
 	local tabs: { [string]: TextButton } = {}
 	local tab = "All"
-	local count = Ui.text("Count", "", UDim2.new(1, -190, 0, 0), UDim2.fromOffset(190, 40), 26, body, Ui.Yellow)
+	local count = Ui.fit(Ui.text("Count", "", UDim2.new(1, -190, 0, 0), UDim2.fromOffset(190, 40), 26, body, Ui.Yellow), 26)
 	local all = Ui.group("All", UDim2.fromOffset(0, 50), UDim2.new(1, 0, 1, -50), Vector2.zero, body)
 	local mine = grid("Mine", UDim2.fromOffset(0, 50), UDim2.new(1, 0, 1, -118), 124, body)
 	local foot = Ui.group("Foot", UDim2.new(0, 0, 1, 0), UDim2.new(1, 0, 0, 58), Vector2.new(0, 1), body)
@@ -269,11 +266,10 @@ local function buildIndex()
 		-- The top of the page, in the valley's own color
 		local top = Ui.box("Top", UDim2.new(), UDim2.new(1, 0, 0, 78), Vector2.zero, zone.color, page, 16)
 		local title = Ui.text("Title", string.upper(zone.name), UDim2.fromOffset(16, 6), UDim2.new(1, -190, 0, 40), 34, top)
-		title.FontFace = Ui.Fat
 		title.TextScaled = true
 		title.TextXAlignment = Enum.TextXAlignment.Left
 		local done = got == of
-		Ui.text("Got", if done then "COMPLETE!" else `{got} of {of}`, UDim2.new(1, -170, 0, 6), UDim2.fromOffset(160, 40), 27, top, if done then Ui.Yellow else Ui.White)
+		Ui.fit(Ui.text("Got", if done then "COMPLETE!" else `{got} of {of}`, UDim2.new(1, -170, 0, 6), UDim2.fromOffset(160, 40), 27, top, if done then Ui.Yellow else Ui.White), 27)
 		local track = Ui.box("Track", UDim2.fromOffset(14, 50), UDim2.new(1, -28, 0, 18), Vector2.zero, Ui.Ink, top, 9)
 		if got > 0 then
 			local fill = Instance.new("Frame")
@@ -440,8 +436,7 @@ local function tabbed(name: string, title: string, icon: string, wide: number, t
 	shine.Rotation = 90
 	shine.Parent = tab
 	Ui.model(icon, UDim2.fromOffset(20, 4), UDim2.fromOffset(78, 72), tab)
-	local words = Ui.text("Title", title, UDim2.fromOffset(100, 6), UDim2.fromOffset(long - 116, 66), 52, tab)
-	words.FontFace = Ui.Fat
+	Ui.text("Title", title, UDim2.fromOffset(100, 6), UDim2.fromOffset(long - 116, 66), 52, tab)
 	local field = Ui.box("Field", UDim2.new(0.5, 0, 0, 92), UDim2.new(1, -28, 1, -106), TOPMID, color:Lerp(Color3.fromRGB(6, 8, 16), 0.82), frame, 16)
 	local line = field:FindFirstChildOfClass("UIStroke")
 	if line then
@@ -464,7 +459,6 @@ local function buildRebirth()
 	Ui.model("rebirth", UDim2.fromScale(0.08, 0.08), UDim2.fromScale(0.84, 0.84), ring)
 	Ui.text("Yours", "YOUR REBIRTHS", UDim2.fromOffset(0, 122), UDim2.new(1, 0, 0, 28), 24, body)
 	local times = Ui.text("Times", "", UDim2.fromOffset(0, 148), UDim2.new(1, 0, 0, 54), 52, body)
-	times.FontFace = Ui.Fat
 	local prize = Ui.box("Prize", UDim2.new(0.5, 0, 0, 206), UDim2.new(1, -40, 0, 128), TOPMID, Color3.fromRGB(34, 14, 62), body, 12)
 	local border = prize:FindFirstChildOfClass("UIStroke")
 	if border then
@@ -473,7 +467,6 @@ local function buildRebirth()
 	Ui.text("Next", "NEXT REBIRTH REWARD", UDim2.fromOffset(0, 5), UDim2.new(1, 0, 0, 26), 20, prize)
 	Ui.model("cash", UDim2.fromOffset(22, 32), UDim2.fromOffset(96, 80), prize)
 	local more = Ui.text("More", "", UDim2.fromOffset(120, 32), UDim2.new(1, -130, 0, 38), 34, prize, Ui.Money)
-	more.FontFace = Ui.Fat
 	local get = Ui.text("Get", "", UDim2.fromOffset(120, 70), UDim2.new(1, -130, 0, 52), 18, prize)
 	Ui.text("Toward", "PROGRESS TO NEXT", UDim2.fromOffset(0, 342), UDim2.new(1, 0, 0, 24), 20, body)
 	local track = Ui.box("Track", UDim2.new(0.5, 0, 0, 370), UDim2.new(1, -44, 0, 34), TOPMID, Color3.fromRGB(26, 12, 50), body, 12)
@@ -489,7 +482,6 @@ local function buildRebirth()
 	local progress = Ui.text("Progress", "", UDim2.new(), UDim2.fromScale(1, 1), 21, track)
 	local percent = Ui.text("Percent", "", UDim2.fromOffset(0, 406), UDim2.new(1, 0, 0, 24), 20, body, SOFT)
 	local button = Ui.button("Go", "REBIRTH", UDim2.new(0.5, 0, 0, 434), UDim2.new(1, -44, 0, 54), TOPMID, Ui.Grey, body, 36);
-	(button:FindFirstChild("Words") :: TextLabel).FontFace = Ui.Fat
 	Ui.text("Lose", "Money and upgrades start over. You keep your brainrots and base!", UDim2.fromOffset(12, 492), UDim2.new(1, -24, 0, 42), 17, body, SOFT)
 	button.Activated:Connect(function()
 		Ask:FireServer("rebirth")
@@ -535,7 +527,6 @@ local function buildShop(name: string, title: string, icon: string, rows: { Row 
 	for i, shade in { Color3.fromRGB(96, 226, 255), Ui.White } do
 		local words = Ui.text(`Title{i}`, title, UDim2.fromOffset(20, -66 + i * 13), UDim2.new(1, -96, 0, 64), 60, frame, shade)
 		words.TextScaled = true
-		words.FontFace = Ui.Fat
 	end
 	local draws = {}
 	for i, row in rows do
@@ -643,7 +634,6 @@ local function buildStore()
 				edge.Color, edge.Thickness = item.color:Lerp(Color3.new(1, 1, 1), 0.22), 4
 			end
 			local name = Ui.text("Heading", string.upper(item.name), UDim2.fromOffset(8, 6), UDim2.new(1, -16, 0, 32), 25, box)
-			name.FontFace = Ui.Fat
 			name.TextScaled = true
 			local most = Instance.new("UITextSizeConstraint")
 			most.MaxTextSize = 25
@@ -652,7 +642,7 @@ local function buildStore()
 			Ui.model(item.icon, UDim2.new(0.5, -size * 0.7, 0, 33), UDim2.fromOffset(size * 1.4, size), box)
 			local badge = Ui.text("Badge", item.badge, UDim2.new(1, -96, 1, -110), UDim2.fromOffset(90, 28), 25, box)
 			badge.TextXAlignment = Enum.TextXAlignment.Right
-			Ui.text("About", item.about, UDim2.new(0, 8, 1, if part.across == 2 then -74 else -84), UDim2.new(1, -16, 0, if part.across == 2 then 22 else 32), 14, box)
+			Ui.fit(Ui.text("About", item.about, UDim2.new(0, 8, 1, if part.across == 2 then -74 else -84), UDim2.new(1, -16, 0, if part.across == 2 then 22 else 32), 14, box), 14)
 			local buy = Ui.button("Buy", `\u{E002} {item.robux}`, UDim2.new(0.5, 0, 1, -8), UDim2.new(1, -28, 0, 42), BOTMID, GREEN, box, 28)
 			buy.Activated:Connect(function()
 				Ask:FireServer("buy", key)
@@ -678,18 +668,25 @@ local function buildStore()
 			end
 		end
 	end
-	local more = Ui.button("More", "MORE ITEMS!", UDim2.new(0.5, 0, 1, -14), UDim2.new(1, -32, 0, 66), BOTMID, Color3.fromRGB(16, 66, 18), field, 32)
+	local more = Ui.button("More", "MORE ITEMS!", UDim2.new(1, -16, 1, -14), UDim2.new(0.5, -22, 0, 66), Vector2.new(1, 1), Color3.fromRGB(16, 66, 18), field, 25)
 	local words = more:FindFirstChild("Words") :: TextLabel
-	words.FontFace = Ui.Fat
-	local present = Ui.model("gift", UDim2.fromOffset(74, 6), UDim2.fromOffset(60, 52), more)
-	words.Position, words.Size = UDim2.fromOffset(120, 0), UDim2.new(1, -170, 1, 0)
+	local present = Ui.model("gift", UDim2.fromOffset(8, 8), UDim2.fromOffset(56, 48), more)
+	words.Position, words.Size = UDim2.fromOffset(64, 0), UDim2.new(1, -68, 1, 0)
+	-- Base skins are for game money, and have a window of their own
+	local skins = Ui.button("BaseSkins", "BASE SKINS", UDim2.new(0, 16, 1, -14), UDim2.new(0.5, -22, 0, 66), Vector2.new(0, 1), Color3.fromRGB(28, 110, 220), field, 25)
+	local label = skins:FindFirstChild("Words") :: TextLabel
+	Ui.model("skin_gold", UDim2.fromOffset(6, 8), UDim2.fromOffset(70, 48), skins)
+	label.Position, label.Size = UDim2.fromOffset(76, 0), UDim2.new(1, -80, 1, 0)
+	skins.Activated:Connect(function()
+		Panels.show("Skins")
+	end)
 	more.Activated:Connect(function()
 		pages[1].Visible = not pages[1].Visible
 		pages[2].Visible = not pages[1].Visible
 		present.Visible = pages[1].Visible
 		local first = pages[1].Visible
 		words.Text = if first then "MORE ITEMS!" else "BACK"
-		words.Position, words.Size = UDim2.fromOffset(if first then 120 else 0, 0), UDim2.new(1, if first then -170 else 0, 1, 0)
+		words.Position, words.Size = UDim2.fromOffset(if first then 64 else 0, 0), UDim2.new(1, if first then -68 else 0, 1, 0)
 	end)
 	panel.draw = function(state)
 		for _, act in draws do
@@ -709,8 +706,7 @@ local function card(name: string, title: string, color: Color3, position: UDim2,
 	if edge then
 		edge.Color, edge.Thickness = color:Lerp(Color3.new(1, 1, 1), 0.22), 4
 	end
-	local words = Ui.text("Heading", title, UDim2.fromOffset(8, 6), UDim2.new(1, -16, 0, 30), 24, box)
-	words.FontFace = Ui.Fat
+	Ui.fit(Ui.text("Heading", title, UDim2.fromOffset(8, 6), UDim2.new(1, -16, 0, 30), 24, box), 24)
 	return box
 end
 
@@ -785,7 +781,7 @@ local function buildItems()
 		local box = card(good.id, string.upper(good.name), good.color, UDim2.fromOffset(16 + (i - 1) * 202, 40), UDim2.fromOffset(190, 206), field)
 		Ui.model(good.icon, UDim2.new(0.5, -62, 0, 32), UDim2.fromOffset(124, 88), box)
 		Ui.text("Badge", good.badge, UDim2.new(1, -72, 0, 94), UDim2.fromOffset(66, 26), 23, box)
-		Ui.text("About", good.about, UDim2.fromOffset(8, 118), UDim2.new(1, -16, 0, 34), 14, box)
+		Ui.fit(Ui.text("About", good.about, UDim2.fromOffset(8, 118), UDim2.new(1, -16, 0, 34), 14, box), 14)
 		local left = Ui.text("Left", "", UDim2.fromOffset(8, 34), UDim2.fromOffset(60, 20), 15, box, Ui.Yellow)
 		local buy = Ui.button("Buy", "", UDim2.new(0.5, 0, 1, -8), UDim2.new(1, -22, 0, 42), BOTMID, Ui.Green, box, 25)
 		buy.Activated:Connect(function()
@@ -932,7 +928,6 @@ local function buildTrade()
 	Ui.text("Pick", "YOUR BRAINROTS", UDim2.fromOffset(616, 14), UDim2.fromOffset(250, 28), 23, deal, SOFT)
 	local bag = grid("Bag", UDim2.fromOffset(614, 46), UDim2.new(1, -618, 1, -146), 112, deal)
 	local ready = Ui.button("Ready", "READY", UDim2.new(0.5, 0, 1, -34), UDim2.new(1, -28, 0, 50), BOTMID, Ui.Green, deal, 32);
-	(ready:FindFirstChild("Words") :: TextLabel).FontFace = Ui.Fat
 	Ui.text("Final", "TRADES ARE FINAL!", UDim2.new(0, 0, 1, -30), UDim2.new(1, 0, 0, 24), 18, deal, SOFT)
 	ready.Activated:Connect(function()
 		Ask:FireServer("trade", "ready")
@@ -1017,6 +1012,30 @@ local function buildTrade()
 	end)
 end
 
+-- SETTINGS: the gear next to Roblox's chat button
+local function buildSettings()
+	local panel = window("Settings", "SETTINGS", 400, 220, Ui.Blue)
+	local function row(name: string, words: string, y: number, on: boolean, change: (boolean) -> ())
+		local label = Ui.text(name .. "Words", words, UDim2.fromOffset(8, y), UDim2.fromOffset(220, 52), 28, panel.body)
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		local switch = Ui.button(name, "", UDim2.new(1, -6, 0, y + 4), UDim2.fromOffset(94, 44), Vector2.new(1, 0), if on then Ui.Green else Ui.Grey, panel.body)
+		Ui.round(switch, 22)
+		local knob = Ui.box("Knob", UDim2.fromOffset(if on then 54 else 4, 4), UDim2.fromOffset(36, 36), Vector2.zero, Ui.White, switch, 18)
+		switch.Activated:Connect(function()
+			on = not on
+			change(on)
+			switch.BackgroundColor3 = if on then Ui.Green else Ui.Grey
+			TweenService:Create(knob, TweenInfo.new(0.15), { Position = UDim2.fromOffset(if on then 54 else 4, 4) }):Play()
+		end)
+	end
+	row("Sound", "Sound", 8, true, function()
+		Sounds.toggle()
+	end)
+	row("SlowMode", "Slow Mode", 76, false, function(on)
+		Runner.slow = on
+	end)
+end
+
 function Panels.start()
 	buildIndex()
 	buildRebirth()
@@ -1040,11 +1059,9 @@ function Panels.start()
 	-- And everything for game money
 	buildItems()
 	buildSkins()
-	local from = Vector3.zero -- where you opened the skins. Walk off and they close.
-	Hud.onButton.Skins = function()
-		local root = Runner.body()
-		from = if root then root.Position else from
-		Panels.show("Skins")
+	buildSettings()
+	Hud.onButton.Settings = function()
+		toggle("Settings")
 	end
 	Hud.onButton.Shop = function()
 		toggle("Shop")
@@ -1117,9 +1134,6 @@ function Panels.start()
 					now = name
 				end
 			end
-		end
-		if open == "Skins" and (not root or Runner.racing or (root.Position - from).Magnitude > 16) then
-			Panels.close()
 		end
 		if now ~= inside then
 			if inside and open == inside then

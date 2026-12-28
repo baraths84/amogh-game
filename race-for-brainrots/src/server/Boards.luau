@@ -76,7 +76,7 @@ local function label(parent: Instance, x: number, y: number, w: number, text: st
 	new.BackgroundTransparency = 1
 	new.Position = UDim2.fromScale(x, y)
 	new.Size = UDim2.fromScale(w, 0.088)
-	new.FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json")
+	new.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
 	new.TextScaled = true
 	new.TextColor3 = color
 	new.TextXAlignment = align

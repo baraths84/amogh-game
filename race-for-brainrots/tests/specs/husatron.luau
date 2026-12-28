@@ -95,6 +95,18 @@ check("a bot in his way loses its brainrots", bot.state == "flung" and #bot.carr
 check("and he keeps chasing you", r.hus.mode == "chase")
 w.run(3, nil, root, hum)
 check("and are thrown back", bot.d < 3080)
+-- On a slow connection he touches you on your screen before the server sees it
+setUp(2400, { "egg" })
+r.hus.mode, r.hus.d, r.hus.x = "chase", 2382, 0
+local had = r.caught
+w.ask(p, "touched")
+check("a touch on your own screen counts", r.caught == had + 1 and #r.carry == 0)
+w.ask(p, "touched")
+check("but only once", r.caught == had + 1)
+setUp(2400, { "egg" })
+r.hus.mode, r.hus.d = "chase", 1900
+w.ask(p, "touched")
+check("and not from far away", r.caught == had + 1)
 r.start -= 200
 w.run(0.2)
 check("the end comes no matter what", s.race == nil)

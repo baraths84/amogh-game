@@ -12,9 +12,10 @@ local function rgb(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
 end
 
+local BLACK = rgb(0, 0, 0)
 local Ui = {
 	White = rgb(255, 255, 255),
-	Ink = rgb(22, 20, 32),
+	Ink = rgb(10, 10, 18),
 	Panel = rgb(46, 52, 82),
 	Cell = rgb(68, 76, 116),
 	Green = rgb(64, 210, 82),
@@ -26,8 +27,7 @@ local Ui = {
 	Grey = rgb(124, 132, 156),
 	Money = rgb(110, 255, 120),
 }
-Ui.Font = Font.new("rbxasset://fonts/families/FredokaOne.json")
-Ui.Fat = Font.new("rbxasset://fonts/families/LuckiestGuy.json") -- titles and the names of buttons
+Ui.Font = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
 
 function Ui.round(parent: Instance, radius: number)
 	local corner = parent:FindFirstChildOfClass("UICorner") or Instance.new("UICorner") -- a second one wouldn't count
@@ -81,7 +81,7 @@ function Ui.text(name: string, words: string, position: UDim2, size: UDim2, text
 	new.TextColor3 = color or Ui.White
 	new.Text = words
 	new.TextWrapped = true
-	Ui.edge(new, math.clamp(textSize / 10, 1.5, 4))
+	Ui.edge(new, math.clamp(textSize / 10, 1.5, 4), BLACK)
 	new.Parent = parent
 	return new
 end
@@ -119,22 +119,43 @@ function Ui.say(button: TextButton, words: string)
 	(button:FindFirstChild("Words") :: TextLabel).Text = words
 end
 
--- A big picture with a bold name over its lower edge, and no box
-function Ui.icon(name: string, words: string, picture: string, position: UDim2, size: number, parent: Instance, most: number): TextButton
+-- Words that get smaller until they fit, but never bigger than most
+function Ui.fit(label: TextLabel, most: number): TextLabel
+	label.TextScaled = true -- needs TextWrapped to stay on: turning that off turns this off too
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = most
+	limit.Parent = label
+	return label
+end
+
+-- A square with studs, a picture, and its name over the lower edge
+function Ui.tile(name: string, words: string, picture: string, position: UDim2, size: number, color: Color3, parent: Instance): TextButton
 	local new = Instance.new("TextButton")
 	new.Name = name
 	new.Text = ""
-	new.BackgroundTransparency = 1
+	new.AutoButtonColor = true
+	new.BackgroundColor3 = color
+	new.BorderSizePixel = 0
 	new.Position, new.Size = position, UDim2.fromOffset(size, size)
-	-- A slightly bigger dark copy behind it makes the outline
-	Ui.model(picture, UDim2.fromScale(-0.05, -0.1), UDim2.fromScale(1.1, 1.1), new, true)
-	Ui.model(picture, UDim2.fromScale(0, -0.05), UDim2.fromScale(1, 1), new)
-	local label = Ui.text("Words", words, UDim2.new(0, 0, 1, -size * 0.32), UDim2.new(1, 0, 0, size * 0.34), 30, new)
-	label.FontFace = Ui.Fat
-	label.TextScaled = true -- needs TextWrapped to stay on: turning that off turns this off too
-	local limit = Instance.new("UITextSizeConstraint") -- so buttons side by side have words of one size
-	limit.MaxTextSize = most
-	limit.Parent = label
+	Ui.round(new, size * 0.13)
+	Ui.edge(new, size * 0.045, BLACK).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	for i = 0, 15 do
+		local stud = Instance.new("Frame")
+		stud.Name = "Stud"
+		stud.Position = UDim2.fromScale(0.07 + i % 4 * 0.24, 0.07 + i // 4 * 0.24)
+		stud.Size = UDim2.fromScale(0.14, 0.14)
+		stud.BackgroundColor3 = color:Lerp(Ui.White, 0.16)
+		stud.BorderSizePixel = 0
+		Ui.round(stud, 2)
+		local rim = Ui.edge(stud, 1, color:Lerp(BLACK, 0.3))
+		rim.Transparency = 0.35
+		stud.Parent = new
+	end
+	-- A slightly bigger dark copy behind the picture makes its outline
+	Ui.model(picture, UDim2.fromScale(0.08, -0.01), UDim2.fromScale(0.84, 0.84), new, true)
+	Ui.model(picture, UDim2.fromScale(0.13, 0.04), UDim2.fromScale(0.74, 0.74), new)
+	-- Inside the tile, and small enough that the longest one fits, so all are the same size
+	Ui.fit(Ui.text("Words", words, UDim2.fromScale(0.03, 0.7), UDim2.fromScale(0.94, 0.25), 30, new), math.floor(size * 0.16 + 0.5))
 	new.Parent = parent
 	new.Activated:Connect(function()
 		Ui.bounce(new)
@@ -142,6 +163,13 @@ function Ui.icon(name: string, words: string, picture: string, position: UDim2, 
 			Ui.click()
 		end
 	end)
+	return new
+end
+
+-- The little square button with a plus
+function Ui.plus(name: string, position: UDim2, size: number, color: Color3, parent: Instance): TextButton
+	local new = Ui.button(name, "+", position, UDim2.fromOffset(size, size), Vector2.new(0, 0.5), color, parent, math.floor(size * 0.86))
+	Ui.round(new, size * 0.24)
 	return new
 end
 

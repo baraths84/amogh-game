@@ -6,8 +6,8 @@ local Workspace = game:GetService("Workspace")
 
 local Runner = require(script.Parent.Runner)
 
-local COUNT, GAP = 9, 7
-local COLOR = Color3.fromRGB(255, 226, 60)
+local COUNT, GAP = 60, 2.6
+local COLOR = Color3.fromRGB(255, 255, 255)
 
 local Arrow = {}
 local target: Vector3? = nil
@@ -39,7 +39,7 @@ function Arrow.start(font: Font)
 	folder = Instance.new("Folder")
 	folder.Name = "Arrow"
 	for i = 1, COUNT do
-		marks[i] = { bar(Vector3.new(3, 0.12, 0.9)), bar(Vector3.new(3, 0.12, 0.9)) }
+		marks[i] = { bar(Vector3.new(1.5, 0.1, 0.5)), bar(Vector3.new(1.5, 0.1, 0.5)) }
 	end
 	big = { bar(Vector3.new(1.8, 5, 1.8)), bar(Vector3.new(4.4, 1.6, 1.8)), bar(Vector3.new(4.4, 1.6, 1.8)) }
 	gui = Instance.new("BillboardGui")
@@ -64,8 +64,8 @@ function Arrow.start(font: Font)
 		if not to or not root then
 			return
 		end
-		local from = Vector3.new(root.Position.X, 0.45, root.Position.Z)
-		local flat = Vector3.new(to.X, 0.45, to.Z)
+		local from = Vector3.new(root.Position.X, 0.3, root.Position.Z)
+		local flat = Vector3.new(to.X, 0.3, to.Z)
 		local far = (flat - from).Magnitude
 		local time = os.clock()
 		local way = if far > 0.5 then CFrame.lookAt(from, flat) else CFrame.new(from)
@@ -76,7 +76,7 @@ function Arrow.start(font: Font)
 			for s, part in pair do
 				local side = if s == 1 then -1 else 1
 				part.Transparency = if seen then 0.1 else 1
-				part.CFrame = at * CFrame.new(side * 0.95, 0, 0) * CFrame.Angles(0, side * -0.7, 0)
+				part.CFrame = at * CFrame.new(side * 0.48, 0, 0) * CFrame.Angles(0, side * -0.7, 0)
 			end
 		end
 		local top = CFrame.new(to.X, to.Y + 9 + math.sin(time * 4) * 1.2, to.Z) * CFrame.Angles(0, time, 0)

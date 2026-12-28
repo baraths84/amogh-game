@@ -12,11 +12,13 @@ local Config = require(Shared:WaitForChild("Config"))
 local Bases = require(script.Bases)
 local Boards = require(script.Boards)
 local Course = require(script.Course)
+local Party = require(script.Party)
 local Race = require(script.Race)
 local Saves = require(script.Saves)
 local Sessions = require(script.Sessions)
 local Shop = require(script.Shop)
 local Store = require(script.Store)
+local Trainer = require(script.Trainer)
 local Trades = require(script.Trades)
 local Weather = require(script.Weather)
 
@@ -67,6 +69,9 @@ local function onCharacter(player: Player, character: Model)
 		task.wait() -- after Roblox has put them at the spawn
 		if session.race then
 			Race.returned(session)
+		elseif session.fresh then
+			session.fresh = false
+			send(player, CFrame.new(0, 4, 40)) -- right in front of the race, looking in
 		else
 			send(player, Bases.home(session.plot))
 		end
@@ -98,7 +103,7 @@ local function onJoin(player: Player)
 	stats.Parent = player
 	local session: Sessions.Session = {
 		player = player, data = data, plot = Bases.claim(player), race = nil, passes = {},
-		dirty = true, built = "", nextGate = 0, friends = Config.Bots, asked = 0,
+		dirty = true, built = "", nextGate = 0, friends = Config.Bots, asked = 0, friendBoost = 0, fresh = data.seen == 0,
 	}
 	Sessions.all[player] = session
 	Store.check(session)
@@ -164,6 +169,10 @@ local ACTIONS: { [string]: (Sessions.Session, any, any) -> () } = {
 			Shop.level(session, slot)
 		end
 	end,
+	trainer = Trainer.buy,
+	huss = Race.huss,
+	sprint = Race.sprint,
+	touched = Race.touched,
 	best = Shop.best,
 	sell = function(session, id)
 		if not Trades.busy(session.player) then
@@ -207,6 +216,8 @@ Store.start()
 Race.start()
 Weather.start()
 Boards.start()
+Party.start()
+Trainer.start()
 Players.PlayerAdded:Connect(onJoin)
 Players.PlayerRemoving:Connect(onLeave)
 for _, player in Players:GetPlayers() do
@@ -226,6 +237,8 @@ task.spawn(function()
 				local gap, size = at - Entry.Position, Entry.Size
 				if now >= session.nextGate and not Trades.busy(player) and math.abs(gap.X) < size.X / 2 and math.abs(gap.Y) < size.Y / 2 + 2 and math.abs(gap.Z) < size.Z / 2 then
 					Race.begin(session)
+				elseif now >= session.nextGate and at.Z < -24 then -- nobody belongs on the track without a race
+					send(player, Bases.home(session.plot))
 				else
 					Bases.stand(session, at - Vector3.new(0, 3, 0))
 				end

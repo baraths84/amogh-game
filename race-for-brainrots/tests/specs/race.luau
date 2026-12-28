@@ -13,13 +13,13 @@ check("yours is marked", w.workspace.Bases.Base1.Sign:FindFirstChild("Yours") ~=
 check("the base has 10 open slots from the start", w.shared("Economy").slots(0) == 10 and w.workspace.Bases.Base1.Slots:FindFirstChild("Pad10") ~= nil and not w.workspace.Bases.Base1.Slots:FindFirstChild("Pad11"))
 check("the sign has their name", w.workspace.Bases.Base1.Sign.SurfaceGui.Words.Text == "Tester7's Base")
 local home = w.workspace.Bases.Base1.CollectMat.Position
-check("they spawn on their COLLECT ZONE", (Vector3.new(root.Position.X, 0, root.Position.Z) - Vector3.new(home.X, 0, home.Z)).Magnitude < 1)
-check("and look at their base", (w.workspace.CurrentCamera.CFrame.LookVector - (w.shared("Plots").place(1).LookVector * -1)).Magnitude < 0.5)
+check("the very first time they stand in front of the race", math.abs(root.Position.X) < 2 and root.Position.Z > 25 and root.Position.Z < 50)
+check("and look into it", w.workspace.CurrentCamera.CFrame.LookVector.Z < -0.8)
 local arrow = w.workspace:FindFirstChild("Arrow")
 check("an arrow shows the way to the race", arrow ~= nil)
 local side = {}
 for _, one in gui.Side:GetChildren() do if one:IsA("TextButton") then table.insert(side, one.Name) end end
-check("on the left are Shop, Index, Rebirth, Trade and Slow Mode", table.concat(side, ",") == "Shop,Index,Rebirth,Trade,SlowMode")
+check("on the left are Shop, Index, Rebirth, and Trade", table.concat(side, ",") == "Shop,Index,Rebirth,Trade")
 
 root.Position = Vector3.new(0, 3, 6)
 w.run(0.3)
