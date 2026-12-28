@@ -1,6 +1,6 @@
 # Race for Brainrots: guide by stage
 
-Everything below is already in `race-for-brainrots.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
+Everything below is already in `race-for-brainrots-2.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
 
 **Before you start:** open the file in Roblox Studio and press **Play**. In Studio only, a purple **TEST** button at the top right gives money, levels, brainrots, a rebirth, +200 m in a race, or "5 seconds left".
 
@@ -14,17 +14,19 @@ Everything below is already in `race-for-brainrots.rbxl`. You don't have to past
 | ReplicatedStorage > Remotes (Folder) | Ask, State, Note, Race, Trade, Snap: how screens and server talk |
 | Workspace > Map | The plaza, entrance, shops, leaderboards and track |
 
-Bases are built by the game when a player joins, in Workspace > Bases.
+The 8 bases are built when the game starts, in Workspace > Bases, so you only see them while playing. A player who joins gets one of them.
 
 ## Stage 1: map and bases
 - **Scripts:** Server > Bases. Shared > Plots (where things stand), Zones (the 7 valleys).
 - **Objects:** Workspace > Map > Plaza, Gate, SpeedShop, StrengthShop, Boards, Track.
-- **Test:** press Play. You see the race entrance, a shop on each side, and your base in the half circle with your name on it.
+- **Test:** press Play. You see the race entrance, a shop on each side, and when you turn around, 8 bases in a half circle. Yours has your name on it and YOUR BASE floating above.
 
 ## Stage 2: the race
 - **Scripts:** Server > Race, Course, Guard. Client > RaceView, Runner, Arrow.
 - **Objects:** Map > Gate > Entry (invisible, starts the race).
 - **Test:** follow the arrow and walk in. After 3, 2, 1 the clock runs from 2:00 to 0:00 and you're back by your base. The RACE button does the same.
+- **Leaving early:** walk back over the green EXIT mat at the start. You keep what you carry, but get no prize money.
+- **Hus:** press Shift (or Q, or the HUSS button) for a quick burst sideways. You can do it every 2 seconds.
 
 ## Stage 3: racers
 - **Scripts:** Server > Racers. Client > Friends.
@@ -32,7 +34,7 @@ Bases are built by the game when a player joins, in Workspace > Bases.
 
 ## Stage 4: the Husatron
 - **Scripts:** Server > Husatron. Numbers in Shared > Config > `Husatron`.
-- **Test:** stand still in a race. He bonks you, your newest brainrot is gone, and you fly 30 to 80 meters back. Tap a brainrot card while he's close: he stops to eat it.
+- **Test:** stand still in a race. He bonks you, everything on your head is gone, and you fly 30 to 80 meters back. Tap a brainrot card while he's close: he stops to eat it.
 - **To change his look or name:** his model is `MAKE.husatron` in Shared > Looks, his sounds are `Tung` and `Bonk` in Client > Sounds, and what he shouts is `Calls` in Config. His name is in the texts of Client > Hud and RaceView.
 
 ## Stage 5: carrying
@@ -49,7 +51,7 @@ Bases are built by the game when a player joins, in Workspace > Bases.
 
 ## Stage 8: screen and animations
 - **Scripts:** Client > Hud, Panels, Ui, Rig, Displays, Skies, Sounds.
-- **Test:** press every button. In Studio's Device Emulator, pick a phone: there's a DASH button in races. On a computer, dash is Q.
+- **Test:** press every button. In Studio's Device Emulator, pick a phone: there's a HUSS button in races.
 
 ## Stage 9: saving, trading, rebirths
 - **Scripts:** Server > Saves, Data, Trades, Boards, Store.
@@ -58,7 +60,7 @@ Bases are built by the game when a player joins, in Workspace > Bases.
 - **Test rebirths:** TEST > "Rebirth". Rebirth 1 opens floor 2 with 5 slots, and 2, 3 and 4 each add one on the door side. Rebirth 5 opens floor 3 the same way.
 
 ## Stage 10: testing
-- The code comes with 154 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
+- The code comes with 174 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
 - In Studio, open View > Output. Send any red text to Claude.
 
 # Publish

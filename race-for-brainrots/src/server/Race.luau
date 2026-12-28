@@ -23,6 +23,8 @@ local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local STEP = 1 / 15
 local START_D = 18 -- where the player lines up, just past the line
 local HEIGHT = 3.5
+local EXIT_D = 11 -- back here, by the entrance, you leave the race
+local AWAY_D = 40 -- but only after getting at least this far
 
 export type Race = {
 	session: Sessions.Session,
@@ -41,6 +43,7 @@ export type Race = {
 	flungTo: number?, -- where they should be when they land
 	safeUntil: number,
 	boostUntil: number,
+	away: boolean, -- has left the start area, so coming back means leaving
 	random: Random,
 	over: boolean,
 }
@@ -108,7 +111,7 @@ function Race.begin(session: Sessions.Session): boolean
 	local race: Race = {
 		session = session, start = start, pickups = {}, coming = {}, nextPickup = 1, bots = {},
 		hus = Husatron.new(start), guard = Guard.new(START_D, 0), carry = {}, best = 0, bestAt = start, caught = 0,
-		flungUntil = 0, safeUntil = 0, boostUntil = 0, random = random, over = false,
+		flungUntil = 0, safeUntil = 0, boostUntil = 0, away = false, random = random, over = false,
 	}
 	local roll = roller(race)
 	for i = 1, session.friends do
@@ -218,6 +221,29 @@ function Race.toss(session: Sessions.Session, index: any)
 	Remotes.Race:FireClient(session.player, "tossed", kind, race.guard.d - 5, race.guard.x, fooled)
 end
 
+-- Walked back out through the entrance. The race is over for them, without a prize,
+-- and they keep what they carry.
+local function leave(race: Race)
+	race.over = true
+	running[race] = nil
+	local session = race.session
+	local player, data = session.player, session.data
+	session.race = nil
+	data.races += 1
+	data.best = math.max(data.best, math.floor(race.best / Config.StudsPerMeter))
+	for _, kind in race.carry do
+		table.insert(data.holding, kind)
+	end
+	session.dirty = true
+	session.nextGate = Workspace:GetServerTimeNow() + 2
+	player:SetAttribute("Racing", nil)
+	local character = player.Character
+	if character and rootOf(player) then
+		character:PivotTo(CFrame.lookAt(Vector3.new(0, HEIGHT, 18), Vector3.new(0, HEIGHT, 60)))
+	end
+	Remotes.Race:FireClient(player, "left", race.carry)
+end
+
 local function finish(race: Race)
 	race.over = true
 	running[race] = nil
@@ -299,6 +325,12 @@ local function step(race: Race, now: number, dt: number)
 			if inside and Guard.allow(guard, now, dt, d, x, speed) then
 				if d > race.best then
 					race.best, race.bestAt = d, now
+				end
+				if d > AWAY_D then
+					race.away = true
+				elseif race.away and d < EXIT_D then
+					leave(race)
+					return
 				end
 			elseif now >= guard.trustUntil then
 				put(session.player, guard.d, guard.x)

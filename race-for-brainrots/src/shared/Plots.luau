@@ -19,13 +19,15 @@ local Plots = {
 }
 
 local FIRST_RING = 8
+Plots.Count = FIRST_RING -- this many always stand there, also when nobody lives in them
+local ORDER = { 4, 5, 3, 6, 2, 7, 1, 8 } -- the middle ones are given away first
 local ROWS = { -20, -10, 0, 10, 20 }
 -- On the upper floors, the side with the door has room for three
 local DOOR_ROWS = { { -20, 10, 20 }, { -20, -10, 0 } }
 
 -- The first eight stand in a half circle. If a server is bigger, the rest go behind.
 function Plots.place(index: number): CFrame
-	local radius, angle = 178, 11 + (index - 1) * 158 / (FIRST_RING - 1)
+	local radius, angle = 178, 11 + ((ORDER[index] or 1) - 1) * 158 / (FIRST_RING - 1)
 	if index > FIRST_RING then
 		local spot = (index - FIRST_RING - 1) % 12
 		radius = 262 + math.floor((index - FIRST_RING - 1) / 12) * 80

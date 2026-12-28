@@ -7,7 +7,9 @@ local s = w.session(p)
 local Config = w.shared("Config")
 local gui = p.PlayerGui.Game
 
-check("a new player gets a base", #w.workspace.Bases:GetChildren() == 1 and s.plot == 1)
+check("a new player gets a base", w.workspace.Bases.Base1:GetAttribute("Owner") == 7 and s.plot == 1)
+check("all 8 bases stand there, also the empty ones", #w.workspace.Bases:GetChildren() == 8 and w.workspace.Bases.Base5.Sign.SurfaceGui.Words.Text == "Empty Base")
+check("yours is marked", w.workspace.Bases.Base1.Sign:FindFirstChild("Yours") ~= nil)
 check("the base has 10 open slots from the start", w.shared("Economy").slots(0) == 10 and w.workspace.Bases.Base1.Slots:FindFirstChild("Pad10") ~= nil and not w.workspace.Bases.Base1.Slots:FindFirstChild("Pad11"))
 check("the sign has their name", w.workspace.Bases.Base1.Sign.SurfaceGui.Words.Text == "Tester7's Base")
 local arrow = w.workspace:FindFirstChild("Arrow")

@@ -138,7 +138,6 @@ function Bases.build(session: Sessions.Session)
 	if session.built == look then
 		return
 	end
-	session.built = look
 	local old = models[session.plot]
 	local style = STYLES[data.tier]
 	local frame = Plots.place(session.plot)
@@ -209,8 +208,35 @@ function Bases.build(session: Sessions.Session)
 	models[session.plot] = model
 	Bases.show(session)
 	model.Parent = folder
+	session.built = look
 	if old then
 		old:Destroy()
+	end
+end
+
+-- A base nobody lives in yet, so the half circle is never bare
+function Bases.empty(plot: number)
+	local style, frame = STYLES[1], Plots.place(plot)
+	local model = Instance.new("Model")
+	model.Name = `Base{plot}`
+	buildFloor(model, frame, 1, 1, style)
+	for index = 1, Config.FirstFloorSlots do
+		local spot = Plots.Spots[index]
+		part(model, frame, "Slab", spot.slot + Vector3.new(0, 0.2, 0), Vector3.new(7.6, 0.4, 7.6), rgb(206, 212, 226), false)
+		part(model, frame, "Mat", spot.pad + Vector3.new(0, 0.15, 0), Vector3.new(Plots.PadSize, 0.3, Plots.PadSize), GREEN, false)
+	end
+	local sign = part(model, frame, "Sign", Vector3.new(0, 12.6, -Plots.Depth / 2 - 2.6), Vector3.new(28, 6, 0.8), style.sign, false)
+	sign.TopSurface = Enum.SurfaceType.Smooth
+	words(sign, Enum.NormalId.Front, "Empty Base", WHITE)
+	models[plot] = model
+	model.Parent = folder
+end
+
+function Bases.start()
+	for plot = 1, Plots.Count do
+		if not models[plot] then
+			Bases.empty(plot)
+		end
 	end
 end
 
@@ -250,6 +276,9 @@ function Bases.release(session: Sessions.Session)
 	models[session.plot] = nil
 	if model then
 		model:Destroy()
+	end
+	if session.plot <= Plots.Count then
+		Bases.empty(session.plot)
 	end
 end
 

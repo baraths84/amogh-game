@@ -35,10 +35,18 @@ setUp(1200, { "egg", "king", "cube" })
 r.hus.mode, r.hus.target, r.hus.d, r.hus.x, r.hus.rethinkAt = "chase", 0, 1150, 0, 1e12
 local dBefore, all = 1200, 0
 for _, bot in r.bots do all += #bot.carry end
+w.remotes.Race:FireClient(p, "carry", r.carry)
+local function onHead()
+	local count = 0
+	for _, one in w.workspace:GetChildren() do if one.Name == "MyPile" then count += 1 end end
+	return count
+end
+check("three stand on their head", onHead() == 3)
 hum.MoveDirection = Vector3.zero
 w.run(3, function() return if r.caught > 0 then "stop" else nil end, root, hum)
 check("he catches someone who stands still", r.caught == 1)
-check("the newest brainrot is destroyed", table.concat(r.carry, ",") == "egg,king")
+check("everything they carried is destroyed", #r.carry == 0)
+check("nothing is left on their head", onHead() == 0)
 local after = 0
 for _, bot in r.bots do after += #bot.carry end
 check("it goes to nobody", after - all <= 1 and #s.data.holding == 0 and #s.data.items == 0)
@@ -67,7 +75,7 @@ local bot = r.bots[1]
 bot.d, bot.x, bot.carry, bot.state, bot.safeUntil = 3000, 0, { "egg", "bee" }, "run", 0
 r.hus.mode, r.hus.target, r.hus.d, r.hus.x = "chase", 1, 2996, 0
 w.run(0.2, nil, root, hum)
-check("bots get caught and lose one", bot.state == "flung" and #bot.carry == 1)
+check("bots get caught and lose theirs", bot.state == "flung" and #bot.carry == 0)
 w.run(3, nil, root, hum)
 check("and are thrown back", bot.d < 2950)
 r.start -= 200

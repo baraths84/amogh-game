@@ -6,12 +6,12 @@ local Workspace = game:GetService("Workspace")
 local Looks = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Looks"))
 local Rig = require(script.Parent.Rig)
 
-export type Stack = { rigs: { Rig.Rig }, kinds: { string }, scale: number, most: number }
+export type Stack = { rigs: { Rig.Rig }, kinds: { string }, scale: number, most: number, name: string }
 
 local Stack = {}
 
-function Stack.new(scale: number, most: number): Stack
-	return { rigs = {}, kinds = {}, scale = scale, most = most }
+function Stack.new(scale: number, most: number, name: string?): Stack
+	return { rigs = {}, kinds = {}, scale = scale, most = most, name = name or "Pile" }
 end
 
 -- Changes only what's different, so grabbing one more is cheap
@@ -26,6 +26,7 @@ function Stack.set(stack: Stack, kinds: { string })
 	end
 	for i = #stack.rigs + 1, count do
 		stack.rigs[i] = Rig.new(Looks.get(kinds[i]), Workspace, stack.scale)
+		stack.rigs[i].folder.Name = stack.name
 		stack.kinds[i] = kinds[i]
 	end
 end

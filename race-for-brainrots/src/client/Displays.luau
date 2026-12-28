@@ -24,17 +24,17 @@ local function tag(kind: string, income: number, height: number, parent: BasePar
 	local one = Brainrots.ById[kind]
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Tag"
-	gui.Size = UDim2.fromScale(9, 3.3)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, height + 2, 0)
+	gui.Size = UDim2.fromScale(9, 3.6)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, height + 2.4, 0)
 	gui.MaxDistance = 48
 	gui.LightInfluence = 0
 	local function line(words: string, y: number, tall: number, color: Color3)
 		local label = Ui.text("Line", words, UDim2.fromScale(0, y), UDim2.fromScale(1, tall), 20, gui, color)
 		label.TextScaled = true
 	end
-	line(one.name, 0, 0.36, Ui.White)
-	line(one.rarity, 0.35, 0.32, Brainrots.RarityById[one.rarity].color)
-	line(`${Economy.short(income)}/s`, 0.67, 0.33, Ui.Money)
+	line(one.name, 0.02, 0.34, Ui.White)
+	line(one.rarity, 0.36, 0.29, Brainrots.RarityById[one.rarity].color)
+	line(`${Economy.short(income)}/s`, 0.66, 0.31, Ui.Money)
 	gui.Parent = parent
 	return gui
 end
@@ -143,7 +143,29 @@ local function onSlab(slab: BasePart)
 	draw(slab)
 end
 
+-- Words high over your own base that you can see from anywhere
+local function mark(base: Instance)
+	local sign = base:WaitForChild("Sign", 10) :: BasePart?
+	if not sign then
+		return
+	end
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Yours"
+	gui.Size = UDim2.fromOffset(150, 34)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, 11, 0)
+	gui.AlwaysOnTop = true
+	gui.LightInfluence = 0
+	Ui.text("Words", "YOUR BASE", UDim2.new(), UDim2.fromScale(1, 1), 25, gui, Ui.Yellow)
+	gui.Parent = sign
+end
+
 local function onBase(base: Instance)
+	local owner = base:GetAttribute("Owner")
+	if not owner then
+		return -- an empty one
+	elseif owner == Players.LocalPlayer.UserId then
+		task.spawn(mark, base)
+	end
 	local slots = base:WaitForChild("Slots")
 	for _, slab in slots:GetChildren() do
 		onSlab(slab :: BasePart)
@@ -151,7 +173,7 @@ local function onBase(base: Instance)
 	slots.ChildAdded:Connect(function(slab)
 		onSlab(slab :: BasePart)
 	end)
-	if base:GetAttribute("Owner") ~= Players.LocalPlayer.UserId then
+	if owner ~= Players.LocalPlayer.UserId then
 		local button = base:WaitForChild("UpgradeButton", 10)
 		local prompt = button and button:WaitForChild("Prompt", 10) :: ProximityPrompt?
 		if prompt then

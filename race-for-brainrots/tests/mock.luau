@@ -60,6 +60,7 @@ v3.__add = function(a, b) return Vector3.new(a.X + b.X, a.Y + b.Y, a.Z + b.Z) en
 v3.__sub = function(a, b) return Vector3.new(a.X - b.X, a.Y - b.Y, a.Z - b.Z) end
 v3.__mul = function(a, n) return Vector3.new(a.X * n, a.Y * n, a.Z * n) end
 Vector3.zero = Vector3.new()
+Vector3.xAxis, Vector3.zAxis = Vector3.new(1, 0, 0), Vector3.new(0, 0, 1)
 Vector3.one = Vector3.new(1, 1, 1)
 
 v3.__unm = function(a) return Vector3.new(-a.X, -a.Y, -a.Z) end

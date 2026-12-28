@@ -1,6 +1,6 @@
 --!strict
 -- How your own character moves. In a race you build up speed, sharp turns cost
--- some, Q or the DASH button jumps you sideways, and brainrots weigh you down.
+-- some, Shift, Q or the HUSS button makes you huss sideways, and brainrots weigh you down.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -25,7 +25,8 @@ Runner.flying = false -- being flung
 
 local slow: { Patch }, boosts: { Patch } = {}, {}
 local pace, boostUntil, dashUntil = 0, 0, 0
-local dashWay, lastWay = Vector3.zero, Vector3.zero
+local lastWay = Vector3.zero
+local push: LinearVelocity? = nil -- what shoves you during a huss
 
 local function body(): (BasePart?, Humanoid?)
 	local character = Players.LocalPlayer.Character
@@ -50,6 +51,9 @@ function Runner.weigh(kinds: { string })
 	Runner.share = Economy.weightShare(Economy.weights(kinds), if state then state.strength else 0)
 end
 
+Runner.onHuss = nil :: (() -> ())?
+
+-- HUSS! A burst sideways with A or D, or straight ahead
 function Runner.dash()
 	local root, humanoid = body()
 	local now = os.clock()
@@ -60,9 +64,39 @@ function Runner.dash()
 	if way.Magnitude < 0.1 then
 		way = root.CFrame.LookVector
 	end
-	dashWay = Vector3.new(way.X, 0, way.Z).Unit
-	dashUntil, Runner.dashAt = now + 0.16, now + Config.DashWait
-	Sounds.play("Whoosh", 0.7, 1.5)
+	-- Mostly sideways if they're steering at all, as that's what shakes him off
+	if math.abs(way.X) > 0.3 then
+		way = Vector3.new(math.sign(way.X), 0, way.Z * 0.45)
+	end
+	way = Vector3.new(way.X, 0, way.Z).Unit
+	dashUntil, Runner.dashAt = now + Config.DashSeconds, now + Config.DashWait
+	if push then
+		push:Destroy()
+	end
+	-- A force does this, because walking would fight a speed that's only set
+	local grip = root:FindFirstChild("HussGrip") :: Attachment?
+	if not grip then
+		local new = Instance.new("Attachment")
+		new.Name = "HussGrip"
+		new.Parent = root
+		grip = new
+	end
+	local new = Instance.new("LinearVelocity")
+	new.Name = "Huss"
+	new.Attachment0 = grip
+	new.RelativeTo = Enum.ActuatorRelativeTo.World
+	new.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+	new.PrimaryTangentAxis, new.SecondaryTangentAxis = Vector3.xAxis, Vector3.zAxis
+	local speed = Config.DashStuds / Config.DashSeconds
+	new.PlaneVelocity = Vector2.new(way.X, way.Z) * speed
+	new.MaxForce = 1e6
+	new.Parent = root
+	push = new
+	Sounds.play("Whoosh", 0.9, 1.5)
+	Sounds.play("Tung", 0.6, 1.6)
+	if Runner.onHuss then
+		Runner.onHuss()
+	end
 end
 
 -- Tumbles through the air to where the Husatron threw you
@@ -120,6 +154,10 @@ function Runner.start()
 		end
 	end)
 	RunService.PreSimulation:Connect(function(dt)
+		if push and (os.clock() >= dashUntil or Runner.flying) then
+			push:Destroy()
+			push = nil
+		end
 		local root, humanoid = body()
 		local state = State.now
 		if not root or not humanoid or not state or Runner.flying then
@@ -162,10 +200,6 @@ function Runner.start()
 		end
 		humanoid.WalkSpeed = speed
 		Runner.speed = if way.Magnitude > 0.1 then speed else 0
-		if now < dashUntil then
-			local push = dashWay * (Config.DashStuds / 0.16)
-			root.AssemblyLinearVelocity = Vector3.new(push.X, root.AssemblyLinearVelocity.Y, push.Z)
-		end
 	end)
 end
 

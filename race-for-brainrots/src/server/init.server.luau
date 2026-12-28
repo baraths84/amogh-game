@@ -57,6 +57,8 @@ local function onCharacter(player: Player, character: Model)
 		task.wait() -- after Roblox has put them at the spawn
 		if session.race then
 			Race.returned(session)
+		elseif session.data.races > 0 then -- they know the way to the race, so they start at home
+			character:PivotTo(Bases.front(session.plot))
 		end
 	end
 end
@@ -171,6 +173,7 @@ if RunService:IsStudio() then
 	require(script.TestMenu).start(ACTIONS)
 end
 
+Bases.start()
 Store.start()
 Race.start()
 Boards.start()
@@ -213,6 +216,7 @@ task.spawn(function()
 		for _, session in Sessions.all do
 			session.asked = 0
 			Bases.grow(session, now - last)
+			Bases.build(session) -- does nothing if it stands there already
 			Bases.show(session)
 		end
 		last = now

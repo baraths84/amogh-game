@@ -159,7 +159,8 @@ local function wear(bot: Bot): boolean
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	humanoid.EvaluateStateMachine = false
-	bot.feet = root.Size.Y / 2 + humanoid.HipHeight
+	-- Old blocky avatars have no hip height, so their legs are measured
+	bot.feet = root.Size.Y / 2 + (if humanoid.RigType == Enum.HumanoidRigType.R6 then 2 else humanoid.HipHeight)
 	model.Parent = folder
 	local animator = humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator")
 	animator.Parent = humanoid
@@ -185,7 +186,7 @@ local function dress(bot: Bot)
 	elseif not bot.rig then
 		local rig = Rig.new(Looks.racer(bot.index * 7 + #bot.friend.name), folder, 0.95)
 		bot.rig = rig
-		bot.tag = nameTag(bot.friend.name, rig.parts[#rig.parts])
+		bot.tag = nameTag(bot.friend.name, rig.spot)
 	end
 end
 
@@ -212,7 +213,8 @@ local function drawBot(bot: Bot, dt: number, time: number)
 	local top: CFrame
 	local avatar, rig = bot.avatar, bot.rig
 	if avatar then
-		avatar:PivotTo(at * CFrame.new(0, bot.feet, 0) * turn)
+		local root = avatar:FindFirstChild("HumanoidRootPart") :: BasePart
+		root.CFrame = at * CFrame.new(0, bot.feet, 0) * turn -- the rest hangs on it
 		if bot.track then
 			bot.track:AdjustSpeed(if bot.state == 1 and not arc then math.clamp(speed / 16, 0, 2.6) else 0)
 		end
@@ -229,7 +231,7 @@ local function drawBot(bot: Bot, dt: number, time: number)
 		for _, one in bot.stack.rigs do
 			pile += one.height * 0.9
 		end
-		bot.tag.StudsOffsetWorldSpace = Vector3.new(0, 2.6 + pile, 0)
+		bot.tag.StudsOffsetWorldSpace = Vector3.new(0, (if bot.avatar then 2.6 else 7) + pile, 0)
 	end
 end
 
@@ -238,12 +240,12 @@ local function makeHusatron()
 	local rig = Rig.new(Looks.get("husatron"), folder, HUSATRON_SIZE)
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromScale(15, 3.6)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, 11, 0)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, rig.height + 3, 0)
 	gui.LightInfluence = 0
 	gui.MaxDistance = 260
 	local bubble = Ui.text("Words", "", UDim2.new(), UDim2.fromScale(1, 1), 40, gui, Ui.Yellow)
 	bubble.TextScaled = true
-	gui.Parent = rig.parts[11]
+	gui.Parent = rig.spot
 	hus = { rig = rig, move = mover(-Config.Husatron.StartBehind, 0), mode = "sleep", since = os.clock(), target = 0, speed = 0, phase = 0, beat = 0, face = 0, bubble = bubble, gui = gui, swingAt = -10 }
 end
 
@@ -355,7 +357,7 @@ local function showPickup(one: Pickup)
 	local rig = Rig.new(Looks.get(one.kind), folder, 0.95 + order * 0.05)
 	Rig.pose(rig, CFrame.new(one.x, 0, -one.d) * CFrame.Angles(0, math.pi, 0), {})
 	one.rig = rig
-	local tag = Displays.tag(one.kind, kind.income * (if State.now then State.now.bonus else 1), rig.height - rig.parts[1].Position.Y, rig.parts[1])
+	local tag = Displays.tag(one.kind, kind.income * (if State.now then State.now.bonus else 1), rig.height, rig.spot)
 	tag.MaxDistance = 130
 	if order >= 3 then -- a ring of light under the good ones
 		local ring = Instance.new("Part")
@@ -655,8 +657,8 @@ function EVENTS.caught(lost: { string }, d: number, x: number, toD: number, toX:
 		Sounds.play("Land", 0.6, 1.3)
 	end)
 	Sounds.play("Whoosh", 1, 0.8)
-	if lost[1] then
-		Hud.toast(`{Brainrots.ById[lost[1]].name} is gone! Run!`, "bad")
+	if #lost > 0 then
+		Hud.toast(if #lost == 1 then `{Brainrots.ById[lost[1]].name} is gone! Run!` else `All {#lost} brainrots are gone! Run!`, "bad")
 	else
 		Hud.toast("You got bonked! Run!", "bad")
 	end
@@ -694,6 +696,15 @@ function EVENTS.tossed(kind: string, d: number, x: number, fooled: boolean)
 	end
 end
 
+-- Turns the camera to where you've been put, so you see your base and not a wall
+local function lookAhead()
+	local root, camera = Runner.body(), Workspace.CurrentCamera
+	if root and camera then
+		local way = root.CFrame.LookVector
+		camera.CFrame = CFrame.lookAt(root.Position - way * 16 + Vector3.new(0, 9, 0), root.Position + way * 12)
+	end
+end
+
 local PLACES = { "1st", "2nd", "3rd", "4th", "5th", "6th" }
 function EVENTS.finish(info: any)
 	local names = {}
@@ -704,6 +715,16 @@ function EVENTS.finish(info: any)
 	Sounds.play(if info.place <= 3 then "Win" else "Go")
 	RaceView.results(info, names)
 	Stack.set(mine, info.kinds) -- still on your head until you're in the COLLECT ZONE
+	lookAhead()
+end
+
+-- Walked back out through the entrance
+function EVENTS.left(list: { string })
+	stop()
+	Sounds.play("Win")
+	Stack.set(mine, list)
+	Hud.toast(if #list > 0 then `You got out with {#list} brainrot{if #list > 1 then "s" else ""}!` else "You left the race", if #list > 0 then "big" else "info")
+	lookAhead()
 end
 
 function EVENTS.home(list: { string })
@@ -757,10 +778,17 @@ function RaceView.results(info: any, names: { [number]: string })
 end
 
 function RaceView.begin()
+	Runner.onHuss = function()
+		local root = Runner.body()
+		if root then
+			words(root.Position + Vector3.new(0, 5, 0), "HUSS!", Ui.White, 2.6)
+			pop(root.Position - Vector3.new(0, 2.4, 0), Color3.fromRGB(235, 230, 215), 6)
+		end
+	end
 	folder = Instance.new("Folder")
 	folder.Name = "Race"
 	folder.Parent = Workspace
-	mine = Stack.new(0.5, 10);
+	mine = Stack.new(0.5, 10, "MyPile");
 	(Remotes:WaitForChild("Race") :: RemoteEvent).OnClientEvent:Connect(function(what: string, ...: any)
 		local act = EVENTS[what]
 		if act then
@@ -774,7 +802,7 @@ function RaceView.begin()
 		local character = Players.LocalPlayer.Character
 		local head = character and character:FindFirstChild("Head") :: BasePart?
 		if head and #mine.rigs > 0 then
-			Stack.place(mine, head.CFrame * CFrame.new(0, head.Size.Y / 2, 0), os.clock(), if Runner.racing then 1.6 else 1)
+			Stack.place(mine, head.CFrame * CFrame.new(0, head.Size.Y / 2 + 0.35, 0), os.clock(), if Runner.racing then 1.6 else 1)
 		end
 	end))
 	-- Someone who left during a race and came back still carries what they won

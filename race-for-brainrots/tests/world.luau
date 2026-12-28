@@ -167,9 +167,8 @@ local function newWorld(records, options)
 			if root and humanoid and not humanoid.PlatformStand then
 				local way = humanoid.MoveDirection
 				if way.Magnitude > 0.05 then root.Position = root.Position + way * ((humanoid.WalkSpeed or 16) * dt) end
-				local push = root.AssemblyLinearVelocity
-				if push and push.Magnitude > 60 then root.Position = root.Position + push * dt end
-				root.AssemblyLinearVelocity = Vector3.zero
+				local huss = root:FindFirstChild("Huss")
+				if huss then root.Position = root.Position + Vector3.new(huss.PlaneVelocity.X, 0, huss.PlaneVelocity.Y) * dt end
 			end
 			steps.Heartbeat:Fire(dt)
 			steps.PreRender:Fire(dt)

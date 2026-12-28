@@ -240,7 +240,7 @@ end
 function Hud.racing(on: boolean)
 	race.Visible, side.Visible = on, not on
 	raceButton.Visible = not on
-	dash.Visible = on and touch
+	dash.Visible = on
 	purse.Visible = not on
 	center.Visible = false
 	tip.Visible = false
@@ -320,7 +320,7 @@ function Hud.start()
 	flow.Parent = cards
 	weight = Ui.text("Weight", "0 kg", UDim2.new(0.5, -170, 1, -126), UDim2.fromOffset(160, 30), 26, race)
 	speed = Ui.text("Speed", "", UDim2.new(0.5, 10, 1, -126), UDim2.fromOffset(160, 30), 26, race, Color3.fromRGB(130, 220, 255))
-	dash = Ui.button("Dash", "DASH", UDim2.new(1, -170, 1, -60), UDim2.fromOffset(110, 110), Vector2.new(1, 1), Ui.Blue, gui, 28)
+	dash = Ui.button("Dash", if touch then "HUSS" else "HUSS\n[Shift]", if touch then UDim2.new(1, -170, 1, -60) else UDim2.new(1, -24, 1, -24), UDim2.fromOffset(110, 110), Vector2.new(1, 1), Ui.Blue, gui, if touch then 30 else 25)
 	Ui.round(dash, 55)
 	dash.Visible = false
 	dash.Activated:Connect(Runner.dash)

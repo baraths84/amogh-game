@@ -14,15 +14,24 @@ export type Rig = {
 	joints: { [string]: Vector3 },
 	height: number,
 	out: { CFrame },
+	spot: Part, -- invisible and upright, at its feet. Name tags hang from it.
 }
 export type Pose = { [string]: CFrame }
 
 local Rig = {}
+local LIFT = 0.12 -- so soles stand on the grass and not in it
 
 function Rig.new(look: Looks.Look, parent: Instance, scale: number): Rig
 	local folder = Instance.new("Model")
 	folder.Name = "Rig"
-	local rig: Rig = { folder = folder, parts = {}, places = {}, groups = {}, joints = {}, height = look.height * scale, out = {} }
+	-- Roblox turns a tag's height together with the part it hangs from. Most pieces are
+	-- turned on their side, so tags on those ended up beside the feet, half in the ground.
+	local spot = Instance.new("Part")
+	spot.Name = "Spot"
+	spot.Anchored, spot.CanCollide, spot.CanTouch, spot.CanQuery, spot.CastShadow = true, false, false, false, false
+	spot.Transparency = 1
+	spot.Size = Vector3.new(0.2, 0.2, 0.2)
+	local rig: Rig = { folder = folder, parts = {}, places = {}, groups = {}, joints = {}, height = look.height * scale, out = {}, spot = spot }
 	for name, joint in look.joints do
 		rig.joints[name] = joint * scale
 	end
@@ -51,12 +60,17 @@ function Rig.new(look: Looks.Look, parent: Instance, scale: number): Rig
 		table.insert(rig.places, CFrame.new(piece.place.Position * scale) * piece.place.Rotation)
 		table.insert(rig.groups, piece.group)
 	end
+	spot.Parent = folder
+	table.insert(rig.parts, spot)
+	table.insert(rig.places, CFrame.new(0, 0.1, 0))
+	table.insert(rig.groups, "root")
 	folder.Parent = parent
 	return rig
 end
 
 -- Puts it at root, standing on root's position and facing where root looks
 function Rig.pose(rig: Rig, root: CFrame, pose: Pose)
+	root *= CFrame.new(0, LIFT, 0)
 	local frames: { [string]: CFrame } = {}
 	local body = pose.body
 	local base = root
@@ -68,7 +82,7 @@ function Rig.pose(rig: Rig, root: CFrame, pose: Pose)
 		local frame = frames[group]
 		if not frame then
 			local turn, joint = pose[group], rig.joints[group]
-			local from = if string.sub(group, 1, 3) == "leg" then root else base
+			local from = if group == "root" or string.sub(group, 1, 3) == "leg" then root else base
 			frame = if turn and joint and group ~= "body" then from * CFrame.new(joint) * turn * CFrame.new(-joint) else from
 			frames[group] = frame
 		end

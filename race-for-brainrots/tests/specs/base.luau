@@ -81,7 +81,7 @@ check("a better base isn't free", s.data.tier == 1)
 s.data.money = 1e12
 base().UpgradeButton.Prompt.Triggered:Fire(p)
 w.run(1.2)
-check("the base can be upgraded", s.data.tier == 2 and #w.workspace.Bases:GetChildren() == 1)
+check("the base can be upgraded", s.data.tier == 2 and #w.workspace.Bases:GetChildren() == 8)
 for _ = 1, 6 do base().UpgradeButton.Prompt.Triggered:Fire(p) end
 check("up to the last one", s.data.tier == #C.BaseTiers)
 -- Items

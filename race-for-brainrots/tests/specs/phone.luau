@@ -14,12 +14,12 @@ check("bases don't touch", closest > plots.Width + 12)
 for player, session in w.server("Sessions").all do w.server("Race").begin(session) end
 w.run(4)
 check("eight races at once", w.session(p).race ~= nil)
-check("the DASH button is there", gui.Dash.Visible)
+check("the HUSS button is there", gui.Dash.Visible)
 hum.MoveDirection = Vector3.new(1, 0, 0)
 local x = root.Position.X
 gui.Dash.Activated:Fire()
 w.run(0.3, nil, root, hum)
-check("and dashes", root.Position.X > x + 12)
+check("and husses", root.Position.X > x + 12)
 w.run(121)
 local all = true
 for _, session in w.server("Sessions").all do all = all and session.race == nil and session.data.races == 1 end
