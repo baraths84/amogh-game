@@ -462,7 +462,8 @@ function Deep.start(gui: Instance)
 		if known and now > known then
 			local lines = List.Chapters[now].after
 			if now == SURI then
-				lines = table.clone(List.Endings[player:GetAttribute("DeepEnd") :: string? or "home"].kairo)
+				local ending = List.Endings[player:GetAttribute("DeepEnd") :: string? or ""] or List.Endings.home
+				lines = table.clone(ending.kairo)
 				table.move(List.Stirring, 1, #List.Stirring, #lines + 1, lines)
 			end
 			task.spawn(function()

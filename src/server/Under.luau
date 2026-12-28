@@ -164,8 +164,8 @@ local function enter(player: Player, session: Sessions.Session, root: BasePart)
 	Live.count(player, "GoUnder")
 	session.data.underSeen += 1
 	visits[player] = { pad = Worlds.Under.start, near = 0, since = 0, told = 0 }
+	Sessions.publish(player) -- first, so the screen knows which visit this is when it goes dark
 	player:SetAttribute("World", "Under")
-	Sessions.publish(player)
 	put(player, Worlds.Under.start)
 	Sessions.notify(player, "You can't fly in the Under. Press MAIN WORLD to go back up any time", TEAL)
 	hunters()

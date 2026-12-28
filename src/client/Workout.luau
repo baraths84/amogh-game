@@ -235,7 +235,10 @@ local function showScreen(station: string?)
 	end
 	if camera and station and root and root:IsA("BasePart") then
 		camera.CameraType = Enum.CameraType.Scriptable
-		local from = (root.CFrame * CFrame.new(3.4, 3.2, -7.6)).Position
+		-- From the front, but from the side at the heavy bags, which hang in front of you
+		-- (the first from the left, since a barbell stands to its right)
+		local bag = string.match(station, "^Bag") ~= nil
+		local from = (root.CFrame * (if bag then CFrame.new(if station == "Bag1" then -7 else 7, 2.6, 0.6) else CFrame.new(3.4, 3.2, -7.6))).Position
 		local goal = CFrame.lookAt(from, root.Position + Vector3.new(0, 0.6, 0))
 		TweenService:Create(camera, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = goal }):Play()
 	elseif camera then

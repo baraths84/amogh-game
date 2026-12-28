@@ -2891,6 +2891,18 @@ do
 	server.fire(player, "World", "home")
 	check("she comes home, with an aura and a spirit", data.deepEnd == "home" and data.deep == 5 and data.owned.homeward == true and data.found.vow ~= nil)
 	server.fire(player, "World", "light")
+	do -- the ending is known by the time the chapter changes, or the screen tells the wrong one
+		data.deep, data.deepEnd = 4, ""
+		server.server("Sessions").publish(player)
+		data.deep, data.deepEnd = 5, "light"
+		local known
+		local listening = player:GetAttributeChangedSignal("Deep"):Connect(function() known = player:GetAttribute("DeepEnd") end)
+		server.server("Sessions").publish(player)
+		listening:Disconnect()
+		check("the ending is published before the chapter", known == "light")
+		data.deepEnd = "home"
+		server.server("Sessions").publish(player)
+	end
 	check("asked once", data.deepEnd == "home" and not data.owned.lastlight)
 
 	-- The Echo wakes up for the last fight

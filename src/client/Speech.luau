@@ -28,7 +28,11 @@ function Speech.update()
 	box.Visible = talking
 	if talking then
 		words.MaxVisibleGraphemes = math.floor((os.clock() - began) * LETTERS)
-		box.Position = if player:GetAttribute("Station") then UDim2.new(0.5, 0, 0, 104 + HEIGHT) else UDim2.new(0.5, 0, 1, -84)
+		local health = box.Parent and box.Parent:FindFirstChild("Health")
+		box.Position = if player:GetAttribute("Station")
+			then UDim2.new(0.5, 0, 0, 104 + HEIGHT)
+			elseif health and health:IsA("Frame") and health.Visible then UDim2.new(0.5, 0, 1, health.Position.Y.Offset - 14) -- in a fight, clear of your health
+			else UDim2.new(0.5, 0, 1, -84)
 	end
 end
 
