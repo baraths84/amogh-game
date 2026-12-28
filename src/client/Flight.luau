@@ -63,6 +63,8 @@ end
 function Flight.toggle()
 	if player:GetAttribute("Flying") then
 		flyRemote:FireServer(false)
+	elseif player:GetAttribute("World") == "Under" then
+		tell("There's no sky to fly in down here. You can't fly in the Under")
 	elseif not Flight.unlocked() then
 		tell(`You need {Config.FlyAura} aura to fly. You have {Stats.format(stat("Aura"))}`)
 	elseif player:GetAttribute("Arena") then

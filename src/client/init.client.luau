@@ -119,6 +119,7 @@ local function refresh()
 
 	hud.healthFill.Size = UDim2.fromScale(math.clamp(stat("Health") / math.max(1, stat("MaxHealth")), 0, 1), 1)
 	hud.healthText.Text = `{math.ceil(stat("Health"))} / {math.ceil(stat("MaxHealth"))}`
+	hud.showSecond(stat("Level") >= 4 or stat("Top") > 0) -- when Kairo talks about them
 	hud.showTrade(stat("Top") >= Config.TradeRebirths)
 	local queue = player:GetAttribute("Queue")
 	if queue and not hud.queue.Visible then
@@ -512,7 +513,7 @@ while true do
 		hud.sprint.Visible = UserInputService.TouchEnabled
 		hud.dash.Visible = UserInputService.TouchEnabled and Powers.canDash()
 		hud.test.Visible = Workspace:GetAttribute("TestMenu") == true
-		hud.fly.Visible = Flight.unlocked() and not fighting and not gym
+		hud.fly.Visible = Flight.unlocked() and not fighting and not gym and player:GetAttribute("World") ~= "Under"
 		hud.showFly(Flight.button())
 		hud.form.Visible = Forms.unlocked() and not gym
 		hud.showForm(Forms.button())

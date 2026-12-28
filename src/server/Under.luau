@@ -153,6 +153,7 @@ local function enter(player: Player, session: Sessions.Session, root: BasePart)
 	player:SetAttribute("World", "Under")
 	Sessions.publish(player)
 	put(player, Worlds.Under.start)
+	Sessions.notify(player, "You can't fly in the Under. Press MAIN WORLD to go back up any time", TEAL)
 	hunters()
 	if first then
 		Rewards.give(player, session, { keys = 3 }, true)
@@ -182,6 +183,10 @@ worldRemote.OnServerEvent:Connect(function(player: Player, what: unknown)
 		enter(player, session, root)
 	elseif what == "Leave" and visits[player] and (root.Position - Worlds.WayBack).Magnitude < 18 then
 		leave(player, true)
+	elseif what == "Home" and visits[player] then -- the button on screen, which works anywhere
+		if session.station == nil then
+			leave(player, true)
+		end
 	elseif visits[player] and (what == "home" or what == "light") then
 		Under.choose(player, session, root, what)
 	end

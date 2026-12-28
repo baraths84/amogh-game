@@ -15,7 +15,6 @@ local Pets = require(Shared:WaitForChild("Pets"))
 local Prizes = require(Shared:WaitForChild("Prizes"))
 local Stats = require(Shared:WaitForChild("Stats"))
 local Icons = require(script.Parent.Icons)
-local Lanterns = require(script.Parent.Lanterns)
 local Panels = require(script.Parent.Panels)
 local Sale = require(script.Parent.Sale)
 local Season = require(script.Parent.Season)
@@ -44,6 +43,7 @@ local function jarHours(): number
 end
 local turning, again = false, 0 -- is the wheel turning, and when it can turn again at the latest
 local shownJar, shownDays = false, false
+local newcomer = false -- on a first visit, nothing pops up
 local nextLeave = 0
 
 local function today(): number
@@ -82,59 +82,100 @@ function Treats.waiting(): number
 end
 
 
-local function buildRewards(gui: Instance)
-	local frame = Panels.new("Rewards", "REWARDS", 640, 456, gui)
-	Panels.corner("Season", "SEASON", "Season", frame)
-	local intro = Ui.label("Intro", UDim2.fromOffset(20, 50), UDim2.new(1, -40, 0, 20), 14, frame)
+-- The week, as six cards and a big one for the seventh day
+local function buildDaily(gui: Instance)
+	local ORANGE, GREEN, LATER = Color3.fromRGB(240, 134, 38), Color3.fromRGB(70, 152, 92), Color3.fromRGB(104, 82, 84)
+	local frame = Panels.new("Daily", "DAILY REWARDS", 640, 440, gui)
+	local intro = Ui.label("Intro", UDim2.new(0, 20, 1, -34), UDim2.new(1, -40, 0, 22), 15, frame)
 	intro.TextColor3 = Panels.Soft
-	-- The lanterns hang along a path that climbs to the seventh
 	local days = {}
 	for i, day in Prizes.Days do
 		local last = i == #Prizes.Days
-		local size = if last then 104 else 66
-		local lantern = Lanterns.new("Day" .. i, UDim2.fromOffset(22 + (i - 1) * 80, if last then 84 else 122 - i * 4 + i % 2 * 22), size, UNLIT, frame)
+		local wide, tall = if last then 178 else 132, if last then 336 else 162
+		local x, y = 20 + (i - 1) % 3 * 142, 62 + (i - 1) // 3 * 174
+		if last then
+			x, y = 446, 62
+		end
+		local card = Ui.button("Day" .. i, UDim2.fromOffset(x, y), UDim2.fromOffset(wide, tall), Vector2.zero, Panels.Card, frame)
+		card.Text = ""
+		local rim = Ui.outline(card, Panels.Rim)
+		local head = Ui.frame("Head", UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, if last then 44 else 34), Vector2.zero, card)
+		head.BackgroundTransparency = 0
+		Ui.round(head, 8)
+		local word = Ui.label("Word", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), if last then 24 else 19, head)
+		word.TextStrokeTransparency = 0.4
+		local middle = if last then 168 else 84
 		if day.pet then
 			local pet = Pets.find(day.pet) :: Pets.Pet
-			local spot = Ui.frame("Pet", UDim2.fromScale(0.5, 0.42), UDim2.fromScale(0.96, 0.8), Vector2.new(0.5, 0.5), lantern.body)
+			local spot = Ui.frame("Pet", UDim2.new(0.5, 0, 0, middle), UDim2.fromOffset(160, 190), Vector2.new(0.5, 0.5), card)
 			spot.BackgroundTransparency = 1
 			Panels.petView(spot)(pet, 1)
+			local tag = Panels.tag(UDim2.new(0.5, -48, 1, -84), UDim2.fromOffset(96, 24), 15, card)
+			Panels.setTag(tag, "NEW PET", Ui.Red)
 		else
-			Icons.draw(Icons.prize(day), UDim2.fromScale(0.5, 0.36), 32, lantern.body)
+			Icons.draw(Icons.prize(day), UDim2.new(0.5, 0, 0, middle), 66, card)
 		end
-		local text = Ui.label("Text", UDim2.new(0, -8, 1, 2), UDim2.new(1, 16, 0, 16), 13, lantern.button)
+		local text = Ui.label("Text", UDim2.new(0, 4, 1, if last then -48 else -38), UDim2.new(1, -8, 0, 28), if last then 22 else 18, card)
 		text.Text = Prizes.name(day)
-		local word = Ui.label("Day", UDim2.fromScale(0, 0.62), UDim2.fromScale(1, 0.26), if last then 16 else 12, lantern.body)
-		word.TextStrokeTransparency = 0.3
-		word.ZIndex = 4
-		lantern.button.Activated:Connect(function()
-			local streak = stat("Streak")
-			if Treats.dayReady() and streak % #Prizes.Days + 1 == i then
+		text.TextStrokeTransparency = 0.4
+		local tick = Ui.label("Tick", UDim2.new(0.5, -40, 0, middle - 40), UDim2.fromOffset(80, 80), 72, card)
+		tick.Text, tick.TextColor3, tick.TextStrokeTransparency, tick.ZIndex, tick.Visible = "✓", Color3.fromRGB(132, 232, 126), 0, 5, false
+		card.Activated:Connect(function()
+			if Treats.dayReady() and stat("Streak") % #Prizes.Days + 1 == i then
 				dayRemote:FireServer()
 			end
 		end)
-		days[i] = { lantern = lantern, word = word }
+		days[i] = { card = card, head = head, word = word, tick = tick, rim = rim }
 	end
 	Panels.onRefresh(function()
-		local ready = Treats.dayReady()
-		local streak = stat("Streak")
-		-- After the seventh is collected, the full row stays lit until tomorrow.
-		local lit = if ready then streak % #Prizes.Days else (streak - 1) % #Prizes.Days + 1
-		if streak == 0 then
-			lit = 0
-		end
+		local ready, streak = Treats.dayReady(), stat("Streak")
+		-- After the seventh is collected, the whole week stays ticked until tomorrow.
+		local done = if streak == 0 then 0 elseif ready then streak % #Prizes.Days else (streak - 1) % #Prizes.Days + 1
 		for i, day in days do
-			local now = ready and i == lit + 1
-			day.lantern.light(i <= lit or now)
-			day.lantern.alert(if now then "!" else nil)
-			day.word.Text = if i <= lit then "✓" elseif now then "CLAIM" else `DAY {i}`
-			day.lantern.button.Rotation = if now then math.sin(os.clock() * 3) * 4 else 0
+			local now, next = ready and i == done + 1, not ready and i == done + 1
+			day.head.BackgroundColor3 = if i <= done then GREEN elseif now then ORANGE else LATER
+			day.word.Text = if i <= done then "DONE" elseif now then "CLAIM!" elseif next then untilTomorrow() else `DAY {i}`
+			day.tick.Visible = i <= done
+			day.rim.Color = if now then Ui.Gold else Panels.Rim
+			day.rim.Thickness = if now then 4 else 2
+			day.card.Rotation = if now then math.sin(os.clock() * 3) * 1.4 else 0
 		end
-		intro.Text = if ready then "Tap today's lantern to light it" else `Next lantern in {untilTomorrow()}. Miss a day? It waits for you.`
+		intro.Text = if ready then "Tap the orange card to claim it" else "Come back tomorrow. Miss a day? Your place is kept."
+	end)
+end
+
+local function buildRewards(gui: Instance)
+	local frame = Panels.new("Rewards", "REWARDS", 640, 382, gui)
+	Panels.corner("Season", "SEASON", "Season", frame)
+	local week = Ui.button("Week", UDim2.fromOffset(20, 66), UDim2.fromOffset(600, 104), Vector2.zero, Panels.Card, frame)
+	week.Text = ""
+	Ui.outline(week, Panels.Rim)
+	local weekTitle = Ui.label("Title", UDim2.fromOffset(18, 14), UDim2.fromOffset(300, 24), 20, week)
+	weekTitle.Text, weekTitle.TextColor3, weekTitle.TextXAlignment = "DAILY REWARDS", Ui.Gold, Enum.TextXAlignment.Left
+	local dots: { Frame } = {}
+	for i = 1, #Prizes.Days do
+		local dot = Ui.frame("Dot" .. i, UDim2.fromOffset(32 + (i - 1) * 40, 68), UDim2.fromOffset(if i == #Prizes.Days then 34 else 26, if i == #Prizes.Days then 34 else 26), Vector2.new(0.5, 0.5), week)
+		dot.BackgroundTransparency = 0
+		Ui.round(dot, 17)
+		Ui.outline(dot, Panels.Rim)
+		dots[i] = dot
+	end
+	local weekTag = Panels.tag(UDim2.new(1, -226, 0.5, -20), UDim2.fromOffset(208, 40), 18, week)
+	week.Activated:Connect(function()
+		Panels.open("Daily")
+	end)
+	Panels.onRefresh(function()
+		local ready, streak = Treats.dayReady(), stat("Streak")
+		local done = if streak == 0 then 0 elseif ready then streak % #Prizes.Days else (streak - 1) % #Prizes.Days + 1
+		for i, dot in dots do
+			dot.BackgroundColor3 = if i <= done then Color3.fromRGB(104, 206, 110) elseif ready and i == done + 1 then Color3.fromRGB(240, 134, 38) else UNLIT
+		end
+		Panels.setTag(weekTag, if ready then "CLAIM" else `Next in {untilTomorrow()}`, if ready then Ui.Red else Ui.Panel)
 	end)
 
 	-- Below: the egg, the wheel and the missions
 	local function box(name: string, x: number, title: string): (TextButton, TextLabel, TextLabel)
-		local new = Ui.button(name, UDim2.fromOffset(x, 262), UDim2.fromOffset(192, 176), Vector2.zero, Panels.Card, frame)
+		local new = Ui.button(name, UDim2.fromOffset(x, 186), UDim2.fromOffset(192, 176), Vector2.zero, Panels.Card, frame)
 		new.Text = ""
 		Ui.outline(new, Panels.Rim)
 		local head = Ui.label("Title", UDim2.fromOffset(0, 8), UDim2.new(1, 0, 0, 20), 16, new)
@@ -395,38 +436,38 @@ end
 
 -- What gathered while you were away. Collecting pours it into you.
 local function buildJar(gui: Instance)
-	local frame = Panels.new("Jar", "SPIRIT JAR", 420, 430, gui)
-	local about = Ui.label("About", UDim2.fromOffset(20, 50), UDim2.new(1, -40, 0, 20), 15, frame)
+	local frame = Panels.new("Jar", "SPIRIT VAULT", 560, 400, gui)
+	local about = Ui.label("About", UDim2.fromOffset(20, 54), UDim2.new(1, -40, 0, 24), 18, frame)
 	about.TextColor3 = Panels.Soft
-	local jar = Ui.frame("Glass", UDim2.fromOffset(210, 208), UDim2.fromOffset(176, 210), Vector2.new(0.5, 0.5), frame)
-	jar.BackgroundColor3 = Color3.fromRGB(150, 214, 240)
-	jar.BackgroundTransparency = 0.75
-	jar.ClipsDescendants = true
-	Ui.round(jar, 40)
-	Ui.outline(jar, Color3.fromRGB(214, 244, 255)).Thickness = 3
-	local cork = Ui.frame("Cork", UDim2.fromOffset(210, 100), UDim2.fromOffset(96, 22), Vector2.new(0.5, 0.5), frame)
-	cork.BackgroundColor3 = Color3.fromRGB(150, 98, 62)
-	cork.BackgroundTransparency = 0
-	local light = Ui.frame("Light", UDim2.fromScale(0, 1), UDim2.fromScale(1, 0.8), Vector2.new(0, 1), jar)
-	light.BackgroundColor3 = Color3.fromRGB(255, 190, 84)
-	light.BackgroundTransparency = 0.15
-	Ui.round(light, 36)
-	local lines = {}
-	for i, name in { "Aura", "Strength", "Stamina" } do
-		local line = Ui.label(name, UDim2.fromOffset(10, 142 + (i - 1) * 40), UDim2.new(1, -20, 0, 36), if i == 1 then 28 else 20, frame)
-		line.TextStrokeTransparency = 0.2
-		lines[name] = line
-	end
-	local go = Ui.button("Collect", UDim2.new(0.5, 0, 1, -58), UDim2.fromOffset(240, 50), Vector2.new(0.5, 1), Ui.Orange, frame)
-	go.Text = "POUR IT IN"
-	local tip = Ui.label("Tip", UDim2.new(0, 14, 1, -44), UDim2.new(1, -28, 0, 32), 13, frame)
-	tip.TextColor3 = Panels.Soft
-	tip.TextWrapped = true
-	tip.Text = `It fills at half the AFK Island's speed, for up to {jarHours()} hours.`
+	local box = Ui.frame("Box", UDim2.fromOffset(24, 88), UDim2.new(1, -48, 0, 148), Vector2.zero, frame)
+	box.BackgroundColor3, box.BackgroundTransparency = Color3.fromRGB(58, 40, 52), 0
+	Ui.round(box, 12)
+	Ui.outline(box, Panels.Rim)
+	local big = Ui.label("Big", UDim2.fromOffset(10, 14), UDim2.new(1, -20, 0, 78), 68, box)
+	big.TextColor3, big.TextStrokeTransparency, big.TextScaled = Ui.Gold, 0, true
+	local small = Ui.label("Small", UDim2.fromOffset(10, 100), UDim2.new(1, -20, 0, 30), 21, box)
+	small.TextStrokeTransparency = 0.3
+	-- How full it got, or the training boost if one is running
+	local bar = Ui.frame("Bar", UDim2.fromOffset(24, 250), UDim2.new(1, -48, 0, 32), Vector2.zero, frame)
+	bar.BackgroundColor3, bar.BackgroundTransparency, bar.ClipsDescendants = Color3.fromRGB(44, 32, 42), 0, true
+	Ui.round(bar, 10)
+	local fill = Ui.frame("Fill", UDim2.fromScale(0, 0), UDim2.fromScale(0, 1), Vector2.zero, bar)
+	fill.BackgroundTransparency = 0
+	Ui.round(fill, 10)
+	local word = Ui.label("Word", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 17, bar)
+	word.TextStrokeTransparency, word.ZIndex = 0.2, 3
+	local go = Ui.button("Collect", UDim2.new(0.5, 0, 1, -20), UDim2.new(1, -48, 0, 78), Vector2.new(0.5, 1), Ui.Orange, frame)
+	go.Text, go.TextSize = "CLAIM", 42
+	local win = Sounds.phonk("Win", frame)
+	local taken = 0 -- one tap is enough
 	go.Activated:Connect(function()
-		TweenService:Create(light, TweenInfo.new(0.5), { Size = UDim2.fromScale(1, 0) }):Play()
+		if stat("JarSeconds") == 0 or os.clock() < taken then
+			return
+		end
+		taken = os.clock() + 2
+		win()
 		jarRemote:FireServer()
-		task.delay(0.55, function()
+		task.delay(0.35, function()
 			frame.Visible = false
 		end)
 	end)
@@ -435,13 +476,15 @@ local function buildJar(gui: Instance)
 		if seconds == 0 then
 			return -- just collected
 		end
-		light.Size = UDim2.fromScale(1, 0.25 + 0.6 * math.min(1, seconds / (jarHours() * 3600)))
-		tip.Text = `It fills at half the AFK Island's speed, for up to {jarHours()} hours.`
-		about.Text = `You were away for {if seconds >= 3600 then `{seconds // 3600}h {seconds % 3600 // 60}m` else `{seconds // 60} minutes`}`
-		lines.Aura.Visible = stat("JarAura") > 0
-		lines.Aura.Text = `+{Stats.format(stat("JarAura"))} AURA`
-		lines.Strength.Text = `+{Stats.format(stat("JarStrength"))} strength`
-		lines.Stamina.Text = `+{Stats.format(stat("JarStamina"))} stamina`
+		about.Text = `You earned this while you were away for {if seconds >= 3600 then `{seconds // 3600}h {seconds % 3600 // 60}m` else `{seconds // 60} minutes`}`
+		local aura, strength, stamina = stat("JarAura"), Stats.format(stat("JarStrength")), Stats.format(stat("JarStamina"))
+		big.Text = if aura > 0 then `+{Stats.format(aura)} AURA` else `+{strength} STRENGTH`
+		small.Text = if aura > 0 then `+{strength} strength   +{stamina} stamina` else `+{stamina} stamina`
+		local boost = stat("BoostUntil") - os.time()
+		local most = jarHours() * 3600
+		fill.BackgroundColor3 = if boost > 0 then Color3.fromRGB(70, 152, 92) else Color3.fromRGB(196, 104, 40)
+		fill.Size = UDim2.fromScale(if boost > 0 then 1 else math.clamp(seconds / most, 0.06, 1), 1)
+		word.Text = if boost > 0 then string.format("2x training is on: %dm %02ds left", boost // 60, boost % 60) elseif seconds >= most then "FULL!" else `It holds {jarHours()} hours`
 	end)
 end
 
@@ -472,6 +515,7 @@ end
 
 function Treats.build(gui: Instance)
 	buildRewards(gui)
+	buildDaily(gui)
 	buildWheel(gui)
 	buildJar(gui)
 	buildLeave(gui)
@@ -480,14 +524,17 @@ end
 -- Shows what's waiting when you join, one window at a time. Runs while nothing
 -- else needs the screen.
 function Treats.greet()
-	if Panels.isOpen() or stat("Tutorial") == 0 then
+	if stat("Tutorial") == 0 then
+		newcomer = true
+	end
+	if newcomer or Panels.isOpen() then
 		return
 	elseif not shownJar and stat("JarSeconds") > 0 then
 		shownJar = true
 		Panels.open("Jar")
 	elseif not shownDays and Treats.dayReady() then
 		shownJar, shownDays = true, true
-		Panels.open("Rewards")
+		Panels.open("Daily")
 	end
 end
 

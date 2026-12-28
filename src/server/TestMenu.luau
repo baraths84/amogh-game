@@ -16,6 +16,7 @@ local Flight = require(script.Parent.Flight)
 local Guardian = require(script.Parent.Guardian)
 local Matches = require(script.Parent.Matches)
 local Rewards = require(script.Parent.Rewards)
+local Opening = require(script.Parent.Opening)
 local Sessions = require(script.Parent.Sessions)
 local Spirits = require(script.Parent.Spirits)
 
@@ -163,12 +164,14 @@ end
 function actions.Replay(player, session)
 	session.data.tutorial = 0
 	session.data.sparked = 0
+	Opening.again(player)
 	home(player)
 	return "Starting from the opening"
 end
 
 function actions.Reset(player, session)
 	session.data = Stats.new()
+	Opening.again(player)
 	session.gifts = 0
 	session.strengthCombo, session.staminaCombo = 0, 0
 	session.flyUntil, session.formUntil, session.cloneUntil = 0, 0, 0

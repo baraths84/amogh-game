@@ -34,6 +34,8 @@ local YELLOW, BLUE = Color3.fromRGB(255, 235, 120), Color3.fromRGB(120, 220, 255
 local blastSound: () -> (), hitSound: () -> (), hurtSound: () -> (), burstSound: () -> (), shieldSound: () -> ()
 
 local Fight = {}
+Fight.legend = false -- in the opening, you have a champion's power
+local LEGEND_RANK, LEGEND_TIMES = 8, 100
 
 local function stat(name: string): number
 	return player:GetAttribute(name) :: number? or 0
@@ -278,6 +280,9 @@ function Fight.blast()
 	local chosen = Elements.find(element)
 	local color = if chosen then chosen.color else Stats.auraColor(stat("Aura"), player:GetAttribute("Style") :: string? or "")
 	local _, rank = Stats.auraTier(stat("Aura"))
+	if Fight.legend then
+		color, rank = Color3.fromRGB(255, 176, 74), LEGEND_RANK
+	end
 	local from = root.Position + Vector3.new(0, 1, 0)
 	blastSound()
 	if best then
@@ -285,7 +290,7 @@ function Fight.blast()
 		if best.shielded then
 			Popup.world(best.position, "BLOCKED", BLUE)
 		else
-			Popup.world(best.position, `-{math.floor(Stats.damage(stat("Strength"), stat("Top")) * (if player:GetAttribute("FormUntil") then Config.FormDamage else 1))}`, YELLOW)
+			Popup.world(best.position, `-{Stats.format(math.floor(Stats.damage(stat("Strength"), stat("Top")) * (if player:GetAttribute("FormUntil") then Config.FormDamage else 1) * (if Fight.legend then LEGEND_TIMES else 1)))}`, YELLOW)
 			hitSound()
 		end
 		fireRemote:FireServer(best.key, best.position)

@@ -82,6 +82,8 @@ export type Data = {
 	quiet: number, -- 1 if Kairo shouldn't send reminders
 	noDuels: number, -- 1 if nobody may challenge you
 	noTrades: number, -- 1 if nobody may ask to trade
+	muted: number, -- 1 if all sound is off
+	noVfx: number, -- 1 if visual effects are off
 	chapter: number, -- how many chapters of the story are done
 	season: number, -- the month the points below are for
 	seasonPoints: number,
@@ -178,6 +180,8 @@ function Stats.new(): Data
 		quiet = 0,
 		noDuels = 0,
 		noTrades = 0,
+		muted = 0,
+		noVfx = 0,
 		chapter = 0,
 		season = 0,
 		seasonPoints = 0,

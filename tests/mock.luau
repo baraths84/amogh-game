@@ -176,7 +176,7 @@ end
 
 local EVENTS = { "Activated", "MouseClick", "InputBegan", "InputEnded", "AttributeChanged", "CharacterAdded", "PlayerAdded",
 	"PlayerRemoving", "OnServerEvent", "OnClientEvent", "WindowFocusReleased", "Completed", "PreSimulation", "PreRender",
-	"PromptGamePassPurchaseFinished", "JumpRequest", "Triggered", "MouseEnter", "MouseLeave", "Idled", "MenuClosed", "Destroying" }
+	"PromptGamePassPurchaseFinished", "JumpRequest", "Triggered", "MouseEnter", "MouseLeave", "Idled", "MenuClosed", "Destroying", "DescendantAdded" }
 local function typeof(value) return if getmetatable(value) == v3 then "Vector3" else type(value) end
 local RaycastParams = { new = function() return {} end }
 local PARTS = { Part = true, SpawnLocation = true }
@@ -250,6 +250,7 @@ function methods:GetAttributeChangedSignal(name)
 	self.AttributeChanged:Connect(function(key) if key == name then signal:Fire() end end)
 	return signal
 end
+function methods:Clear() end
 function methods:Destroy() if self.props.Parent and self.events.Destroying then self.events.Destroying:Fire() end self.Parent = nil end
 function methods:GetDescendants()
 	local all = {}

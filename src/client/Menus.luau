@@ -33,7 +33,7 @@ local Sounds = require(script.Parent.Sounds)
 local Season = require(script.Parent.Season)
 local Ranks = require(script.Parent.Ranks)
 local Nature = require(script.Parent.Nature)
-local Glow = require(script.Parent.Glow)
+local Effects = require(script.Parent.Effects)
 local Treats = require(script.Parent.Treats)
 local Ui = require(script.Parent.Ui)
 
@@ -873,10 +873,19 @@ local function buildTest(gui: Instance)
 end
 
 -- Things you set once and forget. toggles turn sound on and off, and say which it is now.
+-- Opens Roblox's own feedback form. Whoever made the game reads what's sent on
+-- the Creator Dashboard, and Roblox checks it for bad words.
+-- Returns false if it can't open right now.
+function Menus.feedback(): boolean
+	return (pcall(function()
+		SocialService:PromptFeedbackSubmissionAsync()
+	end))
+end
+
 local function buildSettings(gui: Instance, music: () -> boolean, voice: () -> boolean)
-	local frame = panel("Settings", "SETTINGS", 516, gui)
+	local frame = panel("Settings", "SETTINGS", 512, gui)
 	local function row(name: string, i: number, press: () -> ()): TextButton
-		local button = Ui.button(name, UDim2.fromOffset(20 + (i - 1) % 2 * 296, 62 + (i - 1) // 2 * 62), UDim2.fromOffset(284, 52), Vector2.zero, Ui.Panel, frame)
+		local button = Ui.button(name, UDim2.fromOffset(20 + (i - 1) % 2 * 296, 60 + (i - 1) // 2 * 55), UDim2.fromOffset(284, 47), Vector2.zero, Ui.Panel, frame)
 		button.TextSize = 17
 		button.Activated:Connect(function()
 			press()
@@ -887,50 +896,106 @@ local function buildSettings(gui: Instance, music: () -> boolean, voice: () -> b
 		button.Text = `{text}: {if on then "ON" else "OFF"}`
 		button.BackgroundColor3 = if on then Ui.Green:Lerp(Ui.Panel, 0.35) else Ui.Panel
 	end
-	local function soft(): boolean
-		Glow.soft = not Glow.soft
-		return not Glow.soft
+
+	-- One switch for everything you hear, and one for each kind
+	type Sound = { text: string, toggle: () -> boolean, button: TextButton, on: boolean }
+	local sounds: { Sound } = {}
+	local all: TextButton
+	local function anySound(): boolean
+		for _, sound in sounds do
+			if sound.on then
+				return true
+			end
+		end
+		return false
 	end
-	for _, sound in {
-		{ name = "Music", text = "Music", toggle = music, at = 1 },
-		{ name = "Voice", text = "Voices", toggle = voice, at = 2 },
-		{ name = "Effects", text = "Sound effects", toggle = Sounds.toggle, at = 9 },
-		{ name = "Nature", text = "Nature sounds", toggle = Nature.toggle, at = 10 },
-		{ name = "Lights", text = "Full effects", toggle = soft, at = 11 },
+	local function flip(sound: Sound)
+		sound.on = sound.toggle()
+		show(sound.button, sound.text, sound.on)
+		show(all, "ALL SOUND", anySound())
+	end
+	local function setAll(on: boolean)
+		for _, sound in sounds do
+			if sound.on ~= on then
+				flip(sound)
+			end
+		end
+	end
+	all = row("AllSound", 1, function()
+		setAll(not anySound())
+		hushRemote:FireServer("Sound", anySound())
+	end)
+	for i, sound in {
+		{ name = "Music", text = "Music", toggle = music },
+		{ name = "Voice", text = "Voices", toggle = voice },
+		{ name = "Effects", text = "Sound effects", toggle = Sounds.toggle },
+		{ name = "Nature", text = "Nature sounds", toggle = Nature.toggle },
 	} do
-		local button: TextButton
-		button = row(sound.name, sound.at, function()
-			show(button, sound.text, sound.toggle())
+		local new = { text = sound.text, toggle = sound.toggle, on = true } :: any
+		new.button = row(sound.name, i + 2, function()
+			flip(new)
 		end)
-		show(button, sound.text, true)
+		show(new.button, sound.text, true)
+		table.insert(sounds, new)
 	end
-	local tips = row("Tips", 3, function()
+	show(all, "ALL SOUND", true)
+	local vfx = row("Vfx", 2, function()
+		Effects.set(not Effects.on())
+		hushRemote:FireServer("Vfx", Effects.on())
+	end)
+	-- What you chose last time
+	local restored = false
+	local function restore()
+		if player:GetAttribute("Loaded") and not restored then
+			restored = true
+			if stat("Muted") == 1 then
+				setAll(false)
+			end
+			Effects.set(stat("NoVfx") == 0)
+		end
+	end
+	player:GetAttributeChangedSignal("Loaded"):Connect(restore)
+	restore()
+
+	local tips = row("Tips", 7, function()
 		hushRemote:FireServer("Tips")
 	end)
-	local chat = row("Chat", 4, function()
+	local chat = row("Chat", 8, function()
 		hushRemote:FireServer("Chat")
 	end)
-	row("Guide", 5, function()
-		Panels.open("Guide")
-	end).Text = "GUIDE: HOW TO PLAY"
-	local invite = row("Invite", 6, function()
+	local duels = row("Duels", 9, function()
+		hushRemote:FireServer("Duels")
+	end)
+	local trades = row("Trades", 10, function()
+		hushRemote:FireServer("Trades")
+	end)
+	local invite = row("Invite", 11, function()
 		Menus.invite()
 	end)
 	invite.Text = `INVITE A FRIEND: +{math.floor(Config.FriendBonus * 100 + 0.5)}%`
 	invite.BackgroundColor3 = Ui.Blue
-	row("Missions", 7, function()
+	row("Missions", 12, function()
 		Panels.open("Missions")
 	end).Text = "KAIRO'S MISSIONS"
-	row("Ranks", 12, function()
+	row("Ranks", 13, function()
 		Panels.open("Ranks")
 	end).Text = "LEADERBOARD"
-	local duels = row("Duels", 8, function()
-		hushRemote:FireServer("Duels")
+	row("Guide", 14, function()
+		Panels.open("Guide")
+	end).Text = "GUIDE: HOW TO PLAY"
+	local feedback: TextButton
+	feedback = row("Feedback", 15, function()
+		if not Menus.feedback() then
+			feedback.Text = "ROBLOX CAN'T OPEN THE FORM NOW. TRY LATER"
+			task.delay(4, function()
+				feedback.Text = "LEAVE FEEDBACK"
+			end)
+		end
 	end)
-	local trades = row("Trades", 13, function()
-		hushRemote:FireServer("Trades")
-	end)
+	feedback.Size = UDim2.fromOffset(580, 50)
+	feedback.Text, feedback.TextSize, feedback.BackgroundColor3 = "LEAVE FEEDBACK", 21, Ui.Orange
 	Panels.onRefresh(function()
+		show(vfx, "VISUAL EFFECTS", Effects.on())
 		show(duels, "Duel challenges", stat("NoDuels") == 0)
 		show(trades, "Trade requests", stat("NoTrades") == 0)
 		show(tips, "Reminders", stat("Quiet") == 0)

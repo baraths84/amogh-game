@@ -44,7 +44,7 @@ flyRemote.OnServerEvent:Connect(function(player: Player, wants: unknown)
 		return
 	end
 	local seconds = Stats.flySeconds(session.data.aura, session.data.top)
-	if seconds == 0 or session.flyUntil > 0 or now < session.flyReady or session.station or Combat.fighterOf(player) then
+	if seconds == 0 or session.flyUntil > 0 or now < session.flyReady or session.station or Combat.fighterOf(player) or player:GetAttribute("World") == "Under" then
 		return
 	end
 	local onGround = Workspace:Raycast(root.Position, Vector3.new(0, -12, 0), mapOnly) ~= nil

@@ -348,6 +348,24 @@ function Hud.build(parent: Instance)
 		end
 	end
 
+	-- Spirits and Rewards come once you've trained a little, so the first few
+	-- minutes only have two buttons.
+	local second = true
+	local function showSecond(on: boolean)
+		if on == second then
+			return
+		end
+		second = on
+		lanterns.Spirits.button.Visible, lanterns.Rewards.button.Visible = on, on
+		local by = (if on then 1 else -1) * (tall2 + gap)
+		frame.Size += UDim2.fromOffset(0, by)
+		left.Size += UDim2.fromOffset(0, by)
+		trade.button.Position += UDim2.fromOffset(0, by)
+		for _, item in moving do
+			item.Position += UDim2.fromOffset(0, by)
+		end
+	end
+
 	-- Top middle: messages, and your goal
 	local notice = Ui.label("Notice", UDim2.new(0.5, -350, 0, 8), UDim2.fromOffset(700, 26), 20, gui)
 	notice.TextStrokeTransparency = 0.3
@@ -392,6 +410,7 @@ function Hud.build(parent: Instance)
 		queueTime = queueTime,
 		leaveQueue = leave,
 		showTrade = showTrade,
+		showSecond = showSecond,
 		offers = offers,
 		showOffers = showOffers,
 		powers = order,

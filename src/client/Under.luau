@@ -38,6 +38,7 @@ local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("World") :
 local map = Workspace:WaitForChild("Map")
 local Under = {}
 local button: TextButton
+local home: TextButton
 local near = "" -- "Enter" or "Leave", when you're beside a way through
 
 local function rootOf(): BasePart?
@@ -215,6 +216,7 @@ function Under.update(free: boolean): boolean
 			near = "Enter"
 		end
 	end
+	home.Visible = under() and near == "" and not Panels.isOpen()
 	button.Visible = near ~= ""
 	button.Text = if near == "Leave" then "BACK TO THE ISLANDS" else "GO UNDER"
 	return near ~= ""
@@ -227,6 +229,15 @@ function Under.start(gui: Instance)
 	button.Activated:Connect(function()
 		if near ~= "" then
 			remote:FireServer(near)
+		end
+	end)
+
+	-- The way out, from anywhere down there
+	home = Ui.button("GoHome", UDim2.new(1, -14, 0.3, 0), UDim2.fromOffset(150, 40), Vector2.new(1, 0.5), Ui.Blue, gui)
+	home.Text, home.TextSize, home.Visible = "MAIN WORLD", 17, false
+	home.Activated:Connect(function()
+		if under() then
+			remote:FireServer("Home")
 		end
 	end)
 
@@ -244,7 +255,7 @@ function Under.start(gui: Instance)
 	local about = Ui.label("About", UDim2.fromOffset(0, 92), UDim2.fromOffset(760, 28), 20, title)
 	about.TextColor3 = TEAL
 	about.TextStrokeTransparency = 0.2
-	about.Text = "The half of the world that fell"
+	about.Text = "The half of the world that fell. You can't fly down here"
 
 	Deep.start(gui)
 	local change = weather()

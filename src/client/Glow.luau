@@ -7,7 +7,8 @@ export type Ring = { anchor: BasePart, radius: number }
 
 local Glow = {}
 
-Glow.soft = false -- "fewer effects" in settings
+Glow.soft = false -- fewer effects, and with Glow.off none at all (src/client/Effects.luau)
+Glow.off = false
 
 function Glow.hidden(name: string, parent: Instance): Part
 	local part = Instance.new("Part")
@@ -305,7 +306,7 @@ function Glow.sparks(at: Vector3, color: Color3, count: number, speed: number)
 	new.Drag = 3
 	new.SpreadAngle = Vector2.new(180, 180)
 	new.Rate = 0
-	new:Emit(if Glow.soft then math.ceil(count * 0.3) else count)
+	new:Emit(if Glow.off then 0 elseif Glow.soft then math.ceil(count * 0.3) else count)
 	task.delay(0.8, function()
 		anchor:Destroy()
 	end)

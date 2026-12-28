@@ -263,6 +263,8 @@ function Sessions.publish(player: Player)
 	player:SetAttribute("Quiet", data.quiet)
 	player:SetAttribute("NoDuels", data.noDuels)
 	player:SetAttribute("NoTrades", data.noTrades)
+	player:SetAttribute("Muted", data.muted)
+	player:SetAttribute("NoVfx", data.noVfx)
 	for key in session.passes do
 		player:SetAttribute(key, true)
 	end

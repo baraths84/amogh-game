@@ -1,5 +1,5 @@
 --!strict
--- The opening. A short legend told over slow shots of the islands, then
+-- The opening. A fight that gets cut short, then a short legend told over slow shots of the islands, then
 -- ANIME AURA TRAINER slams in as the music drops. The music and the storyteller
 -- are the only sounds.
 local Players = game:GetService("Players")
@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Lettering = require(Shared:WaitForChild("Lettering"))
 local Music = require(script.Parent.Music)
+local Opening = require(script.Parent.Opening)
 local Ui = require(script.Parent.Ui)
 local Voice = require(script.Parent.Voice)
 
@@ -232,7 +233,7 @@ local function volume(screen: ScreenGui, stillWanted: () -> boolean): boolean
 	return true
 end
 
--- Takes under half a minute, so people get to play. Stops early if stillWanted says so. guide is who to talk to.
+-- The fight comes first, so people play within seconds. Stops early if stillWanted says so. guide is who to talk to.
 function Intro.play(stillWanted: () -> boolean, guide: () -> string)
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "Intro"
@@ -257,7 +258,16 @@ function Intro.play(stillWanted: () -> boolean, guide: () -> string)
 	while screen.Parent and screen.Parent:FindFirstChild("Loading") do -- its curtain is still coming down
 		task.wait(0.1)
 	end
-	if not stillWanted() or not volume(screen, stillWanted) or not tell(screen, shade, stillWanted) then
+	if not stillWanted() or not volume(screen, stillWanted) then
+		return
+	end
+	Music.release()
+	Opening.play(screen, shade, stillWanted)
+	if not stillWanted() then
+		return
+	end
+	Music.hush()
+	if not tell(screen, shade, stillWanted) then
 		return
 	end
 

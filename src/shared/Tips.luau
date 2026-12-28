@@ -59,10 +59,10 @@ Tips.List = {
 	},
 	{
 		id = "rewards",
-		text = "There's a free spin in REWARDS every day, and a new lantern to light. No catch. I checked.",
+		text = "There's a free spin in REWARDS every day, and a present for coming back. No catch. I checked.",
 		point = "Rewards",
 		ready = function(see)
-			return see("Level") >= 2
+			return see("Level") >= 4
 		end,
 	},
 	{
@@ -70,7 +70,7 @@ Tips.List = {
 		text = "Spirits hide on these islands. If one likes you, it follows you around and helps you train. You can have three out at once.",
 		point = "Spirits",
 		ready = function(see)
-			return see("Level") >= 2
+			return see("Level") >= 4
 		end,
 		known = function(see)
 			return see("Pet") >= 2

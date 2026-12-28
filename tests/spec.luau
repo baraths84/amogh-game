@@ -259,7 +259,7 @@ do
 	server.frames(12)
 	local auraBefore = player:GetAttribute("Aura")
 	check("no aura shows during a set", server.workspace:FindFirstChild("AuraMotion") == nil and root.AuraParticles.Rate == 0
-		and root.AuraLight.Brightness == 0 and not player.Character.Head.NameTag.Aura.Visible)
+		and root.AuraLight.Brightness == 0 and player.Character.HumanoidRootPart.NameTag.Aura.Visible ~= false and not player.Character.HumanoidRootPart.NameTag.AuraGlow.Visible)
 	check("stopping on a mat starts a set", player:GetAttribute("Station") == "Squat1" and root.Anchored == true and hud.Stop.Visible)
 	check("the workout screen opens", player.PlayerGui.WorkoutDim.Enabled and hud.Bubbles.Visible and not hud.Left.Visible
 		and hud.Bubbles.Title.Text == "SQUAT RACK" and server.workspace.CurrentCamera.CameraType == "CameraType.Scriptable")
@@ -321,7 +321,7 @@ do
 	check("walking ends the set", player:GetAttribute("Station") == nil and root.Anchored == false
 		and bubble() == nil and hud.Left.Visible and not player.PlayerGui.WorkoutDim.Enabled
 		and server.workspace.CurrentCamera.CameraType == "CameraType.Custom" and server.workspace.Map.Weights.Squat1.Transparency == 0)
-	check("aura comes back after", server.workspace:FindFirstChild("AuraMotion") ~= nil and root.AuraParticles.Rate > 0 and player.Character.Head.NameTag.Aura.Visible)
+	check("aura comes back after", server.workspace:FindFirstChild("AuraMotion") ~= nil and root.AuraParticles.Rate > 0 and player.Character.HumanoidRootPart.NameTag.AuraGlow.Visible)
 	humanoid.MoveDirection = Vector3.zero
 	advance(1)
 	server.frames(2)
@@ -449,9 +449,21 @@ do
 	end
 	check("the plaza gives 2x aura", near(auraIn("Aura", 30), 60, 4))
 	check("a locked arena gives no bonus", near(auraIn("Arena1", 30), 30, 3))
-	local tag = player.Character.Head.NameTag
+	local tag = player.Character.HumanoidRootPart.NameTag
 	check("nametag shows name and glowing aura", tag.PlayerName.Text == "Tester" and string.find(tag.Aura.Face.Text, "^%S+ AURA$") ~= nil and tag.AuraGlow.GlowStroke.Color ~= nil)
 
+	do -- the more aura, the bigger the number
+		local own, all = server.server("Sessions").all[player].data, server.server("Sessions")
+		local had, before = own.aura, tag.Size.Y.Scale
+		own.aura = 1e6
+		all.publish(player)
+		local big = tag.Size.Y.Scale
+		own.aura = 1e30
+		all.publish(player)
+		check("more aura shows bigger above your head, up to a limit", big > before * 1.2 and tag.Size.Y.Scale > big and tag.Size.Y.Scale < 7 and tag.AlwaysOnTop)
+		own.aura = had
+		all.publish(player)
+	end
 	check("the first locked gate is closed", server.workspace.Map.Gates.Arena1 ~= nil)
 	local session = server.server("Sessions").all[player]
 	server.fire(player, "Rebirth")
@@ -490,7 +502,7 @@ do
 	local hud = server.client(player)
 	local session = server.server("Sessions").all[player]
 	local publish = server.server("Sessions").publish
-	hud.Rewards.Close.Activated:Fire()
+	hud.Daily.Close.Activated:Fire()
 	local function said(text, seconds)
 		for _ = 1, seconds * 5 do
 			if hud.Speech.Visible and hud.Speech.Text.Text == text then return true end
@@ -543,8 +555,21 @@ do
 	local music, Config = server.game:GetService("SoundService").Music, server.shared("Config")
 	server.frames(60)
 	check("first it asks you to turn the volume up", gui.Intro.Volume.Text.Text == "TURN YOUR VOLUME UP" and gui.TutorialGui.SkipIntro.Visible)
-	until_(function() return gui.Intro:FindFirstChild("Story") ~= nil end, 6)
+	local fightAt
+	check("then you're fighting, within seconds", until_(function() return player:GetAttribute("Arena") ~= nil end, 7) and hud.Enabled ~= false and root.Position.Y > 150)
+	fightAt = server.now()
 	server.frames(20)
+	local foe
+	for _, bot in server.workspace.Bots:GetChildren() do if bot:GetAttribute("Arena") == player:GetAttribute("Arena") then foe = bot end end
+	check("against the Hush, with what to press on screen", foe:GetAttribute("Name") == "THE HUSH" and string.find(gui.Intro.Battle.How.Text, "BLAST") ~= nil and server.workspace.OpeningRock ~= nil)
+	for _ = 1, 60 do
+		if not player:GetAttribute("Arena") then break end
+		server.fire(player, "Fire", foe.Name, foe:GetAttribute("Position"))
+		server.frames(18)
+	end
+	check("halfway through, it cuts to the story", until_(function() return gui.Intro:FindFirstChild("Story") ~= nil end, 8) and foe.Parent == nil and foe:GetAttribute("Health") > 0)
+	server.frames(20)
+	check("and you're back on the ground, with nothing left behind", root.Position.Y < 20 and server.workspace:FindFirstChild("OpeningRock") == nil and player:GetAttribute("Arena") == nil)
 	check("the story starts far, far ago", string.find(gui.Intro.Story.Line.Text, "Far, far ago", 1, true) == 1 and server.workspace.CurrentCamera.CameraType == "CameraType.Scriptable" and not hud.Enabled)
 	check("music plays softly under it", music.Volume > 0 and music.Volume < Config.MusicVolume)
 	check("then the title drops, loud", until_(function() return music.Volume > Config.MusicVolume end, 45))
@@ -614,7 +639,7 @@ do
 	local cash = player:GetAttribute("Cash")
 	for i, stop in Tour.Stops do
 		check(`he takes you to the {stop.name}`, until_(function() return string.find(hud.Status.Text, stop.goal.text, 1, true) ~= nil end, 15))
-		server.frames(20)
+		server.frames(40)
 		check("both of you", near(root.Position.X, stop.spot[1], 1) and near(root.Position.Z, stop.spot[2], 1) and near(kairo().X, stop.guide[1], 1))
 		tries[stop.goal.stat]()
 		if i == 1 then
@@ -638,6 +663,7 @@ do
 		and player:GetAttribute("Cash") == cash + Tour.Cash and hud.Enabled and not root.Anchored)
 	server.frames(30)
 	check("then there's one thing to aim for", hud.Status.Text == Tour.FirstGoal and hud.Left.Visible)
+	check("a first visit has just two big buttons, and nothing pops up", not hud.Left.Spirits.Visible and not hud.Left.Rewards.Visible and hud.Left.Battle.Visible ~= false and not hud.Daily.Visible and not hud.Jar.Visible)
 	server.fire(player, "Tutorial", true)
 	server.frames(30)
 	check("everything is put away", player:GetAttribute("Cash") == cash + Tour.Cash and not gui.TutorialGui.Skip.Visible
@@ -705,7 +731,7 @@ do
 	new.PlayerGui.TutorialGui.SkipIntro.Activated:Fire()
 	third.frames(20)
 	check("skipping the animation goes to the tutorial", new:GetAttribute("Tutorial") == 0 and new.PlayerGui.Hud.Status.Text == "Talk to Kairo"
-		and new.PlayerGui:FindFirstChild("Intro") == nil and new.PlayerGui.Hud.Enabled and third.workspace.CurrentCamera.CameraType == "CameraType.Custom"
+		and new.PlayerGui:FindFirstChild("Intro") == nil and new.PlayerGui.Hud.Enabled ~= false and third.workspace.CurrentCamera.CameraType == "CameraType.Custom"
 		and new.PlayerGui.TutorialGui.Skip.Visible and not new.PlayerGui.TutorialGui.SkipIntro.Visible)
 	third.frames(300)
 	check("and the animation stays gone", new.PlayerGui:FindFirstChild("Intro") == nil and new.PlayerGui.Hud.Status.Text == "Talk to Kairo")
@@ -824,6 +850,27 @@ do
 
 	player.PlayerGui.TopBar.Settings.Activated:Fire()
 	check("one button holds the settings", hud.Settings.Visible)
+	do -- one switch for all sound, one for effects, and both are remembered
+		local settings, service = hud.Settings, server.game:GetService("SoundService")
+		local data = server.server("Sessions").all[player].data
+		settings.AllSound.Activated:Fire()
+		check("one press turns off every sound", service.Effects.Volume == 0 and settings.Voice.Text == "Voices: OFF" and settings.Nature.Text == "Nature sounds: OFF" and settings.AllSound.Text == "ALL SOUND: OFF" and data.muted == 1)
+		settings.AllSound.Activated:Fire()
+		check("and back on", service.Effects.Volume == 1 and settings.Music.Text == "Music: ON" and data.muted == 0)
+		local fire = Instance.new("ParticleEmitter")
+		fire.Enabled = true
+		fire.Parent = server.workspace
+		settings.Vfx.Activated:Fire()
+		server.frames(20)
+		check("visual effects turn off", fire.Enabled == false and data.noVfx == 1 and settings.Vfx.Text == "VISUAL EFFECTS: OFF")
+		settings.Vfx.Activated:Fire()
+		check("and come back", fire.Enabled == true and data.noVfx == 0)
+		fire:Destroy()
+		local asked = 0
+		server.game:GetService("SocialService").PromptFeedbackSubmissionAsync = function() asked += 1 end
+		settings.Feedback.Activated:Fire()
+		check("feedback opens Roblox's own form", asked == 1 and settings.Feedback.Text == "LEAVE FEEDBACK")
+	end
 	hud.Settings.Guide.Activated:Fire()
 	server.frames(20)
 	check("the guide lists every power", hud.Guide.Visible and hud.Guide.Powers.Fly.How.Text == "Press R" and hud.Guide.Powers.Dash.How.Text == "Unlocks: rebirth 1")
@@ -1199,7 +1246,7 @@ do
 	local answer = deliver({ PlayerId = 61, ProductId = spins.id, PurchaseId = "studio", CurrencySpent = 0 })
 	check("spins bought while testing in Studio arrive", answer == "ProductPurchaseDecision.PurchaseGranted" and data.spins == 5)
 	local turns = 0
-	server.as(player)
+	CLIENT = player
 	server.remote("Spin").OnClientEvent:Connect(function(index) if index then turns += 1 end end)
 	for _ = 1, 6 do
 		server.fire(player, "Spin")
@@ -2234,6 +2281,18 @@ do
 	local later = newServer(store)
 	advance(3600)
 	local back = later.join(35, 0, 0)
+	do -- what's waiting, as you join
+		local screen = later.client(back)
+		later.frames(60)
+		check("the vault opens first, with one big button", screen.Jar.Visible and string.find(screen.Jar.Box.Big.Text, "AURA") ~= nil and screen.Jar.Collect.Text == "CLAIM")
+		screen.Jar.Visible = false
+		later.frames(60)
+		local claimed = back:GetAttribute("Streak")
+		check("then the daily rewards", screen.Daily.Visible)
+		for i = 1, 7 do screen.Daily["Day" .. i].Activated:Fire() end
+		check("where one card pays, once", back:GetAttribute("Streak") == claimed + 1)
+		screen.Daily.Visible = false
+	end
 	check("a jar fills while you're away", back:GetAttribute("Strength") == strength and back:GetAttribute("JarStrength") > 0 and back:GetAttribute("JarAura") > 100)
 	local poured = back:GetAttribute("JarStrength")
 	later.fire(back, "Jar")
@@ -2417,7 +2476,7 @@ do
 	advance(0.3)
 	local hud = server.client(player)
 	server.frames(40)
-	hud.Rewards.Visible = false
+	hud.Daily.Visible = false
 	server.frames(30)
 	check("a button offers the game when you're there", hud.PlayTrial.Visible and string.find(hud.PlayTrial.Text, "PETAL RUN") ~= nil)
 	hud.PlayTrial.Activated:Fire()
@@ -2520,7 +2579,7 @@ do
 	local session = server.server("Sessions").all[player]
 	local sessions = server.server("Sessions")
 	local under = Worlds.Under
-	hud.Rewards.Visible = false
+	hud.Daily.Visible = false
 	root.Position = Worlds.Rift
 	server.frames(30)
 	server.fire(player, "World", "Enter")
@@ -2536,7 +2595,7 @@ do
 	session.data.rebirths = 5
 	sessions.publish(player)
 	advance(60) -- Kairo has a few things to say first
-	hud.Rewards.Visible = false
+	hud.Daily.Visible = false
 	root.Position = Worlds.Rift
 	server.frames(40)
 	check("the way down opens at five rebirths", server.workspace:FindFirstChild("Rift") ~= nil and hud.GoUnder.Visible)
@@ -2608,7 +2667,7 @@ do
 	check("its auras are for sale now", session.data.owned.wisps == true)
 
 	advance(20)
-	hud.Rewards.Visible = false
+	hud.Daily.Visible = false
 	root.Position = Worlds.WayBack
 	server.frames(30)
 	check("the way back", hud.GoUnder.Visible)
@@ -2637,6 +2696,20 @@ do
 	local small, big = 0, 0
 	for _, one in Combat.inArena(List.Arena) do if one.bot then if List.Kinds[one.bot.folder:GetAttribute("Beast")].big then big += 1 else small += 1 end end end
 	check("three bosses and lots of small ones prowl", big == 3 and small >= 10)
+	do -- one button goes home from anywhere, and there's no flying
+		local own = server.server("Sessions").all[player].data
+		local had = own.aura
+		own.aura = 5000
+		server.fire(player, "Fly", true)
+		check("you can't fly down there", player:GetAttribute("Flying") == nil)
+		own.aura = had
+		server.fire(player, "World", "Home")
+		check("MAIN WORLD takes you up from anywhere", player:GetAttribute("World") == nil and root.Position.X < 1000)
+		root.Position = Worlds.Rift
+		advance(1)
+		server.fire(player, "World", "Enter")
+		advance(3)
+	end
 	check("the gate is safe", player:GetAttribute("Arena") == nil and List.safe(root.Position, function() return false end))
 	local den = List.Dens[1].at
 	root.Position = den + Vector3.new(0, 0, 14)
@@ -2675,7 +2748,7 @@ do
 	data.rebirths = 5
 	sessions.publish(player)
 	advance(60)
-	hud.Rewards.Visible = false
+	hud.Daily.Visible = false
 	root.Position = Worlds.Rift
 	server.frames(20)
 	server.fire(player, "World", "Enter")

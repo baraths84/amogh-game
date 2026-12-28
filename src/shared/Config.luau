@@ -200,6 +200,10 @@ local Config = {
 	LungeWait = 6.5, -- seconds between lunges at you, shorter with a combo
 	LungeSoonest = 3,
 
+	-- Where a new player's first fight is: the middle of a row of rocks in the sky
+	OpeningRock = Vector3.new(0, 165, -40),
+	OpeningGap = 90,
+
 	-- Fighting with aura powers
 	BlastSeconds = 0.25,
 	BlastRange = 110,
