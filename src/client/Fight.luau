@@ -141,11 +141,97 @@ local function land(shot: Shot)
 	end)
 end
 
+-- On phones a blast is one glowing ball with a trail, and one flash where it lands.
+-- They're made once and used again, because making new ones is what's slow.
+type Dart = { from: Vector3, to: Vector3, started: number, seconds: number, color: Color3, size: number, ball: BasePart, trail: Trail }
+type Splash = { ball: BasePart, anchor: BasePart, sparks: ParticleEmitter }
+local MOST_DARTS, MOST_SPLASHES = 16, 6
+local darts: { Dart } = {}
+local balls: { BasePart } = {} -- made already, and free
+local made = 0
+local splashes: { Splash } = {}
+local nextSplash = 0
+local SPLASH = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+
+local function newSplash(): Splash
+	local anchor = Glow.hidden("SplashSparks", Workspace)
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.LightEmission, sparks.LightInfluence = 0.45, 0
+	sparks.Size = NumberSequence.new(0.7, 0)
+	sparks.Lifetime = NumberRange.new(0.25, 0.45)
+	sparks.Speed = NumberRange.new(8, 22)
+	sparks.Drag = 3
+	sparks.SpreadAngle = Vector2.new(180, 180)
+	sparks.Rate = 0
+	sparks.Parent = anchor
+	local ball = Glow.shell(YELLOW, 1, 1, Workspace)
+	ball.Name = "Splash"
+	return { ball = ball, anchor = anchor, sparks = sparks }
+end
+
+local function splash(at: Vector3, color: Color3, size: number)
+	nextSplash = nextSplash % MOST_SPLASHES + 1
+	local own = splashes[nextSplash] or newSplash()
+	splashes[nextSplash] = own
+	own.ball.Color = color
+	own.ball.Transparency = 0.45
+	own.ball.Size = Vector3.one * size
+	own.ball.CFrame = CFrame.new(at)
+	TweenService:Create(own.ball, SPLASH, { Size = Vector3.one * size * 3.4, Transparency = 1 }):Play()
+	if not Glow.off then
+		own.anchor.CFrame = CFrame.new(at)
+		own.sparks.Color = ColorSequence.new(color)
+		own.sparks:Emit(7)
+	end
+end
+
+local function throwDart(from: Vector3, to: Vector3, seconds: number, color: Color3, size: number)
+	local used = table.remove(balls)
+	if not used then
+		if made >= MOST_DARTS then
+			return -- plenty in the air already
+		end
+		made += 1
+	end
+	local ball = used or Glow.orb(color, Workspace, 1.4, 0.2)
+	ball.Name = "Dart"
+	local trail = ball:FindFirstChildOfClass("Trail") :: Trail
+	ball.Color = color:Lerp(Color3.new(1, 1, 1), 0.35)
+	ball.Size = Vector3.one * size * 1.3
+	ball.CFrame = CFrame.new(from)
+	ball.Transparency = 0
+	trail.Color = ColorSequence.new(color)
+	trail:Clear()
+	trail.Enabled = not Glow.off
+	table.insert(darts, { from = from, to = to, started = os.clock(), seconds = seconds, color = color, size = size, ball = ball, trail = trail })
+end
+
+local function moveDarts(now: number)
+	for i = #darts, 1, -1 do
+		local dart = darts[i]
+		local along = math.min(1, (now - dart.started) / dart.seconds)
+		dart.ball.CFrame = CFrame.new(dart.from:Lerp(dart.to, along))
+		if along >= 1 then
+			table.remove(darts, i)
+			dart.ball.Transparency = 1
+			dart.trail.Enabled = false
+			splash(dart.to, dart.color, dart.size)
+			task.delay(0.25, function() -- once its trail has faded
+				table.insert(balls, dart.ball)
+			end)
+		end
+	end
+end
+
 local function drawBolt(from: Vector3, to: Vector3, seconds: number, color: Color3, power: number?, element: string?)
 	if (to - from).Magnitude < 0.5 then
 		return
 	end
 	local size = 1 + math.clamp(power or 1, 1, 8) * 0.13
+	if Glow.lite then
+		throwDart(from, to, seconds, color, size)
+		return
+	end
 	local core = Glow.orb(color:Lerp(Color3.new(1, 1, 1), 0.6), Workspace, size, 0.35)
 	core.Name = "Blast"
 	local shot: Shot = {
@@ -189,6 +275,7 @@ end
 
 local function moveShots()
 	local now = os.clock()
+	moveDarts(now)
 	for i = #shots, 1, -1 do
 		local shot = shots[i]
 		local along = math.min(1, (now - shot.started) / shot.seconds)
@@ -219,7 +306,7 @@ end
 
 -- Everything a full burst throws out
 local function drawBurst(at: Vector3, radius: number, color: Color3)
-	for i = 0, 2 do
+	for i = 0, if Glow.lite then 0 else 2 do
 		task.delay(i * 0.1, function()
 			Glow.ripple(at + Vector3.new(0, i * 1.6 - 2.6, 0), color, radius, 0.7, nil, 0.4 + i * 0.12)
 		end)
@@ -227,7 +314,7 @@ local function drawBurst(at: Vector3, radius: number, color: Color3)
 	Glow.swell(at, color, radius * 1.7, 0.7, 0.72)
 	Glow.sparks(at, color, 45, radius * 3)
 	Glow.blast(at, color, radius * 0.55)
-	for i = 1, 8 do -- comets that shoot out along the ground
+	for i = 1, if Glow.lite then 0 else 8 do -- comets that shoot out along the ground
 		local angle = i * math.pi / 4
 		local comet = Glow.orb(color, Workspace, 0.9, 0.45)
 		comet.CFrame = CFrame.new(at)

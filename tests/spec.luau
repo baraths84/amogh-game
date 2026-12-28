@@ -1611,6 +1611,45 @@ do -- what each element does
 	check("shots clean up after themselves", server.workspace:FindFirstChild("Blast") == nil and server.workspace:FindFirstChild("Struck") == nil)
 end
 
+-- On a phone, a fight mustn't keep making new things
+do
+	local function fight(touch)
+		local server = newServer({}, { touch = touch })
+		local player, root = server.join(touch and 1161 or 1162, 0, 0)
+		server.client(player)
+		local combat, session = server.server("Combat"), server.server("Sessions").all[player]
+		session.data.aura, session.data.tutorial = 7000, 1
+		server.server("Sessions").publish(player)
+		combat.join(player, "Test", 1, false, function() end)
+		combat.addBot({ arena = "Test", team = 2, name = "T", home = Vector3.new(0, 3, 20), minimum = Vector3.new(0, 3, 20),
+			maximum = Vector3.new(0, 3, 20), health = 1e6, damage = 1, skill = 0, kind = "Dummy" }, function() end)
+		server.frames(30)
+		local shots, seen = server.screen("Fight"), {}
+		local function volley(count)
+			local made = 0
+			for _ = 1, count do
+				shots.blast()
+				for _ = 1, 10 do
+					server.frames(2)
+					for _, one in server.workspace:GetChildren() do
+						if not seen[one] then seen[one] = true made += 1 end
+					end
+				end
+			end
+			return made
+		end
+		volley(8) -- the first few get everything made
+		return server, volley(12)
+	end
+	local _, many = fight(false)
+	local server, few = fight(true) -- last, because services belong to the newest server
+	check(`a phone's blasts are used again: {few} new things in 12 shots, and {many} on a computer`, few == 0 and many > 60)
+	check("phones get the lighter effects", server.screen("Glow").lite == true and server.screen("Lite").saving == false)
+	server.screen("Lite").save()
+	server.frames(30)
+	check("a slow one gives up shadows too", server.game:GetService("Lighting").GlobalShadows == false)
+end
+
 -- Aura forms, aura going up, and voices
 do
 	local server = newServer({})

@@ -36,6 +36,7 @@ local Festival = require(script.Festival)
 local Kairo = require(script.Kairo)
 local Reminders = require(script.Reminders)
 local Music = require(script.Music)
+local Lite = require(script.Lite)
 local Lessons = require(script.Lessons)
 local Meadow = require(script.Meadow)
 local Meditation = require(script.Meditation)
@@ -64,6 +65,7 @@ local target: Waypoint.Goal? = nil -- where the arrow points
 local Workout = require(script.Workout)
 
 local player = Players.LocalPlayer
+Lite.start() -- first, so everything below is made light enough for a phone
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local sprintRemote = remotes:WaitForChild("Sprint") :: RemoteEvent
 local buyRemote = remotes:WaitForChild("Buy") :: RemoteEvent

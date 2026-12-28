@@ -50,6 +50,7 @@ local SHADE = Color3.fromRGB(150, 104, 255)
 local FEET = 2.9 -- how far a bot's feet are below its position
 local GROUND = 0.5
 local TOO_FAR = 340 -- people past this are too small to see moving
+local NEARER = 130 -- the same, on a phone
 local FALL_SECONDS, LIE_SECONDS = 0.45, 1.4
 
 local runners: { Runner } = {}
@@ -99,7 +100,7 @@ end
 
 local function near(position: Vector3): boolean
 	local camera = Workspace.CurrentCamera
-	return camera == nil or (camera.CFrame.Position - position).Magnitude < TOO_FAR
+	return camera == nil or (camera.CFrame.Position - position).Magnitude < (if Glow.lite then NEARER else TOO_FAR)
 end
 
 -- Turns a made-up runner into one of your friends, once their avatar has loaded

@@ -29,7 +29,7 @@ function Effects.set(on: boolean)
 		return -- nothing changes
 	end
 	off = not on
-	Glow.soft, Glow.off = off, off
+	Glow.soft, Glow.off = off or Glow.lite, off
 	if off then
 		listening = Workspace.DescendantAdded:Connect(function(item)
 			task.defer(stop, item) -- once whoever made it is done setting it up

@@ -7,6 +7,7 @@ export type Ring = { anchor: BasePart, radius: number }
 
 local Glow = {}
 
+Glow.lite = false -- the lighter effects phones get (src/client/Lite.luau)
 Glow.soft = false -- fewer effects, and with Glow.off none at all (src/client/Effects.luau)
 Glow.off = false
 
@@ -149,7 +150,7 @@ function Glow.ripple(at: Vector3, color: Color3, radius: number, seconds: number
 	disc.Shape = Enum.PartType.Cylinder
 	disc.Material = Enum.Material.Neon
 	disc.Color = color
-	disc.Transparency = if Glow.soft then 0.8 else faint or 0.35
+	disc.Transparency = if Glow.off then 0.8 else faint or 0.35
 	disc.Size = Vector3.new(0.12, 1, 1)
 	disc.CFrame = if axis and axis.Magnitude > 0.01
 		then CFrame.lookAt(at, at + axis) * CFrame.Angles(0, math.pi / 2, 0)
@@ -255,7 +256,7 @@ function Glow.blaze(part: Instance, color: Color3, power: number): { ParticleEmi
 	licks.Squash = NumberSequence.new(0.5, 1.6)
 	licks.RotSpeed = NumberRange.new(0)
 	licks.Rotation = NumberRange.new(-12, 12)
-	licks.Rate = 10 + power * 16
+	licks.Rate = (10 + power * 16) * (if Glow.lite then 0.5 else 1)
 	local streaks = sparkles(color, part)
 	streaks.Name = "Streaks"
 	streaks.Orientation = Enum.ParticleOrientation.VelocityParallel
@@ -264,7 +265,7 @@ function Glow.blaze(part: Instance, color: Color3, power: number): { ParticleEmi
 	streaks.Lifetime = NumberRange.new(0.4, 0.8)
 	streaks.Speed = NumberRange.new(8 + power * 4, 14 + power * 10)
 	streaks.SpreadAngle = Vector2.new(5, 5)
-	streaks.Rate = 5 + power * 12
+	streaks.Rate = (5 + power * 12) * (if Glow.lite then 0.4 else 1)
 	return { licks, streaks }
 end
 
@@ -279,7 +280,7 @@ function Glow.blast(at: Vector3, color: Color3, size: number)
 	cloud.Drag = 4
 	cloud.SpreadAngle = Vector2.new(180, 180)
 	cloud.Rate = 0
-	cloud:Emit(12)
+	cloud:Emit(if Glow.off then 0 elseif Glow.lite then 5 else 12)
 	local streaks = sparkles(color, anchor)
 	streaks.Orientation = Enum.ParticleOrientation.VelocityParallel
 	streaks.Squash = NumberSequence.new(2.6)
@@ -289,7 +290,7 @@ function Glow.blast(at: Vector3, color: Color3, size: number)
 	streaks.Drag = 3
 	streaks.SpreadAngle = Vector2.new(180, 180)
 	streaks.Rate = 0
-	streaks:Emit(14)
+	streaks:Emit(if Glow.off then 0 elseif Glow.lite then 6 else 14)
 	task.delay(0.8, function()
 		anchor:Destroy()
 	end)
