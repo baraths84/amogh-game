@@ -165,6 +165,7 @@ Sunset.start()
 Nature.start()
 Reborn.start(hud.gui)
 Story.start(hud.gui)
+Aims.start(hud.gui)
 Spirits.start()
 Powers.start()
 Speech.start(hud.gui)
@@ -502,7 +503,7 @@ while true do
 	end
 	local menu = Panels.isOpen()
 	hud.notice.Position = UDim2.new(0.5, -350, 0, if menu then 4 elseif floor then 8 + Tower.Height else 8)
-	hud.status.Position = UDim2.new(0.5, -350, 0, if floor then 36 + Tower.Height else 36)
+	hud.status.Position = UDim2.new(0.5, 0, 0, if floor then 36 + Tower.Height else 36)
 	hud.left.Visible = hud.left.Visible and not menu
 	hud.queue.Visible = hud.queue.Visible and not menu and not gym
 	Fight.updateShields()
@@ -528,7 +529,9 @@ while true do
 			else hintFor(zone)
 		local goal = guide or Lessons.status() or Story.status() or (if fighting and player:GetAttribute("Arena") ~= "Brawl" then nil else Aims.text())
 		local round = Islets.status() -- a round has a clock, so it goes first
-		hud.setStatus(if gym then "" else round or Under.status() or goal or "")
+		local words = if gym then "" else round or Under.status() or goal or ""
+		hud.setStatus(words)
+		hud.setProgress(if words ~= "" and words == Aims.text() then Aims.progress() else nil)
 		hud.news.Text = if gym then "" else statusText()
 		hud.status.TextColor3 = if goal or round then GOLD else Color3.new(1, 1, 1)
 		hud.sprint.Visible = UserInputService.TouchEnabled

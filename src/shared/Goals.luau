@@ -39,7 +39,7 @@ Goals.List = {
 		stat = "crates", need = 1, cash = 100, point = "Shop",
 	},
 	{
-		text = "Pop bubbles in the Iron Gym. GOLD ones pay the most",
+		text = "Pop bubbles in the Iron Gym, and grab the GOLD",
 		say = "Now get stronger. Step on a mat and pop the bubbles. Don't let a gold one get away.",
 		stat = "pops", need = 25, unit = "POPPED", cash = 100, zone = "Strength", at = { -112, 0 }, way = "Gym",
 	},
@@ -55,7 +55,7 @@ Goals.List = {
 	},
 	{
 		text = "Help beat the island boss",
-		say = "Feel that shaking? Something big just woke up. Follow the arrow!",
+		say = "Feel that shaking? Something big just woke up. Press BATTLE to jump there, or follow the arrow!",
 		stat = "guardians", need = 1, cash = 150, boss = true,
 	},
 	{

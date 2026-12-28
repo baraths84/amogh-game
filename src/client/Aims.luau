@@ -1,11 +1,13 @@
 --!strict
 -- Shows the goal you're on: its words, how far you are, and where the arrow points.
 local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Goals = require(Shared:WaitForChild("Goals"))
+local Lettering = require(Shared:WaitForChild("Lettering"))
 local Skills = require(Shared:WaitForChild("Skills"))
 local Stats = require(Shared:WaitForChild("Stats"))
 local Ways = require(Shared:WaitForChild("Ways"))
@@ -13,10 +15,13 @@ local Guide = require(script.Parent.Guide)
 local Panels = require(script.Parent.Panels)
 local Kairo = require(script.Parent.Kairo)
 local Lands = require(script.Parent.Lands)
+local Sounds = require(script.Parent.Sounds)
 local Story = require(script.Parent.Story)
+local Ui = require(script.Parent.Ui)
 local Waypoint = require(script.Parent.Waypoint)
 
 local POINT_SECONDS = 8
+local CARD_SECONDS = 1.6
 local SHOW_WAY = 3 -- after this many rebirths you know where the gym and track are
 local NEAR = 45 -- a walk that ends this close to a wild spirit leads to it
 
@@ -55,6 +60,16 @@ function Aims.text(): string?
 	end
 	local now = goal :: Goals.Goal
 	return `Goal: {now.text}` .. (if now.unit then `  {math.floor(stat("GoalHave"))}/{now.need} {now.unit}` else "")
+end
+
+-- How far you are, from 0 to 1, or nil if there's nothing to count
+function Aims.progress(): number?
+	local goal = current()
+	if climbing(goal) then
+		return (rebirth())
+	end
+	local now = goal :: Goals.Goal
+	return if now.unit then stat("GoalHave") / now.need else nil
 end
 
 -- The main button it needs, if any
@@ -133,6 +148,32 @@ function Aims.update(free: boolean)
 			Guide.point(goal.point, POINT_SECONDS)
 		end
 	end)
+end
+
+-- Every goal ends with a moment of its own: big letters and a drum
+function Aims.start(gui: Instance)
+	local done = Sounds.phonk("Win", gui)
+	local before: number? = nil
+	player:GetAttributeChangedSignal("Goal"):Connect(function()
+		local now = stat("Goal")
+		if before and now == before + 1 and player:GetAttribute("Loaded") then
+			local card = Ui.frame("GoalDone", UDim2.fromScale(0.5, 0.3), UDim2.fromOffset(520, 90), Vector2.new(0.5, 0.5), gui)
+			card.BackgroundTransparency = 1
+			Lettering.write("GOAL DONE!", nil, card, Vector2.new(-0.008, 0.08))
+			local size = Instance.new("UIScale")
+			size.Scale = 0.4
+			size.Parent = card
+			TweenService:Create(size, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+			done()
+			task.delay(CARD_SECONDS, function()
+				TweenService:Create(size, TweenInfo.new(0.2), { Scale = 0 }):Play()
+				task.wait(0.2)
+				card:Destroy()
+			end)
+		end
+		before = now
+	end)
+	before = if player:GetAttribute("Loaded") then stat("Goal") else nil
 end
 
 return Aims

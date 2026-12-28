@@ -370,7 +370,7 @@ function Hud.build(parent: Instance)
 	local notice = Ui.label("Notice", UDim2.new(0.5, -350, 0, 8), UDim2.fromOffset(700, 26), 20, gui)
 	notice.TextStrokeTransparency = 0.3
 	notice.Text = ""
-	local status = Ui.label("Status", UDim2.new(0.5, 0, 0, 38), UDim2.fromOffset(0, 26), 18, gui)
+	local status = Ui.label("Status", UDim2.new(0.5, 0, 0, 36), UDim2.fromOffset(0, 36), 24, gui)
 	status.AnchorPoint = Vector2.new(0.5, 0)
 	status.AutomaticSize = Enum.AutomaticSize.X
 	status.TextStrokeTransparency = 0.4
@@ -380,6 +380,14 @@ function Hud.build(parent: Instance)
 	local room = Instance.new("UIPadding")
 	room.PaddingLeft, room.PaddingRight = UDim.new(0, 14), UDim.new(0, 14)
 	room.Parent = status
+	-- How far you are, under the goal
+	local track = Ui.frame("GoalBar", UDim2.new(0.5, 0, 0, 76), UDim2.fromOffset(300, 10), Vector2.new(0.5, 0), gui)
+	track.BackgroundColor3, track.BackgroundTransparency = Ui.Ink, 0.35
+	track.Visible = false
+	Ui.round(track, 5)
+	local full = Ui.frame("Fill", UDim2.fromScale(0, 0), UDim2.fromScale(0, 1), Vector2.zero, track)
+	full.BackgroundColor3, full.BackgroundTransparency = Ui.Gold, 0
+	Ui.round(full, 5)
 
 	gui.Parent = parent
 	return {
@@ -445,7 +453,13 @@ function Hud.build(parent: Instance)
 		status = status,
 		setStatus = function(text: string)
 			status.Text = text
-			status.BackgroundTransparency = if text == "" then 1 else 0.35
+			status.BackgroundTransparency = if text == "" then 1 else 0.25
+		end,
+		-- part is from 0 to 1, or nil for goals you either have or haven't done
+		setProgress = function(part: number?)
+			track.Visible = part ~= nil
+			full.Size = UDim2.fromScale(math.clamp(part or 0, 0, 1), 1)
+			track.Position = UDim2.new(0.5, 0, 0, status.Position.Y.Offset + 40)
 		end,
 		news = news,
 	}
