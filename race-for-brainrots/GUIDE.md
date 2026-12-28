@@ -1,6 +1,6 @@
-# Race for Brainrots: guide by stage
+# Huss for BrainRots: guide by stage
 
-Everything below is already in `race-for-brainrots-4.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
+Everything below is already in `huss-for-brainrots-5.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
 
 **Before you start:** open the file in Roblox Studio and press **Play**. In Studio only, a purple **TEST** button at the top right gives money, levels, brainrots, a rebirth, +200 m in a race, or "5 seconds left".
 
@@ -17,12 +17,12 @@ Everything below is already in `race-for-brainrots-4.rbxl`. You don't have to pa
 The 8 bases are built when the game starts, in Workspace > Bases, so you only see them while playing. A player who joins gets one of them.
 
 ## Stage 1: map and bases
-- **Scripts:** Server > Bases. Shared > Plots (where things stand), Zones (the 7 valleys).
-- **Objects:** Workspace > Map > Plaza, Gate, SpeedShop, StrengthShop, Boards, Track.
-- **Test:** press Play. You start on the green COLLECT ZONE of your own base. The race entrance is in the middle, a shop on each side of it, and 8 bases stand in a half circle. Yours has your name on it.
+- **Scripts:** Server > Bases. Shared > Plots (where things stand), Zones (the 27 valleys, 100 m each).
+- **Objects:** Workspace > Map > Plaza (the safe zone), Gate, SpeedShop, StrengthShop, Boards, Track.
+- **Test:** press Play. You start in the green safe zone, on the green COLLECT ZONE of your own base. The race entrance is in the middle, a shop on each side of it, and 8 bases stand in a half circle. Yours has your name on it.
 
 - **Scenery:** Track > Scenery has one folder for each valley. Only the valleys near you are loaded (Client > Valleys), so phones run smoother.
-- **Recommended speed:** a sign at the start of each valley, green if you're fast enough and red if not. The numbers are `speed` in Shared > Zones, and the signs are in Track > Arches.
+- **Recommended speed:** a sign at the start of each valley, green if you're fast enough and red if not. They go from 20 to 4,600. The numbers are `speed` in Shared > Zones, and the signs are in Track > Arches.
 
 ## Stage 2: the race
 - **Scripts:** Server > Race, Course, Guard. Client > RaceView, Runner, Arrow.
@@ -50,7 +50,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 
 ## Stage 7: money and upgrades
 - **Scripts:** Server > Shop, Sessions. Prices in Shared > Config.
-- **Test:** after a race, walk into the green COLLECT ZONE. The brainrots stand in your base and money shows on the green pads. Step on a pad to take it. Press SPEED or STRENGTH on the right, or hold E at the circle in front of a shop (on a phone, hold the button on the screen), to buy +1, +5 or +10. Speed and strength have no maximum; the backpack stops at 5 brainrots. Above 80, each point of speed adds less to how fast you really run, so you can still steer. The yellow ball at the end of the carpet upgrades the base.
+- **Test:** after a race, walk into the green COLLECT ZONE. The brainrots stand in your base and money shows on the green pads. Step on a pad to take it. Press SPEED or STRENGTH on the right, or stand on the circle at a shop's counter and hold E (on a phone, hold the button on the screen), to buy +1, +5 or +10. Speed and strength have no maximum; the backpack stops at 5 brainrots. The speed number climbs into the thousands, while your real running speed grows much more slowly, so you can still steer. Later levels add more to the number than the first ones. `SpeedCurve` in Config sets how big the numbers get, and `RunPower` how much of it you feel. After changing them, change `speed` in Zones too. The yellow ball at the end of the carpet upgrades the base.
 
 ## Stage 8: screen and animations
 - **Scripts:** Client > Hud, Panels, Ui, Rig, Displays, Skies, Sounds.
@@ -63,7 +63,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **Test rebirths:** TEST > "Rebirth". Rebirth 1 opens floor 2 with 5 slots, and 2, 3 and 4 each add one on the door side. Rebirth 5 opens floor 3 the same way, and it goes on like that without an end. From rebirth 9 on they get very hard.
 
 ## Stage 10: testing
-- The code comes with 314 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
+- The code comes with 334 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
 - In Studio, open View > Output. Send any red text to Claude.
 
 # Publish
