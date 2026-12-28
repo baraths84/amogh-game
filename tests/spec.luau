@@ -55,8 +55,8 @@ local function newServer(records, options)
 	end
 	function methods:UserOwnsGamePassAsync(_, id) return options.passes ~= nil and options.passes[id] == true end
 	function methods:GetPolicyInfoForPlayerAsync() return { ArePaidRandomItemsRestricted = options.restricted or false, IsPaidItemTradingAllowed = options.noTrades ~= true } end
-	function methods:PromptGamePassPurchase(_, id) options.prompted = id end
-	function methods:PromptProductPurchase(_, id) options.prompted = id end
+	function methods:PromptGamePassPurchase(_, id) options.prompted, options.kind = id, "pass" end
+	function methods:PromptProductPurchase(_, id) options.prompted, options.kind = id, "product" end
 	function methods:GetMouseLocation() return Vector2.new(640, 360) end
 	function methods:ViewportPointToRay() return { Origin = self.CFrame.Position, Direction = self.aim or Vector3.new(0, 0, -1) } end
 	function methods:ChangeState(state) self.state = state end
@@ -1631,6 +1631,43 @@ do
 	for _, pass in Items.Passes do check(pass.name .. " has its own id", pass.id ~= 0 and not ids[pass.id]); ids[pass.id] = true end
 end
 
+-- Every Robux item opens its own purchase, and every product pays out once
+do
+	local options = {}
+	local server = newServer({}, options)
+	local Items = server.shared("Items")
+	local player = server.join(72, 0, 0)
+	server.client(player)
+	local session = server.server("Sessions").all[player]
+	local data, seen = session.data, {}
+	for kind, list in { pass = Items.Passes, product = Items.Products } do
+		for _, item in list do
+			if item.line and item.line ~= "Aura" then session.passes.DoubleAura = true end
+			options.prompted, options.kind = nil, nil
+			server.fire(player, "Buy", item.key)
+			check(item.name .. " opens its own purchase", item.id ~= 0 and not seen[item.id] and options.prompted == item.id and options.kind == kind)
+			seen[item.id] = true
+		end
+	end
+	local deliver = server.game:GetService("MarketplaceService").ProcessReceipt
+	for _, product in Items.Products do
+		local function buy(purchase)
+			local answer = deliver({ PlayerId = 72, ProductId = product.id, PurchaseId = purchase, CurrencySpent = product.robux })
+			return answer == "ProductPurchaseDecision.PurchaseGranted"
+		end
+		local function all() return data.cash, data.spins, data.boostSeconds or 0, data.robuxSpent, player:GetAttribute("BoostUntil") or 0 end
+		local cash, spins, _, spent, boost = all()
+		local first = buy(product.key .. "1")
+		local cash1, spins1, _, spent1, boost1 = all()
+		local again = buy(product.key .. "1")
+		local cash2, spins2, _, spent2, boost2 = all()
+		local gave = if product.crate then true else cash1 - cash == product.cash and spins1 - spins == (product.spins or 0) and (product.boostMinutes == 0 or boost1 > boost)
+		check(product.name .. " pays out", first and gave and spent1 - spent == product.robux)
+		check(product.name .. " never pays twice for one purchase", again and cash2 == cash1 and spins2 == spins1 and spent2 == spent1 and boost2 == boost1)
+		check(product.name .. " can be bought again", buy(product.key .. "2") and data.robuxSpent == spent1 + product.robux)
+	end
+end
+
 -- The small islands: chest, sky rings, targets and the quiet shrine
 do
 	local server = newServer({})
@@ -2094,6 +2131,7 @@ do
 	check("each gift opens once", player:GetAttribute("Gifts") == 1 and player:GetAttribute("Cash") == 50)
 
 	local products = server.shared("Items").Products
+	products[2].id = 0
 	server.fire(player, "Buy", "CashSmall")
 	check("nothing is sold until it is set up", options.prompted == nil)
 	products[2].id = 777

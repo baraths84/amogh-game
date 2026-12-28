@@ -57,12 +57,12 @@ local Items = {
 	} :: { Pass },
 
 	Products = {
-		{ key = "Boost", name = "2x Everything", about = "Double all training for 15 min", robux = 19, id = 0, cash = 0, boostMinutes = 15 },
-		{ key = "CashSmall", name = "500 Ryo", about = "For the item shop", robux = 9, id = 0, cash = 500, boostMinutes = 0 },
-		{ key = "CashBig", name = "2,500 Ryo", about = "For the item shop", robux = 39, id = 0, cash = 2500, boostMinutes = 0 },
-		{ key = "MythicCrate", name = "Mythic Crate", about = "A rare spirit or better", robux = 49, id = 0, cash = 0, boostMinutes = 0, crate = "Mythic" },
-		{ key = "Spin1", name = "1 Extra Spin", about = "One more turn of the Lantern Wheel", robux = 9, id = 0, cash = 0, boostMinutes = 0, spins = 1 },
-		{ key = "Spin5", name = "5 Extra Spins", about = "Five more turns of the Lantern Wheel", robux = 35, id = 0, cash = 0, boostMinutes = 0, spins = 5 },
+		{ key = "Boost", name = "2x Everything", about = "Double all training for 15 min", robux = 19, id = 3753938471, cash = 0, boostMinutes = 15 },
+		{ key = "CashSmall", name = "500 Ryo", about = "For the item shop", robux = 9, id = 3753938013, cash = 500, boostMinutes = 0 },
+		{ key = "CashBig", name = "2,500 Ryo", about = "For the item shop", robux = 39, id = 3753938255, cash = 2500, boostMinutes = 0 },
+		{ key = "MythicCrate", name = "Mythic Crate", about = "A rare spirit or better", robux = 49, id = 3753938928, cash = 0, boostMinutes = 0, crate = "Mythic" },
+		{ key = "Spin1", name = "1 Extra Spin", about = "One more turn of the Lantern Wheel", robux = 9, id = 3753939166, cash = 0, boostMinutes = 0, spins = 1 },
+		{ key = "Spin5", name = "5 Extra Spins", about = "Five more turns of the Lantern Wheel", robux = 35, id = 3753939424, cash = 0, boostMinutes = 0, spins = 5 },
 	} :: { Product },
 }
 
