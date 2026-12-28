@@ -26,6 +26,8 @@ local x = root.Position.X
 gui.Dash.Activated:Fire()
 w.run(0.3, nil, root, hum)
 check("and husses", root.Position.X > x + 12)
+local voice = w.service("SoundService"):FindFirstChild("HussVoice")
+check("a voice says huss huss huss", voice ~= nil and voice.plays == 1)
 w.run(121)
 local all = true
 for _, session in w.server("Sessions").all do all = all and session.race == nil and session.data.races == 1 end

@@ -94,8 +94,8 @@ function Runner.dash()
 	new.MaxForce = 1e6
 	new.Parent = root
 	push = new
-	Sounds.play("Whoosh", 0.9, 1.5)
-	Sounds.play("Tung", 0.6, 1.6)
+	Sounds.play("Whoosh", 0.6, 1.5)
+	Sounds.huss()
 	if Runner.onHuss then
 		Runner.onHuss()
 	end

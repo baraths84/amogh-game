@@ -33,6 +33,7 @@ local effects: SoundGroup
 local music: Sound
 local ready: { [string]: { Sound } } = {}
 local quiet = false
+local voice: any = nil -- says "huss huss huss" once it has loaded
 
 local function make(one: Layer, name: string): Sound
 	local sound = Instance.new("Sound")
@@ -74,6 +75,56 @@ function Sounds.play(name: string, volume: number?, pitch: number?)
 	end
 end
 
+-- Gets the voice for the huss ready. It's made once and played again every time,
+-- because Roblox only makes a few spoken lines a minute.
+local function loadVoice()
+	local rules = Config.HussVoice
+	if rules.recording ~= 0 then
+		local sound = Instance.new("Sound")
+		sound.Name = "HussVoice"
+		sound.SoundId = `rbxassetid://{rules.recording}`
+		sound.SoundGroup = effects
+		sound.Parent = SoundService
+		voice = sound
+		return
+	end
+	local speech = Instance.new("AudioTextToSpeech")
+	speech.Name = "HussVoice"
+	speech.Text, speech.VoiceId, speech.Pitch, speech.Speed = rules.say, rules.voice, rules.pitch, rules.speed
+	local speaker = Instance.new("AudioDeviceOutput")
+	speaker.Parent = speech
+	local wire = Instance.new("Wire")
+	wire.SourceInstance, wire.TargetInstance = speech, speaker
+	wire.Parent = speech
+	speech.Parent = SoundService
+	for try = 1, 6 do
+		local ok, status = pcall(function()
+			return speech:LoadAsync()
+		end)
+		if ok and status == Enum.AssetFetchStatus.Success then
+			voice = speech
+			return
+		end
+		task.wait(try * 10)
+	end
+end
+
+-- "Huss huss huss!" Three quick breaths stand in while the voice isn't there.
+function Sounds.huss()
+	if quiet then
+		return
+	end
+	local one = voice
+	if one then
+		one.TimePosition = 0
+		one:Play()
+		return
+	end
+	for i = 0, 2 do
+		task.delay(i * 0.16, Sounds.play, "Whoosh", 0.8, 1.9 + i * 0.15)
+	end
+end
+
 -- Sound on or off. Returns true if it's on now.
 function Sounds.toggle(): boolean
 	quiet = not quiet
@@ -92,6 +143,7 @@ function Sounds.start()
 			table.insert(ready[name], make(one, name))
 		end
 	end
+	task.spawn(loadVoice)
 	music = Instance.new("Sound")
 	music.Name = "Music"
 	music.Volume = Config.MusicVolume

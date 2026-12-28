@@ -29,7 +29,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **Objects:** Map > Gate > Entry (invisible, starts the race).
 - **Test:** follow the arrow and walk in, or press JOIN RACE on the right. You line up with the other racers while the Husatron waits outside behind you. After 3, 2, 1 the clock runs from 2:00 to 0:00 and you're back at your base.
 - **Leaving early:** walk back over the green BACK TO BASE mat at the start. You keep what you carry, but get no prize money. The first racer back with at least one brainrot gets $50, and the bots try for it too. The amount is `HomeBonus` in Shared > Config.
-- **Hus:** press Shift (or Q, or the HUSS button) for a quick burst sideways. You can do it every 2 seconds.
+- **Hus:** press Shift (or Q, or the HUSS button) for a quick burst sideways. You can do it every 2 seconds, and a voice says "huss huss huss" each time. It's Roblox's computer voice. To use your own, upload the recording to Roblox and put its number in `HussVoice` in Shared > Config.
 
 ## Stage 3: racers
 - **Scripts:** Server > Racers. Client > Friends.
@@ -63,7 +63,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **Test rebirths:** TEST > "Rebirth". Rebirth 1 opens floor 2 with 5 slots, and 2, 3 and 4 each add one on the door side. Rebirth 5 opens floor 3 the same way, and it goes on like that without an end. From rebirth 9 on they get very hard.
 
 ## Stage 10: testing
-- The code comes with 313 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
+- The code comes with 314 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
 - In Studio, open View > Output. Send any red text to Claude.
 
 # Publish

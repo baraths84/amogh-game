@@ -34,6 +34,9 @@ local Config = {
 	DashStuds = 28,
 	DashSeconds = 0.2,
 	DashWait = 2,
+	-- What you hear on every huss. Until there is a recording, Roblox's computer voice
+	-- says it. To use your own: upload the sound to Roblox and put its number in recording.
+	HussVoice = { recording = 0, say = "huss, huss, huss!", voice = "5", pitch = 2, speed = 1.6 },
 	BoostTimes = 1.5, -- speed on a boost pad
 	BoostSeconds = 1.6,
 	SlowTimes = 0.6, -- speed in mud, sand and lava
