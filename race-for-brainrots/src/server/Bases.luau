@@ -22,7 +22,7 @@ local READ = CFrame.Angles(0, math.pi / 2, 0)
 local GREEN, WHITE = rgb(64, 226, 84), rgb(255, 255, 255)
 -- wall, floor, trim, carpet, sign
 local STYLES = {
-	{ wall = rgb(132, 138, 154), floor = rgb(166, 170, 184), trim = rgb(44, 58, 78), carpet = rgb(236, 58, 48), sign = rgb(214, 150, 98) },
+	{ wall = rgb(240, 244, 252), floor = rgb(208, 216, 232), trim = rgb(120, 170, 240), carpet = rgb(236, 58, 48), sign = rgb(52, 126, 240) },
 	{ wall = rgb(188, 92, 66), floor = rgb(236, 208, 170), trim = rgb(255, 246, 230), carpet = rgb(40, 120, 226), sign = rgb(255, 214, 120) },
 	{ wall = rgb(255, 146, 198), floor = rgb(255, 230, 242), trim = rgb(120, 220, 255), carpet = rgb(170, 92, 240), sign = rgb(255, 255, 255) },
 	{ wall = rgb(250, 194, 46), floor = rgb(255, 240, 186), trim = rgb(255, 255, 255), carpet = rgb(196, 30, 46), sign = rgb(255, 224, 110) },
@@ -46,10 +46,10 @@ local function part(parent: Instance, frame: CFrame, name: string, at: Vector3, 
 	new.Size = size
 	new.CFrame = frame * CFrame.new(at.X, at.Y, at.Z)
 	new.Color = color
-	new.Material = Enum.Material.Plastic
-	new.TopSurface = Enum.SurfaceType.Studs
+	new.Material = Enum.Material.SmoothPlastic -- flat and clean
+	new.TopSurface = Enum.SurfaceType.Smooth
 	new.BottomSurface = Enum.SurfaceType.Smooth
-	new.CastShadow = size.Y > 3 or size.X > 20
+	new.CastShadow = false -- a roof's shadow made everything inside grey
 	new.Parent = parent
 	return new
 end
@@ -162,12 +162,10 @@ function Bases.build(session: Sessions.Session)
 	part(model, frame, "CollectRim", Vector3.new(0, 0.12, Plots.CollectZone.Z), Vector3.new(17, 0.24, 11.6), WHITE, false)
 	local mat = part(model, frame, "CollectMat", Vector3.new(0, 0.2, Plots.CollectZone.Z), Vector3.new(10.2, 0.3, 15.6), GREEN, false)
 	mat.CFrame *= READ
-	mat.TopSurface = Enum.SurfaceType.Smooth
 	words(mat, Enum.NormalId.Top, "COLLECT\nZONE", WHITE)
 	part(model, frame, "Step", Vector3.new(0, 0.25, -Plots.Depth / 2 - 0.4), Vector3.new(11, 0.5, 1), style.carpet, true)
 	-- The name sign, hanging over the front
 	local sign = part(model, frame, "Sign", Vector3.new(0, 12.6, -Plots.Depth / 2 - 2.6), Vector3.new(28, 6, 0.8), style.sign, false)
-	sign.TopSurface = Enum.SurfaceType.Smooth
 	words(sign, Enum.NormalId.Front, `{session.player.DisplayName}'s Base`, WHITE)
 	for _, side in { -1, 1 } do
 		part(model, frame, "Hook", Vector3.new(side * 9, 15.2, -Plots.Depth / 2 - 2.2), Vector3.new(0.5, 1.6, 0.5), style.trim, false)
@@ -205,7 +203,7 @@ function Bases.build(session: Sessions.Session)
 			break
 		end
 		local isOpen = index <= count
-		local slab = part(slots, frame, `Slot{index}`, spot.slot + Vector3.new(0, 0.2, 0), Vector3.new(7.6, 0.4, 7.6), if isOpen then rgb(206, 212, 226) else rgb(82, 84, 96), false)
+		local slab = part(slots, frame, `Slot{index}`, spot.slot + Vector3.new(0, 0.2, 0), Vector3.new(7.6, 0.4, 7.6), if isOpen then rgb(236, 240, 248) else rgb(82, 84, 96), false)
 		slab:SetAttribute("Index", index)
 		slab:SetAttribute("Open", isOpen)
 		slab:SetAttribute("Side", spot.side)
@@ -237,7 +235,6 @@ function Bases.empty(plot: number)
 		part(model, frame, "Mat", spot.pad + Vector3.new(0, 0.15, 0), Vector3.new(Plots.PadSize, 0.3, Plots.PadSize), GREEN, false)
 	end
 	local sign = part(model, frame, "Sign", Vector3.new(0, 12.6, -Plots.Depth / 2 - 2.6), Vector3.new(28, 6, 0.8), style.sign, false)
-	sign.TopSurface = Enum.SurfaceType.Smooth
 	words(sign, Enum.NormalId.Front, "Empty Base", WHITE)
 	models[plot] = model
 	model.Parent = folder

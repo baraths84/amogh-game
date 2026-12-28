@@ -225,7 +225,7 @@ local function runner(world, player, root, humanoid, wish)
 			end
 		end
 		aim = Course.dodge(x, d) or aim
-		if d > 10770 then
+		if d > 16170 then
 			humanoid.MoveDirection = Vector3.zero
 			return
 		end

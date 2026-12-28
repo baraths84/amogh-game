@@ -7,7 +7,7 @@ local s = w.session(p)
 local Husatron, Race = w.server("Husatron"), w.server("Race")
 local last = 0
 for _, meters in { 0, 120, 300, 600, 800, 1100 } do
-	local speed = Husatron.speedAt(meters * 4)
+	local speed = Husatron.speedAt(meters * 6)
 	check(`he is faster at {meters} m`, speed > last)
 	last = speed
 end
@@ -59,7 +59,7 @@ for _, bot in r.bots do after += #bot.carry end
 check("it goes to nobody", after - all <= 1 and #s.data.holding == 0 and #s.data.items == 0)
 check("the race goes on", s.race == r)
 w.run(2.5, nil, root, hum)
-local back = (dBefore + root.Position.Z) / 4
+local back = (dBefore + root.Position.Z) / 6
 check("you land 30 to 80 meters farther back", back > 28 and back < 82)
 check("and can run again", not hum.PlatformStand and not w.screen("Runner").flying)
 check("he can't catch you again right away", r.caught == 1)

@@ -1,6 +1,6 @@
 # Huss for BrainRots: guide by stage
 
-Everything below is already in `huss-for-brainrots-5.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
+Everything below is already in `huss-for-brainrots-6.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
 
 **Before you start:** open the file in Roblox Studio and press **Play**. In Studio only, a purple **TEST** button at the top right gives money, levels, brainrots, a rebirth, +200 m in a race, or "5 seconds left".
 
@@ -9,7 +9,7 @@ Everything below is already in `huss-for-brainrots-5.rbxl`. You don't have to pa
 | Place in Explorer | What's in it |
 | --- | --- |
 | ServerScriptService > Server (Script) | The rules. Everything that counts happens here. 14 ModuleScripts inside |
-| ReplicatedStorage > Shared (Folder) | Numbers, brainrots, valleys, looks. 7 ModuleScripts |
+| ReplicatedStorage > Shared (Folder) | Numbers, brainrots, valleys, looks. 8 ModuleScripts |
 | StarterPlayer > StarterPlayerScripts > Client (LocalScript) | What a player sees and hears. 14 ModuleScripts inside |
 | ReplicatedStorage > Remotes (Folder) | Ask, State, Note, Race, Trade, Snap: how screens and server talk |
 | Workspace > Map | The plaza, entrance, shops, leaderboards and track |
@@ -27,9 +27,9 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 ## Stage 2: the race
 - **Scripts:** Server > Race, Course, Guard. Client > RaceView, Runner, Arrow.
 - **Objects:** Map > Gate > Entry (invisible, starts the race).
-- **Test:** follow the arrow and walk in, or press JOIN RACE on the right. You line up with the other racers while the Husatron waits outside behind you. After 3, 2, 1 the clock runs from 2:00 to 0:00 and you're back at your base.
+- **Test:** follow the arrow and walk in, or press JOIN RACE on the right. You line up with the other racers while the Husatron waits outside behind you. After 3, 2, 1 the clock runs from 3:00 to 0:00 and you're back at your base.
 - **Leaving early:** walk back over the green BACK TO BASE mat at the start. You keep what you carry, but get no prize money. The first racer back with at least one brainrot gets $50, and the bots try for it too. The amount is `HomeBonus` in Shared > Config.
-- **Hus:** press Shift (or Q, or the HUSS button) for a quick burst sideways. You can do it every 2 seconds, and a voice says "huss huss huss" each time. It's Roblox's computer voice. To use your own, upload the recording to Roblox and put its number in `HussVoice` in Shared > Config.
+- **Hus:** press Shift (or Q, or the HUSS button) for a quick burst sideways. You can do it every 2 seconds, and a voice says "huss huss huss" each time. It's Roblox's computer voice, and it sounds a little different every time. `HussVoice` in Shared > Config sets which voice, how high and how fast. To use your own, upload a recording to Roblox and put its number there.
 
 ## Stage 3: racers
 - **Scripts:** Server > Racers. Client > Friends.
@@ -44,9 +44,10 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **Scripts:** Server > Race (checks each pick-up). Client > Stack. The sums are in Shared > Economy.
 - **Test:** hold E next to a brainrot (on a phone, hold the button on the screen). Rarer ones take longer, from 0.35 to 1 second, and you move slowly while holding. The times are `HoldSeconds` in Shared > Config. Pick up several: the pile grows, kilos go up, speed goes down right away. You start with room for 3.
 
-## Stage 6: the 50 brainrots
-- **Scripts:** Shared > Brainrots (name, rarity, income, weight), Looks (their models). Chances per valley are in Zones.
-- **Test:** open INDEX. TEST > "6 brainrots" gives one of each rarity.
+## Stage 6: the 100 brainrots
+- **Scripts:** Shared > Brainrots (name, rarity, income, weight, home valley), Looks and MoreLooks (their models). Chances per valley are in Zones.
+- **Homes:** every brainrot lives in one valley, 3 to 5 in each. When you find a brainrot, it's usually one from that valley, and sometimes a visitor from an earlier one. `AtHome` in Shared > Config sets how often.
+- **Test:** open INDEX. The valleys are on the left, and each has its own page. The ones you found dance, and jump when you tap them. The others are dark shapes with a question mark. TEST > "6 brainrots" gives one of each rarity.
 
 ## Stage 7: money and upgrades
 - **Scripts:** Server > Shop, Sessions. Prices in Shared > Config.
@@ -63,7 +64,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **Test rebirths:** TEST > "Rebirth". Rebirth 1 opens floor 2 with 5 slots, and 2, 3 and 4 each add one on the door side. Rebirth 5 opens floor 3 the same way, and it goes on like that without an end. From rebirth 9 on they get very hard.
 
 ## Stage 10: testing
-- The code comes with 334 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
+- The code comes with 341 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
 - In Studio, open View > Output. Send any red text to Claude.
 
 # Publish

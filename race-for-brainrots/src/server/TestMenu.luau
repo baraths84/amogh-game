@@ -33,12 +33,12 @@ function TestMenu.start(actions: { [string]: (Sessions.Session, any, any) -> () 
 		elseif what == "ahead" then -- 200 meters farther in a race
 			local race = session.race :: Race.Race?
 			if race then
-				Race.jump(session, math.min(1550, race.guard.d / 4 + 200))
+				Race.jump(session, math.min(1550, race.guard.d / Config.StudsPerMeter + 200))
 			end
 		elseif what == "hurry" then -- only 5 seconds left
 			local race = session.race :: Race.Race?
 			if race then
-				race.start -= math.max(0, race.start + 115 - workspace:GetServerTimeNow())
+				race.start -= math.max(0, race.start + Config.RaceSeconds - 5 - workspace:GetServerTimeNow())
 			end
 		end
 	end

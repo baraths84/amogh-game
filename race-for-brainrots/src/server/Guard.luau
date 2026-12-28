@@ -6,17 +6,22 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 
-export type Guard = { d: number, x: number, slack: number, trustUntil: number, strikes: number }
+export type Guard = { d: number, x: number, slack: number, trustUntil: number, holdUntil: number, strikes: number }
 
 local Guard = {}
 
 function Guard.new(d: number, x: number): Guard
-	return { d = d, x = x, slack = 40, trustUntil = 0, strikes = 0 }
+	return { d = d, x = x, slack = 40, trustUntil = 0, holdUntil = 0, strikes = 0 }
 end
 
 -- The server moved them itself, so the next jump in position is fine
 function Guard.moved(guard: Guard, d: number, x: number, trustUntil: number)
 	guard.d, guard.x, guard.trustUntil, guard.slack = d, x, trustUntil, 40
+end
+
+-- Pulled back for being too fast. That earns no new slack, and there's a moment before the next pull.
+function Guard.pulled(guard: Guard, holdUntil: number)
+	guard.holdUntil, guard.slack = holdUntil, 0
 end
 
 -- True if this move is possible. speed is the most they can run right now.

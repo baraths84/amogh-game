@@ -2,12 +2,13 @@
 -- Every number that decides how the game plays. Change them here, nowhere else.
 local Config = {
 	-- The race
-	RaceSeconds = 120, -- a race always lasts exactly this long
+	AtHome = 0.7, -- how often a brainrot you find is one that lives in that valley
+	RaceSeconds = 180, -- a race always lasts exactly this long
 	LineUpSeconds = 2.5, -- a look at everyone on the line, with the Husatron waiting behind them...
 	CountdownSeconds = 3, -- ...then 3, 2, 1. The clock starts after both
 	StartD = 18, -- studs past the entrance where everyone lines up
 	Lanes = { 10, -10, 20, -20, 30 }, -- where the bots stand. You get the middle.
-	StudsPerMeter = 4,
+	StudsPerMeter = 6,
 	TrackMeters = 2700,
 	TrackHalfWidth = 38, -- studs from the middle to the edge you can run on
 	Bots = 5,
@@ -18,7 +19,7 @@ local Config = {
 	HoldSlows = 0.3, -- your speed while you hold it
 	-- First one back through the entrance with at least one brainrot gets this
 	HomeBonus = 50,
-	BotsHome = { from = 32, to = 62, share = 0.5 }, -- seconds until a bot turns back, and how many of them do
+	BotsHome = { from = 48, to = 95, share = 0.5 }, -- seconds until a bot turns back, and how many of them do
 	RacerPrize = { 1, 0.6, 0.4, 0.25, 0.15, 0.1 }, -- share of the prize for 1st, 2nd, 3rd...
 
 	-- Running
@@ -40,7 +41,7 @@ local Config = {
 	DashWait = 2,
 	-- What you hear on every huss. Until there is a recording, Roblox's computer voice
 	-- says it. To use your own: upload the sound to Roblox and put its number in recording.
-	HussVoice = { recording = 0, say = "huss, huss, huss!", voice = "5", pitch = 2, speed = 1.6 },
+	HussVoice = { recording = 0, say = "Huss! Huss! Huuuuss!", voice = "9", pitch = 9, speed = 1.3 },
 	BoostTimes = 1.5, -- speed on a boost pad
 	BoostSeconds = 1.6,
 	SlowTimes = 0.6, -- speed in mud, sand and lava
@@ -106,7 +107,7 @@ local Config = {
 
 	-- Upgrades: price = first * growth ^ level. Without a max they go on forever.
 	Upgrades = {
-		speed = { first = 15, growth = 1.44 },
+		speed = { first = 15, growth = 1.383 },
 		strength = { first = 60, growth = 2.45 },
 		backpack = { max = 2, first = 500, growth = 13 },
 	},

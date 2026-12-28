@@ -11,8 +11,10 @@ local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Items = require(Shared:WaitForChild("Items"))
+local Zones = require(Shared:WaitForChild("Zones"))
 local Hud = require(script.Parent.Hud)
 local Runner = require(script.Parent.Runner)
+local Rig = require(script.Parent.Rig)
 local Sounds = require(script.Parent.Sounds)
 local State = require(script.Parent.State)
 local Ui = require(script.Parent.Ui)
@@ -99,25 +101,25 @@ local function grid(name: string, position: UDim2, size: UDim2, cell: number, pa
 end
 
 -- One brainrot on a card
-local function cell(kind: string, order: number, parent: Instance, line: string, known: boolean): TextButton
+local function cell(kind: string, order: number, parent: Instance, line: string): TextButton
 	local one = Brainrots.ById[kind]
 	local color = Brainrots.RarityById[one.rarity].color
 	local new = Instance.new("TextButton")
 	new.Name = "Cell"
 	new.Text = ""
 	new.LayoutOrder = order
-	new.BackgroundColor3 = if known then color:Lerp(Ui.Panel, 0.62) else Ui.Cell
+	new.BackgroundColor3 = color:Lerp(Ui.Panel, 0.62)
 	Ui.round(new, 12)
-	local edge = Ui.edge(new, 3, if known then color else Ui.Ink)
+	local edge = Ui.edge(new, 3, color)
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	Ui.model(kind, UDim2.fromScale(0.06, 0.02), UDim2.fromScale(0.88, 0.62), new, not known)
-	local name = Ui.text("Name", if known then one.name else "???", UDim2.new(0, 3, 0.62, 0), UDim2.new(1, -6, 0.22, 0), 14, new)
+	Ui.model(kind, UDim2.fromScale(0.06, 0.02), UDim2.fromScale(0.88, 0.62), new)
+	local name = Ui.text("Name", one.name, UDim2.new(0, 3, 0.62, 0), UDim2.new(1, -6, 0.22, 0), 14, new)
 	name.LineHeight = 0.9
 	name.TextScaled = true
 	local most = Instance.new("UITextSizeConstraint")
 	most.MaxTextSize = 14
 	most.Parent = name
-	Ui.text("Line", line, UDim2.new(0, 2, 0.84, 0), UDim2.new(1, -4, 0.15, 0), 14, new, if known then Ui.Money else color)
+	Ui.text("Line", line, UDim2.new(0, 2, 0.84, 0), UDim2.new(1, -4, 0.15, 0), 14, new, Ui.Money)
 	new.Parent = parent
 	return new
 end
@@ -130,14 +132,19 @@ local function clear(list: Instance)
 	end
 end
 
--- INDEX, and MY BRAINROTS
+-- INDEX: a page for every valley. And MY BRAINROTS.
+local SPOTS = { -- where the cards go, by how many live in the valley
+	[3] = { { 0, 0 }, { 1, 0 }, { 2, 0 } },
+	[4] = { { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } },
+	[5] = { { 0, 0 }, { 1, 0 }, { 2, 0 }, { 0.5, 1 }, { 1.5, 1 } },
+}
 local function buildIndex()
-	local panel = window("Index", "INDEX", 760, 520, Ui.Blue)
+	local panel = window("Index", "INDEX", 860, 560, Ui.Blue)
 	local body = panel.body
 	local tabs: { [string]: TextButton } = {}
 	local tab = "All"
-	local count = Ui.text("Count", "", UDim2.new(1, -170, 0, 0), UDim2.fromOffset(170, 40), 26, body, Ui.Yellow)
-	local all = grid("All", UDim2.fromOffset(0, 50), UDim2.new(1, 0, 1, -50), 124, body)
+	local count = Ui.text("Count", "", UDim2.new(1, -190, 0, 0), UDim2.fromOffset(190, 40), 26, body, Ui.Yellow)
+	local all = Ui.group("All", UDim2.fromOffset(0, 50), UDim2.new(1, 0, 1, -50), Vector2.zero, body)
 	local mine = grid("Mine", UDim2.fromOffset(0, 50), UDim2.new(1, 0, 1, -118), 124, body)
 	local foot = Ui.group("Foot", UDim2.new(0, 0, 1, 0), UDim2.new(1, 0, 0, 58), Vector2.new(0, 1), body)
 	local place = Ui.button("Place", "", UDim2.fromOffset(0, 6), UDim2.fromOffset(210, 50), Vector2.zero, Ui.Green, foot, 22)
@@ -146,6 +153,25 @@ local function buildIndex()
 	local chosen: number? = nil
 	local sure = false
 	local drawnAll, drawnMine = "", ""
+
+	-- The valleys down the left side
+	local valley = 1
+	local list = Instance.new("ScrollingFrame")
+	list.Name = "Valleys"
+	list.Size = UDim2.new(0, 222, 1, 0)
+	list.BackgroundTransparency = 1
+	list.BorderSizePixel = 0
+	list.ScrollBarThickness = 8
+	list.CanvasSize = UDim2.fromOffset(0, #Zones.List * 54)
+	list.Parent = all
+	local rows: { { button: TextButton, edge: UIStroke, count: TextLabel, dot: Frame } } = {}
+	local page = Ui.group("Page", UDim2.new(1, 0, 0, 0), UDim2.new(1, -234, 1, 0), Vector2.new(1, 0), all)
+	-- Everything on the page that moves
+	type Actor = { rig: Rig.Rig, spin: number, seed: number }
+	local actors: { Actor } = {}
+	-- What you had when you last looked, for the NEW! badges
+	local known: { [string]: boolean } = {}
+	local opened = false
 
 	local function footer(state: State.State)
 		local item: State.Item? = nil
@@ -161,6 +187,96 @@ local function buildIndex()
 		end
 	end
 
+	local function foundIn(state: State.State, home: number): (number, number)
+		local got = 0
+		for _, one in Brainrots.ByHome[home] do
+			got += if state.found[one.id] then 1 else 0
+		end
+		return got, #Brainrots.ByHome[home]
+	end
+
+	-- One big card. The brainrot on it dances, and jumps around when you tap it.
+	local function card(one: Brainrots.Kind, at: { number }, size: Vector2, has: boolean, new: boolean, order: number)
+		local color = Brainrots.RarityById[one.rarity].color
+		local box = Instance.new("TextButton")
+		box.Name = `Card_{one.id}`
+		box.Text = ""
+		box.AutoButtonColor = false
+		box.Position = UDim2.fromOffset(at[1] * (size.X + 10), 88 + at[2] * (size.Y + 10))
+		box.Size = UDim2.fromOffset(size.X, size.Y)
+		box.BackgroundColor3 = Ui.White
+		Ui.round(box, 16)
+		Ui.edge(box, 4, if has then color else Ui.Ink).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		local fade = Instance.new("UIGradient")
+		fade.Rotation = 90
+		fade.Color = if has then ColorSequence.new(color:Lerp(Ui.White, 0.35), color:Lerp(Ui.Ink, 0.45)) else ColorSequence.new(Ui.Cell, Ui.Ink)
+		fade.Parent = box
+		local _, rig = Ui.model(one.id, UDim2.fromOffset(6, 6), UDim2.new(1, -12, 1, -66), box, not has)
+		local actor: Actor = { rig = rig, spin = 0, seed = order }
+		if has then
+			table.insert(actors, actor)
+		else
+			Ui.text("Question", "?", UDim2.fromOffset(0, 0), UDim2.new(1, 0, 1, -60), 84, box, color)
+		end
+		local name = Ui.text("Name", if has then one.name else "???", UDim2.new(0, 6, 1, -60), UDim2.new(1, -12, 0, 30), 20, box)
+		name.TextScaled = true
+		local most = Instance.new("UITextSizeConstraint")
+		most.MaxTextSize = 21
+		most.Parent = name
+		local under = if has then `${Economy.short(one.income)}/s` else "find it here!"
+		local line = Ui.text("Line", `{one.rarity}  {under}`, UDim2.new(0, 6, 1, -30), UDim2.new(1, -12, 0, 24), 17, box, if has then Ui.Money else color)
+		line.TextScaled = true
+		local small = Instance.new("UITextSizeConstraint")
+		small.MaxTextSize = 17
+		small.Parent = line
+		if new then
+			local badge = Ui.box("New", UDim2.new(1, 8, 0, -8), UDim2.fromOffset(70, 30), Vector2.new(1, 0), Ui.Red, box, 10)
+			badge.Rotation = 8
+			badge.ZIndex = 3
+			Ui.text("Words", "NEW!", UDim2.new(), UDim2.fromScale(1, 1), 20, badge).ZIndex = 3
+		end
+		box.Activated:Connect(function()
+			Ui.bounce(box)
+			if Ui.click then
+				Ui.click()
+			end
+			actor.spin = 1
+		end)
+		box.Parent = page
+	end
+
+	local function drawPage(state: State.State)
+		table.clear(actors)
+		clear(page)
+		local zone = Zones.List[valley]
+		local got, of = foundIn(state, valley)
+		-- The top of the page, in the valley's own color
+		local top = Ui.box("Top", UDim2.new(), UDim2.new(1, 0, 0, 78), Vector2.zero, zone.color, page, 16)
+		local title = Ui.text("Title", string.upper(zone.name), UDim2.fromOffset(16, 6), UDim2.new(1, -190, 0, 40), 34, top)
+		title.FontFace = Ui.Fat
+		title.TextScaled = true
+		title.TextXAlignment = Enum.TextXAlignment.Left
+		local done = got == of
+		Ui.text("Got", if done then "COMPLETE!" else `{got} of {of}`, UDim2.new(1, -170, 0, 6), UDim2.fromOffset(160, 40), 27, top, if done then Ui.Yellow else Ui.White)
+		local track = Ui.box("Track", UDim2.fromOffset(14, 50), UDim2.new(1, -28, 0, 18), Vector2.zero, Ui.Ink, top, 9)
+		if got > 0 then
+			local fill = Instance.new("Frame")
+			fill.Name = "Fill"
+			fill.BorderSizePixel = 0
+			fill.BackgroundColor3 = if done then Ui.Yellow else Ui.Green
+			fill.Size = UDim2.fromScale(got / of, 1)
+			Ui.round(fill, 9)
+			fill.Parent = track
+		end
+		local kinds = Brainrots.ByHome[valley]
+		local across, down = if #kinds == 4 then 2 else 3, if #kinds == 3 then 1 else 2
+		local size = Vector2.new((590 - (across - 1) * 10) // across, (366 - (down - 1) * 10) // down)
+		for i, one in kinds do
+			local has = state.found[one.id] == true
+			card(one, SPOTS[#kinds][i], size, has, has and not known[one.id], i)
+		end
+	end
+
 	local function draw(state: State.State)
 		for name, button in tabs do
 			button.BackgroundColor3 = if name == tab then Ui.Blue else Ui.Cell
@@ -172,14 +288,25 @@ local function buildIndex()
 				found += 1
 			end
 		end
+		if not opened then
+			opened, known = true, table.clone(state.found)
+		end
 		count.Text = if tab == "All" then `{found}/{#Brainrots.List} found` else `{#state.items}/{Economy.room(state.rebirths)}`
-		if tab == "All" and drawnAll ~= tostring(found) then
-			drawnAll = tostring(found)
-			clear(all)
-			for i, one in Brainrots.List do
-				local known = state.found[one.id] == true
-				cell(one.id, i, all, if known then `${Economy.short(one.income)}/s` else one.rarity, known)
+		if tab == "All" and drawnAll ~= `{found} {valley}` then
+			drawnAll = `{found} {valley}`
+			for i, row in rows do
+				local got, of = foundIn(state, i)
+				row.count.Text = `{got}/{of}`
+				row.count.TextColor3 = if got == of then Ui.Yellow else Ui.White
+				row.edge.Color = if i == valley then Ui.White else Ui.Ink
+				row.button.BackgroundColor3 = if got > 0 or i == valley then Zones.List[i].color else Zones.List[i].color:Lerp(Ui.Ink, 0.55)
+				local new = false
+				for _, one in Brainrots.ByHome[i] do
+					new = new or (state.found[one.id] == true and not known[one.id])
+				end
+				row.dot.Visible = new
 			end
+			drawPage(state)
 		elseif tab == "Mine" then
 			local parts = {}
 			for _, item in state.items do
@@ -195,11 +322,11 @@ local function buildIndex()
 					return if x ~= y then x > y else a.id < b.id
 				end)
 				for i, item in sorted do
-					local card = cell(item.kind, i, mine, if item.slot then "IN BASE" else "stored", true)
+					local new = cell(item.kind, i, mine, if item.slot then "IN BASE" else "stored")
 					if item.id == chosen then
-						(card:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = Ui.White
+						(new:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = Ui.White
 					end
-					card.Activated:Connect(function()
+					new.Activated:Connect(function()
 						chosen, sure = item.id, false
 						if State.now then
 							draw(State.now)
@@ -210,7 +337,43 @@ local function buildIndex()
 			footer(state)
 		end
 	end
-	for i, one in { { "All", "ALL 50" }, { "Mine", "MY BRAINROTS" } } do
+
+	for i, zone in Zones.List do
+		local button = Ui.button(`Valley{i}`, "", UDim2.fromOffset(4, (i - 1) * 54 + 4), UDim2.fromOffset(202, 46), Vector2.zero, zone.color, list)
+		local name = Ui.text("Name", (string.gsub(zone.name, " Valley", "")), UDim2.fromOffset(12, 0), UDim2.new(1, -70, 1, 0), 22, button)
+		name.TextXAlignment = Enum.TextXAlignment.Left
+		local got = Ui.text("Got", "", UDim2.new(1, -58, 0, 0), UDim2.new(0, 50, 1, 0), 20, button)
+		local dot = Ui.box("Dot", UDim2.new(1, 2, 0, -2), UDim2.fromOffset(18, 18), Vector2.new(1, 0), Ui.Red, button, 9)
+		rows[i] = { button = button, edge = button:FindFirstChildOfClass("UIStroke") :: UIStroke, count = got, dot = dot }
+		button.Activated:Connect(function()
+			local state = State.now
+			if not state then
+				return
+			end
+			-- Leaving a page means you saw what was new on it
+			for _, one in Brainrots.ByHome[valley] do
+				if state.found[one.id] then
+					known[one.id] = true
+				end
+			end
+			valley = i
+			drawnAll = ""
+			draw(state)
+		end)
+	end
+	RunService.Heartbeat:Connect(function(dt)
+		if not (panel.frame.Visible and all.Visible) then
+			return
+		end
+		local time = os.clock()
+		for _, actor in actors do
+			actor.spin = math.max(0, actor.spin - dt * 1.4)
+			local jump = math.sin(actor.spin * math.pi) * 1.1
+			local turn = math.sin(time * 1.3 + actor.seed) * 0.35 + actor.spin * math.pi * 2
+			Rig.pose(actor.rig, CFrame.new(0, jump, 0) * CFrame.Angles(0, turn, 0), Rig.idle(time * 1.5 + actor.seed))
+		end
+	end)
+	for i, one in { { "All", "VALLEYS" }, { "Mine", "MY BRAINROTS" } } do
 		local button = Ui.button(one[1], one[2], UDim2.fromOffset((i - 1) * 190, 0), UDim2.fromOffset(180, 40), Vector2.zero, Ui.Cell, body, 21)
 		tabs[one[1]] = button
 		button.Activated:Connect(function()
@@ -295,8 +458,8 @@ local function buildShop(name: string, title: string, icon: string, rows: { Row 
 	(frame:FindFirstChild("Top") :: Instance):Destroy()
 	-- A big title over the edge, with a light blue copy behind it
 	for i, shade in { Color3.fromRGB(96, 226, 255), Ui.White } do
-		local words = Ui.text(`Title{i}`, title, UDim2.fromOffset(20, -66 + i * 13), UDim2.new(1, -60, 0, 64), 60, frame, shade)
-		words.TextScaled, words.TextWrapped = true, false
+		local words = Ui.text(`Title{i}`, title, UDim2.fromOffset(20, -66 + i * 13), UDim2.new(1, -96, 0, 64), 60, frame, shade)
+		words.TextScaled = true
 		words.FontFace = Ui.Fat
 	end
 	local draws = {}

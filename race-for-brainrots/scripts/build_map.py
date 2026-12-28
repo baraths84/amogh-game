@@ -15,7 +15,7 @@ from shapes import DECOR, folder, oval, part, post, text_face
 from valleys import NEW
 
 random.seed(7)
-METER, HALF = 4, 38
+METER, HALF = 6, 38
 OUT = Path(__file__).resolve().parent.parent / "map/Map.model.json"
 
 
@@ -218,7 +218,7 @@ def shield(x, z, s):
         g, y = float(grow) * s, 0.06 + k * 0.05
         out.append(part("Shield", (x, y, z - 0.18 * g), (g, 0.1, 0.64 * g), color, shadow=False))
         out.append(post("Shield", x, y - 0.05, z + 0.1 * g, g, 0.1, color, shadow=False))
-        out.append(part("Shield", (x, y - 0.01, z + 0.25 * g), (0.71 * g, 0.1, 0.71 * g), color, (0, 45, 0), shadow=False))
+        out.append(part("Shield", (x, y - 0.01, z + 0.25 * g), (0.66 * g, 0.1, 0.66 * g), color, (0, 45, 0), shadow=False))
     # A star in the middle: two squares on top of each other
     for turn in (0, 45):
         out.append(part("Star", (x, 0.24, z), (0.26 * s, 0.1, 0.26 * s), "FFF6D0", (0, turn, 0), shadow=False))
@@ -281,18 +281,17 @@ def shop(name, words, side, main, light, icon):
     x, z = side * 64, 14
     out = [
         part("Floor", (x, 0.25, z), (30, 0.5, 18), light, solid=True, material="WoodPlanks"),
-        part("Back", (x, 7, z - 8), (30, 14, 1.4), main, solid=True),
+        part("Back", (x, 7, z - 8), (30, 14, 1.4), blend(main, "FFFFFF", 0.42), solid=True, shadow=False),
         part("Counter", (x, 2, z + 2), (20, 4, 2.4), main, solid=True, material="WoodPlanks"),
         part("CounterTop", (x, 4.2, z + 2), (21, 0.5, 3.4), "FFFFFF"),
-        part("Sign", (x, 17.4, z + 7), (30, 6, 1), main, children=[text_face(words, "Back")]),
-        part("SignTrim", (x, 20.7, z + 7), (31, 0.7, 1.4), "FFFFFF"),
+        part("Sign", (x, 17.4, z + 7), (30, 6, 1), main, shadow=False, children=[text_face(words, "Back")]),
+        part("SignTrim", (x, 20.7, z + 7), (31, 0.7, 1.4), "FFFFFF", shadow=False),
         part("Keeper", (x, 0.5, z - 3), (1, 0.1, 1), light, clear=1, shadow=False),
     ]
     for s in (-1, 1):
-        out.append(post("Pole", x + s * 14, 0, z + 7, 1.2, 15, "FFFFFF", solid=True))
-        out.append(post("Pole", x + s * 14, 0, z - 6, 1.2, 15, "FFFFFF", solid=True))
-    for i in range(6):  # a striped roof
-        out.append(part("Awning", (x - 12.5 + i * 5, 14.6, z + 0.6), (5, 0.7, 17), main if i % 2 else "FFFFFF", (10, 0, 0)))
+        out.append(part("Pole", (x + s * 14, 7, z + 7), (1.8, 14, 1.8), "FFFFFF", solid=True))
+        out.append(part("Pole", (x + s * 14, 7, z - 6), (1.8, 14, 1.8), "FFFFFF", solid=True))
+    out.append(part("Roof", (x, 14.5, z), (33, 1.4, 19), "FFFFFF", solid=True, shadow=False))
     out.append(post("Pad", x, 0.5, z + 6.4, 4.8, 0.14, "FFFFFF", shadow=False))
     out.append(post("PadMiddle", x, 0.5, z + 6.4, 4, 0.2, main, shadow=False))
     if icon == "speed":  # a lightning bolt, and running shoes on the wall
@@ -405,11 +404,11 @@ def pillar(x, z):
 ZONES = [
     # name, from, to, ground, stripe, side ground and tile seams, sign color, obstacles, slow patch color and name
     ("Starter Valley", 0, 100, "6FD64F", "7FE35E", "5CC443", "3FA84A", (fence, hay), ("8A6238", "Mud")),
-    ("Desert Valley", 100, 200, "F7D27A", "FFDF92", "EFC264", "E08A2C", (cactus, lambda x, z: rock(x, z, "D99A54")), ("D9A648", "Quicksand")),
+    ("Desert Valley", 100, 200, "F2C25E", "F8D07A", "DCA848", "E08A2C", (cactus, lambda x, z: rock(x, z, "D99A54")), ("D9A648", "Quicksand")),
     ("Lava Valley", 200, 300, "5E4650", "6A505A", "4A363F", "E8482C", (lambda x, z: rock(x, z, "3A2C34", "FF7A2C"), lambda x, z: rock(x, z, "4A3A42")), ("FF6A24", "Lava")),
     ("Jungle Valley", 300, 400, "3FA657", "4AB562", "2F8C48", "1F7A3C", (trunk, trunk, lambda x, z: rock(x, z, "6B8A6A")), ("4E6A34", "Swamp")),
     ("Galaxy Valley", 400, 500, "8E5AD8", "A272E8", "6E40BC", "7A3FE0", (crystal, lambda x, z: rock(x, z, "7E74A8")), ("241A5C", "Stardust")),
-    ("Glitch Valley", 500, 600, "2AB8B4", "36C9C4", "1C8F92", "E82CB4", (glitch,), ("1E1E2C", "Static")),
+    ("Glitch Valley", 500, 600, "1F8A92", "2A9CA4", "176E76", "E82CB4", (glitch,), ("1E1E2C", "Static")),
     ("Secret Valley", 600, 700, "FFD75E", "FFE384", "F2BE3E", "E0A010", (pillar, crystal), ("FF9ECF", "Bubblegum")),
 ]
 
@@ -439,43 +438,36 @@ WALLS = [
 ]
 
 
-def tiles(out, z0, z1, main, light, dark, look):
-    """Big square tiles, three side by side, each with a raised square in the middle."""
-    rows = round((z0 - z1) / 26)
-    long, wide = (z0 - z1) / rows, HALF * 2 / 3
-    for side in (-1, 1):
-        out.append(part("Seam", (side * wide / 2, 0.01, (z0 + z1) / 2), (1, 0.08, z0 - z1), dark, shadow=False, material=look))
+def blend(a, b, share):
+    """A color between two others"""
+    return "".join(f"{round(int(a[i:i + 2], 16) * (1 - share) + int(b[i:i + 2], 16) * share):02X}" for i in (0, 2, 4))
+
+
+def bands(out, z0, z1, main, light):
+    """One clean studded ground, with wide bands a touch lighter, so you can feel how fast you go."""
+    rows = round((z0 - z1) / 80)
+    long = (z0 - z1) / rows
     for row in range(rows):
-        z = z0 - (row + 0.5) * long
-        if row:
-            out.append(part("Seam", (0, 0.01, z + long / 2), (HALF * 2, 0.08, 1), dark, shadow=False, material=look))
-        for k in (-1, 0, 1):
-            out.append(part("TileEdge", (k * wide, 0.01, z), (14, 0.1, 14), dark, shadow=False, material=look))
-            out.append(part("Tile", (k * wide, 0.03, z), (12, 0.16, 12), light, shadow=False, material=look))
+        out.append(part("Band", (0, 0, z0 - (row + 0.75) * long), (HALF * 2, 0.1, long / 2), blend(main, light, 0.45), shadow=False))
 
 
 def terraces(out, small, n, side, z0, z1, sights):
-    """Walls that go up in steps, with things growing on them. They make room for the big sights."""
+    """Clean walls that go up in steps, with a few things growing on them. They make room for the big sights."""
     colors, top, knob, (wall_look, top_look), tall = WALLS[n]
     z, k = z0 - (60 if n == 0 else 12), 0  # nothing right behind the entrance
     while z > z1 + 24:
-        long = min(DECOR.uniform(44, 62), z - z1 - 6)
+        long = min(66, z - z1 - 6)
         near = [spot for spot in sights if spot - 48 < z and spot + 48 > z - long]
         if near:
             z = min(near) - 48
             continue
-        middle, front, ys = z - long / 2, HALF + 24 + DECOR.uniform(-3, 2), []
-        for step, high in enumerate((DECOR.uniform(9, 14), DECOR.uniform(23, 32), DECOR.uniform(42, 60))):
+        middle, front, ys = z - long / 2, HALF + 24, []
+        for step, high in enumerate(((11, 14)[k % 2], (26, 32)[k % 2], (46, 56)[k % 2])):
             high *= tall
             back = front + (16, 18, 40)[step]
-            out.append(part("Wall", (side * (front + back) / 2, high / 2, middle), (back - front, high, long + (3 - step) * 0.4), colors[(k + step) % 2], shadow=False, material=wall_look))
+            out.append(part("Wall", (side * (front + back) / 2, high / 2, middle), (back - front, high, long + (3 - step) * 0.4), blend(colors[step % 2], "FFFFFF", 0.14), shadow=False, material=wall_look))
             out.append(part("WallTop", (side * ((front + back) / 2 - 0.6), high, middle), (back - front + 1.4, 1.6, long + 1.6), top, shadow=False, material=top_look))
             ys.append((high + 0.8, front))
-            if step < 2:  # rows of knobs on the front
-                floor = ys[step - 1][0] if step else 0
-                for q in range(int(long / 9)):
-                    y = floor + (high - floor) * (0.36 if q % 2 else 0.68)
-                    small.append(part("Knob", (side * front, y, z - 6 - q * 9), (1, 2.2, 3.4), knob, shadow=False, material="Neon" if n == 2 and q % 3 == 0 else "SmoothPlastic"))
             front = back - 2
         for q, step in enumerate((k % 2, 1 - k % 2)):
             y, front = ys[step]
@@ -526,13 +518,11 @@ def track():
             taken.append((side, z))
             z, k = z - DECOR.uniform(190, 240), k + 1
         ground.append(part("Ground", (0, -2, middle), (HALF * 2 + 4, 4, long), main, solid=True, shadow=False, material=ground_look))
-        tiles(scenery, z0, z1, main, stripe, side_color, ground_look)
+        bands(scenery, z0, z1, main, stripe)
         for side in (-1, 1):
             wide = 120 if n else 312  # as wide as the start area
-            ground.append(part("Side", (side * (HALF + 2 + wide / 2), -2.2, middle), (wide, 4, long), side_color, solid=True, shadow=False, material=side_look))
+            ground.append(part("Side", (side * (HALF + 2 + wide / 2), -2.2, middle), (wide, 4, long), blend(main, side_color, 0.35), solid=True, shadow=False, material=side_look))
             ground.append(part("Kerb", (side * (HALF + 2.4), 0.8, middle), (1.6, 1.8, long), "FFFFFF", shadow=False))
-            for k in range(int(long / 40)):
-                ground.append(part("KerbStripe", (side * (HALF + 2.4), 0.85, z0 - 20 - k * 40), (1.7, 1.85, 18), sign, shadow=False))
             ground.append(part("Edge", (side * (HALF + 2.6), 40, middle), (2, 80, long), "FFFFFF", solid=True, clear=1, shadow=False))
             terraces(scenery, small, n, side, z0, z1, [spot for s, spot in taken if s == side])
             # Peaks far behind, so the sky never starts at the edge of the ground
@@ -540,20 +530,12 @@ def track():
             while n and z > z1:
                 mountain(scenery, side * (HALF + DECOR.uniform(146, 176)), z, DECOR.uniform(96, 130), DECOR.uniform(80, 150), peak, cap, peak_look)
                 z -= DECOR.uniform(84, 108)
-            # Flags along the kerb
-            for k in range(int(long / 80)):
-                z = z0 - 40 - k * 80
-                scenery.append(post("FlagPole", side * (HALF + 5.4), 0, z, 0.6, 13, "FFFFFF", shadow=False))
-                scenery.append(part("Flag", (side * (HALF + 5.4) + side * 2.9, 11, z), (5.4, 3.4, 0.3), sign if k % 2 else "FFC930", shadow=False))
             # Small things growing beside the track, and flat ones on it near the kerb
             z = z0 - 8
             while z > z1 + 6:
                 what, colors = DECOR.choice(growing)
                 what(small, side * (HALF + DECOR.uniform(5, 24)), z, colors)
-                if DECOR.random() < 0.5:
-                    what, colors = DECOR.choice(growing[:2])
-                    what(small, side * DECOR.uniform(HALF - 8, HALF - 1), z - 4, colors)
-                z -= DECOR.uniform(16, 26)
+                z -= DECOR.uniform(34, 52)
             # Things beside the track
             z = z0 - 24
             while z > z1 + 16:
@@ -562,7 +544,7 @@ def track():
                 thing["children"] = thing["children"][1:]  # out of reach, so nothing solid
                 if all(s != side or abs(z - spot) > 30 for s, spot in taken):
                     scenery.append(thing)
-                z -= random.uniform(38, 64)
+                z -= random.uniform(84, 120)
         # Clouds, or stars where it's night
         for _ in range(int(long / 90)):
             x, z = DECOR.uniform(-190, 190), DECOR.uniform(z1, z0)
@@ -572,12 +554,6 @@ def track():
                     scenery.append(oval("Star", x + DECOR.uniform(-90, 90), DECOR.uniform(85, 170), z + DECOR.uniform(-40, 40), w, w, w, ("FFF6C8", "7AF0F0")[n - 4], material="Neon", shadow=False))
             else:
                 cloud(scenery, x, DECOR.uniform(120, 170), z, CLOUDS[n])
-        if n == 2:  # glowing cracks in the ground
-            for _ in range(int(long / 16)):
-                x, z, a = DECOR.uniform(-HALF + 3, HALF - 3), DECOR.uniform(z1 + 10, z0 - 10), DECOR.uniform(0, 180)
-                for k in range(3):
-                    ground.append(part("Crack", (x, 0.1, z), (0.5, 0.12, 7), "E8702C", (0, a, 0), material="Neon", shadow=False))
-                    x, z, a = x + math.sin(math.radians(a)) * 5.6, z + math.cos(math.radians(a)) * 5.6, a + DECOR.uniform(-50, 50)
         # Obstacles: never two in the same spot, and always room to pass
         z = z0 - (100 if n == 0 else 56)
         while z > z1 + 40:
@@ -604,13 +580,12 @@ def track():
         while z > z1 + 60:
             side = -1 if (k + n) % 2 else 1
             island(scenery, n, side * DECOR.uniform(44, 74), DECOR.uniform(78, 108), z, side, DECOR.uniform(0.9, 1.4))
-            z, k = z - DECOR.uniform(105, 150), k + 1
+            z, k = z - DECOR.uniform(240, 320), k + 1
         valleys.append(folder(f"Valley{n + 1}", [folder("Small", small), *scenery]))
         # The sign over the start of each valley
         if n:
             for side in (-1, 1):
                 arches.append(part("Leg", (side * (HALF + 5), 15, z0), (6, 30, 6), sign))
-                arches.append(oval("Knob", side * (HALF + 5), 33, z0, 8, 8, 8, "FFFFFF"))
             arches.append(part("Board", (0, 29, z0), (HALF * 2 + 6, 9, 3), sign, children=[text_face(name.upper(), "Back", scale=16)]))
             arches.append(part("BoardTrim", (0, 34, z0), (HALF * 2 + 6, 1, 4), "FFFFFF"))
             arches.extend(advice(n, 0, 20.4, z0 + 0.4, 50))
@@ -639,6 +614,9 @@ everything = {"className": "Folder", "children": [
     boards(), track(), spawn]}
 
 
+SMOOTH = ("Floor", "Roof", "CounterTop", "SignTrim", "Shield", "Star")  # the shops and signs have no studs
+
+
 def one_look(item):
     """One clean look for the whole map: flat bright colors, and classic studs on every block
     that is big enough to show them. Roblox only draws studs on the Plastic material."""
@@ -649,11 +627,8 @@ def one_look(item):
         wide, tall, deep = props["Size"]
         props["Material"] = "SmoothPlastic"
         if block and plain and not props.get("Transparency"):
-            if min(wide, deep) >= 4:
+            if min(wide, deep) >= 4 and tall <= 4 and item["name"] not in SMOOTH:
                 props["Material"], props["TopSurface"] = "Plastic", "Studs"
-            if tall >= 6 and max(wide, deep) >= 12:
-                props["Material"] = "Plastic"
-                props.update({side: "Studs" for side in ("FrontSurface", "BackSurface", "LeftSurface", "RightSurface")})
     for child in item.get("children", []):
         one_look(child)
 

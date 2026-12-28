@@ -25,6 +25,7 @@ Runner.flying = false -- being flung
 Runner.slow = false -- Slow Mode: a normal walk around the bases, however fast you are
 Runner.grabbing = false -- holding E at a brainrot, which slows you down
 
+local EDGE = 35 -- a huss stops going sideways here, just before the wall
 local slow: { Patch }, boosts: { Patch } = {}, {}
 local pace, boostUntil, dashUntil = 0, 0, 0
 local lastWay = Vector3.zero
@@ -71,6 +72,9 @@ function Runner.dash()
 		way = Vector3.new(math.sign(way.X), 0, way.Z * 0.45)
 	end
 	way = Vector3.new(way.X, 0, way.Z).Unit
+	-- Bumping into something at this speed would knock you flat for seconds
+	humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
+	humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
 	dashUntil, Runner.dashAt = now + Config.DashSeconds, now + Config.DashWait
 	if push then
 		push:Destroy()
@@ -162,6 +166,9 @@ function Runner.start()
 			push = nil
 		end
 		local root, humanoid = body()
+		if push and root and math.abs(root.Position.X) > EDGE and push.PlaneVelocity.X * root.Position.X > 0 then
+			push.PlaneVelocity = Vector2.new(0, push.PlaneVelocity.Y) -- slides along the wall
+		end
 		local state = State.now
 		if not root or not humanoid or not state or Runner.flying then
 			return

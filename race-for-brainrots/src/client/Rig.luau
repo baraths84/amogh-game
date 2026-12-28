@@ -2,6 +2,7 @@
 -- Turns a drawing from Looks.luau into parts, and moves its arms, legs and other
 -- groups around their joints. Everything here exists only on this screen.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Looks = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Looks"))
@@ -14,6 +15,7 @@ export type Rig = {
 	joints: { [string]: Vector3 },
 	height: number,
 	out: { CFrame },
+	shade: Part?,
 	spot: Part, -- invisible and upright, at its feet. Name tags hang from it.
 }
 export type Pose = { [string]: CFrame }
@@ -121,7 +123,35 @@ function Rig.idle(time: number): Pose
 	}
 end
 
+local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+
+-- For the ones that stand somewhere: a dark line all around, and a soft shadow underneath
+function Rig.ground(rig: Rig, at: CFrame, wide: number, always: boolean?)
+	if always or not phone then -- many big outlines are a lot of work for a phone
+		local line = Instance.new("Highlight")
+		line.FillTransparency = 1
+		line.OutlineColor = Color3.fromRGB(22, 20, 32)
+		line.DepthMode = Enum.HighlightDepthMode.Occluded
+		line.Adornee = rig.folder
+		line.Parent = rig.folder
+	end
+	local shade = Instance.new("Part")
+	shade.Name = "Shade"
+	shade.Shape = Enum.PartType.Cylinder
+	shade.Anchored, shade.CanCollide, shade.CanTouch, shade.CanQuery, shade.CastShadow = true, false, false, false, false
+	shade.Color = Color3.fromRGB(20, 30, 40)
+	shade.Material = Enum.Material.SmoothPlastic
+	shade.Transparency = 0.65
+	shade.Size = Vector3.new(0.06, wide, wide)
+	shade.CFrame = at * CFrame.new(0, 0.05, 0) * CFrame.Angles(0, 0, math.pi / 2)
+	shade.Parent = rig.folder.Parent -- not in the outline
+	rig.shade = shade
+end
+
 function Rig.remove(rig: Rig)
+	if rig.shade then
+		rig.shade:Destroy()
+	end
 	rig.folder:Destroy()
 end
 

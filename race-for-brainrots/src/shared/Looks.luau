@@ -12,7 +12,7 @@ export type Piece = {
 	material: string,
 	clear: number,
 }
-export type Look = { pieces: { Piece }, joints: { [string]: Vector3 }, height: number }
+export type Look = { pieces: { Piece }, joints: { [string]: Vector3 }, height: number, wide: number }
 
 local Looks = {}
 
@@ -29,19 +29,40 @@ Build.__index = Build
 type Builder = typeof(setmetatable({} :: { look: Look, group: string }, Build))
 
 local function start(): Builder
-	return setmetatable({ look = { pieces = {}, joints = { body = Vector3.new(0, 1.6, 0) }, height = 5 }, group = "body" }, Build)
+	return setmetatable({ look = { pieces = {}, joints = { body = Vector3.new(0, 1.6, 0) }, height = 5, wide = 4 }, group = "body" }, Build)
 end
 
 -- x, y, z is where its middle is; turns are in degrees
 function Build.add(self: Builder, shape: string, x: number, y: number, z: number, w: number, h: number, d: number, color: Color3, turnX: number?, turnY: number?, turnZ: number?, material: string?, clear: number?)
 	local turn = CFrame.Angles(math.rad(turnX or 0), math.rad(turnY or 0), math.rad(turnZ or 0))
+	-- No two faces end up at exactly the same depth, because those would flicker
+	local more = 1 + #self.look.pieces % 9 * 0.0015
 	table.insert(self.look.pieces, {
-		group = self.group, shape = shape, size = Vector3.new(w, h, d), place = CFrame.new(x, y, z) * turn,
+		group = self.group, shape = shape, size = Vector3.new(w, h, d) * more, place = CFrame.new(x, y, z) * turn,
 		color = color, material = material or "SmoothPlastic", clear = clear or 0,
 	})
 end
+-- Big boxes get round corners, seen from the front
 function Build.box(self: Builder, x: number, y: number, z: number, w: number, h: number, d: number, color: Color3, tx: number?, ty: number?, tz: number?, material: string?)
-	self:add("Block", x, y, z, w, h, d, color, tx, ty, tz, material)
+	if material or w < 1.6 or h < 1.3 or d < 0.5 then
+		self:add("Block", x, y, z, w, h, d, color, tx, ty, tz, material)
+		return
+	end
+	local round = math.min(w, h) * 0.16
+	local turn = CFrame.Angles(math.rad(tx or 0), math.rad(ty or 0), math.rad(tz or 0))
+	local function piece(shape: string, at: Vector3, size: Vector3, turned: CFrame)
+		table.insert(self.look.pieces, {
+			group = self.group, shape = shape, size = size, place = CFrame.new(x, y, z) * turn * CFrame.new(at) * turned,
+			color = color, material = "SmoothPlastic", clear = 0,
+		})
+	end
+	piece("Block", Vector3.zero, Vector3.new(w - round * 2, h, d), CFrame.new())
+	piece("Block", Vector3.zero, Vector3.new(w, h - round * 2, d), CFrame.new())
+	for _, sx in { -1, 1 } do
+		for _, sy in { -1, 1 } do
+			piece("Cylinder", Vector3.new(sx * (w / 2 - round), sy * (h / 2 - round), 0), Vector3.new(d, round * 2, round * 2), CFrame.Angles(0, math.rad(90), 0))
+		end
+	end
 end
 function Build.ball(self: Builder, x: number, y: number, z: number, w: number, h: number, d: number, color: Color3, tx: number?, ty: number?, tz: number?, material: string?)
 	self:add("Ball", x, y, z, w, h, d, color, tx, ty, tz, material)
@@ -62,9 +83,11 @@ end
 function Build.eyes(self: Builder, y: number, z: number, apart: number, size: number, sleepy: Color3?)
 	for _, side in { -1, 1 } do
 		local x = side * apart / 2
+		self:ball(x, y, z + size * 0.07, size * 1.13, size * 1.23, size * 0.56, BLACK) -- a dark line around the eye
 		self:ball(x, y, z, size, size * 1.1, size * 0.6, WHITE)
 		self:ball(x + size * 0.1, y - side * size * 0.07, z - size * 0.24, size * 0.46, size * 0.52, size * 0.2, BLACK)
 		self:ball(x + size * 0.2, y + size * 0.14, z - size * 0.32, size * 0.15, size * 0.15, size * 0.08, WHITE)
+		self:ball(x + size * 0.03, y - side * size * 0.07 - size * 0.12, z - size * 0.33, size * 0.09, size * 0.09, size * 0.06, WHITE)
 		if sleepy then
 			self:ball(x, y + size * 0.26, z - size * 0.03, size * 1.08, size * 0.66, size * 0.7, sleepy)
 		end
@@ -84,7 +107,10 @@ function Build.legs(self: Builder, top: number, apart: number, thick: number, le
 		self.look.joints[self.group] = Vector3.new(side * apart / 2, top, 0)
 		self:post(side * apart / 2, top / 2 + 0.15, 0, thick, top, leg)
 		self:ball(side * apart / 2, 0.32, -0.22, thick * 1.9, 0.68, thick * 2.9, shoe)
-		self:box(side * apart / 2, 0.1, -0.22, thick * 1.7, 0.2, thick * 2.6, WHITE)
+		self:ball(side * apart / 2, 0.14, -0.24, thick * 2.05, 0.28, thick * 3.1, WHITE) -- the sole
+		self:ball(side * apart / 2, 0.2, -0.22 - thick * 1.15, thick * 1.35, 0.36, thick * 0.8, WHITE) -- the toe cap
+		self:post(side * apart / 2, 0.66, 0, thick * 1.4, 0.18, WHITE) -- the sock
+		self:box(side * apart / 2, 0.6, -0.22 - thick * 0.5, thick * 0.9, 0.08, 0.1, WHITE, 26)
 	end
 	self.group = before
 end
@@ -96,7 +122,11 @@ function Build.arms(self: Builder, y: number, apart: number, thick: number, leng
 		local turn = math.rad(out or 24)
 		local dx, dy = math.sin(turn) * length, math.cos(turn) * length
 		self:post(side * (apart / 2 + dx / 2), y - dy / 2, 0, thick, length, color, 0, side * (out or 24))
-		self:ball(side * (apart / 2 + dx), y - dy, 0, thick * 1.7, thick * 1.7, thick * 1.7, hand)
+		-- A round glove with a thumb and a cuff
+		local wide = math.max(0.46, thick * 1.8)
+		self:ball(side * (apart / 2 + dx), y - dy, 0, wide, wide, wide, hand)
+		self:ball(side * (apart / 2 + dx) - side * wide * 0.3, y - dy + wide * 0.18, -wide * 0.42, wide * 0.42, wide * 0.6, wide * 0.42, hand)
+		self:post(side * (apart / 2 + dx * 0.84), y - dy * 0.84, 0, thick * 1.45, 0.16, hand, 0, side * (out or 24))
 	end
 	self.group = before
 end
@@ -1248,6 +1278,8 @@ function Looks.racer(style: number): Look
 	return b.look
 end
 
+require(script.Parent:WaitForChild("MoreLooks"))(MAKE :: any)
+
 local made: { [string]: Look } = {}
 function Looks.get(id: string): Look
 	local look = made[id]
@@ -1255,9 +1287,22 @@ function Looks.get(id: string): Look
 		local b = start()
 		MAKE[id](b)
 		look = b.look
+		local reach = 0
+		for _, piece in look.pieces do
+			local at, size = piece.place, piece.size
+			local half = (math.abs(at.RightVector.X) * size.X + math.abs(at.UpVector.X) * size.Y + math.abs(at.LookVector.X) * size.Z) / 2
+			reach = math.max(reach, math.abs(at.Position.X) + half)
+		end
+		look.wide = reach * 2
 		made[id] = look
 	end
 	return look
+end
+
+-- How much to scale one so it stands this tall, and never wider than this
+function Looks.fit(id: string, tall: number, wide: number): number
+	local look = Looks.get(id)
+	return math.min(tall / look.height, wide / look.wide)
 end
 
 return Looks

@@ -406,8 +406,9 @@ end
 local function showPickup(one: Pickup)
 	local kind = Brainrots.ById[one.kind]
 	local order = Brainrots.RarityById[kind.rarity].order
-	local rig = Rig.new(Looks.get(one.kind), folder, 0.95 + order * 0.05)
+	local rig = Rig.new(Looks.get(one.kind), folder, Looks.fit(one.kind, 6.6 + order * 0.9, 11)) -- rarer is bigger
 	Rig.pose(rig, CFrame.new(one.x, 0, -one.d) * CFrame.Angles(0, math.pi, 0), {})
+	Rig.ground(rig, CFrame.new(one.x, 0.12, -one.d), rig.height * 0.8, true)
 	one.rig = rig
 	local tag = Displays.tag(one.kind, kind.income * (if State.now then State.now.bonus else 1), rig.height, rig.spot)
 	tag.MaxDistance = 130
@@ -419,7 +420,7 @@ local function showPickup(one: Pickup)
 		ring.Material = Enum.Material.Neon
 		ring.Color = Brainrots.RarityById[kind.rarity].color
 		ring.Transparency = 0.35
-		ring.Size = Vector3.new(0.15, 7, 7)
+		ring.Size = Vector3.new(0.15, 10, 10)
 		ring.CFrame = CFrame.new(one.x, 0.25, -one.d) * CFrame.Angles(0, 0, math.pi / 2)
 		ring.Parent = rig.folder
 	end
@@ -623,7 +624,7 @@ function EVENTS.start(info: any)
 	for i, one in info.bots do
 		local bot: Bot = {
 			index = i, friend = friends[i], move = mover(one.d, one.x), state = 1, best = 0, rig = nil, avatar = nil, feet = 3, track = nil,
-			carry = {}, stack = Stack.new(0.5, 3), phase = i, arc = nil, tag = nil,
+			carry = {}, stack = Stack.new(3, 3), phase = i, arc = nil, tag = nil,
 			face = 0, home = false,
 		}
 		bots[i] = bot
@@ -865,7 +866,7 @@ function RaceView.results(info: any, names: { [number]: string })
 		card:Destroy()
 	end
 	local tall = 214 + #info.results * 27
-	local new = Ui.box("Results", UDim2.new(1, -20, 0.5, 0), UDim2.fromOffset(360, tall), Vector2.new(1, 0.5), Ui.Panel, Hud.gui, 18)
+	local new = Ui.box("Results", UDim2.new(1, -172, 0.5, 0), UDim2.fromOffset(360, tall), Vector2.new(1, 0.5), Ui.Panel, Hud.gui, 18)
 	card = new
 	Ui.text("Place", `{PLACES[info.place] or info.place} PLACE!`, UDim2.fromOffset(0, 8), UDim2.new(1, 0, 0, 46), 42, new, if info.place == 1 then Ui.Yellow else Ui.White)
 	Ui.text("Prize", `+${Economy.short(info.prize)}`, UDim2.fromOffset(0, 54), UDim2.new(1, 0, 0, 34), 30, new, Ui.Money)
@@ -897,7 +898,7 @@ function RaceView.begin()
 	folder = Instance.new("Folder")
 	folder.Name = "Race"
 	folder.Parent = Workspace
-	mine = Stack.new(0.5, 10, "MyPile");
+	mine = Stack.new(3, 10, "MyPile");
 	(Remotes:WaitForChild("Race") :: RemoteEvent).OnClientEvent:Connect(function(what: string, ...: any)
 		local act = EVENTS[what]
 		if act then

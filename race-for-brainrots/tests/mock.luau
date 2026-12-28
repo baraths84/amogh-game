@@ -106,6 +106,7 @@ cf.__mul = function(a, b) return cframe(a.Position + rotate(a.r, b.Position), ti
 cf.__add = function(a, v) return cframe(a.Position + v, a.r) end
 cf.__index = function(self, key)
 	if key == "UpVector" then return Vector3.new(self.r[2], self.r[5], self.r[8]) end
+	if key == "RightVector" then return Vector3.new(self.r[1], self.r[4], self.r[7]) end
 	if key == "LookVector" then return Vector3.new(-self.r[3], -self.r[6], -self.r[9]) end
 	if key == "Rotation" then return cframe(Vector3.zero, self.r) end
 	if key == "VectorToWorldSpace" then return function(a, v) return rotate(a.r, v) end end
@@ -206,6 +207,7 @@ meta.__index = function(self, key)
 	return methods.FindFirstChild(self, key)
 end
 meta.__newindex = function(self, key, value)
+	if key == "TextWrapped" and value == false then self.props.TextScaled = false end -- as in real Studio
 	if key == "WorldPosition" and type(value) ~= "table" then error("bad WorldPosition") end
 	if key == "Parent" then
 		local old = self.props.Parent
@@ -221,6 +223,7 @@ meta.__newindex = function(self, key, value)
 		if key == "Position" then self.props.CFrame = cframe(value, self.props.CFrame.r) end
 	end
 end
+function methods:SetStateEnabled(state, on) end
 function methods:Clone()
 	local copy = Instance.new(self.ClassName, self.Name)
 	for key, value in self.props do copy.props[key] = value end

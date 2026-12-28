@@ -65,11 +65,11 @@ w.ask(p, "race")
 check("no second race on top", s.race == r)
 w.ask(p, "upgrade", "speed")
 check("no shopping during a race", s.data.speed == 0)
--- Speed hack: twice as fast as allowed
+-- Speed hack: four times as fast as allowed
 local best0 = r.guard.d
 for _ = 1, 150 do
-	root.Position = Vector3.new(root.Position.X, 3, root.Position.Z - 2 * 24 / 30)
+	root.Position = Vector3.new(root.Position.X, 3, root.Position.Z - 4 * 24 / 30)
 	w.run(1 / 30)
 end
-local allowed = Race.carrySpeed(r) * 1.2 * 5 + 140
+local allowed = Race.carrySpeed(r) * 1.2 * 5 + 170
 check("a speed hack gains almost nothing", r.guard.d - best0 < allowed)

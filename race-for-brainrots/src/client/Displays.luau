@@ -77,12 +77,15 @@ end
 
 local function stand(slab: BasePart, kind: string)
 	local index = slab:GetAttribute("Index") :: number
-	local rig = Rig.new(Looks.get(kind), slab, 1.05)
+	-- Rarer ones are bigger, and all of them fit between the slots
+	local order = Brainrots.RarityById[Brainrots.ById[kind].rarity].order
+	local rig = Rig.new(Looks.get(kind), slab, Looks.fit(kind, 6.4 + order * 0.45, 9))
 	-- They look across the carpet, toward whoever walks in
 	local inward = if (slab:GetAttribute("Side") :: number? or 1) > 0 then math.pi / 2 else -math.pi / 2
 	local at = slab.CFrame * CFrame.new(0, 0.2, 0) * CFrame.Angles(0, inward, 0)
 	shown[slab] = { slab = slab, kind = kind, rig = rig, at = at, seed = index * 1.7 }
 	Rig.pose(rig, at, {})
+	Rig.ground(rig, at, math.min(6.8, Looks.get(kind).wide * rig.height / Looks.get(kind).height * 0.85))
 	tag(kind, slab:GetAttribute("Income") :: number? or 0, rig.height, slab)
 end
 

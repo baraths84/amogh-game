@@ -116,6 +116,7 @@ function Sounds.huss()
 	end
 	local one = voice
 	if one then
+		one.PlaybackSpeed = 0.9 + math.random() * 0.3 -- never twice the same
 		one.TimePosition = 0
 		one:Play()
 		return

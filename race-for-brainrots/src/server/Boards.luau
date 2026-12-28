@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Brainrots = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Brainrots"))
 local Economy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Economy"))
 local Sessions = require(script.Parent.Sessions)
 
@@ -50,7 +51,7 @@ local BOARDS = {
 	board("Found", function(s)
 		return count(s.data.found)
 	end, function(n)
-		return `{n}/50`
+		return `{n}/{#Brainrots.List}`
 	end),
 }
 

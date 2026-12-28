@@ -132,7 +132,8 @@ end
 
 -- Which brainrot turns up at this distance. roll is a function returning 0 to 1.
 function Economy.find(meters: number, luck: number, roll: () -> number): string
-	local odds = Zones.at(meters).odds
+	local zone, here = Zones.at(meters)
+	local odds = zone.odds
 	local total = 0
 	local entries: { { id: string, weight: number } } = {}
 	for _, rarity in Brainrots.Rarities do
@@ -152,7 +153,19 @@ function Economy.find(meters: number, luck: number, roll: () -> number): string
 			break
 		end
 	end
-	local kinds = Brainrots.ByRarity[picked]
+	-- Mostly the ones that live in this valley. The rest wandered in from valleys before it.
+	local locals: { Brainrots.Kind }, visitors: { Brainrots.Kind } = {}, {}
+	for _, one in Brainrots.ByRarity[picked] do
+		if one.home == here then
+			table.insert(locals, one)
+		elseif one.home < here then
+			table.insert(visitors, one)
+		end
+	end
+	local kinds = if #visitors == 0 or (#locals > 0 and roll() < Config.AtHome) then locals else visitors
+	if #kinds == 0 then
+		kinds = { Brainrots.ByRarity[picked][1] } -- none this early, so the first one of its rarity
+	end
 	return kinds[math.min(#kinds, 1 + math.floor(roll() * #kinds))].id
 end
 

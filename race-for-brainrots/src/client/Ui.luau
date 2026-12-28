@@ -120,7 +120,7 @@ function Ui.say(button: TextButton, words: string)
 end
 
 -- A big picture with a bold name over its lower edge, and no box
-function Ui.icon(name: string, words: string, picture: string, position: UDim2, size: number, parent: Instance): TextButton
+function Ui.icon(name: string, words: string, picture: string, position: UDim2, size: number, parent: Instance, most: number): TextButton
 	local new = Instance.new("TextButton")
 	new.Name = name
 	new.Text = ""
@@ -131,7 +131,10 @@ function Ui.icon(name: string, words: string, picture: string, position: UDim2, 
 	Ui.model(picture, UDim2.fromScale(0, -0.05), UDim2.fromScale(1, 1), new)
 	local label = Ui.text("Words", words, UDim2.new(0, 0, 1, -size * 0.32), UDim2.new(1, 0, 0, size * 0.34), 30, new)
 	label.FontFace = Ui.Fat
-	label.TextScaled, label.TextWrapped = true, false
+	label.TextScaled = true -- needs TextWrapped to stay on: turning that off turns this off too
+	local limit = Instance.new("UITextSizeConstraint") -- so buttons side by side have words of one size
+	limit.MaxTextSize = most
+	limit.Parent = label
 	new.Parent = parent
 	new.Activated:Connect(function()
 		Ui.bounce(new)
@@ -155,7 +158,7 @@ function Ui.bounce(what: GuiObject)
 end
 
 -- A little stage that shows one brainrot. dark makes it a mystery shape.
-function Ui.model(kind: string, position: UDim2, size: UDim2, parent: Instance, dark: boolean?): ViewportFrame
+function Ui.model(kind: string, position: UDim2, size: UDim2, parent: Instance, dark: boolean?): (ViewportFrame, Rig.Rig)
 	local view = Instance.new("ViewportFrame")
 	view.Name = "Model"
 	view.Position = position
@@ -176,7 +179,7 @@ function Ui.model(kind: string, position: UDim2, size: UDim2, parent: Instance, 
 	camera.Parent = view
 	view.CurrentCamera = camera
 	view.Parent = parent
-	return view
+	return view, rig
 end
 
 return Ui

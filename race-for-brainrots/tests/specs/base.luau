@@ -45,7 +45,7 @@ local function press(...)
 	w.run(1.1)
 end
 -- Rules from Barath
-check("there are 50 brainrots", #B.List == 50)
+check("there are 100 brainrots", #B.List == 100)
 check("six rarities", #B.Rarities == 6 and B.Rarities[4].id == "Brainrot God" and B.Rarities[6].id == "Fantastic")
 check("27 valleys, one right after the other", #w.shared("Zones").List == 27 and w.shared("Zones").List[27].to == w.shared("Config").TrackMeters)
 check("slots by rebirth: 10, 15, 16, 17, 18, 23, 24, 25, 26, 31... without an end", (function()
@@ -61,7 +61,7 @@ local seen = {}
 for _, one in B.List do seen[one.name] = true end
 local count = 0
 for _ in seen do count += 1 end
-check("no two share a name", count == 50)
+check("no two share a name", count == 100)
 local lastRare = 0
 local random = Random.new(5)
 for _, m in { 50, 200, 400, 600, 900, 1100, 1500 } do
@@ -126,7 +126,7 @@ check("big numbers stay short", E.short(1.25e15) == "1.2Qa" and E.short(3.45e33)
 check("later rebirths get very hard", E.rebirthPrice(4) == 2e9 and E.rebirthPrice(12) / E.rebirthPrice(11) == 20 and E.rebirthPrice(900) < math.huge)
 for _, zone in w.shared("Zones").List do
 	local you = E.running(zone.speed) * E.weightShare({ 1, 1 }, 0) * 0.92 -- a bit is lost on turns
-	local him = w.server("Husatron").speedAt(zone.from * 4 + 1) * w.server("Husatron").new(0, E.running(zone.speed)).keenness
+	local him = w.server("Husatron").speedAt(zone.from * 6 + 1) * w.server("Husatron").new(0, E.running(zone.speed)).keenness
 	check(`speed {zone.speed} outruns him in {zone.name}, and not by much`, you > him and you - him < 7)
 end
 check("strength makes a pile lighter", E.weightShare({ 1, 1, 1, 1, 1 }, 10) > E.weightShare({ 1, 1, 1, 1, 1 }, 0))
@@ -231,7 +231,31 @@ check("a pad upstairs pays only its own slot", paid == 1)
 root.Position = Vector3.new(0, 3, 84)
 
 -- Index
+local homes = 0
+for i = 1, 27 do homes += if #B.ByHome[i] >= 3 and #B.ByHome[i] <= 5 then 1 else 0 end
+check("every valley is home to 3 to 5 brainrots", homes == 27)
+local roll = Random.new(11)
+local early, atHome = 0, 0
+for i, zone in w.shared("Zones").List do
+	for _ = 1, 200 do
+		local one = B.ById[E.find(zone.from + 50, 0, function() return roll:NextNumber() end)]
+		if one.home > i then early += 1 end
+		if one.home == i then atHome += 1 end
+	end
+end
+check("hardly ever does one turn up before its own valley", early < 27 * 200 * 0.03)
+check("many live where you find them", atHome > 27 * 200 * 0.3)
+local findable = 0
+for _, one in B.List do findable += if (w.shared("Zones").List[one.home].odds[one.rarity] or 0) > 0 then 1 else 0 end
+check("all 100 can be found in their own valley", findable == 100)
+s.data.found.anchor = true s.dirty = true
 press("Side", "Index")
+local page = gui.Index.Body.All.Page
+check("the index opens on valley 1", page:FindFirstChild("Card_sock") ~= nil and page.Top.Title.Text == "STARTER VALLEY")
+gui.Index.Body.All.Valleys.Valley20.Activated:Fire()
+w.run(0.2)
+check("and turns to any other valley", page:FindFirstChild("Card_chest") ~= nil and page:FindFirstChild("Card_sock") == nil)
+check("what you found shows its name, the rest is a secret", page.Card_anchor:FindFirstChild("Name").Text == "Ancorotto Vacanziero" and page.Card_chest:FindFirstChild("Name").Text == "???")
 press("Index", "Mine")
 check("my brainrots are listed", #gui.Index.Body.Mine:GetChildren() >= 12)
 gui.Index.Body.Mine:FindFirstChild("Cell").Activated:Fire()

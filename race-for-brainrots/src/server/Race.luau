@@ -1,5 +1,5 @@
 --!strict
--- One player's race: exactly 120 seconds against bots, with the Husatron behind.
+-- One player's race: exactly 180 seconds against bots, with the Husatron behind.
 -- All of it happens here on the server, as plain numbers. The player's screen gets
 -- positions about 15 times a second and draws them, so races cost very little and
 -- other players never get in the way.
@@ -350,9 +350,9 @@ local function step(race: Race, now: number, dt: number)
 					leave(race)
 					return
 				end
-			elseif now >= guard.trustUntil then
+			elseif now >= guard.trustUntil and now >= guard.holdUntil then
 				put(session.player, guard.d, guard.x)
-				Guard.moved(guard, guard.d, guard.x, now + 0.4)
+				Guard.pulled(guard, now + 0.4)
 			end
 		end
 	end

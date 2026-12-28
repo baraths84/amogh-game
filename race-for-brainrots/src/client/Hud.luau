@@ -39,8 +39,8 @@ local toasts: Frame, tip: Frame, center: TextLabel
 local shownMoney = 0
 
 -- One of the big pictures on the left or right
-local function iconButton(name: string, words: string, picture: string, x: number, y: number, size: number, parent: Instance)
-	Ui.icon(name, words, picture, UDim2.fromOffset(x, y), size, parent).Activated:Connect(function()
+local function iconButton(name: string, words: string, picture: string, x: number, y: number, size: number, parent: Instance, most: number)
+	Ui.icon(name, words, picture, UDim2.fromOffset(x, y), size, parent, most).Activated:Connect(function()
 		local act = Hud.onButton[name]
 		if act then
 			act()
@@ -237,7 +237,7 @@ function Hud.start()
 	-- Left: Slow Mode, and four pictures two by two, no wider than "Speed: 20" below them
 	side = Ui.group("Side", UDim2.new(0, 24, 0.5, if touch then 60 else 20), UDim2.fromOffset(161, 164), LEFT, gui)
 	for i, one in { { "Shop", "basket" }, { "Index", "book" }, { "Rebirth", "rebirth" }, { "Trade", "trade" } } do
-		iconButton(one[1], string.upper(one[1]), one[2], (i - 1) % 2 * 89, (i - 1) // 2 * 92, 72, side)
+		iconButton(one[1], string.upper(one[1]), one[2], (i - 1) % 2 * 89, (i - 1) // 2 * 92, 72, side, 19)
 	end
 	Ui.text("SlowWords", "Slow Mode", UDim2.fromOffset(-4, -92), UDim2.fromOffset(130, 30), 24, side)
 	local switch = Ui.button("SlowMode", "", UDim2.fromOffset(4, -60), UDim2.fromOffset(100, 44), Vector2.zero, Ui.Grey, side)
@@ -251,9 +251,9 @@ function Hud.start()
 
 	-- Right: the race, with a shop on each side
 	go = Ui.group("Go", UDim2.new(1, -28, 0.5, if touch then -6 else 44), UDim2.fromOffset(126, 354), Vector2.new(1, 0.5), gui)
-	iconButton("Speed", "SPEED", "shoe", 15, 0, 96, go)
-	iconButton("Race", "JOIN RACE", "flag", 0, 112, 126, go)
-	iconButton("Strength", "STRENGTH", "dumbbell", 15, 256, 96, go)
+	iconButton("Speed", "SPEED", "shoe", 15, 0, 96, go, 22)
+	iconButton("Race", "JOIN RACE", "flag", 0, 112, 126, go, 22)
+	iconButton("Strength", "STRENGTH", "dumbbell", 15, 256, 96, go, 22)
 	Hud.onButton.Race = function()
 		Ask:FireServer("race")
 	end
@@ -267,7 +267,7 @@ function Hud.start()
 	race = Ui.group("RaceInfo", UDim2.new(), UDim2.fromScale(1, 1), Vector2.zero, gui)
 	race.Visible = false
 	-- Small and at the very top, so it never covers what's ahead
-	clock = Ui.text("Clock", "2:00", UDim2.new(0.5, -60, 0, 0), UDim2.fromOffset(120, 32), 30, race)
+	clock = Ui.text("Clock", "3:00", UDim2.new(0.5, -60, 0, 0), UDim2.fromOffset(120, 32), 30, race)
 	place = Ui.text("Place", "", UDim2.new(0.5, -160, 0, 31), UDim2.fromOffset(320, 20), 17, race)
 	local danger = Ui.box("Husatron", UDim2.new(0.5, 0, 0, 55), UDim2.fromOffset(150, 8), TOP, Ui.Panel, race, 4)
 	dangerFill = Instance.new("Frame")
