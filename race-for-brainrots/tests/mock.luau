@@ -291,6 +291,7 @@ function methods:FireClient(player, ...)
 	if player == CLIENT then self.OnClientEvent:Fire(...) end
 end
 function methods:FireAllClients(...) self.OnClientEvent:Fire(...) end
+function methods:Stop() self.stops = (rawget(self, "stops") or 0) + 1 end
 function methods:Play()
 	if self.ClassName == "Tween" then self.Completed:Fire() return end
 	self.plays = (rawget(self, "props").plays or 0) + 1
