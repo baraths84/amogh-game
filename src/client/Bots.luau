@@ -453,6 +453,11 @@ end
 
 local Bots = {}
 
+-- A name and health bar over anything else that fights
+function Bots.bar(name: string, color: Color3, parent: Instance): (BillboardGui, Frame)
+	return healthBar(name, color, parent, false)
+end
+
 -- Where a bot is on your screen
 function Bots.position(folder: Instance): Vector3?
 	local view = fighters[folder]

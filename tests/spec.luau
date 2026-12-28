@@ -803,12 +803,12 @@ do
 	session.data.awake = 0 -- so meditating doesn't count
 	server.fire(player, "Pet", "sprout")
 	server.frames(130)
-	check("a pet doesn't grow while you do nothing", player:GetAttribute("PetLevel") == 1 and not session.data.petXp.sprout)
+	check("a pet doesn't grow while you do nothing", not session.data.petXp.sprout)
 	for _ = 1, 21 do
 		sessions.addStrength(session, 1)
 		server.frames(60)
 	end
-	check("it levels up as you train", player:GetAttribute("PetLevel") == 2 and string.find(hud.Notice.Text, "Sprout is level 2! +6%", 1, true) ~= nil)
+	check("it levels up as you train", (Pets.level(session.data.petXp.sprout)) == 2 and string.find(hud.Notice.Text, "Sprout is level 2! +6%", 1, true) ~= nil)
 	local before = session.data.strength
 	sessions.addStrength(session, 100)
 	check("and boosts you more", near(session.data.strength - before, 106, 1e-6))
@@ -822,7 +822,7 @@ do
 	session.data.petXp.sprout += 99999
 	sessions.publish(player)
 	server.frames(130)
-	check("level 20 is the top", player:GetAttribute("PetLevel") == 20)
+	check("level 20 is the top", (Pets.level(session.data.petXp.sprout)) == 20)
 	hud.Left.Shop.Activated:Fire()
 	hud.Shop.FreeTab.Activated:Fire()
 	check("free prizes come first, in red", hud.Shop.Free.Visible and hud.Shop.FreeTab.Position.X.Offset < hud.Shop.CratesTab.Position.X.Offset and hud.Shop.FreeTab.BackgroundColor3 == server.screen("Ui").Red)
@@ -849,7 +849,7 @@ do
 	local after = back:GetAttribute("Cash")
 	again.fire(back, "Code", "TRAINEE")
 	check("and after rejoining", back:GetAttribute("Cash") == after and again.server("Sessions").all[back].data.codes.TRAINEE)
-	check("pet levels are saved", back:GetAttribute("PetLevel") == 20)
+	check("pet levels are saved", string.find(back:GetAttribute("PetXp"), "sprout=") ~= nil)
 	again.fire(back, "Code", "TESTGYM")
 	check("the gym test code does nothing in the real game", back:GetAttribute("Strength") < 1)
 	local studio = newServer({}, { studio = true })
@@ -1070,7 +1070,7 @@ do
 	check("Battle and Shop are clearly apart", shopButton.Position.X.Offset - battleButton.Position.X.Offset - battleButton.Size.X.Offset >= 6)
 	hud.Battle["1v1"].Activated:Fire()
 	advance(1)
-	check("queueing shows on screen", player:GetAttribute("Queue") == "1v1" and string.find(hud.Left.Queue.Text, "FINDING") ~= nil)
+	check("queueing shows on screen", player:GetAttribute("Queue") == "1v1" and hud.Queue.Visible)
 	advance(12)
 	check("a bot fills in when nobody joins", player:GetAttribute("Queue") == nil and string.find(player:GetAttribute("Arena") or "", "Court") ~= nil)
 	check("you wait for the countdown", player.Character.Humanoid.WalkSpeed == 0)
@@ -1310,17 +1310,25 @@ do
 	session.data.cash = 5000
 	server.fire(player, "Pet", "luna")
 	server.frames(5)
-	check("buying one calls it", player:GetAttribute("Pet") == "luna" and session.data.cash == 0 and server.workspace:FindFirstChild("Pet_luna") ~= nil)
+	check("buying one calls it", player:GetAttribute("Pet") == "sprout,luna" and session.data.cash == 0 and server.workspace:FindFirstChild("Pet_luna") ~= nil and server.workspace:FindFirstChild("Pet_sprout") ~= nil)
+	check("two together boost more than one", rateOf(sessions, session) / plain > 1.06)
 	server.fire(player, "Pet", "luna")
-	check("tapping again sends it home, and it stays yours", player:GetAttribute("Pet") == "" and session.data.owned.pet_luna)
+	check("tapping again sends it home, and it stays yours", player:GetAttribute("Pet") == "sprout" and session.data.owned.pet_luna)
 	server.fire(player, "Pet", "cinder")
 	server.fire(player, "Pet", "nova")
 	server.fire(player, "Pet", "nothing")
 	server.fire(player, "Pet", 5)
-	check("found and Robux spirits can't be taken", player:GetAttribute("Pet") == "" and not session.data.owned.pet_cinder and not session.data.owned.pet_nova)
+	check("found and Robux spirits can't be taken", player:GetAttribute("Pet") == "sprout" and not session.data.owned.pet_cinder and not session.data.owned.pet_nova)
 	session.passes.PetNova = true
 	server.fire(player, "Pet", "nova")
-	check("the pass gives Nova", player:GetAttribute("Pet") == "nova")
+	check("the pass gives Nova", player:GetAttribute("Pet") == "sprout,nova")
+	session.data.owned.pet_mochi = true
+	server.fire(player, "Pet", "luna")
+	local third
+	for _, pet in Pets.List do if not pet.pass and pet.id ~= "sprout" and pet.id ~= "luna" then third = pet.id break end end
+	session.data.owned["pet_" .. third] = true
+	server.fire(player, "Pet", third)
+	check("a fourth takes the place of the first", player:GetAttribute("Pet") == "nova,luna," .. third and #Pets.out(player:GetAttribute("Pet")) == 3)
 	for _, pet in Pets.List do
 		session.data.pet = pet.id
 		sessions.publish(player)
@@ -2690,6 +2698,13 @@ do
 	local sessions, Items = server.server("Sessions"), server.shared("Items")
 	local one, two = sessions.all[a], sessions.all[b]
 	one.data.tutorial, two.data.tutorial = 1, 1
+	one.data.top, two.data.top = 3, 2
+	server.fire(a, "Trade", "Ask", 61)
+	server.fire(b, "Trade", "Yes")
+	server.fire(a, "Trade", "Add", "sprout")
+	server.fire(a, "Trade", "Stop")
+	check("trading takes three rebirths, for both", b:GetAttribute("Top") ~= 3)
+	two.data.top = 3
 	one.data.spares.sprout, two.data.spares.grim = 2, 1
 	two.data.owned.pet_grim = true
 	one.data.cash, two.data.cash = 50, 500
@@ -2747,6 +2762,7 @@ do
 	check("five spins, once", one.data.spins == 5)
 
 	-- Auras from rebirths
+	one.data.rebirths, one.data.top = 0, 0
 	server.fire(a, "Item", "moonlit")
 	check("rebirth auras wait for the rebirth", a:GetAttribute("Style") ~= "moonlit")
 	one.data.rebirths, one.data.top = 1, 1

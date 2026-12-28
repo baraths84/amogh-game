@@ -8,6 +8,8 @@ import math
 import random
 from pathlib import Path
 
+from real import real
+
 X = 3000  # far enough from the islands that nobody sees it from up there
 START = (0, 124, 17)
 HEART = (0, 0, 36)
@@ -21,9 +23,10 @@ def rgb(r, g, b):
     return [round(c / 255, 4) for c in (r, g, b)]
 
 
-INK, STONE, MOSS, PALE = rgb(52, 58, 88), rgb(98, 106, 140), rgb(62, 132, 130), rgb(196, 214, 222)
-GLOW, VIOLET, BONE, RED, ROOT = rgb(126, 236, 214), rgb(160, 132, 230), rgb(214, 214, 204), rgb(184, 74, 80), rgb(98, 78, 112)
-WATER, GOLD, WOOD = rgb(26, 58, 82), rgb(222, 178, 92), rgb(84, 62, 66)
+INK, STONE, MOSS, PALE = rgb(58, 48, 50), rgb(104, 92, 92), rgb(84, 70, 66), rgb(206, 200, 190)
+GLOW, VIOLET, BONE, RED, ROOT = rgb(126, 236, 214), rgb(196, 62, 40), rgb(206, 196, 176), rgb(132, 40, 38), rgb(74, 58, 56)
+EMBER = rgb(255, 104, 40)
+WATER, GOLD, WOOD = rgb(34, 16, 20), rgb(222, 178, 92), rgb(84, 62, 66)
 rng = random.Random(5)
 items = []
 
@@ -66,7 +69,7 @@ def reeds(x, z, count, spread):
 
 
 def isle(x, z, radius, seed):
-    """Low, worn rock with a mossy top: two overlapping slabs, so the edge isn't a perfect circle."""
+    """Burnt rock under a crust of ash, split by cracks that still glow."""
     r = random.Random(seed)
     disc("Isle", x, z, 1, radius, 7, INK, True)
     disc("IsleTop", x, z, 1.25, radius * 0.93, 0.5, MOSS, True)
@@ -75,7 +78,47 @@ def isle(x, z, radius, seed):
         size = r.uniform(3.4, 6.4)
         part("Shore", x + math.cos(a) * radius, r.uniform(-2.6, -0.9), z + math.sin(a) * radius, size, r.uniform(3, 5), size * 0.8, STONE,
              rot=turned(r.uniform(0, 180), r.uniform(-14, 14), r.uniform(-14, 14)), solid=True)
-    disc("Floor", x, z, 1.4, radius * 0.56, 0.5, STONE, True)
+    disc("IsleFloor", x, z, 1.4, radius * 0.56, 0.5, STONE, True)
+    for n in range(max(3, int(radius / 4))):  # cracks, each a few short pieces that wander outward
+        a = r.uniform(0, math.tau)
+        far = radius * r.uniform(0.58, 0.66)
+        while far < radius * 0.9:
+            long = r.uniform(1.6, 3)
+            b = a + r.uniform(-0.5, 0.5)
+            part("Fissure", x + math.cos(a) * far, 1.27, z + math.sin(a) * far, long, 0.08, r.uniform(0.16, 0.42), EMBER, rot=turned(-math.degrees(b)), Material="Neon", Transparency=0.12)
+            far += long * 0.8
+            a += (b - a) * 0.12
+
+
+def dead_tree(x, z, tall, seed, foot=1.0):
+    """A bare black tree, bent like it's reaching for something."""
+    r = random.Random(seed)
+    at, a = [x, foot, z], r.uniform(0, math.tau)
+    points = [tuple(at)]
+    for k in range(4):
+        at = [at[0] + math.cos(a) * tall * 0.09 * (k + 1), at[1] + tall * 0.24, at[2] + math.sin(a) * tall * 0.09 * (k + 1)]
+        points.append(tuple(at))
+        a += r.uniform(-0.7, 0.7)
+    for k in range(4):
+        strut("Trunk", points[k], points[k + 1], tall * (0.1 - k * 0.02), INK)
+    for k in range(7):
+        base = points[2 + k % 3]
+        b = math.tau * k / 7 + r.uniform(-0.3, 0.3)
+        reach = tall * r.uniform(0.16, 0.3)
+        elbow = (base[0] + math.cos(b) * reach, base[1] + reach * r.uniform(0, 0.5), base[2] + math.sin(b) * reach)
+        claw = (elbow[0] + math.cos(b + 0.5) * reach * 0.6, elbow[1] + reach * r.uniform(0.5, 0.9), elbow[2] + math.sin(b + 0.5) * reach * 0.6)
+        strut("Branch", base, elbow, tall * 0.03, INK)
+        strut("Branch", elbow, claw, tall * 0.017, INK)
+
+
+def thorn(x, z, tall, turn, thick):
+    """A black thorn that curls up out of the water"""
+    last = (x, -4, z)
+    for k in range(1, 7):
+        t = k / 6
+        now = (x + math.cos(turn) * tall * 0.55 * t * t, -4 + (tall + 4) * math.sin(t * 1.45), z + math.sin(turn) * tall * 0.55 * t * t)
+        strut("ThornRock", last, now, thick * (1.08 - t), INK)
+        last = now
 
 
 def pads(a, b, count, high):
@@ -91,10 +134,10 @@ def pads(a, b, count, high):
         top = 1 + math.sin(n / (count + 1) * math.pi) * high
         radius = 4.6 + (n % 2) * 0.8
         disc("Pad", x, z, top, radius, 0.8, MOSS, True)
-        disc("PadRim", x, z, top - 0.16, radius + 0.45, 0.6, rgb(34, 76, 84), True)
+        disc("PadRim", x, z, top - 0.16, radius + 0.45, 0.6, rgb(48, 40, 42), True)
         for v in range(5):
-            part("PadVein", x, top + 0.03, z, radius * 1.7, 0.06, 0.16, rgb(84, 150, 142), rot=turned(v * 36 + n * 11))
-        part("PadStem", x, top / 2 - 2.6, z, 0.9, top + 4, 0.9, rgb(34, 76, 84))
+            part("PadVein", x, top + 0.03, z, radius * 1.7, 0.06, 0.16, rgb(150, 62, 40), rot=turned(v * 36 + n * 11))
+        part("PadStem", x, top / 2 - 2.6, z, 0.9, top + 4, 0.9, rgb(48, 40, 42))
         if n % 2:
             for p in range(6):  # a glowing flower
                 q = math.tau * p / 6
@@ -123,7 +166,7 @@ def strut(name, one, two, thick, color):
 
 # The water, with nothing under it that you can see
 disc("Water", 0, 0, -2.4, 380, 1, WATER, Reflectance=0.22, Material="Glass", Transparency=0.1)
-disc("Deep", 0, 0, -14, 380, 1, rgb(8, 10, 22))
+disc("Deep", 0, 0, -14, 380, 1, rgb(10, 5, 7))
 
 isle(*START, 1)
 isle(*HEART, 2)
@@ -188,23 +231,50 @@ reeds(-9, 128, 12, 5)
 reeds(10, 118, 10, 4)
 for n, (x, z, turn, lean, sunk) in enumerate([(-52, 96, 24, 16, 4), (60, 104, -50, -12, 5), (-130, -20, 80, 20, 6), (134, -30, 100, -18, 5), (30, -130, 10, 14, 6), (-118, 122, 40, -9, 3)]):
     torii(x, z, turn, lean, [RED, STONE][n % 2], sunk)
-for n in range(22):  # paper lanterns that drifted down and never went out
-    a, far = math.tau * n / 22 + rng.uniform(-0.1, 0.1), rng.uniform(46, 150)
+for n in range(12):  # paper lanterns that drifted down and never went out
+    a, far = math.tau * n / 12 + rng.uniform(-0.1, 0.1), rng.uniform(46, 150)
     x, y, z = math.cos(a) * far, -1.2 + n % 3 * 0.1, math.sin(a) * far
     part("Drifting", x, y + 0.7, z, 1.7, 1.9, 1.7, [rgb(255, 206, 140), GLOW][n % 4 == 0], "Block", Material="Neon", Transparency=0.12, rot=turned(n * 37, 6), children=[light(rgb(255, 206, 140), 16, 0.8)] if n % 3 == 0 else [])
     part("DriftBase", x, y - 0.35, z, 2.3, 0.3, 2.3, WOOD, rot=turned(n * 37, 6))
-for n in range(30):  # small lights far out over the water
-    a, far = rng.uniform(0, math.tau), rng.uniform(120, 260)
-    part("FarLight", math.cos(a) * far, rng.uniform(3, 40), math.sin(a) * far, 1, 1, 1, [GLOW, VIOLET, PALE][n % 3], "Ball", Material="Neon", Transparency=0.3)
+for n in range(14):  # out past the last island
+    a, far = rng.uniform(0, math.tau), rng.uniform(215, 262)
+    high, big = rng.uniform(4, 34), rng.uniform(0.7, 1.7)
+    for side in (-1, 1):  # eyes, watching
+        part("FarEye", math.cos(a) * far - math.sin(a) * big * side, high, math.sin(a) * far + math.cos(a) * big * side, big * 1.2, big * 0.55, big * 1.2, EMBER, "Ball", Material="Neon", Transparency=0.1)
 for n in range(16):  # rocks rising out of the water
     a, far = math.tau * n / 16 + rng.uniform(-0.1, 0.1), rng.uniform(250, 325)
     tall = rng.uniform(30, 90)
+    for s in range(7):  # splinters leaning on each other, tallest in the middle
+        b, out = math.tau * s / 7, (0 if s == 0 else rng.uniform(7, 15))
+        high = tall * (1 if s == 0 else rng.uniform(0.35, 0.8))
+        wide = rng.uniform(8, 13) * (1.3 if s == 0 else 1)
+        part("Spire", math.cos(a) * far + math.cos(b) * out, high / 2 - 7, math.sin(a) * far + math.sin(b) * out, wide, high, wide * 0.7, INK, rot=turned(rng.uniform(0, 180), rng.uniform(-13, 13), rng.uniform(-13, 13)))
     for s in range(3):
-        k = 1 - s * 0.28
-        part("Spire", math.cos(a) * far + s * 2, tall * (s + 0.5) / 3 - 4, math.sin(a) * far, 26 * k, tall / 3 + 3, 22 * k, INK, rot=turned(n * 31 + s * 17, rng.uniform(-4, 4), rng.uniform(-4, 4)))
+        part("SpireCrack", math.cos(a) * (far - 9), tall * (0.16 + s * 0.13), math.sin(a) * (far - 9), 0.6, tall * 0.13, 0.4, EMBER, rot=turned(-math.degrees(a), 0, rng.uniform(-24, 24)), Material="Neon", Transparency=0.2)
+for n in range(26):  # thorns, thickest far from the paths
+    a, far = math.tau * n / 26 + rng.uniform(-0.08, 0.08), [62, 120, 205, 232][n % 4] + rng.uniform(-8, 8)
+    px, pz = math.cos(a) * far, math.sin(a) * far
+    if all(math.hypot(px - q[0], pz - q[1]) > q[2] + 8 for q in [START, HEART, *LANTERNS, *LANDS]) and not (abs(px) < 16 and pz > 0):
+        for s in range(3):
+            thorn(px + s * 3 - 3, pz + (s % 2) * 3, rng.uniform(12, 26) * (1.3 if far > 180 else 0.8), a + rng.uniform(1.8, 4.4), rng.uniform(2.2, 3.6))
+for n, (px, pz, tall) in enumerate([(-107, 36, 14), (108, 36, 15), (-72, -99, 16), (72, -100, 14), (-196, 60, 20), (-160, 86, 15), (192, 86, 18), (152, 48, 13), (-174, -146, 21), (-130, -150, 15), (168, -122, 19), (128, -150, 16), (30, 18, 0), (-13, 124, 12)]):
+    if tall:
+        dead_tree(px, pz, tall, 90 + n)
+for n in range(9):  # chains that hang from the dark, some still holding a cage
+    a, far = math.tau * n / 9 + 0.2, 52 + n % 3 * 34
+    px, pz, low = math.cos(a) * far, math.sin(a) * far, 16 + n % 4 * 6
+    for k in range(10):
+        part("ChainLink", px, low + 2 + k * 8, pz, 0.5, 8.4, 1.1, rgb(66, 58, 60), rot=turned(k * 90))
+    if n % 2 == 0:
+        for k in range(8):
+            b = math.tau * k / 8
+            part("CageBar", px + math.cos(b) * 2.2, low - 1.5, pz + math.sin(b) * 2.2, 0.3, 7, 0.3, rgb(66, 58, 60))
+        disc("CageBand", px, pz, low + 2.2, 2.6, 0.6, rgb(66, 58, 60))
+        disc("CageBand", px, pz, low - 4.6, 2.6, 0.6, rgb(66, 58, 60))
 
 exec(compile((Path(__file__).parent / "under_lands.py").read_text(), "under_lands.py", "exec"))
 
+real(items)
 out = Path(__file__).resolve().parent.parent / "map" / "Under.model.json"
 out.write_text(json.dumps({"className": "Folder", "children": items}, separators=(",", ":")) + "\n")
 print(f"Wrote {out.name}: {len(items)} parts")

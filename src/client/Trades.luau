@@ -48,7 +48,8 @@ local function buildList(gui: Instance)
 		local list: { Player } = {}
 		if player:GetAttribute("MayTrade") == true then
 			for _, who in Players:GetPlayers() do
-				if who ~= player and who:GetAttribute("MayTrade") == true and who:GetAttribute("Tutorial") == 1 then
+				local ready = who:GetAttribute("MayTrade") == true and who:GetAttribute("Tutorial") == 1 and who:GetAttribute("NoTrades") ~= 1
+				if who ~= player and ready and (who:GetAttribute("Top") :: number? or 0) >= Config.TradeRebirths then
 					table.insert(list, who)
 				end
 			end
@@ -58,7 +59,9 @@ local function buildList(gui: Instance)
 		end
 		about.Text = if player:GetAttribute("MayTrade") ~= true
 			then "Trading isn't available where you live."
-			elseif #list == 0 then "Nobody to trade with yet. Invite a friend!"
+			elseif (player:GetAttribute("Top") :: number? or 0) < Config.TradeRebirths then `Trading opens at {Config.TradeRebirths} rebirths.`
+			elseif #Players:GetPlayers() < 2 then "You're the only one here right now. Invite a friend!"
+			elseif #list == 0 then `Nobody here can trade yet. It takes {Config.TradeRebirths} rebirths.`
 			else "Pick someone. You can only trade spares, so your own spirits are always safe."
 	end)
 end
@@ -70,7 +73,7 @@ local function buildAsk(gui: Instance)
 	card.Visible = false
 	card.ZIndex = 12
 	Ui.outline(card, Ui.Blue).Thickness = 3
-	Icons.draw("Egg", UDim2.fromOffset(38, 34), 42, card)
+	Icons.draw("Trade", UDim2.fromOffset(38, 34), 42, card)
 	local text = Ui.label("Text", UDim2.fromOffset(72, 14), UDim2.new(1, -84, 0, 36), 18, card)
 	text.TextXAlignment = Enum.TextXAlignment.Left
 	text.TextTruncate = Enum.TextTruncate.AtEnd

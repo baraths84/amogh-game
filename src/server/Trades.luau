@@ -51,6 +51,8 @@ local function unable(player: Player): string?
 	local session = Sessions.all[player]
 	if not session or session.data.tutorial == 0 then
 		return "isn't ready yet"
+	elseif session.data.top < Config.TradeRebirths then
+		return `needs {Config.TradeRebirths} rebirths to trade`
 	elseif player:GetAttribute("MayTrade") ~= true then
 		return "can't trade where they live"
 	elseif session.real or (not session.canSave and not RunService:IsStudio()) then
@@ -183,9 +185,17 @@ local function askThem(from: Player, to: Player)
 	local mine, theirs = unable(from), unable(to)
 	local wait = (lastAsk[from] or -math.huge) + ASK_AGAIN - os.clock()
 	if mine then
-		Sessions.notify(from, if from:GetAttribute("MayTrade") ~= true then "Trading isn't available where you live" else "You can't trade right now")
+		Sessions.notify(
+			from,
+			if from:GetAttribute("MayTrade") ~= true
+				then "Trading isn't available where you live"
+				elseif (from:GetAttribute("Top") :: number? or 0) < Config.TradeRebirths then `Trading opens at {Config.TradeRebirths} rebirths`
+				else "You can't trade right now"
+		)
 	elseif theirs then
 		Sessions.notify(from, `{to.DisplayName} {theirs}`)
+	elseif to:GetAttribute("NoTrades") == 1 then
+		Sessions.notify(from, `{to.DisplayName} isn't taking trades`)
 	elseif asked[to] or wait > 0 then
 		Sessions.notify(from, `Try again in {math.ceil(math.max(wait, 5))}s`)
 	else

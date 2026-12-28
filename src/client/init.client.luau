@@ -45,6 +45,7 @@ local Speech = require(script.Speech)
 local Builds = require(script.Builds)
 local Islets = require(script.Islets)
 local Trials = require(script.Trials)
+local Terrors = require(script.Terrors)
 local Under = require(script.Under)
 local Nature = require(script.Nature)
 local Reborn = require(script.Reborn)
@@ -83,6 +84,7 @@ local function root(): BasePart?
 end
 
 local lastStrength, lastStamina, numbersUntil = 0, 0, 0
+local queuedAt = 0
 local function refresh()
 	if not player:GetAttribute("Loaded") then
 		hud.levelText.Text = "LOADING"
@@ -117,8 +119,17 @@ local function refresh()
 
 	hud.healthFill.Size = UDim2.fromScale(math.clamp(stat("Health") / math.max(1, stat("MaxHealth")), 0, 1), 1)
 	hud.healthText.Text = `{math.ceil(stat("Health"))} / {math.ceil(stat("MaxHealth"))}`
+	hud.showTrade(stat("Top") >= Config.TradeRebirths)
 	local queue = player:GetAttribute("Queue")
-	hud.queue.Text = if queue then `FINDING {queue}...` else ""
+	if queue and not hud.queue.Visible then
+		queuedAt = os.clock()
+	end
+	hud.queue.Visible = queue ~= nil
+	if queue then
+		local waited = math.floor(os.clock() - queuedAt)
+		hud.queueWord(`FINDING {queue}{string.rep(".", waited % 3 + 1)}`)
+		hud.queueTime.Text = string.format("%d:%02d  •  you can keep training", waited // 60, waited % 60)
+	end
 end
 
 player.AttributeChanged:Connect(refresh)
@@ -137,6 +148,7 @@ Guardian.start()
 Islets.start()
 Trials.build(hud.gui)
 Under.start(hud.gui)
+Terrors.start(hud.gui)
 task.spawn(Builds.start)
 Signs.start()
 Sunset.start()
@@ -165,6 +177,9 @@ for _, offer in hud.offers do
 		end
 	end)
 end
+hud.leaveQueue.Activated:Connect(function()
+	(remotes:WaitForChild("Queue") :: RemoteEvent):FireServer("")
+end)
 hud.settings.Activated:Connect(function()
 	Menus.toggle("Settings")
 end)
@@ -468,6 +483,7 @@ while true do
 	hud.notice.Position = UDim2.new(0.5, -350, 0, if menu then 4 elseif floor then 8 + Tower.Height else 8)
 	hud.status.Position = UDim2.new(0.5, -350, 0, if floor then 36 + Tower.Height else 36)
 	hud.left.Visible = hud.left.Visible and not menu
+	hud.queue.Visible = hud.queue.Visible and not menu and not gym
 	Fight.updateShields()
 	Workout.update()
 	if holding and fighting then
@@ -485,6 +501,7 @@ while true do
 			then "Get out of the red circles, and jump over the shockwave"
 			elseif floor then Tower.hint()
 			elseif player:GetAttribute("Arena") == "Under" then "Stay out of the red circles. The more of you there are, the better"
+			elseif player:GetAttribute("Arena") == "Wilds" then "It pays nothing. Fight it off, or run for a light"
 			elseif fighting or gym then ""
 			else hintFor(zone)
 		local goal = guide or Lessons.status() or Story.status()

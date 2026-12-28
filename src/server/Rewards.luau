@@ -74,8 +74,8 @@ function Rewards.givePet(player: Player, session: Sessions.Session, id: string):
 	if radiant then
 		data.radiant[id] = true
 	end
-	if data.pet == "" then
-		data.pet = id
+	if #Pets.out(data.pet) < Pets.MaxOut then
+		data.pet = Pets.call(data.pet, id)
 	end
 	if new then
 		-- Everyone nearby sees it, drawn in src/client/Finds.luau
@@ -290,9 +290,7 @@ local function takePet(session: Sessions.Session, id: string)
 	data.owned["pet_" .. id] = nil
 	data.radiant[id] = nil
 	data.petXp[id] = nil
-	if data.pet == id then
-		data.pet = ""
-	end
+	data.pet = Pets.sendHome(data.pet, id)
 end
 
 fuseRemote.OnServerEvent:Connect(function(player: Player, makes: unknown)
@@ -309,8 +307,8 @@ fuseRemote.OnServerEvent:Connect(function(player: Player, makes: unknown)
 			end
 			takePet(session, recipe.light)
 			takePet(session, recipe.shadow)
-			session.data.pet = "" -- so the new one comes out
 			Sessions.notify(player, Rewards.givePet(player, session, recipe.makes), PINK)
+			session.data.pet = Pets.call(session.data.pet, recipe.makes)
 			Sessions.publish(player)
 		end
 	end
@@ -406,6 +404,8 @@ hushRemote.OnServerEvent:Connect(function(player: Player, what: unknown)
 			session.data.quiet = 1 - session.data.quiet
 		elseif what == "Duels" then
 			session.data.noDuels = 1 - session.data.noDuels
+		elseif what == "Trades" then
+			session.data.noTrades = 1 - session.data.noTrades
 		else
 			session.data.hushed = 1 - session.data.hushed
 		end

@@ -25,22 +25,23 @@ local PAINT = {
 	{ at = 600, color = rgb(158, 82, 136) },
 	{ at = 1000, color = rgb(86, 66, 130) },
 }
--- Down below: black water light at the bottom, a cold green glow far away, then night
+-- Down below: black overhead, and a fire somewhere past the edge of the world
 local DEEP = {
-	{ at = -700, color = rgb(8, 14, 30) },
-	{ at = -260, color = rgb(14, 34, 58) },
-	{ at = -40, color = rgb(46, 116, 124) },
-	{ at = 40, color = rgb(58, 128, 138) },
-	{ at = 170, color = rgb(42, 76, 124) },
-	{ at = 360, color = rgb(44, 42, 98) },
-	{ at = 600, color = rgb(24, 22, 60) },
-	{ at = 1000, color = rgb(10, 10, 30) },
+	{ at = -700, color = rgb(8, 4, 6) },
+	{ at = -260, color = rgb(26, 9, 11) },
+	{ at = -40, color = rgb(118, 38, 26) },
+	{ at = 40, color = rgb(132, 44, 28) },
+	{ at = 170, color = rgb(68, 22, 25) },
+	{ at = 360, color = rgb(32, 13, 21) },
+	{ at = 600, color = rgb(15, 8, 14) },
+	{ at = 1000, color = rgb(7, 4, 8) },
 }
-local GLOW_RINGS, GLOW_WIDEST, GLOW_STEP = 16, 960, 50 -- circles that add up to a soft glow
--- Thin clouds: side to side, up, width, height
+local GLOW_RINGS, GLOW_WIDEST, GLOW_STEP = 24, 960, 37 -- circles that add up to a soft glow
+local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
+-- Thin clouds, pulled out sideways: side to side, up, width, height, how solid
 local BANDS = {
-	{ -210, 40, 460, 14 }, { 150, 62, 380, 12 }, { -40, 112, 300, 9 }, { 300, 130, 420, 12 }, { -390, 150, 360, 11 },
-	{ 60, -6, 520, 16 }, { -300, 86, 240, 8 }, { 400, 34, 300, 10 },
+	{ -210, -170, 560, 46, 0.75 }, { 170, -120, 480, 40, 0.6 }, { -60, -70, 420, 30, 0.5 }, { 290, -30, 520, 44, 0.55 }, { -370, -10, 460, 38, 0.5 },
+	{ 80, -200, 640, 50, 0.8 }, { -280, 60, 360, 26, 0.4 }, { 380, 90, 380, 30, 0.4 },
 }
 
 local Sunset = {}
@@ -117,7 +118,7 @@ function Sunset.under(on: boolean, light: number)
 	if on then
 		look = {}
 		for i, step in DEEP do
-			look[i] = { at = step.at, color = step.color:Lerp(PAINT[i].color, light * 0.4) }
+			look[i] = { at = step.at, color = step.color:Lerp(PAINT[i].color, light * 0.45) }
 		end
 	end
 	for _, gradient in gradients do
@@ -162,12 +163,19 @@ function Sunset.start()
 	gui.CanvasSize = Vector2.new(1000, 1000)
 	for i = 0, GLOW_RINGS - 1 do
 		local across = GLOW_WIDEST - i * GLOW_STEP
-		round(gui, 500, 500, across, across, rgb(255, 210, 134), 0.975 - (i / GLOW_RINGS) ^ 2 * 0.14)
+		round(gui, 500, 500, across, across, rgb(255, 214, 160), 0.988 - (i / GLOW_RINGS) ^ 3 * 0.11)
 	end
-	round(gui, 500, 500, 150, 150, rgb(255, 236, 190), 0)
+	round(gui, 500, 500, 92, 92, rgb(255, 247, 226), 0)
 	for _, band in BANDS do
-		round(gui, 500 + band[1], 500 + 210 - band[2], band[3], band[4], rgb(255, 178, 140), 0.35)
-		round(gui, 500 + band[1] * 0.9 + 30, 500 + 206 - band[2], band[3] * 0.6, band[4] * 0.7, rgb(255, 214, 170), 0.3)
+		local cloud = Instance.new("ImageLabel")
+		cloud.BackgroundTransparency = 1
+		cloud.AnchorPoint = Vector2.new(0.5, 0.5)
+		cloud.Position = UDim2.fromOffset(500 + band[1], 500 - band[2])
+		cloud.Size = UDim2.fromOffset(band[3], band[4])
+		cloud.Image = SMOKE
+		cloud.ImageColor3 = rgb(255, 196, 160)
+		cloud.ImageTransparency = 1 - band[5]
+		cloud.Parent = gui
 	end
 	RunService.PreRender:Connect(follow)
 end

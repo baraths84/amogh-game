@@ -41,8 +41,8 @@ Islets.Scrolls = {
 	"If you can read this, you flew here by yourself. The tree was right about you.",
 }
 
-local COURSE_RADIUS = 38
-local COURSE_HEIGHT = 25
+local COURSE_RADIUS = 52
+local COURSE_HEIGHT = 42
 local TARGET_COUNT = 9
 Islets.TargetCount = TARGET_COUNT
 

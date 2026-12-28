@@ -16,7 +16,7 @@ Worlds.Under = {
 	rebirths = 5,
 	start = Vector3.new(X, 5, 128),
 	gravity = 78, -- you float a little. The islands have 196
-	waterline = -1.6,
+	waterline = 0.6, -- swimmers bob up to about here
 } :: World
 
 Worlds.Rift = Vector3.new(0, 0.6, -38.5) -- at the foot of the big sword

@@ -306,7 +306,7 @@ end
 
 -- Robux items stay hidden until their ids are set, except in Studio.
 type RobuxItem = { key: string, name: string, about: string, pass: boolean, robux: number, line: Items.Line?, gives: { string }? }
-local ICONS = { StarterBundle = "Gift", HeroBundle = "Crown", Vip = "Crown", DoubleStrength = "Dumbbell", DoubleStamina = "Shoe", DoubleAura = "Spark", DoubleRyo = "Coins", DoubleKeys = "Key", AutoTrain = "Target", PetNova = "Star", BigJar = "Gift", Boost = "Rocket", CashSmall = "Coins", CashBig = "Pile" }
+local ICONS = { StarterBundle = "Bundle", HeroBundle = "Chest", Vip = "Crown", DoubleStrength = "Dumbbell", DoubleStamina = "Shoe", DoubleAura = "Spark", DoubleRyo = "Coins", DoubleKeys = "Key", AutoTrain = "Auto", PetNova = "Star", BigJar = "Jar", Boost = "Rocket", CashSmall = "Coin", CashBig = "Pile" }
 
 -- The cheapest come first.
 local function robuxItems(): { RobuxItem }
@@ -874,7 +874,7 @@ end
 
 -- Things you set once and forget. toggles turn sound on and off, and say which it is now.
 local function buildSettings(gui: Instance, music: () -> boolean, voice: () -> boolean)
-	local frame = panel("Settings", "SETTINGS", 454, gui)
+	local frame = panel("Settings", "SETTINGS", 516, gui)
 	local function row(name: string, i: number, press: () -> ()): TextButton
 		local button = Ui.button(name, UDim2.fromOffset(20 + (i - 1) % 2 * 296, 62 + (i - 1) // 2 * 62), UDim2.fromOffset(284, 52), Vector2.zero, Ui.Panel, frame)
 		button.TextSize = 17
@@ -927,8 +927,12 @@ local function buildSettings(gui: Instance, music: () -> boolean, voice: () -> b
 	local duels = row("Duels", 8, function()
 		hushRemote:FireServer("Duels")
 	end)
+	local trades = row("Trades", 13, function()
+		hushRemote:FireServer("Trades")
+	end)
 	Panels.onRefresh(function()
 		show(duels, "Duel challenges", stat("NoDuels") == 0)
+		show(trades, "Trade requests", stat("NoTrades") == 0)
 		show(tips, "Reminders", stat("Quiet") == 0)
 		show(chat, "My news in chat", stat("Hushed") == 0)
 	end)

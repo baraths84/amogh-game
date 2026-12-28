@@ -49,7 +49,7 @@ Deep.Echoes = {
 		id = "oren", name = "Oren", who = "the swordsman", trial = "shades", land = "THE SILENT DOJO",
 		at = v(-134, 1.4, -112), center = v(-152, 16, -136), size = Vector3.new(66, 44, 66),
 		meet = { "Hm. You walk like Kairo. Too loud.", "Three of my students still train here. They've forgotten they lost.", "Beat them properly. They'd want that. Then they can rest." },
-		free = { "Good form. They bowed to you. Did you see?", "I told the five of us we'd win. I've been sorry a long time.", "Suri was the best of us. Remember that, when you reach the gate." },
+		free = { "Good form. They bowed to you. Did you see?", "I told the others we'd win. I've been sorry a long time.", "Suri was the best of us. Remember that, when you reach the gate." },
 		later = { "Again? Good. Feet wider this time.", "A quiet dojo is a sad thing. Make some noise." },
 		color = rgb(255, 150, 130),
 	},

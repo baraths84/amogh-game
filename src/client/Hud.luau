@@ -1,9 +1,12 @@
 --!strict
 -- Builds the main on-screen display. init.client.luau fills in the numbers.
-local Items = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Items"))
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Items = require(Shared:WaitForChild("Items"))
+local Pets = require(Shared:WaitForChild("Pets"))
 local Chrome = require(script.Parent.Chrome)
 local Icons = require(script.Parent.Icons)
 local Lanterns = require(script.Parent.Lanterns)
+local Panels = require(script.Parent.Panels)
 local Sale = require(script.Parent.Sale)
 local Ui = require(script.Parent.Ui)
 
@@ -151,10 +154,10 @@ function Hud.build(parent: Instance)
 	end
 	local lanterns: { [string]: Lanterns.Lantern } = {}
 	local colors = {
-		{ name = "Battle", color = Color3.fromRGB(232, 48, 52), draw = Lanterns.Pictures.Battle },
-		{ name = "Shop", color = Color3.fromRGB(26, 170, 98), draw = Lanterns.Pictures.Shop },
-		{ name = "Spirits", color = Color3.fromRGB(36, 126, 226), draw = Lanterns.Pictures.Spirits },
-		{ name = "Rewards", color = Color3.fromRGB(250, 140, 24), draw = Lanterns.Pictures.Rewards },
+		{ name = "Battle", color = Color3.fromRGB(214, 66, 58) },
+		{ name = "Shop", color = Color3.fromRGB(36, 150, 96) },
+		{ name = "Spirits", color = Color3.fromRGB(48, 112, 208) },
+		{ name = "Rewards", color = Color3.fromRGB(238, 138, 40) },
 	}
 	for i, info in colors do
 		local x = gap + (i - 1) % 2 * (size + gap)
@@ -165,9 +168,27 @@ function Hud.build(parent: Instance)
 		word.Text = string.upper(info.name)
 		word.ZIndex = 5
 		ink(word)
-		info.draw(lantern.body)
+		if info.name == "Spirits" then -- one of the spirits themselves
+			local spot = Ui.frame("Picture", UDim2.new(0.5, 0, 0.42, 0), UDim2.fromOffset(size + 12, size + 12), Vector2.new(0.5, 0.5), lantern.button)
+			spot.BackgroundTransparency = 1
+			spot.ZIndex = 4
+			Panels.petView(spot)(Pets.List[1], 1)
+		else -- a little bigger than the lantern, so it stands out from the paper
+			Icons.draw(info.name, UDim2.fromScale(0.5, 0.4), math.floor(size * 0.92), lantern.button).ZIndex = 4
+		end
 		lanterns[info.name] = lantern
 	end
+	-- The fifth is long, across the bottom, and comes with your third rebirth.
+	local tradeTall = if touch then 62 else 46
+	local trade = Lanterns.new("TradeList", UDim2.fromOffset(gap, roofAt + 17 + 2 * (tall2 + gap)), wide2 - gap * 2, Color3.fromRGB(132, 84, 206), left, tradeTall)
+	trade.button.ZIndex = 5
+	trade.button.Visible = false
+	Icons.draw("Trade", UDim2.new(0, tradeTall * 0.8, 0.5, 0), math.floor(tradeTall * 1.05), trade.button).ZIndex = 4
+	local tradeWord = Ui.label("Word", UDim2.new(0, tradeTall * 1.4, 0, 0), UDim2.new(1, -tradeTall * 1.6, 1, 0), if touch then 24 else 18, trade.button)
+	tradeWord.Text = "TRADE"
+	tradeWord.ZIndex = 5
+	ink(tradeWord)
+	lanterns.TradeList = trade
 	lanterns.Rebirth = {
 		button = rebirth,
 		body = treeSpot,
@@ -180,7 +201,7 @@ function Hud.build(parent: Instance)
 	local blockTall = ribbonAt + ribbonTall + 10
 	local besideAt = roofAt
 
-	-- Beside the frame: the friends bonus, and the match you're waiting for
+	-- Beside the frame: the friends bonus
 	local friends = Ui.button("Friends", UDim2.fromOffset(wide2 + 16, besideAt), UDim2.fromOffset(if touch then 130 else 92, if touch then 40 else 26), Vector2.zero, Ui.Panel, left)
 	friends.TextSize = if touch then 18 else 13
 	friends.BackgroundTransparency = 0.35
@@ -189,11 +210,17 @@ function Hud.build(parent: Instance)
 	space.PaddingRight = UDim.new(0, 8)
 	space.Parent = friends
 	Icons.draw("Friends", UDim2.new(0, if touch then 20 else 14, 0.5, 0), if touch then 28 else 18, friends)
-	local queue = Ui.label("Queue", UDim2.fromOffset(wide2 + 16, besideAt + (if touch then 46 else 32)), UDim2.fromOffset(260, 20), 15, left)
-	queue.TextColor3 = Ui.Gold
-	queue.TextStrokeTransparency = 0.2
-	queue.TextXAlignment = Enum.TextXAlignment.Left
-	queue.Text = ""
+
+	-- The middle, only while you wait for a match: which one, and a way out
+	local queue = Ui.frame("Queue", UDim2.fromScale(0.5, 0.34), UDim2.fromOffset(560, 150), Vector2.new(0.5, 0.5), gui)
+	queue.BackgroundTransparency = 1
+	queue.Visible = false
+	local queueWord = Chrome.line("Word", UDim2.fromOffset(0, 0), UDim2.fromOffset(560, 72), 54, queue)
+	local queueTime = Ui.label("Time", UDim2.fromOffset(0, 68), UDim2.fromOffset(560, 24), 19, queue)
+	queueTime.TextStrokeTransparency = 0.2
+	local leave = Ui.button("LeaveQueue", UDim2.fromOffset(280, 100), UDim2.fromOffset(150, if touch then 50 else 40), Vector2.new(0.5, 0), Ui.Panel, queue)
+	leave.Text = "CANCEL"
+	leave.TextSize = 17
 
 	-- Settings sits in Roblox's own top bar, right after the chat button.
 	-- TopbarSafeInsets is exactly the free part of that bar on every device.
@@ -295,6 +322,32 @@ function Hud.build(parent: Instance)
 	news.TextYAlignment = if touch then Enum.TextYAlignment.Top else Enum.TextYAlignment.Bottom
 	news.Text = ""
 
+	-- Makes room for the fifth lantern, or takes it away
+	local moving: { GuiObject } = {}
+	for _, item in left:GetChildren() do
+		if item:IsA("GuiObject") and item.Position.Y.Offset >= ribbonAt then
+			table.insert(moving, item)
+		end
+	end
+	if touch then
+		table.insert(moving, boss)
+		table.insert(moving, news)
+	end
+	local trading = false
+	local function showTrade(on: boolean)
+		if on == trading then
+			return
+		end
+		trading = on
+		trade.button.Visible = on
+		local by = (if on then 1 else -1) * (tradeTall + gap)
+		frame.Size += UDim2.fromOffset(0, by)
+		left.Size += UDim2.fromOffset(0, by)
+		for _, item in moving do
+			item.Position += UDim2.fromOffset(0, by)
+		end
+	end
+
 	-- Top middle: messages, and your goal
 	local notice = Ui.label("Notice", UDim2.new(0.5, -350, 0, 8), UDim2.fromOffset(700, 26), 20, gui)
 	notice.TextStrokeTransparency = 0.3
@@ -335,6 +388,10 @@ function Hud.build(parent: Instance)
 		rebirthWord = rebirthWord,
 		rebirthFill = rebirthFill,
 		queue = queue,
+		queueWord = queueWord,
+		queueTime = queueTime,
+		leaveQueue = leave,
+		showTrade = showTrade,
 		offers = offers,
 		showOffers = showOffers,
 		powers = order,

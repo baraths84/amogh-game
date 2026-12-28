@@ -195,6 +195,55 @@ function Pets.xpFor(level: number): number
 	return Pets.LevelCost * level * (level - 1) / 2
 end
 
+-- Several can be out at once. They're saved and sent as one line: "sprout,luna".
+Pets.MaxOut = 3
+
+function Pets.out(line: string): { Pet }
+	local list = {}
+	for id in string.gmatch(line, "[^,]+") do
+		local pet = Pets.find(id)
+		if pet and #list < Pets.MaxOut then
+			table.insert(list, pet)
+		end
+	end
+	return list
+end
+
+local function join(list: { Pet }): string
+	local ids = {}
+	for i, pet in list do
+		ids[i] = pet.id
+	end
+	return table.concat(ids, ",")
+end
+
+function Pets.isOut(line: string, id: string): boolean
+	return string.find("," .. line .. ",", "," .. id .. ",", 1, true) ~= nil
+end
+
+function Pets.sendHome(line: string, id: string): string
+	local list = Pets.out(line)
+	for i = #list, 1, -1 do
+		if list[i].id == id then
+			table.remove(list, i)
+		end
+	end
+	return join(list)
+end
+
+-- The one that's been out longest goes home if there's no room.
+function Pets.call(line: string, id: string): string
+	local list = Pets.out(Pets.sendHome(line, id))
+	while #list >= Pets.MaxOut do
+		table.remove(list, 1)
+	end
+	local pet = Pets.find(id)
+	if pet then
+		table.insert(list, pet)
+	end
+	return join(list)
+end
+
 -- 1 to 4
 function Pets.stage(level: number): number
 	local stage = 1

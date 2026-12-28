@@ -1,6 +1,6 @@
 # Part of build_under.py: the four lands, the Last Gate, and the half of the world
 # that hangs overhead. src/shared/Deep.luau has the same places in it.
-PAPER, TILE, PLASTER = rgb(255, 214, 150), rgb(56, 62, 96), rgb(132, 136, 162)
+PAPER, TILE, PLASTER = rgb(255, 188, 110), rgb(64, 44, 46), rgb(122, 108, 102)
 PLANK, DARKWOOD = rgb(112, 86, 88), rgb(58, 46, 58)
 
 

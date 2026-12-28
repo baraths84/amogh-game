@@ -14,6 +14,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Worlds = require(Shared:WaitForChild("Worlds"))
 local Chrome = require(script.Parent.Chrome)
 local Deep = require(script.Parent.Deep)
+local Descent = require(script.Parent.Descent)
 local Sunset = require(script.Parent.Sunset)
 local Glow = require(script.Parent.Glow)
 local Guide = require(script.Parent.Guide)
@@ -80,13 +81,13 @@ end
 local NIGHT: { [string]: any } = {
 	ClockTime = 0,
 	Brightness = 1.2,
-	ExposureCompensation = 0.35,
-	Ambient = rgb(96, 108, 152),
-	OutdoorAmbient = rgb(88, 104, 150),
-	ColorShift_Top = rgb(40, 70, 90),
-	ColorShift_Bottom = rgb(40, 40, 90),
+	ExposureCompensation = 0.3,
+	Ambient = rgb(112, 84, 84),
+	OutdoorAmbient = rgb(106, 78, 80),
+	ColorShift_Top = rgb(90, 40, 26),
+	ColorShift_Bottom = rgb(80, 26, 20),
 }
-local MIST: { [string]: any } = { Density = 0.36, Haze = 2.4, Glare = 0, Color = rgb(52, 92, 122), Decay = rgb(18, 26, 60), Offset = 0 }
+local MIST: { [string]: any } = { Density = 0.42, Haze = 2.6, Glare = 0, Color = rgb(86, 34, 28), Decay = rgb(34, 12, 14), Offset = 0 }
 
 local function weather(): (boolean) -> ()
 	local air = Lighting:FindFirstChildOfClass("Atmosphere")
@@ -258,6 +259,12 @@ function Under.start(gui: Instance)
 		shade.Visible = true
 		shade.BackgroundTransparency = 0
 		change(dark)
+		if dark and Panels.stat("UnderSeen") <= 1 then
+			Descent.play(under)
+			if not under() then
+				return
+			end
+		end
 		TweenService:Create(shade, TweenInfo.new(1.6), { BackgroundTransparency = 1 }):Play()
 		title.Visible = dark
 		task.delay(3.4, function()

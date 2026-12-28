@@ -218,7 +218,6 @@ function Sessions.publish(player: Player)
 	player:SetAttribute("Style", data.style)
 	player:SetAttribute("Title", data.title)
 	player:SetAttribute("Pet", data.pet)
-	player:SetAttribute("PetLevel", (Pets.level(data.petXp[data.pet] or 0)))
 	player:SetAttribute("PetXp", countsOf(data.petXp))
 	player:SetAttribute("Element", data.element)
 	player:SetAttribute("StrengthCombo", session.strengthCombo)
@@ -248,7 +247,6 @@ function Sessions.publish(player: Player)
 	player:SetAttribute("DeepEnd", data.deepEnd)
 	player:SetAttribute("Hollows", data.hollows)
 	player:SetAttribute("UnderChests", countsOf(data.underChests))
-	player:SetAttribute("PetRadiant", data.radiant[data.pet] == true)
 	player:SetAttribute("Keys", data.keys)
 	player:SetAttribute("SpinDay", data.spinDay)
 	player:SetAttribute("Spins", data.spins)
@@ -263,6 +261,7 @@ function Sessions.publish(player: Player)
 	player:SetAttribute("Hushed", data.hushed)
 	player:SetAttribute("Quiet", data.quiet)
 	player:SetAttribute("NoDuels", data.noDuels)
+	player:SetAttribute("NoTrades", data.noTrades)
 	for key in session.passes do
 		player:SetAttribute(key, true)
 	end
@@ -293,10 +292,12 @@ local function rate(session: Session, pass: string?): number
 	if os.clock() < session.shrineUntil then
 		total *= Config.ShrineBoost
 	end
-	local pet = session.data.pet
 	total *= 1 + Deep.count(session.data.echoes) * Deep.Lesson
-	total *= 1 + Pets.boost(pet, (Pets.level(session.data.petXp[pet] or 0)), session.data.radiant[pet])
-	return total
+	local helping = 0
+	for _, pet in Pets.out(session.data.pet) do
+		helping += Pets.boost(pet.id, (Pets.level(session.data.petXp[pet.id] or 0)), session.data.radiant[pet.id])
+	end
+	return total * (1 + helping)
 end
 
 function Sessions.addStrength(session: Session, amount: number)

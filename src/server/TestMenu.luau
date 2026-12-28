@@ -59,13 +59,13 @@ function actions.Gym(_, session)
 end
 
 function actions.PetLevel(_, session)
-	local pet = Pets.find(session.data.pet)
-	if not pet then
-		return "Call a pet first, in the SHOP"
+	local names = {}
+	for _, pet in Pets.out(session.data.pet) do
+		local level = math.min(Pets.MaxLevel, Pets.level(session.data.petXp[pet.id] or 0) + 5)
+		session.data.petXp[pet.id] = Pets.xpFor(level)
+		table.insert(names, `{pet.name} is level {level}`)
 	end
-	local level = math.min(Pets.MaxLevel, Pets.level(session.data.petXp[pet.id] or 0) + 5)
-	session.data.petXp[pet.id] = Pets.xpFor(level)
-	return `{pet.name} is level {level}`
+	return if #names > 0 then table.concat(names, ", ") else "Call a pet first, in SPIRITS"
 end
 
 function actions.Powers(_, session)

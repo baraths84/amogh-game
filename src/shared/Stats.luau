@@ -81,6 +81,7 @@ export type Data = {
 	hushed: number, -- 1 if chat shouldn't mention you
 	quiet: number, -- 1 if Kairo shouldn't send reminders
 	noDuels: number, -- 1 if nobody may challenge you
+	noTrades: number, -- 1 if nobody may ask to trade
 	chapter: number, -- how many chapters of the story are done
 	season: number, -- the month the points below are for
 	seasonPoints: number,
@@ -175,6 +176,7 @@ function Stats.new(): Data
 		hushed = 0,
 		quiet = 0,
 		noDuels = 0,
+		noTrades = 0,
 		chapter = 0,
 		season = 0,
 		seasonPoints = 0,

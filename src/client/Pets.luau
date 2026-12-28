@@ -23,7 +23,9 @@ local player = Players.LocalPlayer
 type Body = Fur.Body
 local add, HEAD = Fur.add, Fur.Head
 local Pets = {}
-local following: { [Player]: Body } = {}
+local following: { [Player]: { [string]: Body } } = {}
+-- Where each of them walks: beside you, then your other side, then behind
+local SPOTS = { CFrame.new(2.8, 1.3, 2.4), CFrame.new(-2.8, 1.3, 2.4), CFrame.new(0, 1.3, 4.6) }
 local waiting: { [string]: Body } = {}
 
 -- What a pet gains at levels 5, 10 and 20: a gem, circling lights, then a crown
@@ -173,44 +175,60 @@ local function update(elapsed: number)
 	end
 	local parts: { BasePart }, places: { CFrame } = {}, {}
 	for _, who in Players:GetPlayers() do
-		local pet = List.find(who:GetAttribute("Pet") :: string? or "")
 		local root = who.Character and who.Character:FindFirstChild("HumanoidRootPart")
-		local body = following[who]
-		local wanted = pet ~= nil
-			and root ~= nil
+		local bodies = following[who] or {}
+		following[who] = bodies
+		local near = root ~= nil
 			and root:IsA("BasePart")
 			and who:GetAttribute("Station") == nil -- out of the way of the workout screen
 			and (camera.CFrame.Position - root.Position).Magnitude < VIEW_DISTANCE
-		local stage = List.stage(who:GetAttribute("PetLevel") :: number? or 1)
-		local radiant = who:GetAttribute("PetRadiant") == true
-		if body and (not wanted or body.pet ~= pet or body.stage ~= stage or body.radiant ~= radiant) then
-			if wanted and body.pet == pet and (stage > body.stage or radiant) then
-				Glow.sparks(body.at, body.pet.accent, 40, 22) -- grown up
+		local levels = `,{who:GetAttribute("PetXp") :: string? or ""},`
+		local shining = `,{who:GetAttribute("Radiant") :: string? or ""},`
+		local out = if near then List.out(who:GetAttribute("Pet") :: string? or "") else {}
+		local wanted: { [string]: boolean } = {}
+		local gains = math.floor(who:GetAttribute("Aura") :: number? or 0) + (who:GetAttribute("Knockouts") :: number? or 0)
+		for slot, pet in out do
+			if not root or not root:IsA("BasePart") then
+				break
 			end
-			body.folder:Destroy()
-			following[who] = nil
-			body = nil
-		end
-		if wanted and pet and root and root:IsA("BasePart") then
-			local goal = (root.CFrame * CFrame.new(2.8, 1.3, 2.4)).Position
-			local mine = body or build(pet, stage, goal, who == player, radiant)
-			following[who] = mine
+			wanted[pet.id] = true
+			local xp = tonumber((string.match(levels, `,{pet.id}=(%d+)`))) or 0
+			local stage = List.stage((List.level(xp)))
+			local radiant = string.find(shining, `,{pet.id},`, 1, true) ~= nil
+			local body: Body? = bodies[pet.id]
+			local goal = (root.CFrame * SPOTS[slot]).Position
+			local at = goal
+			if body and (body.stage ~= stage or body.radiant ~= radiant) then
+				at = body.at
+				if stage > body.stage or radiant then
+					Glow.sparks(body.at, body.pet.accent, 40, 22) -- grown up
+				end
+				body.folder:Destroy()
+				body = nil
+			end
+			local mine = body or build(pet, stage, at, who == player, radiant)
+			bodies[pet.id] = mine
 			if (mine.at - goal).Magnitude > 40 then
 				mine.at = goal
 			end
-			local step = (goal - mine.at) * math.min(1, elapsed * 5)
+			local step = (goal - mine.at) * math.min(1, elapsed * (5.6 - slot * 0.6))
 			mine.at += step
 			mine.pace += (math.clamp(step.Magnitude / math.max(elapsed, 0.001) / 12, 0, 1) - mine.pace) * math.min(1, elapsed * 8)
 			-- It looks where it's going, or the way you face.
 			local look = if step.Magnitude > elapsed * 3 then step else root.CFrame.LookVector
 			local turn = (math.atan2(-look.X, -look.Z) - mine.yaw + math.pi) % (2 * math.pi) - math.pi
 			mine.yaw += turn * math.min(1, elapsed * 7)
-			local gains = math.floor(who:GetAttribute("Aura") :: number? or 0) + (who:GetAttribute("Knockouts") :: number? or 0)
 			if gains > mine.gains and os.clock() - mine.hopAt > 3 then
-				mine.hopAt = os.clock() -- a happy little spin
+				mine.hopAt = os.clock() + slot * 0.12 -- a happy little spin, one after the other
 			end
 			mine.gains = gains
 			place(mine, mine.at, mine.yaw, parts, places)
+		end
+		for id, body in bodies do
+			if not wanted[id] then
+				body.folder:Destroy()
+				bodies[id] = nil :: any
+			end
 		end
 	end
 	local id, spot = string.match(Workspace:GetAttribute("Wild") :: string? or "", "^(.-),(%d+)$")
@@ -279,10 +297,10 @@ end
 function Pets.start()
 	RunService.PreSimulation:Connect(update)
 	Players.PlayerRemoving:Connect(function(who)
-		if following[who] then
-			following[who].folder:Destroy()
-			following[who] = nil
+		for _, body in following[who] or {} do
+			body.folder:Destroy()
 		end
+		following[who] = nil
 	end)
 end
 

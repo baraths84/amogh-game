@@ -5,6 +5,7 @@ import math
 import random
 from pathlib import Path
 
+from real import real
 from solid import solidify
 
 FLAT = [1, 0, 0, 0, 1, 0, 0, 0, 1]
@@ -845,7 +846,7 @@ for n, (x, z) in enumerate([(22, 22), (39, 34), (24, 40), (-46, 8), (-22, 42), (
     trees += bush(x, z, [LEAF, LEAF_PINK, LEAF_GOLD][n % 3], size=3 + n % 3 * 0.7)
 
 # A little village on the start island
-trees += cottage(32, 28, 229, PALE, RED) + stall(37, -15, -112, RED, [RED, AMBER, LEAF]) + stall(-37, -15, 112, NAVY, [PURPLE, LEAF_PINK, AMBER])
+trees += cottage(32, 28, 229, PALE, RED) + stall(-37, -15, 112, NAVY, [PURPLE, LEAF_PINK, AMBER])
 signpost = Spot(trees, 16, -15)
 signpost.post("SignPost", 0, 0, 0, 9, 0.3, WOOD, "Wood")
 for text, y, turn in [("IRON GYM", 8, 90), ("TRACK", 6.6, -90), ("BATTLES", 5.2, 0)]:
@@ -909,8 +910,6 @@ for n in range(84):
     if min(abs(x), abs(z)) > 9 and abs(abs(x) - abs(z)) > 9:  # not on a path
         trees += tuft(x, z)
 
-# A small market by the roads
-trees += stall(-19, 28, 90, AMBER, [AMBER, RED, LEAF_PINK]) + stall(-34, 14, 100, LEAF_PINK, [PURPLE, AMBER, RED])
 
 # The small islands and what's on them. src/shared/Islets.luau knows where they are.
 CHEST_X, CHEST_Z, RANGE_X, RANGE_Z, SHRINE_X, SHRINE_Z, HIGH = 70, -30, 66, 64, -66, 40, 26
@@ -965,7 +964,7 @@ for dx in (-1, 1):
 
 for n in range(8):  # the sky rings, in a circle over the start island
     a = math.radians(22.5 + n * 45)
-    x, y, z = 38 * math.sin(a), 25 + 2 * math.sin(a * 2), 38 * math.cos(a)
+    x, y, z = 52 * math.sin(a), 42 + 2 * math.sin(a * 2), 52 * math.cos(a)
     for m in range(16):
         b = math.tau * m / 16
         out, up = 6 * math.cos(b), 6 * math.sin(b)
@@ -2346,26 +2345,6 @@ def unlit(items):
 for group in (ground, bridges, trees, track, aura, elder, brawl, arena_lot, afk, islets, boards, gates, cover, arenas, sky):
     group[:] = unlit(group)
 
-PAINTED = {"Wood", "WoodPlanks", "Slate", "Brick", "Metal", "Fabric", "Ground", "Cobblestone", "Limestone", "Basalt", "Sandstone",
-           "Marble", "Concrete", "Rubber", "Plaster", "Leather", "Sand", "CorrodedMetal", "DiamondPlate", "Snow"}
-
-
-def paint(items):
-    """Turns stock textures into flat paint, mixed a little differently each time."""
-    for item in items:
-        props = item.get("properties", {})
-        if props.get("Material") in PAINTED:
-            x, y, z = props["CFrame"]["CFrame"]["position"]
-            mix = math.sin(x * 12.9 + y * 4.1 + z * 78.2) * 43758.5
-            mix = mix - math.floor(mix) - 0.5
-            small = max(props["Size"]) < 30  # big floors keep one even color, so seams don't show
-            if small:
-                warm = 1 + mix * 0.05
-                props["Color"] = [round(min(1, max(0, c * (1 + mix * 0.13) * k)), 4) for c, k in zip(props["Color"], (warm, 1, 2 - warm))]
-            props["Material"] = "SmoothPlastic"
-        paint(item.get("children", []))
-
-
 model = {"className": "Folder", "children": [
     folder("Islands", ground), folder("Bridges", bridges), folder("Waterfalls", falls), folder("Trees", trees), folder("Sky", sky),
     folder("IronGym", gym), folder("Equipment", equipment), folder("Weights", weights), folder("Coach", coach),
@@ -2374,7 +2353,7 @@ model = {"className": "Folder", "children": [
     folder("AfkIsland", afk), folder("Islets", islets), folder("GuardianIsland", guard), folder("EmberIsle", ember), folder("TideIsle", tide), folder("GaleIsle", gale), folder("StormIsle", storm),
     folder("Zones", zones)]}
 for one in model["children"]:
-    paint(one["children"])
+    real(one["children"])
 made_solid = sum(solidify(one["name"], one["children"]) for one in model["children"])
 out = Path(__file__).resolve().parent.parent / "map" / "Map.model.json"
 out.write_text(json.dumps(model, separators=(",", ":")) + "\n")

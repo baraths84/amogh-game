@@ -82,9 +82,13 @@ function Index.prizeReady(): boolean
 	return false
 end
 
+-- Is it walking with you?
+local function isOut(pet: Pets.Pet): boolean
+	return Pets.isOut(player:GetAttribute("Pet") :: string? or "", pet.id)
+end
+
 function Index.build(gui: Instance)
 	local frame = Panels.new("Spirits", "SPIRITS", 660, 474, gui)
-	Panels.corner("Trade", "TRADE", "TradeList", frame).BackgroundColor3 = Ui.Blue
 	local page = Pets.Groups[1]
 	local chosen = Pets.List[1]
 	local sure = 0 -- fusing takes two taps
@@ -198,10 +202,10 @@ function Index.build(gui: Instance)
 		Panels.dim(radiant, spares < Pets.RadiantCost, Ui.Purple)
 
 		local text, color, faint = "", Ui.Blue, false
-		if player:GetAttribute("Pet") == pet.id then
+		if isOut(pet) then
 			text, color = "WITH YOU ✓", Ui.Green
 		elseif have then
-			text = "CALL"
+			text = `CALL  ({#Pets.out(player:GetAttribute("Pet") :: string? or "")}/{Pets.MaxOut} WITH YOU)`
 		elseif pet.price then
 			text, color = `{Stats.format(pet.price)} Ryo`, Ui.Gold
 		elseif pet.pass then
@@ -254,7 +258,7 @@ function Index.build(gui: Instance)
 				card.name.Text = if found then pet.name else "???"
 				card.line.Text = pet.rarity
 				card.line.TextColor3 = Pets.Rarities[pet.rarity]
-				local out = player:GetAttribute("Pet") == pet.id
+				local out = isOut(pet)
 				local text = if out then "WITH YOU" elseif have then `LV {level}` elseif found then "FOUND" elseif pet.price then "FOR SALE" else "HIDDEN"
 				Panels.setTag(card.tag, text, if out then Ui.Green elseif have then Ui.Blue elseif pet.price and not found then Ui.Gold else Ui.Panel)
 				Ui.outline(card.button, if pet == chosen then Ui.White elseif out then Ui.Green else Panels.Rim)

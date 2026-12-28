@@ -569,7 +569,7 @@ local function step(elapsed: number)
 			if root then
 				fighter.position = root.Position
 			end
-			if fighter.arena == "Brawl" and fighter.health < fighter.maxHealth and now - fighter.lastHurt > 4 then
+			if (fighter.arena == "Brawl" or fighter.arena == "Wilds") and fighter.health < fighter.maxHealth and now - fighter.lastHurt > 4 then
 				fighter.health = math.min(fighter.maxHealth, fighter.health + fighter.maxHealth * 0.1 * elapsed)
 				show(fighter)
 			end

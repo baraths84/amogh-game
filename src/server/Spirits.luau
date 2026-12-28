@@ -39,9 +39,9 @@ petRemote.OnServerEvent:Connect(function(player: Player, id: unknown)
 		end
 		data.cash -= price
 		Sessions.notify(player, Rewards.givePet(player, session, pet.id), pet.color)
-		data.pet = "" -- so the new one comes out
+		data.pet = Pets.sendHome(data.pet, pet.id) -- so it's called below
 	end
-	data.pet = if data.pet == pet.id then "" else pet.id
+	data.pet = if Pets.isOut(data.pet, pet.id) then Pets.sendHome(data.pet, pet.id) else Pets.call(data.pet, pet.id)
 	Sessions.publish(player)
 end)
 
@@ -55,27 +55,28 @@ elementRemote.OnServerEvent:Connect(function(player: Player, id: unknown)
 	Sessions.publish(player)
 end)
 
--- Once a second, a pet that was out while you trained grows a little.
+-- Once a second, the pets that were out while you trained grow a little.
 local function grow(player: Player, session: Sessions.Session)
 	local data = session.data
-	local pet = Pets.find(data.pet)
 	local fed = session.petFed
 	session.petFed = 0
-	if not pet or fed == 0 then
+	if fed == 0 then
 		return
 	end
-	local before = Pets.level(data.petXp[pet.id] or 0)
-	if before == Pets.MaxLevel then
-		return
-	end
-	data.petXp[pet.id] = (data.petXp[pet.id] or 0) + fed
-	local after = Pets.level(data.petXp[pet.id])
-	if after > before then
-		data.petUps += after - before
-		local percent = math.floor(Pets.boost(pet.id, after, data.radiant[pet.id]) * 100 + 0.5)
-		local new = if Pets.stage(after) > Pets.stage(before) then " It has a new look!" else ""
-		Sessions.notify(player, `{pet.name} is level {after}! +{percent}% to all training.{new}`, pet.color)
-		Sessions.publish(player)
+	for _, pet in Pets.out(data.pet) do
+		local before = Pets.level(data.petXp[pet.id] or 0)
+		if before == Pets.MaxLevel then
+			continue
+		end
+		data.petXp[pet.id] = (data.petXp[pet.id] or 0) + fed
+		local after = Pets.level(data.petXp[pet.id])
+		if after > before then
+			data.petUps += after - before
+			local percent = math.floor(Pets.boost(pet.id, after, data.radiant[pet.id]) * 100 + 0.5)
+			local new = if Pets.stage(after) > Pets.stage(before) then " It has a new look!" else ""
+			Sessions.notify(player, `{pet.name} is level {after}! +{percent}% to all training.{new}`, pet.color)
+			Sessions.publish(player)
+		end
 	end
 end
 

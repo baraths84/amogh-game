@@ -19,10 +19,11 @@ local Rewards = require(script.Parent.Rewards)
 local Sessions = require(script.Parent.Sessions)
 local Strikes = require(script.Parent.Strikes)
 local Trials = require(script.Parent.Trials)
+local Wilds = require(script.Parent.Wilds)
 
 local ARENA = "Under"
 local TEAL = Color3.fromRGB(126, 236, 214)
-local HOLLOW = Color3.fromRGB(160, 132, 230)
+local HOLLOW = Color3.fromRGB(226, 74, 52)
 local STAND = 3.3
 local LIGHT_REACH, LIGHT_SECONDS = 7.5, 1.2
 local CHEST_REACH = 5
@@ -54,6 +55,18 @@ local function load()
 		local copy = pattern:Clone()
 		copy.Name = "Under"
 		copy.Parent = Workspace:WaitForChild("Map") -- so flying and slams know the ground
+		local sheet = copy:FindFirstChild("Water")
+		local terrain = Workspace:FindFirstChildOfClass("Terrain")
+		if sheet and terrain then -- real water, with waves, in place of the flat sheet
+			local ok = pcall(function()
+				terrain.WaterColor, terrain.WaterTransparency, terrain.WaterReflectance = Color3.fromRGB(38, 14, 16), 0.12, 0.35
+				terrain.WaterWaveSize, terrain.WaterWaveSpeed = 0.22, 9
+				terrain:FillCylinder(CFrame.new(Worlds.Heart.X, -6, 0), 8, 380, Enum.Material.Water)
+			end)
+			if ok then
+				sheet:Destroy()
+			end
+		end
 	end
 	for i, echo in Deep.Echoes do -- first, so they count before the big one round them all
 		local land = Instance.new("Part")
@@ -97,6 +110,28 @@ local function showLanterns()
 	return #on
 end
 
+-- Where the water throws you, and where you wake up after the hunters get you
+local function washedUp(player: Player)
+	put(player, Worlds.Under.start)
+	Sessions.notify(player, "It drags you under... and the water spits you out by the gate. Run for a light next time!", HOLLOW)
+end
+
+local function hunters()
+	Wilds.start({
+		players = function()
+			local here = {}
+			for player in visits do
+				table.insert(here, player)
+			end
+			return here
+		end,
+		lit = function(number)
+			return (lit[number] or 0) > os.clock()
+		end,
+		down = washedUp,
+	})
+end
+
 local function enter(player: Player, session: Sessions.Session, root: BasePart)
 	if
 		not Worlds.knows(session.data.top)
@@ -118,6 +153,7 @@ local function enter(player: Player, session: Sessions.Session, root: BasePart)
 	player:SetAttribute("World", "Under")
 	Sessions.publish(player)
 	put(player, Worlds.Under.start)
+	hunters()
 	if first then
 		Rewards.give(player, session, { keys = 3 }, true)
 	end
@@ -128,6 +164,7 @@ local function leave(player: Player, carry: boolean)
 	joined[player] = nil
 	player:SetAttribute("World", nil)
 	Trials.stop(player)
+	Wilds.forget(player)
 	local fighter = Combat.fighterOf(player)
 	if fighter and fighter.arena == ARENA then
 		Combat.remove(fighter)
@@ -478,6 +515,7 @@ Under.choose = choose
 
 function Under.forget(player: Player)
 	visits[player], joined[player] = nil, nil
+	Wilds.forget(player)
 end
 
 function Under.start()
