@@ -94,7 +94,7 @@ local function useHuss(choice: number)
 	voice = sound
 end
 
-local tried = 0
+local tried, husses = 0, 0
 -- For the TEST button: the next huss sound. Returns its name.
 function Sounds.nextHuss(): string
 	local first = if Config.HussSound ~= 0 then 0 else 1
@@ -118,6 +118,13 @@ function Sounds.huss()
 		one.PlaybackSpeed = 0.95 + math.random() * 0.1
 		one.TimePosition = 0
 		one:Play()
+		husses += 1
+		local mine = husses
+		task.delay(Config.HussSeconds / one.PlaybackSpeed, function()
+			if husses == mine and voice == one then
+				one:Stop()
+			end
+		end)
 		return
 	end
 	for i = 0, 2 do
@@ -145,6 +152,13 @@ function Sounds.start()
 	end
 	tried = if Config.HussSound ~= 0 then 0 else 1
 	useHuss(tried)
+	task.delay(20, function() -- Roblox may still be checking it, or not allow it in this game
+		local one = voice
+		if tried == 0 and one and not one.IsLoaded then
+			tried = 1
+			useHuss(tried)
+		end
+	end)
 	music = Instance.new("Sound")
 	music.Name = "Music"
 	music.Volume = Config.MusicVolume

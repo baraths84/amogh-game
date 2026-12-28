@@ -41,9 +41,10 @@ local Config = {
 	DashWait = 2,
 	-- What you hear on every huss. Until there is a recording, Roblox's computer voice
 	-- says it. To use your own: upload the sound to Roblox and put its number in recording.
-	-- THE HUSS SOUND. Put the number of the sound you uploaded to Roblox here:
-	HussSound = 0,
-	-- Free ones from Roblox's Creator Store. The first is used while HussSound is 0, and
+	-- THE HUSS SOUND: the number of the one Barath uploaded to Roblox. To change it, put another here.
+	HussSound = 102579593338204,
+	HussSeconds = 1.87, -- it stops here, before the next huss can start
+	-- Free ones from Roblox's Creator Store. The first is used if HussSound can't load, and
 	-- the TEST button in Studio plays them one by one.
 	HussChoices = { -- all by Pro Sound Effects, Roblox's sound partner
 		{ id = 9116428910, name = "short vocal hiss" },

@@ -30,7 +30,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **Test:** follow the arrow and walk in, or press JOIN RACE on the right. You line up with the other racers while the Husatron waits outside behind you. After 3, 2, 1 the clock runs from 3:00 to 0:00 and you're back at your base.
 - **Leaving early:** walk back over the green BACK TO BASE mat at the start. You keep what you carry, but get no prize money. The first racer back with at least one brainrot gets $50, and the bots try for it too. The amount is `HomeBonus` in Shared > Config.
 - **Hus:** press Shift (or Q, or the HUSS button) for a quick burst sideways. You can do it every 2 seconds.
-- **The huss sound:** upload your sound at [create.roblox.com](https://create.roblox.com/dashboard/creations?activeTab=Audio) from the account that owns the game. `huss-short.mp3` is yours, cut to 1.9 seconds so it ends before the next huss. Put its number in `HussSound`, near the top of Shared > Config, or send it to Claude. Until then the game uses a free sound from Roblox's store. TEST > "Next huss sound" plays the 5 I found, one by one.
+- **The huss sound** is the one you uploaded, and it stops after 1.9 seconds so it's over before the next huss. Its number is `HussSound`, near the top of Shared > Config. If Roblox can't load it, the game uses a free sound from Roblox's store. TEST > "Next huss sound" plays yours and 5 free ones, one by one.
 
 ## Stage 3: racers
 - **Scripts:** Server > Racers. Client > Friends.
@@ -68,7 +68,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **Test rebirths:** TEST > "Rebirth". Rebirth 1 opens floor 2 with 5 slots, and 2, 3 and 4 each add one on the door side. Rebirth 5 opens floor 3 the same way, and it goes on like that without an end. From rebirth 9 on they get very hard.
 
 ## Stage 10: testing
-- The code comes with 353 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
+- The code comes with 354 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
 - In Studio, open View > Output. Send any red text to Claude.
 
 # Publish

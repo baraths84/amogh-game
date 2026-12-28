@@ -27,6 +27,7 @@ gui.Dash.Activated:Fire()
 w.run(0.3, nil, root, hum)
 check("and husses", root.Position.X > x + 12)
 local cfg, sounds = w.shared("Config"), w.screen("Sounds")
+check("the huss is the uploaded sound", w.service("SoundService"):FindFirstChild("HussVoice").SoundId == "rbxassetid://102579593338204")
 cfg.HussSound = 55
 cfg.HussChoices = { { id = 66, name = "Hup" }, { id = 77, name = "Hah" } }
 local names = {}
