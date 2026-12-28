@@ -66,13 +66,13 @@ local function burst(at: Vector3)
 	end)
 end
 
--- Lands next to the COLLECT ZONE, on the side where they aren't standing
+-- Lands in the front corner of the COLLECT ZONE, on the side where they aren't standing, so they see it
 function EggView.drop(plot: number, block: string?)
 	local base = Plots.place(plot)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local side = if root and base:PointToObjectSpace(root.Position).X > 4 then -1 else 1
-	local spot = base * CFrame.new(side * 13, 0.3, Plots.CollectZone.Z - 2)
+	local spot = base * CFrame.new(side * 6, 0.3, Plots.CollectZone.Z + 2)
 	local rig = Rig.new(Looks.get(if block then "block_" .. block else "rainbowegg"), Workspace, if block then 1.3 else 1.7)
 	rig.folder.Name = if block then "LuckyBlock" else "RainbowEgg"
 	local prompt = Instance.new("ProximityPrompt")

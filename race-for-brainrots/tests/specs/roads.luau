@@ -134,7 +134,10 @@ w.run(0.3)
 check("until the time is up", r.hus.target == 0)
 put(room.d, room.x)
 w.run(0.3)
+local shut
 check("a room works once a race", r.vipUntil < now() and r.guard.x < 60)
+w.run(10.5) shut = {} for _, one in doors do if one.CanCollide then table.insert(shut, one) end end
+check("and only its own door shuts again", #shut == 1 and math.abs(-shut[1].Position.Z - room.d) < 1)
 r.vips, r.bots = {}, {}
 r.hus.mode, r.hus.d, r.hus.x = "chase", room.d - 60, 0
 put(room.d, room.x)

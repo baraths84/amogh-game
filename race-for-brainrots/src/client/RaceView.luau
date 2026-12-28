@@ -653,6 +653,9 @@ local function openDoors()
 				table.insert(doors, one :: BasePart)
 			end
 		end
+		table.sort(doors, function(a, b) -- the server counts them from the start too
+			return a.Position.Z > b.Position.Z
+		end)
 	end
 	local pass = State.now ~= nil and State.now.passes.vip == true
 	for i, door in doors do

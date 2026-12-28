@@ -359,6 +359,7 @@ local function court() return courts["Court" .. s.plot] end
 local function buy() court().Screen.Buy.Triggered:Fire() w.run(0.5) end
 s.data.money = 149
 buy()
+check("the sign says so on both sides", court().Rim.Behind.Title.Text ~= "" and court().Rim.Behind.Title.Text == court().Screen.Words.Title.Text)
 check("the court isn't free", s.data.trainer == 0 and court():FindFirstChild("Lock") ~= nil)
 root.CFrame = CFrame.new(court().Zone.Position)
 w.run(3)

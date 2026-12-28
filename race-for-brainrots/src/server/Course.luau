@@ -28,6 +28,9 @@ function Course.read()
 			table.insert(Course.vips, { x = part.Position.X, d = -part.Position.Z, wide = part.Size.X, deep = part.Size.Z })
 		end
 	end
+	table.sort(Course.vips, function(a, b)
+		return a.d < b.d
+	end)
 	for _, pad in track:WaitForChild("Boost"):GetChildren() do
 		local part = pad :: BasePart
 		table.insert(Course.boosts, { x = part.Position.X, d = -part.Position.Z, wide = part.Size.X, deep = part.Size.Z })

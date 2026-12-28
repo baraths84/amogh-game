@@ -102,6 +102,16 @@ local function add(model: Model)
 	local under = Ui.text("Under", "", UDim2.fromScale(0.04, 0.38), UDim2.fromScale(0.92, 0.17), 50, gui, Ui.Money)
 	title.TextScaled, under.TextScaled = true, true
 	gui.Parent = screen
+	-- The same words on the back, for who comes from the race
+	local behind = gui:Clone()
+	behind.Name, behind.Face = "Behind", Enum.NormalId.Front
+	local twins = { { title, behind:FindFirstChild("Title") }, { under, behind:FindFirstChild("Under") } } :: { any }
+	for _, twin in twins do
+		twin[1]:GetPropertyChangedSignal("Text"):Connect(function()
+			twin[2].Text = twin[1].Text
+		end)
+	end
+	behind.Parent = model:WaitForChild("Rim")
 	local ball = Instance.new("Part")
 	ball.Name = "Ball"
 	ball.Shape = Enum.PartType.Ball

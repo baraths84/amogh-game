@@ -6,10 +6,10 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
-local SNOW = Color3.fromRGB(222, 231, 242) -- soft, not glaring
-local FRESH = Color3.fromRGB(240, 245, 251)
+local SNOW = Color3.fromRGB(180, 195, 216) -- soft, not glaring
+local FRESH = Color3.fromRGB(212, 222, 237)
 local COLORS: { [string]: Color3 } = {
-	Grass = SNOW, WallTop = FRESH, SideTop = FRESH, WallFoot = Color3.fromRGB(206, 218, 234),
+	Grass = SNOW, WallTop = FRESH, SideTop = FRESH, WallFoot = Color3.fromRGB(164, 180, 204),
 	Chevron = Color3.fromRGB(58, 132, 226), -- white arrows can't be seen on snow
 }
 
@@ -35,7 +35,7 @@ function Winter.start()
 		heap.Shape = Enum.PartType.Cylinder
 		heap.Anchored, heap.CanCollide, heap.CanTouch, heap.CanQuery, heap.CastShadow = true, false, false, false, false
 		heap.Material = Enum.Material.SmoothPlastic
-		heap.Color = Color3.fromRGB(248, 251, 255)
+		heap.Color = Color3.fromRGB(206, 217, 234)
 		heap.Size = Vector3.new(0.06, size, size)
 		heap.CFrame = CFrame.new(random:NextNumber() * 660 - 330, 0.02 + i % 3 * 0.01, 24 + random:NextNumber() * 300) * CFrame.Angles(0, 0, math.pi / 2)
 		heap.Parent = folder

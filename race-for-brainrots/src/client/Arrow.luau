@@ -16,6 +16,7 @@ local target: Vector3? = nil
 local folder: Folder
 local marks: { { BasePart } } = {}
 local big: { BasePart } = {}
+local chevrons: { any } = {}
 local sign: TextLabel
 local gui: BillboardGui
 
@@ -33,6 +34,17 @@ end
 -- Points somewhere, with words over it. nil turns it off.
 function Arrow.to(where: Vector3?, words: string?)
 	target = where
+	local plaza = Workspace:FindFirstChild("Map") and Workspace.Map:FindFirstChild("Plaza")
+	if plaza and #chevrons == 0 then
+		for _, one in plaza:GetChildren() do
+			if one.Name == "Chevron" then
+				table.insert(chevrons, one)
+			end
+		end
+	end
+	for _, one in chevrons do -- never two trails at once
+		one.LocalTransparencyModifier = if where then 1 else 0
+	end
 	local color = if where and where.Z > 0 and Config.Winter then ON_SNOW else COLOR
 	if big[1].Color ~= color then
 		for _, mark in marks do

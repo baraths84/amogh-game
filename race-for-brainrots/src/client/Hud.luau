@@ -93,7 +93,7 @@ end
 -- Dark in the middle, gone at the ends
 local function fade(strip: Frame)
 	local shade = Instance.new("UIGradient")
-	shade.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.68), NumberSequenceKeypoint.new(0.75, 0.68), NumberSequenceKeypoint.new(1, 1) })
+	shade.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.4), NumberSequenceKeypoint.new(0.75, 0.4), NumberSequenceKeypoint.new(1, 1) })
 	shade.Parent = strip
 end
 
@@ -536,7 +536,7 @@ function Hud.start()
 		end
 	end)
 	-- Phones get a big button to hold. It shows up next to a brainrot or a shop.
-	hold = Ui.button("Hold", "HOLD TO\nPICK UP", UDim2.new(1, -214, 1, -176), UDim2.fromOffset(130, 130), Vector2.new(1, 1), Ui.Green, gui, 25)
+	hold = Ui.button("Hold", "HOLD TO\nPICK UP", UDim2.new(1, -230, 1, -176), UDim2.fromOffset(130, 130), Vector2.new(1, 1), Ui.Green, gui, 25)
 	Ui.round(hold, 65)
 	hold.Visible = false
 	local finger: InputObject? = nil
