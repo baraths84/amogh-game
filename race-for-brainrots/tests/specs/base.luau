@@ -145,6 +145,18 @@ for _, name in { "Shop", "Rebirth", "Trade", "Index" } do
 	press(name, "Close")
 	check(name .. " closes", not gui[name].Visible)
 end
+-- The Robux shop
+press("Side", "Shop")
+local field = gui.Shop.Field
+check("four things on the first page, with prices", field.Page1.Visible and not field.Page2.Visible and string.find(field.Page1.juice.Buy.Words.Text, "49") ~= nil)
+press("Shop", "Field", "More")
+check("MORE ITEMS shows the rest", field.Page2.Visible and not field.Page1.Visible and field.Page2:FindFirstChild("strength10") ~= nil)
+press("Shop", "Field", "More")
+s.passes.money = true s.dirty = true
+w.run(1.2)
+check("a pass you have says YOURS", field.Page2.money.Buy.Words.Text == "YOURS")
+s.passes.money = nil s.dirty = true
+press("Shop", "Close")
 -- Base looks
 s.data.money = 0
 local base = function() return w.workspace.Bases:FindFirstChild("Base1") end

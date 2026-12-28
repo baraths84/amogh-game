@@ -71,3 +71,20 @@ b.data.money = 1e12
 w5.server("Shop").rebirth(b)
 check("and a rebirth keeps it", b.data.rebirths == 1 and b.data.speed == 10)
 check("an unknown product isn't taken", market.ProcessReceipt({ PlayerId = 10, PurchaseId = "x", ProductId = 999 }) == Enum.ProductPurchaseDecision.NotProcessedYet)
+-- Boosts
+local store5 = w5.server("Sessions")
+items.Products.pack.id, items.Products.bat.id = 444, 445
+local slow, poor, truck = store5.speed(b), store5.bonus(b), w5.server("Store").truck(b)
+market.ProcessReceipt({ PlayerId = 10, PurchaseId = "pack", ProductId = 444 })
+market.ProcessReceipt({ PlayerId = 10, PurchaseId = "pack", ProductId = 444 })
+check("a Huss Pack gives all three, once", b.data.helmets == 3 and b.data.boosts.juice > 590 and b.data.boosts.juice <= 600 and b.data.boosts.bat <= 600)
+check("juice is 1.5x speed and the bat 2x money", math.abs(store5.speed(b) - slow * 1.5) < 0.01 and store5.bonus(b) == poor * 2)
+check("the bat doesn't grow the Money Truck", w5.server("Store").truck(b) == truck)
+check("the Husatron doesn't get faster from it", store5.running(b, true) < store5.running(b))
+market.ProcessReceipt({ PlayerId = 10, PurchaseId = "bat", ProductId = 445 })
+check("buying more adds time", b.data.boosts.bat > 1190)
+local kept = w5.server("Data").clean(b.data)
+check("boosts are saved", kept.helmets == 3 and kept.boosts.bat > 1190 and w5.server("Data").clean({ boosts = { juice = -5, junk = 9 }, helmets = "x" }).boosts.juice == 0)
+b.data.boosts.juice = 2
+w5.run(4)
+check("and run out", b.data.boosts.juice == 0 and store5.speed(b) == slow)

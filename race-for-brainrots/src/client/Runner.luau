@@ -167,7 +167,9 @@ function Runner.start()
 		end
 		local root, humanoid = body()
 		if push and root and math.abs(root.Position.X) > EDGE and push.PlaneVelocity.X * root.Position.X > 0 then
-			push.PlaneVelocity = Vector2.new(0, push.PlaneVelocity.Y) -- slides along the wall
+			-- Along the wall instead, so a huss there still gets you away
+			local ahead = if math.abs(push.PlaneVelocity.Y) > 1 then push.PlaneVelocity.Y elseif root.CFrame.LookVector.Z > 0.3 then 1 else -1
+			push.PlaneVelocity = Vector2.new(0, math.sign(ahead) * Config.DashStuds / Config.DashSeconds)
 		end
 		local state = State.now
 		if not root or not humanoid or not state or Runner.flying then

@@ -6,6 +6,7 @@ export type State = {
 	best: number, races: number, wins: number, items: { Item }, holding: { string }, found: { [string]: boolean },
 	tips: { [string]: boolean }, speedShown: number, runSpeed: number, capacity: number, income: number, bonus: number,
 	passes: { [string]: boolean }, plot: number,
+	boosts: { [string]: number }, helmets: number, boostsAt: number, -- seconds left at that moment
 }
 
 local State = {}
@@ -20,6 +21,7 @@ function State.watch(f: (State) -> ())
 end
 
 function State.set(new: State)
+	new.boostsAt = os.clock()
 	State.now = new
 	for _, f in listeners do
 		f(new)

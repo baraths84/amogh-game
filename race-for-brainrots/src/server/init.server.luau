@@ -103,9 +103,9 @@ local function onJoin(player: Player)
 	Store.check(session)
 	-- What the base made while they were away
 	local away = if data.seen > 0 then math.clamp(os.time() - data.seen, 0, Config.OfflineHours * 3600) else 0
-	local made = Sessions.income(session) * away * Config.OfflineShare
+	local made = Sessions.income(session, true) * away * Config.OfflineShare
 	if made >= 1 then
-		Bases.grow(session, away * Config.OfflineShare)
+		Bases.grow(session, away * Config.OfflineShare, true)
 	end
 	Bases.build(session)
 	if player.Character then
@@ -233,6 +233,7 @@ task.spawn(function()
 		for _, session in Sessions.all do
 			session.asked = 0
 			Bases.grow(session, now - last)
+			Sessions.tick(session, now - last)
 			Bases.build(session) -- does nothing if it stands there already
 			Bases.show(session)
 		end

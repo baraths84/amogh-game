@@ -33,7 +33,7 @@ local effects: SoundGroup
 local music: Sound
 local ready: { [string]: { Sound } } = {}
 local quiet = false
-local voice: any = nil -- says "huss huss huss" once it has loaded
+local voice: Sound? = nil -- the huss
 
 local function make(one: Layer, name: string): Sound
 	local sound = Instance.new("Sound")
@@ -75,48 +75,47 @@ function Sounds.play(name: string, volume: number?, pitch: number?)
 	end
 end
 
--- Gets the voice for the huss ready. It's made once and played again every time,
--- because Roblox only makes a few spoken lines a minute.
-local function loadVoice()
-	local rules = Config.HussVoice
-	if rules.recording ~= 0 then
-		local sound = Instance.new("Sound")
-		sound.Name = "HussVoice"
-		sound.SoundId = `rbxassetid://{rules.recording}`
-		sound.SoundGroup = effects
-		sound.Parent = SoundService
-		voice = sound
+-- Which sound a huss makes. 0 is the one in Config.HussSound, and 1 and up are HussChoices.
+local function useHuss(choice: number)
+	local one = Config.HussChoices[choice]
+	local id = if one then one.id else Config.HussSound
+	if voice then
+		voice:Destroy()
+		voice = nil
+	end
+	if id == 0 then
 		return
 	end
-	local speech = Instance.new("AudioTextToSpeech")
-	speech.Name = "HussVoice"
-	speech.Text, speech.VoiceId, speech.Pitch, speech.Speed = rules.say, rules.voice, rules.pitch, rules.speed
-	local speaker = Instance.new("AudioDeviceOutput")
-	speaker.Parent = speech
-	local wire = Instance.new("Wire")
-	wire.SourceInstance, wire.TargetInstance = speech, speaker
-	wire.Parent = speech
-	speech.Parent = SoundService
-	for try = 1, 6 do
-		local ok, status = pcall(function()
-			return speech:LoadAsync()
-		end)
-		if ok and status == Enum.AssetFetchStatus.Success then
-			voice = speech
-			return
-		end
-		task.wait(try * 10)
-	end
+	local sound = Instance.new("Sound")
+	sound.Name = "HussVoice"
+	sound.SoundId = `rbxassetid://{id}`
+	sound.SoundGroup = effects
+	sound.Parent = SoundService
+	voice = sound
 end
 
--- "Huss huss huss!" Three quick breaths stand in while the voice isn't there.
+local tried = 0
+-- For the TEST button: the next huss sound. Returns its name.
+function Sounds.nextHuss(): string
+	local first = if Config.HussSound ~= 0 then 0 else 1
+	tried += 1
+	if tried > #Config.HussChoices then
+		tried = first
+	end
+	useHuss(tried)
+	Sounds.huss()
+	local one = Config.HussChoices[tried]
+	return if one then `Huss sound {tried} of {#Config.HussChoices}: {one.name}` else "Your own huss sound"
+end
+
+-- "Huss huss huss!" Three quick breaths stand in while there's no sound for it.
 function Sounds.huss()
 	if quiet then
 		return
 	end
 	local one = voice
-	if one then
-		one.PlaybackSpeed = 0.9 + math.random() * 0.3 -- never twice the same
+	if one and one.IsLoaded then
+		one.PlaybackSpeed = 0.95 + math.random() * 0.1
 		one.TimePosition = 0
 		one:Play()
 		return
@@ -144,7 +143,8 @@ function Sounds.start()
 			table.insert(ready[name], make(one, name))
 		end
 	end
-	task.spawn(loadVoice)
+	tried = if Config.HussSound ~= 0 then 0 else 1
+	useHuss(tried)
 	music = Instance.new("Sound")
 	music.Name = "Music"
 	music.Volume = Config.MusicVolume

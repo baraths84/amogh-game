@@ -203,7 +203,7 @@ function Bases.build(session: Sessions.Session)
 			break
 		end
 		local isOpen = index <= count
-		local slab = part(slots, frame, `Slot{index}`, spot.slot + Vector3.new(0, 0.2, 0), Vector3.new(7.6, 0.4, 7.6), if isOpen then rgb(236, 240, 248) else rgb(82, 84, 96), false)
+		local slab = part(slots, frame, `Slot{index}`, spot.slot + Vector3.new(0, 0.2, 0), Vector3.new(7.6, 0.4, 7.6), if isOpen then rgb(172, 190, 222) else rgb(82, 84, 96), false)
 		slab:SetAttribute("Index", index)
 		slab:SetAttribute("Open", isOpen)
 		slab:SetAttribute("Side", spot.side)
@@ -305,8 +305,8 @@ function Bases.front(plot: number): CFrame
 end
 
 -- Adds a stretch of income to everything on a slot
-function Bases.grow(session: Sessions.Session, seconds: number)
-	local bonus = Sessions.bonus(session)
+function Bases.grow(session: Sessions.Session, seconds: number, plain: boolean?)
+	local bonus = Sessions.bonus(session, plain)
 	for _, item in session.data.items do
 		if item.slot then
 			item.cash += Brainrots.ById[item.kind].income * bonus * seconds

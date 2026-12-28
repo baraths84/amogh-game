@@ -30,7 +30,7 @@ Ui.Font = Font.new("rbxasset://fonts/families/FredokaOne.json")
 Ui.Fat = Font.new("rbxasset://fonts/families/LuckiestGuy.json") -- titles and the names of buttons
 
 function Ui.round(parent: Instance, radius: number)
-	local corner = Instance.new("UICorner")
+	local corner = parent:FindFirstChildOfClass("UICorner") or Instance.new("UICorner") -- a second one wouldn't count
 	corner.CornerRadius = UDim.new(0, radius)
 	corner.Parent = parent
 end
@@ -157,8 +157,9 @@ function Ui.bounce(what: GuiObject)
 	TweenService:Create(size, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 end
 
--- A little stage that shows one brainrot. dark makes it a mystery shape.
-function Ui.model(kind: string, position: UDim2, size: UDim2, parent: Instance, dark: boolean?): (ViewportFrame, Rig.Rig)
+-- A little stage that shows one brainrot. dark makes it a mystery shape. shape is the
+-- width of the stage divided by its height, so wide ones aren't cut off at the sides.
+function Ui.model(kind: string, position: UDim2, size: UDim2, parent: Instance, dark: boolean?, shape: number?): (ViewportFrame, Rig.Rig)
 	local view = Instance.new("ViewportFrame")
 	view.Name = "Model"
 	view.Position = position
@@ -175,7 +176,9 @@ function Ui.model(kind: string, position: UDim2, size: UDim2, parent: Instance, 
 	Rig.pose(rig, CFrame.new(0, 0, 0), {})
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = 30
-	camera.CFrame = CFrame.lookAt(Vector3.new(-look.height * 0.95, look.height * 0.85, -look.height * 1.95), Vector3.new(0, look.height * 0.47, 0))
+	local back = if shape then math.max(1, look.wide * 1.12 / (look.height * 1.2 * shape)) else 1
+	local middle = Vector3.new(0, look.height * 0.47, 0)
+	camera.CFrame = CFrame.lookAt(middle + Vector3.new(-look.height * 0.95, look.height * 0.38, -look.height * 1.95) * back, middle)
 	camera.Parent = view
 	view.CurrentCamera = camera
 	view.Parent = parent

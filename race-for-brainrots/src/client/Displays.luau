@@ -30,9 +30,9 @@ local function tag(kind: string, income: number, height: number, parent: BasePar
 	local one = Brainrots.ById[kind]
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Tag"
-	gui.Size = UDim2.fromScale(9, 3.6)
+	gui.Size = UDim2.fromScale(7.4, 3)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, height + 2.4, 0)
-	gui.MaxDistance = 48
+	gui.MaxDistance = 36
 	gui.LightInfluence = 0
 	local function line(words: string, y: number, tall: number, color: Color3)
 		local label = Ui.text("Line", words, UDim2.fromScale(0, y), UDim2.fromScale(1, tall), 20, gui, color)
@@ -254,7 +254,9 @@ function Displays.start()
 			look(from)
 		end
 		for _, one in shown do
-			if (one.at.Position - from).Magnitude < MOVING then
+			local far = (one.at.Position - from).Magnitude
+			Rig.outline(one.rig, far)
+			if far < MOVING then
 				Rig.pose(one.rig, one.at, Rig.idle(time + one.seed))
 			end
 		end

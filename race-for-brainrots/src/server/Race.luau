@@ -113,7 +113,7 @@ function Race.begin(session: Sessions.Session): boolean
 	local start = now + Config.LineUpSeconds + Config.CountdownSeconds
 	local race: Race = {
 		session = session, start = start, pickups = {}, coming = {}, nextPickup = 1, bots = {},
-		hus = Husatron.new(start, Sessions.running(session)), guard = Guard.new(START_D, 0), carry = {}, best = 0, bestAt = start, caught = 0,
+		hus = Husatron.new(start, Sessions.running(session, true)), guard = Guard.new(START_D, 0), carry = {}, best = 0, bestAt = start, caught = 0,
 		flungUntil = 0, safeUntil = 0, boostUntil = 0, away = false, firstHome = nil, holdId = 0, holdAt = 0, random = random, over = false,
 	}
 	local roll = roller(race)
@@ -178,13 +178,19 @@ local function catch(race: Race, who: number, now: number)
 	end
 	Husatron.celebrate(race.hus, now)
 	-- The brainrots are gone for good. Nobody gets it.
-	local lost = lose(race.carry)
+	-- Only a Bonk Helmet saves them.
+	local saved = #race.carry > 0 and race.session.data.helmets > 0
+	if saved then
+		race.session.data.helmets -= 1
+		race.session.dirty = true
+	end
+	local lost = if saved then {} else lose(race.carry)
 	race.caught += 1
 	local toD, toX = flungTo(race, race.guard.d)
 	race.flungUntil = now + rules.FlingSeconds + 0.4
 	race.safeUntil = now + rules.SafeSeconds
 	race.flungTo = toD
-	Remotes.Race:FireClient(player, "caught", lost, race.guard.d, race.guard.x, toD, toX, race.carry)
+	Remotes.Race:FireClient(player, "caught", lost, race.guard.d, race.guard.x, toD, toX, race.carry, saved)
 	Guard.moved(race.guard, toD, toX, now + rules.FlingSeconds + 1.2)
 end
 

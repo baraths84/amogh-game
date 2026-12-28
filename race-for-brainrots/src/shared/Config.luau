@@ -41,7 +41,17 @@ local Config = {
 	DashWait = 2,
 	-- What you hear on every huss. Until there is a recording, Roblox's computer voice
 	-- says it. To use your own: upload the sound to Roblox and put its number in recording.
-	HussVoice = { recording = 0, say = "Huss! Huss! Huuuuss!", voice = "9", pitch = 9, speed = 1.3 },
+	-- THE HUSS SOUND. Put the number of the sound you uploaded to Roblox here:
+	HussSound = 0,
+	-- Free ones from Roblox's Creator Store. The first is used while HussSound is 0, and
+	-- the TEST button in Studio plays them one by one.
+	HussChoices = { -- all by Pro Sound Effects, Roblox's sound partner
+		{ id = 9116428910, name = "short vocal hiss" },
+		{ id = 9116428382, name = "longer vocal hiss" },
+		{ id = 9117019672, name = "blowing out air" },
+		{ id = 9119304514, name = "funny ah-choo" },
+		{ id = 9116405618, name = "breathy poof" },
+	},
 	BoostTimes = 1.5, -- speed on a boost pad
 	BoostSeconds = 1.6,
 	SlowTimes = 0.6, -- speed in mud, sand and lava

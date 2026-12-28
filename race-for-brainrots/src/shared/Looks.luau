@@ -1224,6 +1224,109 @@ function MAKE.backpack(b)
 	b:box(0, 2.95, 0, 0.8, 0.2, 0.25, BROWN)
 	b.look.height = 3
 end
+-- Pictures for the shop
+function MAKE.cart(b)
+	b:box(-1.55, 2.75, 0, 0.9, 0.24, 0.3, WHITE, 0, 0, -8)
+	b:box(-1.05, 1.8, 0, 0.24, 2, 0.3, WHITE, 0, 0, 14)
+	for i = 0, 3 do -- the basket gets narrower toward the bottom
+		b:box(0.3 + i * 0.02, 2.5 - i * 0.42, 0, 2.7 - i * 0.24, 0.18, 0.3, WHITE)
+	end
+	for i = 0, 3 do
+		b:box(-0.75 + i * 0.7, 1.87, 0, 0.18, 1.35, 0.3, WHITE, 0, 0, 8 - i * 6)
+	end
+	b:box(0.2, 0.86, 0, 2.3, 0.2, 0.3, WHITE)
+	b:disc(-0.6, 0.35, 0, 0.62, 0.4, WHITE)
+	b:disc(1, 0.35, 0, 0.62, 0.4, WHITE)
+	b.look.height = 3
+end
+function MAKE.gift(b)
+	b:box(0, 1, 0, 2.4, 1.6, 1.5, WHITE)
+	b:box(0, 2, 0, 2.8, 0.55, 1.8, WHITE)
+	b:box(0, 1.2, -0.2, 0.36, 2.2, 1.5, GREEN)
+	for _, side in { -1, 1 } do
+		b:ball(side * 0.55, 2.65, 0, 1, 0.6, 0.5, WHITE, 0, 0, side * 28)
+	end
+	b.look.height = 3
+end
+function MAKE.juice(b)
+	b:post(0, 1.2, 0, 1.7, 2.2, rgb(90, 220, 70))
+	b:ball(0, 0.2, 0, 1.7, 0.5, 1.7, rgb(90, 220, 70))
+	b:post(0, 2.35, 0, 1.75, 0.2, rgb(170, 230, 255))
+	b:post(0, 2.6, 0, 1.2, 0.35, rgb(170, 230, 255))
+	b:post(0, 2.9, 0, 1.4, 0.35, ORANGE)
+	b:eyes(1.6, -0.8, 0.72, 0.62)
+	b:grin(0.95, -0.82, 0.7)
+	b:box(-1.25, 1.9, 0.2, 0.7, 0.16, 0.16, WHITE)
+	b:box(-1.35, 1.4, 0.2, 0.9, 0.16, 0.16, WHITE)
+	b:box(-1.25, 0.9, 0.2, 0.7, 0.16, 0.16, WHITE)
+	b.look.height = 3.1
+end
+function MAKE.helmet(b)
+	b:ball(0, 1.3, 0, 2.7, 2.5, 2.7, RED)
+	b:box(0, 1.1, -1.2, 2.2, 0.24, 1.1, RED, 8)
+	b:box(0, 1.4, 0, 0.5, 2.5, 2.74, YELLOW)
+	b:ball(-0.65, 2.55, -0.3, 0.8, 0.6, 0.8, rgb(255, 170, 150)) -- where he hit it
+	for i = -1, 1 do
+		b:box(i * 0.9 - 0.3, 3 + (1 - math.abs(i)) * 0.3, -0.3, 0.16, 0.55, 0.16, YELLOW, 0, 0, -i * 32)
+	end
+	b.look.height = 3
+end
+function MAKE.bonkbat(b)
+	local GOLD, DARK = rgb(255, 204, 40), rgb(214, 146, 18)
+	for i = 0, 6 do -- thin at the bottom left, fat at the top right
+		local w = if i < 2 then 0.42 else 0.42 + (i - 1) * 0.1
+		b:post(-1.05 + i * 0.36, 0.5 + i * 0.36, 0, w, 0.62, if i < 2 then DARK else GOLD, 0, -45)
+	end
+	b:ball(-1.3, 0.26, 0, 0.6, 0.6, 0.6, GOLD)
+	b:ball(1.25, 2.8, 0, 0.92, 0.92, 0.92, GOLD)
+	b:disc(-0.7, 2.4, 0, 1, 0.24, DARK)
+	b:disc(-0.7, 2.4, -0.08, 0.78, 0.24, rgb(255, 226, 90))
+	b:disc(1.2, 0.7, 0, 1, 0.24, DARK)
+	b:disc(1.2, 0.7, -0.08, 0.78, 0.24, rgb(255, 226, 90))
+	b.look.height = 3.1
+end
+function MAKE.husspack(b)
+	local WOOD, GOLD = rgb(150, 78, 36), rgb(255, 204, 40)
+	b:box(0, 0.65, 0, 3, 1.3, 1.7, WOOD)
+	for _, x in { -1.4, 0, 1.4 } do
+		b:box(x, 0.65, 0, 0.3, 1.34, 1.78, GOLD)
+	end
+	b:box(0, 2, 1, 3, 1.3, 0.3, WOOD, -20)
+	b:box(0, 2.6, 1.2, 3.1, 0.25, 0.4, GOLD, -20)
+	b:post(-0.85, 1.7, -0.1, 0.75, 1.2, rgb(90, 220, 70))
+	b:post(-0.85, 2.4, -0.1, 0.5, 0.3, ORANGE)
+	b:ball(0.15, 1.6, 0, 1.2, 1.1, 1.2, RED)
+	b:post(1, 1.9, 0, 0.42, 1.8, GOLD, 0, -16)
+	b:disc(0, 0.9, -0.9, 0.6, 0.2, rgb(255, 226, 90))
+	b.look.height = 3
+end
+function MAKE.cash(b)
+	for i = 0, 2 do -- bundles of notes, and coins in front
+		b:box((i % 2) * 0.24 - 0.12, 0.45 + i * 0.7, 0.2, 2.8, 0.62, 1.7, if i % 2 == 0 then rgb(70, 190, 84) else rgb(96, 214, 108), 0, i * 9 - 9)
+		b:box((i % 2) * 0.24 - 0.12, 0.45 + i * 0.7, 0.2, 0.62, 0.66, 1.76, WHITE, 0, i * 9 - 9)
+	end
+	b:disc(0.95, 0.75, -1.1, 1.4, 0.3, ORANGE)
+	b:disc(0.95, 0.75, -1.18, 1.1, 0.3, YELLOW)
+	b:disc(-0.85, 0.6, -1.3, 1.15, 0.3, ORANGE)
+	b:disc(-0.85, 0.6, -1.38, 0.88, 0.3, YELLOW)
+	b.look.height = 2.9
+end
+function MAKE.truck(b)
+	b:box(0.55, 1.55, 0, 2.5, 1.7, 1.6, rgb(70, 190, 84))
+	b:box(-1.25, 1.2, 0, 1.1, 1.1, 1.6, WHITE)
+	b:box(-1.45, 1.4, 0, 0.8, 0.55, 1.66, SKY)
+	b:box(0, 0.55, 0, 3.8, 0.3, 1.5, rgb(60, 66, 84))
+	b:disc(0.6, 1.6, -0.82, 1.1, 0.14, YELLOW)
+	b:disc(0.6, 1.6, -0.88, 0.75, 0.14, ORANGE)
+	for _, x in { -1.2, 1 } do
+		b:disc(x, 0.45, -0.75, 0.9, 0.3, BLACK)
+		b:disc(x, 0.45, -0.82, 0.42, 0.3, STEEL)
+	end
+	for i = 0, 2 do
+		b:box(0.1 + i * 0.5, 2.6, 0.1, 0.7, 0.4, 0.9, rgb(120, 230, 130), 0, i * 20, i * 14 - 14)
+	end
+	b.look.height = 3
+end
 function MAKE.husatron(b)
 	husatron(b, false)
 end

@@ -6,6 +6,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
+local Items = require(Shared:WaitForChild("Items"))
 local Bases = require(script.Parent.Bases)
 local Race = require(script.Parent.Race)
 local Sessions = require(script.Parent.Sessions)
@@ -35,6 +36,8 @@ function TestMenu.start(actions: { [string]: (Sessions.Session, any, any) -> () 
 			if race then
 				Race.jump(session, math.min(1550, race.guard.d / Config.StudsPerMeter + 200))
 			end
+		elseif what == "boosts" then -- everything in a Huss Pack
+			Sessions.boost(session, Items.Products.pack)
 		elseif what == "hurry" then -- only 5 seconds left
 			local race = session.race :: Race.Race?
 			if race then

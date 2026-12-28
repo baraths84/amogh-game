@@ -16,6 +16,7 @@ export type Rig = {
 	height: number,
 	out: { CFrame },
 	shade: Part?,
+	line: Highlight?,
 	spot: Part, -- invisible and upright, at its feet. Name tags hang from it.
 }
 export type Pose = { [string]: CFrame }
@@ -125,6 +126,14 @@ end
 
 local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 
+-- The line stays just as thick far away, where it would cover a small brainrot
+function Rig.outline(rig: Rig, far: number)
+	local line = rig.line
+	if line and line.Enabled ~= (far < 120) then
+		line.Enabled = far < 120
+	end
+end
+
 -- For the ones that stand somewhere: a dark line all around, and a soft shadow underneath
 function Rig.ground(rig: Rig, at: CFrame, wide: number, always: boolean?)
 	if always or not phone then -- many big outlines are a lot of work for a phone
@@ -134,6 +143,7 @@ function Rig.ground(rig: Rig, at: CFrame, wide: number, always: boolean?)
 		line.DepthMode = Enum.HighlightDepthMode.Occluded
 		line.Adornee = rig.folder
 		line.Parent = rig.folder
+		rig.line = line
 	end
 	local shade = Instance.new("Part")
 	shade.Name = "Shade"

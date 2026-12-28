@@ -28,7 +28,7 @@ function Store.check(session: Sessions.Session)
 end
 
 function Store.truck(session: Sessions.Session): number
-	return math.max(Items.TruckLeast, Sessions.income(session) * 60 * Items.TruckMinutes)
+	return math.max(Items.TruckLeast, Sessions.income(session, true) * 60 * Items.TruckMinutes)
 end
 
 function Store.ask(session: Sessions.Session, key: any)
@@ -80,6 +80,8 @@ function Store.start()
 				local data = session.data :: any
 				data[bought.which] += 10
 				data.paid[bought.which] += 10
+			elseif bought.boosts or bought.helmets then
+				Sessions.boost(session, bought)
 			else
 				-- Not counted as earned, so Robux can't buy a place on the leaderboard
 				session.data.money += Store.truck(session)
@@ -91,7 +93,7 @@ function Store.start()
 				end
 			end
 			receipts[receipt.PurchaseId] = os.time()
-			Sessions.note(player, if bought.which then `{bought.name}! Thank you!` else "The Money Truck is here!", "big")
+			Sessions.note(player, if bought == Items.Products.cash then "The Money Truck is here!" else `{bought.name}! Thank you!`, "big")
 		end
 		-- Only settled once it's safely saved. Until then Roblox asks again.
 		if Store.save and Store.save(session) then

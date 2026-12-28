@@ -211,7 +211,7 @@ local function buildIndex()
 		fade.Rotation = 90
 		fade.Color = if has then ColorSequence.new(color:Lerp(Ui.White, 0.35), color:Lerp(Ui.Ink, 0.45)) else ColorSequence.new(Ui.Cell, Ui.Ink)
 		fade.Parent = box
-		local _, rig = Ui.model(one.id, UDim2.fromOffset(6, 6), UDim2.new(1, -12, 1, -66), box, not has)
+		local _, rig = Ui.model(one.id, UDim2.fromOffset(6, 6), UDim2.new(1, -12, 1, -66), box, not has, (size.X - 12) / (size.Y - 66))
 		local actor: Actor = { rig = rig, spin = 0, seed = order }
 		if has then
 			table.insert(actors, actor)
@@ -224,7 +224,7 @@ local function buildIndex()
 		most.MaxTextSize = 21
 		most.Parent = name
 		local under = if has then `${Economy.short(one.income)}/s` else "find it here!"
-		local line = Ui.text("Line", `{one.rarity}  {under}`, UDim2.new(0, 6, 1, -30), UDim2.new(1, -12, 0, 24), 17, box, if has then Ui.Money else color)
+		local line = Ui.text("Line", `{one.rarity}  {under}`, UDim2.new(0, 6, 1, -30), UDim2.new(1, -12, 0, 24), 17, box, if has then Ui.White else color)
 		line.TextScaled = true
 		local small = Instance.new("UITextSizeConstraint")
 		small.MaxTextSize = 17
@@ -402,22 +402,76 @@ local function buildIndex()
 	panel.draw = draw
 end
 
+-- The look of Shop, Rebirth and Trade, after Barath's own design: a dark frame, a
+-- colored tab with a picture, and a field with an edge in the same color
+local function tabbed(name: string, title: string, icon: string, wide: number, tall: number, color: Color3, onClose: (() -> ())?): Panel
+	local panel = window(name, "", wide, tall, color, onClose)
+	local frame = panel.frame;
+	(frame:FindFirstChild("Top") :: Instance):Destroy()
+	panel.body:Destroy()
+	frame.BackgroundColor3 = Color3.fromRGB(16, 20, 28)
+	local rim = frame:FindFirstChildOfClass("UIStroke")
+	if rim then
+		rim.Color, rim.Thickness = Color3.fromRGB(78, 82, 96), 7
+	end
+	local long = 150 + #title * 34
+	local tab = Ui.box("Tab", UDim2.new(0.5, 0, 0, 14), UDim2.fromOffset(long, 96), TOPMID, color, frame, 16)
+	local shine = Instance.new("UIGradient")
+	shine.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(186, 186, 196))
+	shine.Rotation = 90
+	shine.Parent = tab
+	Ui.model(icon, UDim2.fromOffset(20, 4), UDim2.fromOffset(78, 72), tab)
+	local words = Ui.text("Title", title, UDim2.fromOffset(100, 6), UDim2.fromOffset(long - 116, 66), 52, tab)
+	words.FontFace = Ui.Fat
+	local field = Ui.box("Field", UDim2.new(0.5, 0, 0, 92), UDim2.new(1, -28, 1, -106), TOPMID, color:Lerp(Color3.fromRGB(6, 8, 16), 0.82), frame, 16)
+	local line = field:FindFirstChildOfClass("UIStroke")
+	if line then
+		line.Color, line.Thickness = color, 6
+	end
+	panel.body = field
+	return panel
+end
+
 -- REBIRTH
 local function buildRebirth()
-	local panel = window("Rebirth", "REBIRTH", 520, 400, Ui.Orange)
+	local PURPLE, SOFT = Color3.fromRGB(122, 26, 206), Color3.fromRGB(206, 120, 255)
+	local panel = tabbed("Rebirth", "REBIRTH", "rebirth", 470, 650, PURPLE)
 	local body = panel.body
-	local times = Ui.text("Times", "", UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 54), 44, body, Ui.Money)
-	local get = Ui.text("Get", "", UDim2.fromOffset(0, 58), UDim2.new(1, 0, 0, 92), 24, body)
-	local lose = Ui.text("Lose", "Your money and upgrades start over. You keep all your brainrots and your base!", UDim2.fromOffset(0, 154), UDim2.new(1, 0, 0, 54), 19, body, Color3.fromRGB(255, 186, 170))
-	lose.TextWrapped = true
-	local track = Ui.box("Track", UDim2.new(0.5, 0, 0, 220), UDim2.new(1, -20, 0, 34), TOPMID, Ui.Cell, body, 17)
+	local ring = Ui.box("Ring", UDim2.new(0.5, 0, 0, 14), UDim2.fromOffset(104, 104), TOPMID, Color3.fromRGB(20, 10, 40), body, 52)
+	local round = ring:FindFirstChildOfClass("UIStroke")
+	if round then
+		round.Color, round.Thickness = PURPLE, 5
+	end
+	Ui.model("rebirth", UDim2.fromScale(0.08, 0.08), UDim2.fromScale(0.84, 0.84), ring)
+	Ui.text("Yours", "YOUR REBIRTHS", UDim2.fromOffset(0, 122), UDim2.new(1, 0, 0, 28), 24, body)
+	local times = Ui.text("Times", "", UDim2.fromOffset(0, 148), UDim2.new(1, 0, 0, 54), 52, body)
+	times.FontFace = Ui.Fat
+	local prize = Ui.box("Prize", UDim2.new(0.5, 0, 0, 206), UDim2.new(1, -40, 0, 128), TOPMID, Color3.fromRGB(34, 14, 62), body, 12)
+	local border = prize:FindFirstChildOfClass("UIStroke")
+	if border then
+		border.Color = PURPLE
+	end
+	Ui.text("Next", "NEXT REBIRTH REWARD", UDim2.fromOffset(0, 5), UDim2.new(1, 0, 0, 26), 20, prize)
+	Ui.model("cash", UDim2.fromOffset(22, 32), UDim2.fromOffset(96, 80), prize)
+	local more = Ui.text("More", "", UDim2.fromOffset(120, 32), UDim2.new(1, -130, 0, 38), 34, prize, Ui.Money)
+	more.FontFace = Ui.Fat
+	local get = Ui.text("Get", "", UDim2.fromOffset(120, 70), UDim2.new(1, -130, 0, 52), 18, prize)
+	Ui.text("Toward", "PROGRESS TO NEXT", UDim2.fromOffset(0, 342), UDim2.new(1, 0, 0, 24), 20, body)
+	local track = Ui.box("Track", UDim2.new(0.5, 0, 0, 370), UDim2.new(1, -44, 0, 34), TOPMID, Color3.fromRGB(26, 12, 50), body, 12)
+	local around = track:FindFirstChildOfClass("UIStroke")
+	if around then
+		around.Color = PURPLE
+	end
 	local fill = Instance.new("Frame")
-	fill.BackgroundColor3 = Ui.Green
+	fill.BackgroundColor3 = Color3.fromRGB(170, 70, 250)
 	fill.BorderSizePixel = 0
-	Ui.round(fill, 17)
+	Ui.round(fill, 12)
 	fill.Parent = track
-	local progress = Ui.text("Progress", "", UDim2.new(), UDim2.fromScale(1, 1), 22, track)
-	local button = Ui.button("Go", "REBIRTH", UDim2.new(0.5, 0, 1, 0), UDim2.fromOffset(260, 62), BOTMID, Ui.Orange, body, 34)
+	local progress = Ui.text("Progress", "", UDim2.new(), UDim2.fromScale(1, 1), 21, track)
+	local percent = Ui.text("Percent", "", UDim2.fromOffset(0, 406), UDim2.new(1, 0, 0, 24), 20, body, SOFT)
+	local button = Ui.button("Go", "REBIRTH", UDim2.new(0.5, 0, 0, 434), UDim2.new(1, -44, 0, 54), TOPMID, Ui.Grey, body, 36);
+	(button:FindFirstChild("Words") :: TextLabel).FontFace = Ui.Fat
+	Ui.text("Lose", "Money and upgrades start over. You keep your brainrots and base!", UDim2.fromOffset(12, 492), UDim2.new(1, -24, 0, 42), 17, body, SOFT)
 	button.Activated:Connect(function()
 		Ask:FireServer("rebirth")
 	end)
@@ -427,22 +481,24 @@ local function buildRebirth()
 		local function nice(value: number): string
 			return if value >= 1000 then Economy.short(value) else (string.gsub(string.format("%.2f", value), "%.?0+$", ""))
 		end
-		times.Text = `{nice(Config.Rebirth.money ^ state.rebirths)}x  >  {nice(Config.Rebirth.money ^ (state.rebirths + 1))}x money`
+		times.Text = tostring(state.rebirths)
+		more.Text = `{nice(Config.Rebirth.money ^ (state.rebirths + 1))}x MONEY`
 		local slots = Economy.slots(state.rebirths + 1) - Economy.slots(state.rebirths)
 		local floors = #Economy.floors(state.rebirths + 1) - #Economy.floors(state.rebirths)
-		local lines = { `All money {Config.Rebirth.money}x, forever` }
+		local lines = { `now {nice(Config.Rebirth.money ^ state.rebirths)}x` }
 		if floors > 0 then
-			table.insert(lines, `Floor {#Economy.floors(state.rebirths + 1)} for your base, with {slots} slots`)
+			table.insert(lines, `new base floor, {slots} slots`)
 		elseif slots > 0 then
-			table.insert(lines, "1 more slot in your base")
+			table.insert(lines, "1 more base slot")
 		end
 		if state.rebirths < 10 then
-			table.insert(lines, "A bit faster, and a bit luckier in races")
+			table.insert(lines, "a bit faster and luckier")
 		end
-		get.Text = table.concat(lines, "\n")
+		get.Text = table.concat(lines, ", ")
 		fill.Size = UDim2.fromScale(share, 1)
 		fill.Visible = share > 0.06
 		progress.Text = `${Economy.short(state.money)} / ${Economy.short(price)}`
+		percent.Text = `{math.floor(share * 100)}%`
 		button.BackgroundColor3 = if share >= 1 then Ui.Green else Ui.Grey
 	end
 end
@@ -451,8 +507,8 @@ end
 local SHOP_REACH = 11 -- studs from the middle of its circle
 local ROW = 116
 type Row = { key: string, title: string, count: number, icon: string?, now: (State.State, number) -> number }
-local function buildShop(name: string, title: string, icon: string, rows: { Row }, extras: { string })
-	local panel = window(name, title, 600, 52 + #rows * ROW + #extras * 84, Ui.Blue)
+local function buildShop(name: string, title: string, icon: string, rows: { Row })
+	local panel = window(name, title, 600, 52 + #rows * ROW, Ui.Blue)
 	local frame, body = panel.frame, panel.body
 	frame.BackgroundColor3 = Color3.fromRGB(96, 226, 255);
 	(frame:FindFirstChild("Top") :: Instance):Destroy()
@@ -531,24 +587,6 @@ local function buildShop(name: string, title: string, icon: string, rows: { Row 
 			buy.BackgroundColor3 = if price and state.money >= price then Ui.Green else Ui.Grey
 		end)
 	end
-	for i, key in extras do
-		local pass = (Items.Passes :: any)[key]
-		local item = pass or (Items.Products :: any)[key]
-		local box = Ui.box(key, UDim2.fromOffset(0, #rows * ROW + (i - 1) * 84), UDim2.new(1, 0, 0, 74), Vector2.zero, Ui.Purple, body, 14)
-		local heading = Ui.text("Heading", item.name, UDim2.fromOffset(16, 6), UDim2.fromOffset(330, 30), 24, box, Ui.Yellow)
-		local about = Ui.text("About", item.about, UDim2.fromOffset(16, 36), UDim2.fromOffset(330, 32), 16, box)
-		heading.TextXAlignment, about.TextXAlignment = Enum.TextXAlignment.Left, Enum.TextXAlignment.Left
-		local buy = Ui.button("Buy", "GET", UDim2.new(1, -14, 0.5, 0), UDim2.fromOffset(140, 50), Vector2.new(1, 0.5), Ui.Green, box, 26)
-		buy.Activated:Connect(function()
-			Ask:FireServer("buy", key)
-		end)
-		table.insert(draws, function(state: State.State)
-			if pass then
-				Ui.say(buy, if state.passes[key] then "YOURS" else "GET")
-				buy.BackgroundColor3 = if state.passes[key] then Ui.Grey else Ui.Green
-			end
-		end)
-	end
 	panel.draw = function(state)
 		for _, f in draws do
 			f(state)
@@ -556,10 +594,93 @@ local function buildShop(name: string, title: string, icon: string, rows: { Row 
 	end
 end
 
+-- THE ROBUX SHOP: four cards and MORE ITEMS
+local STORE = {
+	{ keys = { "juice", "helmet", "bat", "pack" }, across = 2 },
+	{ keys = { "money", "speed", "bag", "cash", "speed10", "strength10" }, across = 3 },
+}
+local function buildStore()
+	local GREEN = Color3.fromRGB(58, 172, 28)
+	local panel = tabbed("Shop", "SHOP", "cart", 600, 640, GREEN)
+	local field = panel.body
+	local pages: { Frame } = {}
+	local draws: { (State.State) -> () } = {}
+	for n, part in STORE do
+		local page = Ui.group(`Page{n}`, UDim2.fromOffset(16, 16), UDim2.new(1, -32, 1, -108), Vector2.zero, field)
+		local wide = (540 - 12 * (part.across - 1)) / part.across
+		page.Visible = n == 1
+		pages[n] = page
+		local tall = 206
+		for i, key in part.keys do
+			local pass = (Items.Passes :: any)[key]
+			local item = pass or (Items.Products :: any)[key]
+			local box = Ui.box(key, UDim2.fromOffset((i - 1) % part.across * (wide + 12), (i - 1) // part.across * (tall + 12)), UDim2.fromOffset(wide, tall), Vector2.zero, item.color, page, 14)
+			local fade = Instance.new("UIGradient")
+			fade.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 160))
+			fade.Rotation = 90
+			fade.Parent = box
+			local edge = box:FindFirstChildOfClass("UIStroke")
+			if edge then
+				edge.Color, edge.Thickness = item.color:Lerp(Color3.new(1, 1, 1), 0.22), 4
+			end
+			local name = Ui.text("Heading", string.upper(item.name), UDim2.fromOffset(8, 6), UDim2.new(1, -16, 0, 32), 25, box)
+			name.FontFace = Ui.Fat
+			name.TextScaled = true
+			local most = Instance.new("UITextSizeConstraint")
+			most.MaxTextSize = 25
+			most.Parent = name
+			local size = if part.across == 2 then 106 else 92
+			Ui.model(item.icon, UDim2.new(0.5, -size * 0.7, 0, 33), UDim2.fromOffset(size * 1.4, size), box)
+			local badge = Ui.text("Badge", item.badge, UDim2.new(1, -96, 1, -110), UDim2.fromOffset(90, 28), 25, box)
+			badge.TextXAlignment = Enum.TextXAlignment.Right
+			Ui.text("About", item.about, UDim2.new(0, 8, 1, if part.across == 2 then -74 else -84), UDim2.new(1, -16, 0, if part.across == 2 then 22 else 32), 14, box)
+			local buy = Ui.button("Buy", `\u{E002} {item.robux}`, UDim2.new(0.5, 0, 1, -8), UDim2.new(1, -28, 0, 42), BOTMID, GREEN, box, 28)
+			buy.Activated:Connect(function()
+				Ask:FireServer("buy", key)
+			end)
+			local price = item.robux
+			table.insert(draws, function(state: State.State)
+				local yours = pass ~= nil and state.passes[key] == true
+				Ui.say(buy, if yours then "YOURS" else `\u{E002} {price}`)
+				buy.BackgroundColor3 = if yours then Ui.Grey else GREEN
+			end)
+			if item.id ~= 0 then
+				task.spawn(function() -- Roblox knows the real price
+					local ok, info = pcall(function()
+						return MarketplaceService:GetProductInfoAsync(item.id, if pass then Enum.InfoType.GamePass else Enum.InfoType.Product)
+					end)
+					if ok and info and info.PriceInRobux then
+						price = info.PriceInRobux
+						if State.now and panel.draw then
+							panel.draw(State.now)
+						end
+					end
+				end)
+			end
+		end
+	end
+	local more = Ui.button("More", "MORE ITEMS!", UDim2.new(0.5, 0, 1, -14), UDim2.new(1, -32, 0, 66), BOTMID, Color3.fromRGB(16, 66, 18), field, 32)
+	local words = more:FindFirstChild("Words") :: TextLabel
+	words.FontFace = Ui.Fat
+	local present = Ui.model("gift", UDim2.fromOffset(74, 6), UDim2.fromOffset(60, 52), more)
+	words.Position, words.Size = UDim2.fromOffset(120, 0), UDim2.new(1, -170, 1, 0)
+	more.Activated:Connect(function()
+		pages[1].Visible = not pages[1].Visible
+		pages[2].Visible = not pages[1].Visible
+		present.Visible = pages[1].Visible
+		words.Text = if pages[1].Visible then "MORE ITEMS!" else "BACK"
+	end)
+	panel.draw = function(state)
+		for _, act in draws do
+			act(state)
+		end
+	end
+end
+
 -- TRADE: first who, then what
 local function buildTrade()
 	local trading = false
-	local panel = window("Trade", "TRADE", 780, 520, Ui.Green, function()
+	local panel = tabbed("Trade", "TRADE", "trade", 900, 640, Color3.fromRGB(16, 92, 206), function()
 		if trading then
 			Ask:FireServer("trade", "stop")
 		end
@@ -569,7 +690,7 @@ local function buildTrade()
 	local deal = Ui.group("Deal", UDim2.new(), UDim2.fromScale(1, 1), Vector2.zero, body)
 	deal.Visible = false
 	local names = Instance.new("ScrollingFrame")
-	names.Size = UDim2.fromScale(1, 1)
+	names.Position, names.Size = UDim2.fromOffset(12, 12), UDim2.new(1, -24, 1, -24)
 	names.BackgroundTransparency = 1
 	names.BorderSizePixel = 0
 	names.CanvasSize = UDim2.new()
@@ -580,7 +701,7 @@ local function buildTrade()
 		local row = 0
 		for _, player in Players:GetPlayers() do
 			if player ~= Players.LocalPlayer then
-				local box = Ui.box("Player", UDim2.fromOffset(4, 4 + row * 70), UDim2.new(1, -20, 0, 60), Vector2.zero, Ui.Cell, names, 14)
+				local box = Ui.box("Player", UDim2.fromOffset(4, 4 + row * 70), UDim2.new(1, -20, 0, 60), Vector2.zero, Color3.fromRGB(12, 50, 116), names, 14)
 				Ui.text("Name", player.DisplayName, UDim2.fromOffset(16, 0), UDim2.new(1, -200, 1, 0), 26, box).TextXAlignment = Enum.TextXAlignment.Left
 				Ui.button("Ask", "ASK", UDim2.new(1, -10, 0.5, 0), UDim2.fromOffset(140, 44), Vector2.new(1, 0.5), Ui.Green, box, 24).Activated:Connect(function()
 					Ask:FireServer("tradeAsk", player.UserId)
@@ -600,15 +721,24 @@ local function buildTrade()
 
 	local lists: { [string]: ScrollingFrame } = {}
 	local titles: { [string]: TextLabel } = {}
+	local BLUE, SOFT = Color3.fromRGB(16, 92, 206), Color3.fromRGB(90, 180, 255)
+	local hints: { [string]: TextLabel } = {}
 	for i, key in { "mine", "theirs" } do
-		local x = (i - 1) * 380
-		titles[key] = Ui.text("Title", "", UDim2.fromOffset(x, 0), UDim2.fromOffset(364, 30), 24, deal)
-		local box = Ui.box("Box", UDim2.fromOffset(x, 34), UDim2.fromOffset(364, 142), Vector2.zero, Ui.Cell, deal, 14)
-		lists[key] = grid(key, UDim2.fromOffset(4, 4), UDim2.new(1, -8, 1, -8), 98, box)
+		local half = Ui.box("Half", UDim2.fromOffset(14, 14 + (i - 1) * 212), UDim2.fromOffset(594, 202), Vector2.zero, Color3.fromRGB(6, 26, 66), deal, 12)
+		local edge = half:FindFirstChildOfClass("UIStroke")
+		if edge then
+			edge.Color = BLUE
+		end
+		titles[key] = Ui.text("Title", "", UDim2.fromOffset(0, 4), UDim2.new(1, 0, 0, 28), 23, half)
+		lists[key] = grid(key, UDim2.fromOffset(6, 38), UDim2.new(1, -6, 0, 122), 86, half)
+		hints[key] = Ui.text("Hint", "", UDim2.fromOffset(0, 168), UDim2.new(1, 0, 0, 26), 19, half, SOFT)
 	end
-	Ui.text("Pick", "Tap a brainrot to add it or take it back", UDim2.fromOffset(0, 182), UDim2.new(1, 0, 0, 26), 20, deal)
-	local bag = grid("Bag", UDim2.fromOffset(0, 210), UDim2.new(1, 0, 1, -272), 98, deal)
-	local ready = Ui.button("Ready", "READY", UDim2.new(0.5, 0, 1, 0), UDim2.fromOffset(300, 54), BOTMID, Ui.Green, deal, 28)
+	Ui.model("trade", UDim2.fromOffset(500, 190), UDim2.fromOffset(66, 62), deal).ZIndex = 3
+	Ui.text("Pick", "YOUR BRAINROTS", UDim2.fromOffset(616, 14), UDim2.fromOffset(250, 28), 23, deal, SOFT)
+	local bag = grid("Bag", UDim2.fromOffset(614, 46), UDim2.new(1, -618, 1, -146), 112, deal)
+	local ready = Ui.button("Ready", "READY", UDim2.new(0.5, 0, 1, -34), UDim2.new(1, -28, 0, 50), BOTMID, Ui.Green, deal, 32);
+	(ready:FindFirstChild("Words") :: TextLabel).FontFace = Ui.Fat
+	Ui.text("Final", "TRADES ARE FINAL!", UDim2.new(0, 0, 1, -30), UDim2.new(1, 0, 0, 24), 18, deal, SOFT)
 	ready.Activated:Connect(function()
 		Ask:FireServer("trade", "ready")
 	end)
@@ -648,13 +778,23 @@ local function buildTrade()
 			ask.Visible = false
 			deal.Visible, people.Visible = true, false
 			Panels.show("Trade")
-			titles.mine.Text = if a.ready then "YOU  ✓ READY" else "YOU GIVE"
-			titles.theirs.Text = if a.theirReady then `{a.name}  ✓ READY` else `{a.name} GIVES`
+			titles.mine.Text = if a.ready then "YOU  ✓ READY" else "YOUR OFFER"
+			titles.theirs.Text = if a.theirReady then `{a.name}  ✓ READY` else `{string.upper(a.name)}'S OFFER`
 			titles.mine.TextColor3 = if a.ready then Ui.Money else Ui.White
 			titles.theirs.TextColor3 = if a.theirReady then Ui.Money else Ui.White
+			hints.mine.Text = if #a.mine == 0 then "TAP YOUR BRAINROTS TO ADD THEM" else "TAP ONE TO TAKE IT BACK"
+			hints.theirs.Text = if #a.theirs == 0 then "WAITING FOR THEIR BRAINROTS" elseif a.theirReady then "THEY'RE READY" else "THEY'RE STILL PICKING"
 			local offered = {}
 			for _, key in { "mine", "theirs" } do
 				clear(lists[key])
+				for i = #a[key] + 1, Config.TradeSlots do -- empty places
+					local hole = Ui.box("Empty", UDim2.new(), UDim2.new(), Vector2.zero, Color3.fromRGB(4, 16, 44), lists[key], 12)
+					hole.LayoutOrder = i
+					local edge = hole:FindFirstChildOfClass("UIStroke")
+					if edge then
+						edge.Color = BLUE
+					end
+				end
 				for i, item in a[key] do
 					local card = cell(item.kind, i, lists[key], `${Economy.short(Brainrots.ById[item.kind].income)}/s`, true)
 					if key == "mine" then
@@ -698,10 +838,10 @@ function Panels.start()
 	table.insert(strength, { key = "backpack", title = "Backpack", count = 1, icon = "backpack", now = function(state: State.State, level: number)
 		return state.capacity + level - state.backpack
 	end })
-	buildShop("SpeedShop", "SPEED UPGRADES", "shoe", speed, {})
-	buildShop("StrengthShop", "STRENGTH UPGRADES", "dumbbell", strength, {})
+	buildShop("SpeedShop", "SPEED UPGRADES", "shoe", speed)
+	buildShop("StrengthShop", "STRENGTH UPGRADES", "dumbbell", strength)
 	-- Everything for Robux
-	buildShop("Shop", "SHOP", "basket", {}, { "money", "speed", "bag", "cash" })
+	buildStore()
 	Hud.onButton.Shop = function()
 		toggle("Shop")
 	end

@@ -12,6 +12,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
+local Items = require(Shared:WaitForChild("Items"))
 local Runner = require(script.Parent.Runner)
 local Sounds = require(script.Parent.Sounds)
 local State = require(script.Parent.State)
@@ -32,7 +33,7 @@ local side: Frame, go: Frame
 local race: Frame, clock: TextLabel, place: TextLabel
 local cards: Frame, weight: TextLabel, speed: TextLabel, dash: TextButton, hold: TextButton
 local offered: ProximityPrompt? = nil
-local dangerFill: Frame
+local danger: Frame, dangerFill: Frame
 local standings: Frame
 local rows: { TextLabel } = {}
 local toasts: Frame, tip: Frame, center: TextLabel
@@ -141,6 +142,8 @@ end
 
 local lastTick = 0
 function Hud.clock(seconds: number)
+	local going = seconds <= Config.RaceSeconds
+	clock.Visible, place.Visible, danger.Visible = going, going, going -- not during 3, 2, 1, where it would cover the sign
 	local words = time(math.min(seconds, Config.RaceSeconds))
 	if clock.Text ~= words then
 		clock.Text = words
@@ -235,7 +238,7 @@ function Hud.start()
 	end
 
 	-- Left: Slow Mode, and four pictures two by two, no wider than "Speed: 20" below them
-	side = Ui.group("Side", UDim2.new(0, 24, 0.5, if touch then 60 else 20), UDim2.fromOffset(161, 164), LEFT, gui)
+	side = Ui.group("Side", UDim2.new(0, 24, 0.5, if touch then 46 else 20), UDim2.fromOffset(161, 164), LEFT, gui)
 	for i, one in { { "Shop", "basket" }, { "Index", "book" }, { "Rebirth", "rebirth" }, { "Trade", "trade" } } do
 		iconButton(one[1], string.upper(one[1]), one[2], (i - 1) % 2 * 89, (i - 1) // 2 * 92, 72, side, 19)
 	end
@@ -250,7 +253,7 @@ function Hud.start()
 	end)
 
 	-- Right: the race, with a shop on each side
-	go = Ui.group("Go", UDim2.new(1, -28, 0.5, if touch then -6 else 44), UDim2.fromOffset(126, 354), Vector2.new(1, 0.5), gui)
+	go = Ui.group("Go", UDim2.new(1, -28, 0.5, if touch then -48 else 44), UDim2.fromOffset(126, 354), Vector2.new(1, 0.5), gui)
 	iconButton("Speed", "SPEED", "shoe", 15, 0, 96, go, 22)
 	iconButton("Race", "JOIN RACE", "flag", 0, 112, 126, go, 22)
 	iconButton("Strength", "STRENGTH", "dumbbell", 15, 256, 96, go, 22)
@@ -263,13 +266,37 @@ function Hud.start()
 		mute.BackgroundColor3 = if Sounds.toggle() then Ui.Panel else Ui.Grey
 	end)
 
+	-- What's left of anything from the shop, next to the sound button
+	local boosts = Ui.text("Boosts", "", UDim2.new(1, -330, 0, 8), UDim2.fromOffset(258, 84), 20, gui, Ui.Yellow)
+	boosts.TextXAlignment, boosts.TextYAlignment = Enum.TextXAlignment.Right, Enum.TextYAlignment.Top
+	RunService.Heartbeat:Connect(function()
+		local state = State.now
+		if not state then
+			return
+		end
+		local lines = {}
+		for _, key in { "juice", "bat" } do
+			local left = state.boosts[key] - (os.clock() - state.boostsAt)
+			if left > 0 then
+				table.insert(lines, `{Items.BoostNames[key]} {time(left)}`)
+			end
+		end
+		if state.helmets > 0 then
+			table.insert(lines, `Bonk Helmet x{state.helmets}`)
+		end
+		local words = table.concat(lines, "\n")
+		if boosts.Text ~= words then
+			boosts.Text = words
+		end
+	end)
+
 	-- THE RACE
 	race = Ui.group("RaceInfo", UDim2.new(), UDim2.fromScale(1, 1), Vector2.zero, gui)
 	race.Visible = false
 	-- Small and at the very top, so it never covers what's ahead
 	clock = Ui.text("Clock", "3:00", UDim2.new(0.5, -60, 0, 0), UDim2.fromOffset(120, 32), 30, race)
 	place = Ui.text("Place", "", UDim2.new(0.5, -160, 0, 31), UDim2.fromOffset(320, 20), 17, race)
-	local danger = Ui.box("Husatron", UDim2.new(0.5, 0, 0, 55), UDim2.fromOffset(150, 8), TOP, Ui.Panel, race, 4)
+	danger = Ui.box("Husatron", UDim2.new(0.5, 0, 0, 55), UDim2.fromOffset(150, 8), TOP, Ui.Panel, race, 4)
 	dangerFill = Instance.new("Frame")
 	dangerFill.Size = UDim2.fromScale(0.04, 1)
 	dangerFill.BorderSizePixel = 0
@@ -294,7 +321,7 @@ function Hud.start()
 	flow.Parent = cards
 	weight = Ui.text("Weight", "0 kg", UDim2.new(0.5, -170, 1, -126), UDim2.fromOffset(160, 30), 26, race)
 	speed = Ui.text("Speed", "", UDim2.new(0.5, 10, 1, -126), UDim2.fromOffset(160, 30), 26, race, Color3.fromRGB(130, 220, 255))
-	dash = Ui.button("Dash", if touch then "HUSS" else "HUSS\n[Shift]", if touch then UDim2.new(1, -170, 1, -60) else UDim2.new(1, -24, 1, -24), UDim2.fromOffset(110, 110), Vector2.new(1, 1), Ui.Blue, gui, if touch then 30 else 25)
+	dash = Ui.button("Dash", if touch then "HUSS" else "HUSS\n[Shift]", if touch then UDim2.new(1, -184, 1, -60) else UDim2.new(1, -24, 1, -24), UDim2.fromOffset(110, 110), Vector2.new(1, 1), Ui.Blue, gui, if touch then 30 else 25)
 	Ui.round(dash, 55)
 	dash.Visible = false
 	dash.Activated:Connect(Runner.dash)
@@ -373,8 +400,12 @@ function Hud.tests()
 		open = not open
 		list.Visible = open
 	end)
-	for i, one in { { "10x money", "money" }, { "+5 levels", "levels" }, { "6 brainrots", "brainrots" }, { "Rebirth", "rebirth" }, { "Race +200m", "ahead" }, { "5 seconds left", "hurry" } } do
+	for i, one in { { "10x money", "money" }, { "+5 levels", "levels" }, { "6 brainrots", "brainrots" }, { "Rebirth", "rebirth" }, { "Race +200m", "ahead" }, { "5 seconds left", "hurry" }, { "Huss Pack", "boosts" }, { "Next huss sound", "huss" } } do
 		Ui.button(one[2], one[1], UDim2.fromOffset(0, (i - 1) * 40), UDim2.new(1, 0, 0, 34), Vector2.zero, Ui.Panel, list, 18).Activated:Connect(function()
+			if one[2] == "huss" then
+				Hud.toast(Sounds.nextHuss(), "info")
+				return
+			end
 			Ask:FireServer("test", one[2])
 		end)
 	end

@@ -26,6 +26,8 @@ export type Save = {
 	tips: { [string]: boolean }, -- hints already shown
 	seen: number, -- when they last played
 	receipts: { [string]: number },
+	boosts: { [string]: number }, -- seconds left of what was bought in the shop
+	helmets: number, -- bonks that won't take their brainrots
 	paid: { speed: number, strength: number }, -- levels bought with Robux, which a rebirth keeps
 }
 
@@ -35,7 +37,7 @@ function Data.new(): Save
 	return {
 		money = 0, earned = 0, speed = 0, strength = 0, backpack = 0, tier = 1, rebirths = 0,
 		best = 0, races = 0, wins = 0, nextId = 1, items = {}, holding = {}, found = {}, tips = {}, seen = 0, receipts = {},
-		paid = { speed = 0, strength = 0 },
+		paid = { speed = 0, strength = 0 }, boosts = { juice = 0, bat = 0 }, helmets = 0,
 	}
 end
 
@@ -104,6 +106,12 @@ function Data.clean(raw: any): Save
 		data.paid.speed = math.floor(number(raw.paid.speed, MOST_LEVELS))
 		data.paid.strength = math.floor(number(raw.paid.strength, MOST_LEVELS))
 	end
+	if type(raw.boosts) == "table" then
+		for key in data.boosts do
+			data.boosts[key] = number(raw.boosts[key], 1e7)
+		end
+	end
+	data.helmets = math.floor(number(raw.helmets, 1e5))
 	if type(raw.receipts) == "table" then
 		for id, at in raw.receipts do
 			if type(id) == "string" and type(at) == "number" then

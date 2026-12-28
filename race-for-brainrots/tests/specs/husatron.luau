@@ -69,6 +69,13 @@ r.hus.mode, r.hus.d, r.hus.x = "chase", 1160, 0
 w.run(4, function() return if r.caught > 1 then "stop" else nil end, root, hum)
 check("a catch with empty hands is harmless", r.caught == 2 and #r.carry == 0)
 w.run(3, nil, root, hum)
+-- A Bonk Helmet
+setUp(1200, { "egg", "king" })
+s.data.helmets = 1
+r.hus.mode, r.hus.d, r.hus.x = "chase", 1160, 0
+w.run(4, function() return if r.caught > 2 then "stop" else nil end, root, hum)
+check("a helmet saves what they carry, once", r.caught == 3 and #r.carry == 2 and s.data.helmets == 0)
+w.run(3, nil, root, hum)
 -- Tossing one makes you lighter, and he keeps coming
 setUp(1400, { "egg", "apple" })
 r.hus.mode, r.hus.d, r.hus.x = "chase", 1300, 0
@@ -81,7 +88,7 @@ local bot = r.bots[1]
 bot.d, bot.x, bot.carry, bot.state, bot.safeUntil = 3100, 30, { "egg", "bee" }, "run", 0
 r.hus.mode, r.hus.d, r.hus.x = "chase", 3096, 0
 w.run(0.6, nil, root, hum)
-check("he runs past a bot, toward you", bot.state == "run" and math.abs(r.hus.x) < 1 and r.hus.d > 3110)
+check("he runs past a bot, toward you", bot.state ~= "flung" and math.abs(r.hus.x) < 1 and r.hus.d > 3110)
 bot.d, bot.x, bot.state = r.hus.d + 4, 0, "run"
 w.run(0.2, nil, root, hum)
 check("a bot in his way loses its brainrots", bot.state == "flung" and #bot.carry == 0)

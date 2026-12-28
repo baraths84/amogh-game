@@ -26,8 +26,14 @@ local x = root.Position.X
 gui.Dash.Activated:Fire()
 w.run(0.3, nil, root, hum)
 check("and husses", root.Position.X > x + 12)
+local cfg, sounds = w.shared("Config"), w.screen("Sounds")
+cfg.HussSound = 55
+cfg.HussChoices = { { id = 66, name = "Hup" }, { id = 77, name = "Hah" } }
+local names = {}
+for i = 1, 4 do names[i] = sounds.nextHuss() end
 local voice = w.service("SoundService"):FindFirstChild("HussVoice")
-check("a voice says huss huss huss", voice ~= nil and voice.plays == 1)
+check("TEST goes through the huss sounds", string.find(table.concat(names, "|"), "Your own huss sound") ~= nil and string.find(table.concat(names, "|"), "Hah") ~= nil)
+check("a huss plays one", voice ~= nil and voice.SoundId ~= "" and voice.plays >= 1)
 w.run(181)
 local all = true
 for _, session in w.server("Sessions").all do all = all and session.race == nil and session.data.races == 1 end

@@ -1,8 +1,8 @@
 # Huss for BrainRots: guide by stage
 
-Everything below is already in `huss-for-brainrots-6.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
+Everything below is already in `huss-for-brainrots-7.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
 
-**Before you start:** open the file in Roblox Studio and press **Play**. In Studio only, a purple **TEST** button at the top right gives money, levels, brainrots, a rebirth, +200 m in a race, or "5 seconds left".
+**Before you start:** open the file in Roblox Studio and press **Play**. In Studio only, a purple **TEST** button at the top right gives money, levels, brainrots, a rebirth, +200 m in a race, "5 seconds left", a free Huss Pack, or the next huss sound.
 
 **Where the scripts are**
 
@@ -29,7 +29,8 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **Objects:** Map > Gate > Entry (invisible, starts the race).
 - **Test:** follow the arrow and walk in, or press JOIN RACE on the right. You line up with the other racers while the Husatron waits outside behind you. After 3, 2, 1 the clock runs from 3:00 to 0:00 and you're back at your base.
 - **Leaving early:** walk back over the green BACK TO BASE mat at the start. You keep what you carry, but get no prize money. The first racer back with at least one brainrot gets $50, and the bots try for it too. The amount is `HomeBonus` in Shared > Config.
-- **Hus:** press Shift (or Q, or the HUSS button) for a quick burst sideways. You can do it every 2 seconds, and a voice says "huss huss huss" each time. It's Roblox's computer voice, and it sounds a little different every time. `HussVoice` in Shared > Config sets which voice, how high and how fast. To use your own, upload a recording to Roblox and put its number there.
+- **Hus:** press Shift (or Q, or the HUSS button) for a quick burst sideways. You can do it every 2 seconds.
+- **The huss sound:** upload your sound at [create.roblox.com](https://create.roblox.com/dashboard/creations?activeTab=Audio) from the account that owns the game. `huss-short.mp3` is yours, cut to 1.9 seconds so it ends before the next huss. Put its number in `HussSound`, near the top of Shared > Config, or send it to Claude. Until then the game uses a free sound from Roblox's store. TEST > "Next huss sound" plays the 5 I found, one by one.
 
 ## Stage 3: racers
 - **Scripts:** Server > Racers. Client > Friends.
@@ -57,6 +58,9 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **Scripts:** Client > Hud, Panels, Ui, Rig, Displays, Skies, Sounds.
 - **Test:** press every button. **Slow Mode** on the left makes you walk at a normal speed around the bases; races are not affected. In Studio's Device Emulator, pick a phone: there's a HUSS button and a button to hold for picking up in races.
 
+- **Shop, Rebirth and Trade** have the look of your picture. The names, prices, pictures and colors of shop items are in Shared > Items.
+- **Boosts:** Huss Juice is 1.5x speed and the Golden Bat 2x money, for 10 minutes each. They only count down while you play, and buying again adds time. A Bonk Helmet keeps your brainrots through 3 bonks, but you still get thrown back. Try them with TEST > "Huss Pack".
+
 ## Stage 9: saving, trading, rebirths
 - **Scripts:** Server > Saves, Data, Trades, Boards, Store.
 - **Test saving:** publish first, then turn on Game Settings > Security > **Enable Studio Access to API Services**. Play, stop, and play again.
@@ -64,7 +68,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **Test rebirths:** TEST > "Rebirth". Rebirth 1 opens floor 2 with 5 slots, and 2, 3 and 4 each add one on the door side. Rebirth 5 opens floor 3 the same way, and it goes on like that without an end. From rebirth 9 on they get very hard.
 
 ## Stage 10: testing
-- The code comes with 341 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
+- The code comes with 353 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
 - In Studio, open View > Output. Send any red text to Claude.
 
 # Publish
@@ -80,6 +84,10 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 | Pass | 2x Money | 149 |
 | Pass | Turbo Shoes (15% faster) | 99 |
 | Pass | Giant Backpack (carry 2 more) | 99 |
+| Developer product | Huss Juice (1.5x speed, 10 minutes) | 49 |
+| Developer product | Bonk Helmet (3 bonks) | 59 |
+| Developer product | Golden Bat (2x money, 10 minutes) | 49 |
+| Developer product | Huss Pack (all three) | 119 |
 | Developer product | Money Truck (30 minutes of income) | 39 |
 | Developer product | +10 Speed (kept after a rebirth) | 179 |
 | Developer product | +10 Strength (kept after a rebirth) | 179 |

@@ -449,7 +449,10 @@ local function drawPickups(root: BasePart, time: number)
 					made += 1
 					showPickup(one)
 				end
-			elseif gap < 110 then
+			else
+				Rig.outline(one.rig :: Rig.Rig, gap)
+			end
+			if one.rig and gap < 110 then
 				local pose = Rig.idle(time + one.id)
 				Rig.pose(one.rig :: Rig.Rig, CFrame.new(one.x, 0, -one.d) * CFrame.Angles(0, math.pi + math.sin(time + one.id) * 0.5, 0), pose)
 			end
@@ -723,7 +726,7 @@ local function tumble(kind: string, from: Vector3)
 	end)
 end
 
-function EVENTS.caught(lost: { string }, d: number, x: number, toD: number, toX: number, left: { string })
+function EVENTS.caught(lost: { string }, d: number, x: number, toD: number, toX: number, left: { string }, saved: boolean?)
 	local h = hus
 	if h then
 		h.swingAt = os.clock()
@@ -740,7 +743,9 @@ function EVENTS.caught(lost: { string }, d: number, x: number, toD: number, toX:
 		Sounds.play("Land", 0.6, 1.3)
 	end)
 	Sounds.play("Whoosh", 1, 0.8)
-	if #lost > 0 then
+	if saved then
+		Hud.toast("Your helmet saved your brainrots! Run!", "good")
+	elseif #lost > 0 then
 		Hud.toast(if #lost == 1 then `{Brainrots.ById[lost[1]].name} is gone! Run!` else `All {#lost} brainrots are gone! Run!`, "bad")
 	else
 		Hud.toast("You got bonked! Run!", "bad")

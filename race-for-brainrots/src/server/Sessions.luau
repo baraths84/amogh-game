@@ -32,9 +32,35 @@ function Sessions.note(player: Player, text: string, tone: string?)
 	Remotes.Note:FireClient(player, text, tone or "info")
 end
 
--- The number on the screen
-function Sessions.speed(session: Session): number
+-- Hands over a boost or helmets from the shop
+function Sessions.boost(session: Session, item: any)
+	for _, key in item.boosts or {} do
+		session.data.boosts[key] += Items.BoostSeconds
+	end
+	session.data.helmets += item.helmets or 0
+	session.dirty = true
+end
+
+-- Boosts run out while they play
+function Sessions.tick(session: Session, seconds: number)
+	local boosts = session.data.boosts
+	for key, left in boosts do
+		if left > 0 then
+			boosts[key] = math.max(0, left - seconds)
+			if boosts[key] == 0 then
+				session.dirty = true
+				Sessions.note(session.player, `{Items.BoostNames[key]} is empty`, "info")
+			end
+		end
+	end
+end
+
+-- The number on the screen. plain leaves out Huss Juice.
+function Sessions.speed(session: Session, plain: boolean?): number
 	local speed = Economy.speed(session.data.speed, session.data.rebirths)
+	if session.data.boosts.juice > 0 and not plain then
+		speed *= Items.JuiceTimes
+	end
 	return if session.passes.speed then speed * Items.SpeedTimes else speed
 end
 
@@ -42,24 +68,26 @@ function Sessions.capacity(session: Session): number
 	return Economy.capacity(session.data.backpack) + (if session.passes.bag then Items.ExtraBag else 0)
 end
 
-function Sessions.bonus(session: Session): number
-	return Economy.bonus(session.data.tier, session.data.rebirths) * (if session.passes.money then 2 else 1)
+-- plain leaves out the Golden Bat
+function Sessions.bonus(session: Session, plain: boolean?): number
+	local bat = if session.data.boosts.bat > 0 and not plain then Items.BatTimes else 1
+	return Economy.bonus(session.data.tier, session.data.rebirths) * (if session.passes.money then 2 else 1) * bat
 end
 
 -- How many studs a second they really run with empty hands
-function Sessions.running(session: Session): number
-	return Economy.running(Sessions.speed(session))
+function Sessions.running(session: Session, plain: boolean?): number
+	return Economy.running(Sessions.speed(session, plain))
 end
 
 -- What the whole base makes in a second
-function Sessions.income(session: Session): number
+function Sessions.income(session: Session, plain: boolean?): number
 	local total = 0
 	for _, item in session.data.items do
 		if item.slot then
 			total += Brainrots.ById[item.kind].income
 		end
 	end
-	return total * Sessions.bonus(session)
+	return total * Sessions.bonus(session, plain)
 end
 
 function Sessions.earn(session: Session, amount: number)
@@ -198,6 +226,7 @@ function Sessions.push(session: Session)
 		items = items, holding = data.holding, found = data.found, tips = data.tips,
 		speedShown = Sessions.speed(session), runSpeed = Sessions.running(session), capacity = Sessions.capacity(session),
 		income = Sessions.income(session), bonus = Sessions.bonus(session), passes = session.passes, plot = session.plot,
+		boosts = data.boosts, helmets = data.helmets,
 	})
 	local stats = session.player:FindFirstChild("leaderstats")
 	if stats then
