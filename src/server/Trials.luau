@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Climb = require(Shared:WaitForChild("Climb"))
 local List = require(Shared:WaitForChild("Trials"))
 local Stats = require(Shared:WaitForChild("Stats"))
 local Zones = require(Shared:WaitForChild("Zones"))
@@ -33,10 +34,15 @@ type Play = {
 	bell: number,
 	readyAt: number,
 	rival: Combat.Fighter?,
+	song: { number }, -- bells still to ring
+	on: number, -- the bell you're standing at
 }
 local plays: { [Player]: Play } = {}
 local again: { [Player]: number } = {}
 local Trials = {}
+
+-- Set by src/server/Under.luau, to hear about anyone who reaches a goal
+Trials.onGoal = nil :: ((Player, Sessions.Session, string) -> ())?
 
 local function setScore(player: Player, play: Play, score: number)
 	play.score = score
@@ -52,7 +58,7 @@ local function stop(player: Player, play: Play)
 		Combat.remove(play.rival)
 	end
 	local fighter = Combat.fighterOf(player)
-	if fighter and play.trial.id == "echo" then
+	if fighter and (play.trial.id == "echo" or play.trial.id == "shades") then
 		Combat.remove(fighter)
 	end
 	local session = Sessions.all[player]
@@ -76,10 +82,18 @@ local function stop(player: Player, play: Play)
 		Sessions.notify(player, `{play.score} {trial.unit}.{if record then " Your best yet!" else ` Your best is {best}.`}`, GOLD)
 	end
 	Sessions.publish(player)
+	if play.score >= trial.goal and Trials.onGoal then
+		Trials.onGoal(player, session, trial.id)
+	end
 end
 
 local function nextPetal(player: Player, play: Play)
-	play.petal = (play.petal + math.random(3, List.Petals - 3) - 1) % List.Petals + 1 -- never right beside you
+	if play.trial.id == "climb" then
+		play.petal = play.score + 1
+	else
+		local all = if play.trial.id == "lights" then List.Lights else List.Petals
+		play.petal = (play.petal + math.random(3, all - 3) - 1) % all + 1 -- never right beside you
+	end
 	player:SetAttribute("Petal", play.petal)
 end
 
@@ -145,14 +159,123 @@ local function fightEcho(player: Player, session: Sessions.Session, play: Play)
 	end)
 end
 
+-- Three of Oren's students, each better than the last
+local function nextShade(player: Player, play: Play)
+	local arena = "Echo" .. player.UserId
+	local me = Combat.fighterOf(player)
+	if not me then
+		return
+	end
+	local floor = Vector3.new(play.center.X, 2.3, play.center.Z)
+	local number = play.score + 1
+	play.rival = Combat.addBot({
+		arena = arena,
+		team = 2,
+		name = ({ "FIRST STUDENT", "SECOND STUDENT", "LAST STUDENT" })[number],
+		trait = Climb.Traits[4],
+		home = floor + Vector3.new(0, 3.3, -9),
+		minimum = floor + Vector3.new(-13, 3.3, -11),
+		maximum = floor + Vector3.new(13, 3.3, 11),
+		health = me.damage * (6 + number * 5),
+		damage = me.maxHealth * (0.03 + number * 0.015),
+		skill = 0.15 + number * 0.15,
+	}, function(rival)
+		Combat.remove(rival)
+		play.rival = nil
+		local session = Sessions.all[player]
+		if plays[player] == play and session then
+			setScore(player, play, play.score + 1)
+			Sessions.addStrength(session, ECHO_ALL)
+			Sessions.addStamina(session, ECHO_ALL)
+			if play.score >= play.trial.goal then
+				stop(player, play)
+			else
+				task.delay(1.5, function()
+					if plays[player] == play then
+						nextShade(player, play)
+					end
+				end)
+			end
+		end
+	end)
+end
+
+local function fightShades(player: Player, play: Play)
+	local me = Combat.join(player, "Echo" .. player.UserId, 1, false, function(fighter)
+		Combat.remove(fighter)
+		if plays[player] == play then
+			Sessions.notify(player, "They bow and wait. Come back when you're ready")
+			stop(player, play)
+		end
+	end)
+	if me then
+		nextShade(player, play)
+	else
+		stop(player, play)
+	end
+end
+
+local function nextSong(player: Player, play: Play)
+	play.round += 1
+	play.song = {}
+	local last = 0
+	for i = 1, List.song(play.round) do
+		last = (last + math.random(1, #List.Bells - 1) - 1) % #List.Bells + 1 -- never the same one twice running
+		play.song[i] = last
+	end
+	play.readyAt = os.clock() + 1 + #play.song * List.BellGap
+	trialRemote:FireClient(player, "Song", play.round, table.clone(play.song))
+end
+
+local function listen(player: Player, session: Sessions.Session, play: Play, root: BasePart)
+	local on = 0
+	for i, at in List.Bells do
+		local gap = root.Position - at
+		if Vector3.new(gap.X, 0, gap.Z).Magnitude < List.BellReach then
+			on = i
+		end
+	end
+	if on == play.on then
+		return
+	end
+	play.on = on
+	if on == 0 or os.clock() < play.readyAt or #play.song == 0 then
+		return
+	end
+	local right = play.song[1] == on
+	trialRemote:FireClient(player, "Rang", right, on)
+	if not right then
+		play.song = {}
+		stop(player, play)
+		return
+	end
+	table.remove(play.song, 1)
+	if #play.song > 0 then
+		return
+	end
+	setScore(player, play, play.score + 1)
+	Sessions.addAura(session, ROUND_AURA * play.round * 2)
+	Sessions.publish(player)
+	if play.round >= List.Rounds then
+		stop(player, play)
+		return
+	end
+	play.readyAt = math.huge
+	task.delay(1.6, function()
+		if plays[player] == play then
+			nextSong(player, play)
+		end
+	end)
+end
+
 local function start(player: Player, session: Sessions.Session, root: BasePart)
 	local zone = Zones.at(zoneFolder, root.Position)
-	local trial, number = List.at(zone)
+	local trial = List.at(zone)
 	if
 		not trial
 		or plays[player]
 		or os.clock() < (again[player] or 0)
-		or session.data.rebirths < number
+		or session.data.rebirths < trial.rebirths
 		or session.station
 		or session.flyUntil > 0
 		or Combat.fighterOf(player)
@@ -173,13 +296,19 @@ local function start(player: Player, session: Sessions.Session, root: BasePart)
 		bell = 0,
 		readyAt = 0,
 		rival = nil,
+		song = {},
+		on = 0,
 	}
 	plays[player] = play
 	player:SetAttribute("TrialScore", 0)
 	player:SetAttribute("TrialUntil", Workspace:GetServerTimeNow() + trial.seconds)
 	player:SetAttribute("Trial", trial.id)
-	if trial.id == "petals" then
+	if trial.id == "petals" or trial.id == "climb" or trial.id == "lights" then
 		nextPetal(player, play)
+	elseif trial.id == "toll" then
+		nextSong(player, play)
+	elseif trial.id == "shades" then
+		fightShades(player, play)
 	elseif trial.id == "anvil" then
 		nextStrike(player, play)
 	elseif trial.id == "bells" then
@@ -255,15 +384,31 @@ local function check(player: Player, play: Play)
 		stop(player, play)
 		return
 	end
-	if play.trial.id ~= "petals" then
+	local id = play.trial.id
+	if id == "toll" then
+		listen(player, session, play, root)
+	end
+	if id ~= "petals" and id ~= "climb" and id ~= "lights" then
 		return
 	end
-	local gap = root.Position - List.petal(play.center, play.petal)
-	if Vector3.new(gap.X, 0, gap.Z).Magnitude < List.PetalReach then
+	local gap = root.Position - List.spot(id, play.center, play.petal)
+	if Vector3.new(gap.X, 0, gap.Z).Magnitude < List.PetalReach and (id == "petals" or math.abs(gap.Y) < 6) then
 		setScore(player, play, play.score + 1)
 		Sessions.addStamina(session, PETAL_STAMINA * Stats.training(play.score) / Stats.training(0))
+		if id == "climb" and play.score >= play.trial.goal then
+			stop(player, play)
+			return
+		end
 		nextPetal(player, play)
 		Sessions.publish(player)
+	end
+end
+
+-- Ends whatever they're playing
+function Trials.stop(player: Player)
+	local play = plays[player]
+	if play then
+		stop(player, play)
 	end
 end
 

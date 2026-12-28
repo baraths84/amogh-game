@@ -163,7 +163,7 @@ local Config = {
 	LanternSeconds = 150, -- how long one burns while you light the rest
 	LanternAura = 40,
 	HollowSeconds = 240, -- to beat the boss
-	UnderRest = 120, -- before the lanterns can be lit again
+	UnderRest = 90, -- before the lanterns can be lit again
 	HollowCash = 600,
 	HollowTraining = 400, -- of each stat
 

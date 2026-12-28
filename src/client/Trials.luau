@@ -19,6 +19,7 @@ local Ui = require(script.Parent.Ui)
 
 local rgb = Color3.fromRGB
 local PINK, GOLD, ICE = rgb(255, 170, 205), rgb(255, 206, 96), rgb(168, 214, 232)
+local RUNS: { [string]: Color3 } = { petals = PINK, climb = GOLD, lights = rgb(150, 240, 255) } -- games about running to things
 
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Trial") :: RemoteEvent
@@ -72,7 +73,7 @@ local function buildStrip(gui: Instance): () -> ()
 		for _, trial in List.List do
 			if trial.id == id then
 				name.Text, how.Text = trial.name, trial.how
-				score.Text = if id == "echo" then "" else `{player:GetAttribute("TrialScore") or 0} {trial.unit}`
+				score.Text = if id == "echo" then "" elseif id == "climb" or id == "shades" then `{player:GetAttribute("TrialScore") or 0}/{trial.goal} {trial.unit}` else `{player:GetAttribute("TrialScore") or 0} {trial.unit}`
 				local left = (player:GetAttribute("TrialUntil") :: number? or 0) - Workspace:GetServerTimeNow()
 				time.Size = UDim2.fromOffset(322 * math.clamp(left / trial.seconds, 0, 1), 5)
 			end
@@ -95,23 +96,27 @@ local function petals(): (number) -> ()
 	end
 	local pop = Sounds.phonk("Pop", player:WaitForChild("PlayerGui"))
 	local shown: number? = nil
+	local tint = PINK
 	local at, landed = Vector3.zero, 0
 	return function(time: number)
-		local number = if player:GetAttribute("Trial") == "petals" then player:GetAttribute("Petal") :: number? else nil
+		local number = if RUNS[player:GetAttribute("Trial") :: any] then player:GetAttribute("Petal") :: number? else nil
 		if number ~= shown then
 			if shown and number then -- caught it
-				Glow.sparks(at, PINK, 16, 14)
-				over("+1", PINK)
+				Glow.sparks(at, tint, 16, 14)
+				over("+1", tint)
 				pop()
 			end
 			shown, landed = number, time
 			local zone = zones:FindFirstChild("Arena1")
+			local id = player:GetAttribute("Trial") :: any
+			tint = RUNS[id] or PINK
 			if number and zone and zone:IsA("BasePart") then
-				at = List.petal(zone.Position, number)
-				Glow.ripple(at - Vector3.new(0, 2, 0), PINK, List.PetalReach, 1.4)
+				at = List.spot(id, zone.Position, number)
+				Glow.ripple(at - Vector3.new(0, 2, 0), tint, List.PetalReach, 1.4)
 			end
 			for _, leaf in leaves do
 				leaf.Transparency = if number then 0 else 1
+				leaf.Color = tint
 			end
 		end
 		if not number then
@@ -194,6 +199,45 @@ local function buildAnvil(gui: Instance): () -> ()
 			mark.Position = UDim2.fromScale((along + 1) / 2, 0.5)
 		end
 	end
+end
+
+-- The evening song: bells play one by one, then you ring them back -------------
+local function song()
+	local wrong = Sounds.phonk("Peg", player:WaitForChild("PlayerGui"))
+	local bongs = {}
+	for i = 1, #List.Bells do -- the small bells sing higher
+		bongs[i] = Sounds.phonk("Bell", player:WaitForChild("PlayerGui"), 0.72 + i * 0.12)
+	end
+	local plays = 0
+	local function ring(number: number, color: Color3)
+		local at = List.Bells[number]
+		Glow.ripple(at + Vector3.new(0, 0.4, 0), color, List.BellReach + 1.5, 0.7)
+		Glow.sparks(at + Vector3.new(0, 5, 0), color, 14, 9)
+		bongs[number]()
+	end
+	remote.OnClientEvent:Connect(function(what: string, one: any, two: any)
+		if what == "Song" then
+			plays += 1
+			local mine = plays
+			over("LISTEN...", GOLD)
+			task.wait(1)
+			for _, number in two do
+				if plays ~= mine or player:GetAttribute("Trial") ~= "toll" then
+					return
+				end
+				ring(number, GOLD)
+				task.wait(List.BellGap)
+			end
+			over("YOUR TURN!", Ui.White)
+		elseif what == "Rang" then
+			if one then
+				ring(two, ICE)
+			else
+				wrong()
+				over("WRONG BELL", rgb(255, 150, 140))
+			end
+		end
+	end)
 end
 
 -- The bells -------------------------------------------------------------------
@@ -303,8 +347,8 @@ end
 -- True if there's a game here, so nothing else uses the same spot on the screen.
 function Trials.update(zone: string?, free: boolean): boolean
 	local id = player:GetAttribute("Trial")
-	local trial, number = List.at(zone)
-	here = if trial and free and not id and Panels.stat("Rebirths") >= number then trial else nil
+	local trial = List.at(zone)
+	here = if trial and free and not id and Panels.stat("Rebirths") >= trial.rebirths then trial else nil
 	playButton.Visible = here ~= nil and not Panels.isOpen()
 	if here then
 		local best = Panels.count("TrialBest", here.id)
@@ -323,6 +367,7 @@ function Trials.build(gui: Instance)
 	end)
 	local refresh, moveMark = buildStrip(gui), buildAnvil(gui)
 	buildBells(gui)
+	song()
 	local movePetal = petals()
 	local function look()
 		local id = player:GetAttribute("Trial")

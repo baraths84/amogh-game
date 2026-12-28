@@ -11,6 +11,8 @@ from pathlib import Path
 X = 3000  # far enough from the islands that nobody sees it from up there
 START = (0, 124, 17)
 HEART = (0, 0, 36)
+# Four lands beyond the lanterns, each with someone who never left. x, z, radius
+LANDS = [(-174, 66, 29), (174, 66, 29), (-152, -136, 28), (146, -134, 30)]
 LANTERNS = [(-98, 44, 13), (98, 44, 13), (-80, -92, 13), (80, -92, 13)]
 CHESTS = [(-106, 46), (105, 49), (-84, -100), (87, -99), (0, -78)]
 
@@ -120,8 +122,8 @@ def strut(name, one, two, thick, color):
 
 
 # The water, with nothing under it that you can see
-disc("Water", 0, 0, -2.4, 330, 1, WATER, Reflectance=0.12)
-disc("Deep", 0, 0, -14, 330, 1, rgb(8, 10, 22))
+disc("Water", 0, 0, -2.4, 380, 1, WATER, Reflectance=0.12)
+disc("Deep", 0, 0, -14, 380, 1, rgb(8, 10, 22))
 
 isle(*START, 1)
 isle(*HEART, 2)
@@ -184,15 +186,8 @@ for n, (x, z) in enumerate(CHESTS, 1):
 torii(0, 136, 0, -4)
 reeds(-9, 128, 12, 5)
 reeds(10, 118, 10, 4)
-for n, (x, z, turn, lean, sunk) in enumerate([(-52, 96, 24, 16, 4), (60, 104, -50, -12, 5), (-130, -20, 80, 20, 6), (134, -30, 100, -18, 5), (30, -130, 10, 14, 6), (-150, 90, 40, -9, 3)]):
+for n, (x, z, turn, lean, sunk) in enumerate([(-52, 96, 24, 16, 4), (60, 104, -50, -12, 5), (-130, -20, 80, 20, 6), (134, -30, 100, -18, 5), (30, -130, 10, 14, 6), (-118, 122, 40, -9, 3)]):
     torii(x, z, turn, lean, [RED, STONE][n % 2], sunk)
-for n in range(9):  # the ribs of something that was very big
-    size = 1 - abs(n - 4) * 0.12
-    for side in (-1, 1):
-        arc = [(120 + n * 5.4, math.sin(math.radians(q)) * 19 * size - 5, -118 + side * math.cos(math.radians(q)) * 14 * size) for q in range(0, 91, 18)]
-        for one, two in zip(arc, arc[1:]):
-            strut("Rib", one, two, 1.7 * size, BONE)
-part("Spine", 141.6, 12, -118, 54, 2, 2.4, BONE)
 for n in range(22):  # paper lanterns that drifted down and never went out
     a, far = math.tau * n / 22 + rng.uniform(-0.1, 0.1), rng.uniform(46, 150)
     x, y, z = math.cos(a) * far, -1.2 + n % 3 * 0.1, math.sin(a) * far
@@ -202,11 +197,13 @@ for n in range(30):  # small lights far out over the water
     a, far = rng.uniform(0, math.tau), rng.uniform(120, 260)
     part("FarLight", math.cos(a) * far, rng.uniform(3, 40), math.sin(a) * far, 1, 1, 1, [GLOW, VIOLET, PALE][n % 3], "Ball", Material="Neon", Transparency=0.3)
 for n in range(16):  # rocks rising out of the water
-    a, far = math.tau * n / 16 + rng.uniform(-0.1, 0.1), rng.uniform(190, 280)
+    a, far = math.tau * n / 16 + rng.uniform(-0.1, 0.1), rng.uniform(250, 325)
     tall = rng.uniform(30, 90)
     for s in range(3):
         k = 1 - s * 0.28
         part("Spire", math.cos(a) * far + s * 2, tall * (s + 0.5) / 3 - 4, math.sin(a) * far, 26 * k, tall / 3 + 3, 22 * k, INK, rot=turned(n * 31 + s * 17, rng.uniform(-4, 4), rng.uniform(-4, 4)))
+
+exec(compile((Path(__file__).parent / "under_lands.py").read_text(), "under_lands.py", "exec"))
 
 out = Path(__file__).resolve().parent.parent / "map" / "Under.model.json"
 out.write_text(json.dumps({"className": "Folder", "children": items}, separators=(",", ":")) + "\n")

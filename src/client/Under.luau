@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Worlds = require(Shared:WaitForChild("Worlds"))
 local Chrome = require(script.Parent.Chrome)
+local Deep = require(script.Parent.Deep)
 local Sunset = require(script.Parent.Sunset)
 local Glow = require(script.Parent.Glow)
 local Guide = require(script.Parent.Guide)
@@ -199,7 +200,7 @@ function Under.status(): string?
 	end
 	local lit = Workspace:GetAttribute("UnderLit") :: string? or ""
 	local count = if lit == "" then 0 else #string.split(lit, ",")
-	return `Light the four lanterns: {count}/{#Worlds.Lanterns}`
+	return if count > 0 then `Light the four lanterns: {count}/{#Worlds.Lanterns}` else Deep.goal() or `Light the four lanterns: {count}/{#Worlds.Lanterns}`
 end
 
 -- Runs a few times a second. True if its button is showing.
@@ -242,8 +243,9 @@ function Under.start(gui: Instance)
 	local about = Ui.label("About", UDim2.fromOffset(0, 92), UDim2.fromOffset(760, 28), 20, title)
 	about.TextColor3 = TEAL
 	about.TextStrokeTransparency = 0.2
-	about.Text = "Where everything that falls ends up"
+	about.Text = "The half of the world that fell"
 
+	Deep.start(gui)
 	local change = weather()
 	local gong = Sounds.phonk("Deep", player:WaitForChild("PlayerGui"))
 	local dark = false

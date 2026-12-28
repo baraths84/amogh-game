@@ -37,6 +37,8 @@ Pets.Groups = {
 	{ id = "Quest", name = "QUEST", color = rgb(140, 220, 255), prize = 7500 },
 	{ id = "Twilight", name = "TWILIGHT", color = rgb(255, 150, 214), prize = 5000 },
 	{ id = "Under", name = "UNDER", color = rgb(110, 206, 196), prize = 12000, rebirths = 5 },
+	{ id = "Summit", name = "SUMMIT", color = rgb(255, 190, 120), prize = 15000 },
+	{ id = "Ultimate", name = "ULTIMATE", color = rgb(255, 120, 120), prize = 50000, rebirths = 20 },
 } :: { Group }
 
 Pets.Rarities = {
@@ -87,6 +89,10 @@ Pets.List = {
 	{ id = "lily", group = "Wild", side = "Light", rarity = "Common", name = "Lily", animal = "Pond frog", boost = 0.09, color = rgb(128, 200, 104), accent = rgb(255, 150, 190), where = "wandering the islands. Watch for the wild spirit message" },
 	{ id = "umber", group = "Wild", side = "Light", rarity = "Rare", name = "Umber", animal = "Honey bear", boost = 0.13, color = rgb(150, 98, 62), accent = rgb(255, 196, 70), where = "wandering the islands. Watch for the wild spirit message" },
 	{ id = "saffron", group = "Wild", side = "Shadow", rarity = "Rare", name = "Saffron", animal = "Masked monkey", boost = 0.15, color = rgb(112, 74, 62), accent = rgb(255, 162, 40), where = "wandering the islands. Watch for the wild spirit message" },
+	{ id = "pickle", group = "Wild", side = "Light", rarity = "Common", name = "Pickle", animal = "Pond gator", boost = 0.1, color = rgb(112, 168, 92), accent = rgb(232, 220, 150), where = "wandering the islands. Watch for the wild spirit message" },
+	{ id = "nutmeg", group = "Wild", side = "Light", rarity = "Rare", name = "Nutmeg", animal = "Sleepy sloth", boost = 0.14, color = rgb(176, 142, 110), accent = rgb(116, 166, 96), where = "wandering the islands. Watch for the wild spirit message" },
+	{ id = "clover", group = "Wild", side = "Light", rarity = "Epic", name = "Clover", animal = "Highland calf", boost = 0.2, color = rgb(206, 122, 66), accent = rgb(120, 190, 90), where = "wandering the islands. Watch for the wild spirit message" },
+	{ id = "dapple", group = "Wild", side = "Light", rarity = "Epic", name = "Dapple", animal = "Giraffe calf", boost = 0.22, color = rgb(244, 206, 128), accent = rgb(170, 98, 54), where = "wandering the islands. Watch for the wild spirit message" },
 
 	{ id = "glim", group = "Quest", side = "Light", rarity = "Epic", name = "Glim", animal = "Jellyfish", boost = 0.24, color = rgb(172, 206, 255), accent = rgb(255, 146, 220), where = "the rarest light on the Lantern Wheel" },
 	{ id = "thorn", group = "Quest", side = "Shadow", rarity = "Epic", name = "Thorn", animal = "Scorpion", boost = 0.26, color = rgb(70, 38, 58), accent = rgb(255, 84, 120), where = "at the end of the season track" },
@@ -105,6 +111,25 @@ Pets.List = {
 	{ id = "rattle", group = "Under", side = "Shadow", rarity = "Epic", name = "Rattle", animal = "Bone fox", boost = 0.4, color = rgb(50, 46, 66), accent = rgb(112, 232, 214), where = UNDER },
 	{ id = "veil", group = "Under", side = "Light", rarity = "Mythic", name = "Veil", animal = "Manta ray", boost = 0.5, color = rgb(40, 62, 112), accent = rgb(150, 220, 255), where = UNDER },
 	{ id = "whisper", group = "Under", side = "Shadow", rarity = "Mythic", name = "Whisper", animal = "Hushling", boost = 0.55, color = rgb(24, 22, 42), accent = rgb(190, 160, 255), where = UNDER },
+	{ id = "of_mira", group = "Under", side = "Light", rarity = "Epic", name = "Chime", animal = "Bell goat", boost = 0.34, color = rgb(236, 226, 214), accent = rgb(222, 168, 84), where = "free Mira, down in the Under" },
+	{ id = "of_taro", group = "Under", side = "Light", rarity = "Epic", name = "Scramble", animal = "Ring-tailed lemur", boost = 0.35, color = rgb(150, 146, 156), accent = rgb(126, 236, 180), where = "free Taro, down in the Under" },
+	{ id = "of_oren", group = "Under", side = "Shadow", rarity = "Epic", name = "Bokken", animal = "Armadillo guard", boost = 0.36, color = rgb(120, 66, 62), accent = rgb(214, 182, 120), where = "free Oren, down in the Under" },
+	{ id = "of_ines", group = "Under", side = "Light", rarity = "Epic", name = "Tidbit", animal = "Seahorse", boost = 0.37, color = rgb(110, 172, 220), accent = rgb(255, 214, 130), where = "free Ines, down in the Under" },
+	{ id = "inkling", group = "Under", side = "Shadow", rarity = "Mythic", name = "Inkling", animal = "Little octopus", boost = 0.48, color = rgb(92, 62, 120), accent = rgb(255, 236, 196), where = "read all eight of Suri's letters" },
+	{ id = "vow", group = "Under", side = "Light", rarity = "Mythic", name = "Vow", animal = "Black swan", boost = 0.6, color = rgb(40, 38, 56), accent = rgb(255, 214, 150), where = "finish the Under's story" },
+
+	{ id = "tumble", group = "Summit", side = "Light", rarity = "Rare", name = "Tumble", animal = "Pangolin", boost = 0.22, color = rgb(196, 150, 104), accent = rgb(118, 82, 60), where = "rebirth 5 times to meet it" },
+	{ id = "truffle", group = "Summit", side = "Light", rarity = "Rare", name = "Truffle", animal = "Dream tapir", boost = 0.27, color = rgb(70, 64, 88), accent = rgb(244, 240, 250), where = "rebirth 11 times to meet it" },
+	{ id = "marble", group = "Summit", side = "Light", rarity = "Epic", name = "Marble", animal = "Snow leopard", boost = 0.33, color = rgb(232, 236, 242), accent = rgb(96, 104, 128), where = "rebirth 16 times to meet it" },
+	{ id = "sherbet", group = "Summit", side = "Light", rarity = "Epic", name = "Sherbet", animal = "Chameleon", boost = 0.38, color = rgb(120, 214, 170), accent = rgb(255, 150, 190), where = "rebirth 21 times to meet it" },
+	{ id = "anvil", group = "Summit", side = "Shadow", rarity = "Epic", name = "Anvil", animal = "Iron rhino", boost = 0.43, color = rgb(104, 110, 124), accent = rgb(255, 140, 70), where = "rebirth 24 times to meet it" },
+	{ id = "lotus", group = "Summit", side = "Light", rarity = "Mythic", name = "Lotus", animal = "Temple elephant", boost = 0.5, color = rgb(168, 184, 214), accent = rgb(255, 170, 204), where = "rebirth 27 times to meet it" },
+	{ id = "cobble", group = "Summit", side = "Light", rarity = "Mythic", name = "Cobble", animal = "Shrine crab", boost = 0.56, color = rgb(226, 98, 76), accent = rgb(120, 128, 140), where = "rebirth 29 times to meet it" },
+
+	{ id = "genesis", group = "Ultimate", side = "Light", rarity = "Mythic", name = "Genesis", animal = "Kirin", boost = 0.7, color = rgb(90, 150, 150), accent = rgb(255, 206, 96), where = "waiting past your first Ultimate Rebirth" },
+	{ id = "paradox", group = "Ultimate", side = "Shadow", rarity = "Mythic", name = "Paradox", animal = "Two-headed hound", boost = 0.85, color = rgb(46, 38, 54), accent = rgb(255, 90, 60), where = "waiting past Ultimate Rebirth 2" },
+	{ id = "orbit", group = "Ultimate", side = "Light", rarity = "Mythic", name = "Orbit", animal = "Star whale", boost = 1, color = rgb(48, 60, 130), accent = rgb(170, 200, 255), where = "waiting past Ultimate Rebirth 4" },
+	{ id = "eon", group = "Ultimate", side = "Light", rarity = "Mythic", name = "Eon", animal = "Sand sphinx", boost = 1.2, color = rgb(226, 190, 124), accent = rgb(60, 150, 190), where = "waiting past Ultimate Rebirth 6" },
 } :: { Pet }
 
 -- Fusing uses up both spirits. What you get is always the same, and shown first.

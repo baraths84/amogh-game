@@ -34,6 +34,14 @@ local STYLES: { [string]: Style } = {
 	Story = { id = "1", pitch = -4, speed = 0.82, drama = 1.1, under = 0.4, bass = 5, bright = -1, room = -9, ring = 3.2 },
 	-- Young, quick and fired up
 	Kairo = { id = "5", pitch = 1.5, speed = 1.1, drama = 1.5, under = 0.12, bass = 2, bright = 3, room = -20, ring = 1 },
+	-- The people of the Under. They have all the time in the world.
+	Mira = { id = "2", pitch = 0.5, speed = 0.9, drama = 1.2, under = 0.1, bass = 1, bright = 1, room = -12, ring = 2.2 },
+	Taro = { id = "4", pitch = 0, speed = 1.02, drama = 1.4, under = 0.12, bass = 2, bright = 1, room = -12, ring = 2.2 },
+	Oren = { id = "7", pitch = -2.5, speed = 0.86, drama = 0.9, under = 0.3, bass = 5, bright = -1, room = -12, ring = 2.4 },
+	Ines = { id = "6", pitch = 1, speed = 1.04, drama = 1.5, under = 0.08, bass = 1, bright = 2, room = -12, ring = 2.2 },
+	Suri = { id = "2", pitch = 1.5, speed = 0.96, drama = 1.3, under = 0.1, bass = 1, bright = 2, room = -10, ring = 2.4 },
+	["Suri's letter"] = { id = "2", pitch = 1, speed = 0.92, drama = 1.1, under = 0.1, bass = 1, bright = 1, room = -8, ring = 2.8 },
+	["The Hollow"] = { id = "2", pitch = -6, speed = 0.74, drama = 0.8, under = 0.6, bass = 6, bright = -4, room = -5, ring = 4 },
 	-- Big and gruff
 	Coach = { id = "7", pitch = -3.5, speed = 0.96, drama = 1.2, under = 0.35, bass = 5, bright = 0, room = -17, ring = 0.8 },
 }

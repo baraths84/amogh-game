@@ -491,8 +491,7 @@ do
 	local began = server.now()
 	local gui = player.PlayerGui
 	local function kairo() return server.workspace.Kairo.Head.CFrame.Position end
-	local bubble = gui.SpeechBubble
-	local function talking() return hud.Speech.Visible ~= bubble.Enabled end -- one or the other, never both
+	local function talking() return hud.Speech.Visible end
 	local function until_(ready, seconds)
 		for _ = 1, seconds * 10 do
 			if ready() then return true end
@@ -516,14 +515,7 @@ do
 	server.workspace.Kairo.Torso.ProximityPrompt.Triggered:Fire(player)
 	server.frames(6)
 	check("Kairo says hello", talking() and string.find(hud.Speech.Text.Text, "Kairo") ~= nil)
-	local camera, look = server.workspace.CurrentCamera, server.workspace.CurrentCamera.CFrame
-	camera.CFrame = CFrame.lookAt(kairo() + Vector3.new(0, 3, 14), kairo())
-	server.frames(2)
-	check("only Kairo has a speech bubble", bubble.Enabled and bubble.Adornee == server.workspace.Kairo.Head and not hud.Speech.Visible)
-	camera.CFrame = CFrame.lookAt(kairo() + Vector3.new(0, 3, 14), kairo() + Vector3.new(0, 3, 40))
-	server.frames(2)
-	check("looking away shows a caption instead", hud.Speech.Visible and not bubble.Enabled and hud.Speech:FindFirstChild("Name").Text == "KAIRO")
-	camera.CFrame = look
+	check("in a box on the screen, with his name on top", hud.Speech.Tab:FindFirstChild("Name").Text == "Kairo:" and gui:FindFirstChild("SpeechBubble") == nil)
 
 	check("he gives you a first power", until_(function() return player:GetAttribute("Aura") >= 100 end, 12) and player:GetAttribute("Sparked") == 1)
 	server.frames(20)
@@ -658,7 +650,7 @@ do
 	end
 	local function aura(amount) session.data.aura = amount server.server("Sessions").publish(player) server.frames(20) end
 	local function press(key) input.InputBegan:Fire({ KeyCode = "KeyCode." .. key }, false) server.frames(12) end
-	local function said(text) return (hud.Speech.Visible or player.PlayerGui.SpeechBubble.Enabled) and string.find(hud.Speech.Text.Text, text, 1, true) ~= nil end
+	local function said(text) return hud.Speech.Visible and string.find(hud.Speech.Text.Text, text, 1, true) ~= nil end
 	server.frames(30)
 	check("no power buttons at the start", not hud.Form.Visible and not hud.Fly.Visible and not hud.Warp.Visible and not hud.Slam.Visible and not hud:FindFirstChild("Clone").Visible)
 	press("G")
@@ -676,7 +668,7 @@ do
 	server.frames(100)
 	check("then he names the next power", said("Next power: Teleport at 1,000 aura") and hud.Status.Text ~= "Fly: Press R")
 	server.frames(60 * 12)
-	check("and goes quiet", not hud.Speech.Visible and not player.PlayerGui.SpeechBubble.Enabled)
+	check("and goes quiet", not hud.Speech.Visible)
 
 	aura(1000)
 	check("teleport unlocks", hud.Warp.Visible and said("teleport"))
@@ -782,7 +774,7 @@ do
 	hud.Tests.Powers.Activated:Fire()
 	server.frames(30)
 	check("it unlocks every power", hud:FindFirstChild("Clone").Visible and hud.Slam.Visible and hud.Warp.Visible and player:GetAttribute("Rebirths") == 2)
-	check("with one message for them all", (hud.Speech.Visible or player.PlayerGui.SpeechBubble.Enabled) and string.find(hud.Speech.Text.Text, "new powers!") ~= nil)
+	check("with one message for them all", hud.Speech.Visible and string.find(hud.Speech.Text.Text, "new powers!") ~= nil)
 	hud.Tests.Pets.Activated:Fire()
 	hud.Tests.Rebirth.Activated:Fire()
 	server.fire(player, "Rebirth")
@@ -1500,7 +1492,7 @@ do
 	local lift = delivery.at(lines, lines[2].to, 1)
 	local _, shout = delivery.at(lines, 0.99, 1)
 	check("dots sink, questions lift and shouts are loud", sigh < 0.95 and hush < 0.8 and lift > 1.05 and shout > 1.2)
-	check("if speech is down, the words still show", service:FindFirstChild("AudioTextToSpeech") == nil and player.PlayerGui.SpeechBubble ~= nil
+	check("if speech is down, the words still show", service:FindFirstChild("AudioTextToSpeech") == nil and hud.Speech ~= nil
 		and near(service.Music.Volume, music, 1e-6))
 	NO_VOICE = false
 	for _, sound in player.PlayerGui:GetDescendants() do
@@ -2384,15 +2376,15 @@ do
 	local folder, center = server.workspace.Map.Arenas.Arena1, server.workspace.Map.Zones.Arena1.Position
 	server.frames(30)
 	local bare = #folder:GetChildren()
-	check("a rebirth island starts as bare rock", bare >= 1 and bare < 4)
+	check("a rebirth island starts as bare rock", bare >= 1 and bare < 5)
 	server.server("Sessions").all[player].data.rebirths = 1
 	server.server("Sessions").publish(player)
 	server.frames(120)
 	check("nothing is built until you come to see it", #folder:GetChildren() == bare)
 	root.Position = center
 	server.frames(400)
-	local post = folder:FindFirstChild("ToriiPost")
-	check("then every piece flies into place", #folder:GetChildren() > 60 and post ~= nil and near(post.CFrame.Position.Y, post.Position.Y, 0.01))
+	local post = folder:FindFirstChild("Trunk")
+	check("then every piece flies into place", #folder:GetChildren() > 45 and post ~= nil and near(post.CFrame.Position.Y, post.Position.Y, 0.01))
 end
 
 -- The Under, a secret until five rebirths

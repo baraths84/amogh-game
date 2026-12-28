@@ -54,7 +54,7 @@ local Workout = {}
 -- The coach ------------------------------------------------------------------
 
 local function say(message: string, seconds: number)
-	Speech.say("Coach", message, seconds, coach.head)
+	Speech.say("Coach", message, seconds)
 end
 
 local COACH: People.Look = {

@@ -1,5 +1,5 @@
 --!strict
--- The Under. Four stone lanterns stand out on the water. Light them all and the
+-- The Under. Its story, and who you meet, is in src/shared/Deep.luau. Four stone lanterns stand out on the water. Light them all and the
 -- Hollow wakes under the roots of the Spirit Tree, for everyone who's down there
 -- to fight together. Nothing here is mentioned to anyone below five rebirths.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Climb = require(Shared:WaitForChild("Climb"))
 local Config = require(Shared:WaitForChild("Config"))
+local Deep = require(Shared:WaitForChild("Deep"))
 local Pets = require(Shared:WaitForChild("Pets"))
 local Worlds = require(Shared:WaitForChild("Worlds"))
 local Combat = require(script.Parent.Combat)
@@ -17,6 +18,7 @@ local Live = require(script.Parent.Live)
 local Rewards = require(script.Parent.Rewards)
 local Sessions = require(script.Parent.Sessions)
 local Strikes = require(script.Parent.Strikes)
+local Trials = require(script.Parent.Trials)
 
 local ARENA = "Under"
 local TEAL = Color3.fromRGB(126, 236, 214)
@@ -53,12 +55,20 @@ local function load()
 		copy.Name = "Under"
 		copy.Parent = Workspace:WaitForChild("Map") -- so flying and slams know the ground
 	end
+	for i, echo in Deep.Echoes do -- first, so they count before the big one round them all
+		local land = Instance.new("Part")
+		land.Name = "Deep" .. i
+		land.Anchored, land.CanCollide, land.CanQuery, land.CanTouch = true, false, false, false
+		land.Transparency = 1
+		land.Size, land.Position = echo.size, echo.center
+		land.Parent = holder
+	end
 	local zone = Instance.new("Part") -- so standing still here counts as an aura place
 	zone.Name = "Under"
 	zone.Anchored, zone.CanCollide, zone.CanQuery, zone.CanTouch = true, false, false, false
 	zone.Transparency = 1
-	zone.Size = Vector3.new(400, 60, 400)
-	zone.Position = Worlds.Heart + Vector3.new(0, 26, 0)
+	zone.Size = Vector3.new(480, 130, 480)
+	zone.Position = Worlds.Heart + Vector3.new(0, 55, 0)
 	zone.Parent = holder
 end
 
@@ -117,6 +127,7 @@ local function leave(player: Player, carry: boolean)
 	visits[player] = nil
 	joined[player] = nil
 	player:SetAttribute("World", nil)
+	Trials.stop(player)
 	local fighter = Combat.fighterOf(player)
 	if fighter and fighter.arena == ARENA then
 		Combat.remove(fighter)
@@ -134,8 +145,69 @@ worldRemote.OnServerEvent:Connect(function(player: Player, what: unknown)
 		enter(player, session, root)
 	elseif what == "Leave" and visits[player] and (root.Position - Worlds.WayBack).Magnitude < 18 then
 		leave(player, true)
+	elseif visits[player] and (what == "home" or what == "light") then
+		Under.choose(player, session, root, what)
 	end
 end)
+
+-- The story ------------------------------------------------------------------
+
+local function chapterDone(player: Player, session: Sessions.Session, number: number)
+	session.data.deep = number
+	local cash, keys = Sessions.earnCash(player, Deep.Chapters[number].cash), Sessions.earnKeys(player, 2)
+	Sessions.notify(player, `{Deep.Chapters[number].title}: done! +{cash} Ryo and {keys} keys`, TEAL)
+	Sessions.publish(player)
+end
+
+local function story(player: Player, session: Sessions.Session)
+	local data = session.data
+	if Deep.done(data.deep + 1, Deep.count(data.echoes), Deep.count(data.letters)) then
+		chapterDone(player, session, data.deep + 1)
+	end
+end
+
+-- Reaching a game's goal the first time sets its echo free.
+Trials.onGoal = function(player: Player, session: Sessions.Session, trial: string)
+	for _, echo in Deep.Echoes do
+		if echo.trial == trial and not session.data.echoes[echo.id] then
+			session.data.echoes[echo.id] = 1
+			Live.count(player, "FreeEcho")
+			Sessions.notify(player, `{echo.name} remembers! All your training is {math.floor(Deep.Lesson * 100 + 0.5)}% faster, forever`, echo.color)
+			Rewards.give(player, session, { pet = "of_" .. echo.id })
+			Sessions.publish(player)
+		end
+	end
+end
+
+local function read(player: Player, session: Sessions.Session, root: BasePart)
+	for number, letter in Deep.Memories do
+		local key = tostring(number)
+		if not session.data.letters[key] and (root.Position - letter.at).Magnitude < Deep.MemoryReach + 2 then
+			session.data.letters[key] = 1
+			worldRemote:FireClient(player, "Letter", number)
+			local found = Deep.count(session.data.letters)
+			Rewards.give(player, session, { cash = Deep.MemoryCash }, true)
+			if found == #Deep.Memories then
+				Rewards.give(player, session, { pet = "inkling" })
+			end
+			Sessions.publish(player)
+		end
+	end
+end
+
+-- Where Suri goes. Asked once, and either is a happy ending.
+local function choose(player: Player, session: Sessions.Session, root: BasePart, ending: unknown)
+	local data = session.data
+	local pick = type(ending) == "string" and Deep.Endings[ending]
+	if not pick or data.deep ~= #Deep.Chapters - 1 or (root.Position - Deep.SuriAt).Magnitude > 24 then
+		return
+	end
+	data.deepEnd = ending :: string
+	data.owned[pick.style] = true
+	data.style = pick.style
+	Rewards.give(player, session, { pet = "vow" })
+	chapterDone(player, session, #Deep.Chapters)
+end
 
 -- The Hollow ------------------------------------------------------------------
 
@@ -168,6 +240,13 @@ local function reward(helpers: { [Player]: boolean })
 			local data = session.data
 			data.hollows += 1
 			data.kos += 1
+			if data.deep == #Deep.Chapters - 2 then
+				chapterDone(player, session, data.deep + 1)
+			elseif data.deep == #Deep.Chapters and data.hollows % 10 == 0 then
+				for _, ending in Deep.Endings do -- come back often enough, and you get the other one too
+					data.owned[ending.style] = true
+				end
+			end
 			Sessions.addStrength(session, Config.HollowTraining)
 			Sessions.addStamina(session, Config.HollowTraining)
 			Sessions.addAura(session, Config.HollowTraining)
@@ -223,6 +302,7 @@ end
 
 local function wake()
 	bossUntil = os.clock() + Config.HollowSeconds
+	Workspace:SetAttribute("HollowPhase", 1)
 	for number in Worlds.Lanterns do
 		lit[number] = bossUntil
 	end
@@ -247,22 +327,30 @@ local function wake()
 	end)
 	boss = new
 	task.spawn(function()
-		local called = false
+		local phase = 1
 		while boss == new do
-			task.wait(STRIKE_EVERY)
+			task.wait(STRIKE_EVERY - phase * 0.8)
 			if boss ~= new then
 				return
 			end
+			local left = new.health / new.maxHealth
+			local now = if left < 1 / 3 then 3 elseif left < 2 / 3 then 2 else 1
+			local changed = now > phase
+			if changed then
+				phase = now
+				Workspace:SetAttribute("HollowPhase", phase)
+				Combat.blink(new, Worlds.Heart + Vector3.new(0, STAND, -14))
+			end
+			local shape = if phase == 2 and math.random() < 0.5 then "ring" elseif phase == 3 and math.random() < 0.6 then "cross" else nil
 			local strongest = 0
 			for player in joined do
 				local me = Combat.fighterOf(player)
 				if me and me.arena == ARENA then
 					strongest = math.max(strongest, me.damage)
-					Strikes.at(player, me, new, Worlds.Heart, 24, if new.health < new.maxHealth / 2 then 4 else 2)
+					Strikes.at(player, me, new, Worlds.Heart, 24, if shape == "ring" then 7 elseif shape == "cross" then 8 else 1 + phase, shape)
 				end
 			end
-			if not called and strongest > 0 and new.health < new.maxHealth / 2 then
-				called = true
+			if changed and strongest > 0 then
 				shades(new, strongest)
 			end
 		end
@@ -380,9 +468,13 @@ local function look(player: Player, visit: Visit)
 		visit.pad = root.Position
 	end
 	light(player, session, visit, root)
+	read(player, session, root)
+	story(player, session)
 	open(player, session, root)
 	fight(player, root)
 end
+
+Under.choose = choose
 
 function Under.forget(player: Player)
 	visits[player], joined[player] = nil, nil

@@ -73,7 +73,7 @@ end
 function Kairo.say(message: string): number
 	local seconds = Speech.readingTime(message)
 	talkingUntil = os.clock() + seconds
-	Speech.say(NAME, message, seconds + 0.4, person.head)
+	Speech.say(NAME, message, seconds + 0.4)
 	return seconds
 end
 
@@ -178,6 +178,14 @@ function Kairo.start(onTalk: () -> ())
 	end
 	Glow.motes(ring.anchor, TEAL, 7)
 	People.ink(person)
+	do -- his face, for the box his words are in
+		local parts: { BasePart }, places: { CFrame } = {}, {}
+		People.place(person, CFrame.new(position), People.idle(0), parts, places)
+		for i, part in parts do
+			part.CFrame = places[i]
+		end
+		Speech.face(NAME, person.folder, person.head)
+	end
 
 	local tag = Instance.new("BillboardGui")
 	tag.Name = "KairoTag"

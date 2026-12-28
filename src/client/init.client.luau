@@ -461,7 +461,6 @@ while true do
 		else `{Config.TrainingBonus}x`
 
 	Speech.update()
-	hud.notice.Visible = not Speech.captioned() -- one message at a time
 	if Workout.active() then
 		Panels.close() -- the workout gets the whole screen
 	end

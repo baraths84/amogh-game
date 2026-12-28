@@ -25,6 +25,10 @@ export type Data = {
 	underSeen: number, -- visits to the Under
 	underChests: { [string]: number }, -- when you last opened each chest there
 	hollows: number, -- wins against its boss
+	deep: number, -- chapters of the Under's story you've finished
+	echoes: { [string]: number }, -- who you've freed there
+	letters: { [string]: number }, -- Suri's letters you've read
+	deepEnd: string, -- how the story ended: home, light or nothing yet
 	week: number, -- the week the next two started counting in
 	weekAura: number, -- how much you had when it began
 	weekCash: number,
@@ -113,6 +117,10 @@ function Stats.new(): Data
 		underSeen = 0,
 		underChests = {},
 		hollows = 0,
+		deep = 0,
+		echoes = {},
+		letters = {},
+		deepEnd = "",
 		week = 0,
 		weekAura = 0,
 		weekCash = 0,

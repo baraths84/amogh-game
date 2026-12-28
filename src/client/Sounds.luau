@@ -79,12 +79,14 @@ local KITS: { [string]: { Layer } } = {
 	Burst = { drum(0.9, 0.45), layer("collide", "action_jump_land", 0.3, 0.85, 4, -4, -14, 0.4) },
 	Shield = { layer("unsheath", "action_jump_land", 0.24, 0.62, -14, 0, -8, 0) },
 	Thud = { drum(1, 0.38), layer("collide", "action_jump_land", 0.24, 0.5, 8, -8, -24, 0.3) },
+	-- A bronze bell: the edge of a blade, slowed until it rings
+	Bell = { layer("unsheath", "action_jump_land", 0.42, 0.7, -8, 4, -6, 0), drum(0.2, 1.1) },
 	Deep = { drum(0.9, 0.5), layer("unsheath", "action_jump_land", 0.1, 0.5, -16, 0, -12, 0) },
 }
 
 -- Returns what plays the named effect, a little different each time. Your own
 -- sound for popping bubbles can go in Config.PhonkHit.
-function Sounds.phonk(name: string, parent: Instance): () -> ()
+function Sounds.phonk(name: string, parent: Instance, pitch: number?): () -> ()
 	if name == "Pop" and Config.PhonkHit ~= 0 then
 		local own = Sounds.new("bass", 0.6, parent)
 		own.Name = "Pop1"
@@ -107,11 +109,11 @@ function Sounds.phonk(name: string, parent: Instance): () -> ()
 			distortion.Level = one.grit
 			distortion.Parent = sound
 		end
-		table.insert(parts, { sound = sound, speed = one.speed })
+		table.insert(parts, { sound = sound, speed = one.speed * (pitch or 1) })
 	end
 	return function()
 		-- Pops keep one steady beat. Everything else changes a little.
-		local change = if name == "Pop" then 1 else 0.96 + math.random() * 0.08
+		local change = if name == "Pop" or name == "Bell" then 1 else 0.96 + math.random() * 0.08
 		for _, part in parts do
 			part.sound.PlaybackSpeed = part.speed * change
 			part.sound:Play()

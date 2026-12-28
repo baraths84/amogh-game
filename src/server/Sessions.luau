@@ -5,6 +5,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Deep = require(Shared:WaitForChild("Deep"))
 local Stats = require(Shared:WaitForChild("Stats"))
 local Items = require(Shared:WaitForChild("Items"))
 local Pets = require(Shared:WaitForChild("Pets"))
@@ -238,6 +239,11 @@ function Sessions.publish(player: Player)
 	player:SetAttribute("Chapter", data.chapter)
 	player:SetAttribute("TrialBest", countsOf(data.trialBest))
 	player:SetAttribute("UnderSeen", data.underSeen)
+	player:SetAttribute("Deep", data.deep)
+	player:SetAttribute("Echoes", countsOf(data.echoes))
+	player:SetAttribute("Letters", countsOf(data.letters))
+	player:SetAttribute("DeepEnd", data.deepEnd)
+	player:SetAttribute("Hollows", data.hollows)
 	player:SetAttribute("UnderChests", countsOf(data.underChests))
 	player:SetAttribute("PetRadiant", data.radiant[data.pet] == true)
 	player:SetAttribute("Keys", data.keys)
@@ -285,6 +291,7 @@ local function rate(session: Session, pass: string?): number
 		total *= Config.ShrineBoost
 	end
 	local pet = session.data.pet
+	total *= 1 + Deep.count(session.data.echoes) * Deep.Lesson
 	total *= 1 + Pets.boost(pet, (Pets.level(session.data.petXp[pet] or 0)), session.data.radiant[pet])
 	return total
 end
