@@ -20,6 +20,7 @@ local Panels = require(script.Parent.Panels)
 local Rig = require(script.Parent.Rig)
 local Runner = require(script.Parent.Runner)
 local Skies = require(script.Parent.Skies)
+local Valleys = require(script.Parent.Valleys)
 local Sounds = require(script.Parent.Sounds)
 local Stack = require(script.Parent.Stack)
 local State = require(script.Parent.State)
@@ -29,7 +30,7 @@ local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Ask = Remotes:WaitForChild("Ask") :: RemoteEvent
 
 local AHEAD, BEHIND = 260, 50 -- studs around you where brainrots are drawn
-local MODES = { "sleep", "chase", "leap", "dance", "bait", "snack" }
+local MODES = { "sleep", "chase", "leap", "dance" }
 local HUSATRON_SIZE = 2.2
 local RUN = "rbxassetid://913376220" -- Roblox's own running animation
 
@@ -52,7 +53,7 @@ local folder: Folder
 local mine: Stack.Stack
 local carry: { string } = {}
 local best = 0
-local hus: { rig: Rig.Rig, move: Mover, mode: string, since: number, target: number, speed: number, phase: number, beat: number, face: number, bubble: TextLabel, gui: BillboardGui, swingAt: number }? = nil
+local hus: { rig: Rig.Rig, move: Mover, mode: string, since: number, speed: number, phase: number, beat: number, face: number, bubble: TextLabel, gui: BillboardGui, swingAt: number }? = nil
 local fullAt = 0
 local loops: { RBXScriptConnection } = {}
 
@@ -252,7 +253,7 @@ local function makeHusatron()
 	local bubble = Ui.text("Words", "", UDim2.new(), UDim2.fromScale(1, 1), 40, gui, Ui.Yellow)
 	bubble.TextScaled = true
 	gui.Parent = rig.spot
-	hus = { rig = rig, move = mover(-Config.Husatron.StartBehind, 0), mode = "sleep", since = os.clock(), target = 0, speed = 0, phase = 0, beat = 0, face = 0, bubble = bubble, gui = gui, swingAt = -10 }
+	hus = { rig = rig, move = mover(-Config.Husatron.StartBehind, 0), mode = "sleep", since = os.clock(), speed = 0, phase = 0, beat = 0, face = 0, bubble = bubble, gui = gui, swingAt = -10 }
 end
 
 local function drawHusatron(dt: number, time: number, you: Vector3)
@@ -266,7 +267,7 @@ local function drawHusatron(dt: number, time: number, you: Vector3)
 	local far = math.sqrt((d + you.Z) ^ 2 + (x - you.X) ^ 2)
 	local loud = math.clamp(1.15 - far / 130, 0, 1)
 	-- He looks where he's going
-	if h.mode == "chase" or h.mode == "bait" or h.mode == "leap" then
+	if h.mode == "chase" or h.mode == "leap" then
 		if math.abs(h.move.vd) + math.abs(h.move.vx) > 2 then
 			local want = math.atan2(-h.move.vx, h.move.vd)
 			local turn = (want - h.face + math.pi) % (2 * math.pi) - math.pi
@@ -275,7 +276,7 @@ local function drawHusatron(dt: number, time: number, you: Vector3)
 	end
 	local spin = 0
 	local sinceSwing = time - h.swingAt
-	if h.mode == "chase" or h.mode == "bait" then
+	if h.mode == "chase" then
 		h.phase += dt * math.clamp(6 + h.speed * 0.17, 6, 17)
 		local power = 0.95
 		pose = Rig.run(h.phase, power)
@@ -303,14 +304,6 @@ local function drawHusatron(dt: number, time: number, you: Vector3)
 		y = math.abs(math.sin(since * 9)) * 2.2
 		pose = { armL = CFrame.Angles(0, 0, -2.4 + math.sin(since * 9) * 0.5), armR = CFrame.Angles(0, 0, 2.4 - math.sin(since * 9) * 0.5), legL = CFrame.Angles(math.sin(since * 9) * 0.6, 0, 0), legR = CFrame.Angles(-math.sin(since * 9) * 0.6, 0, 0) }
 		h.bubble.Text = "HA HA HA!"
-	elseif h.mode == "snack" then
-		pose = { body = CFrame.Angles(-0.45 + math.sin(since * 14) * 0.1, 0, 0), armL = CFrame.Angles(1.3, 0, 0), armR = CFrame.Angles(0.4, 0, 0) }
-		h.bubble.Text = "NOM NOM NOM"
-		local beat = math.floor(since * 5)
-		if beat ~= h.beat then
-			h.beat = beat
-			Sounds.play("Munch", loud)
-		end
 	else -- waiting outside, slapping his bat into his hand
 		pose = Rig.idle(time)
 		pose.armR = CFrame.Angles(1.1 + math.abs(math.sin(time * 4)) * 0.7, 0, -0.35)
@@ -348,9 +341,9 @@ local function onSnap(snap: { number })
 	end
 	setMode(snap[3])
 	heard(h.move, snap[1], snap[2], false)
-	h.target, h.speed = snap[4], snap[5]
+	h.speed = snap[4]
 	for i, bot in bots do
-		local at = 5 + (i - 1) * 4
+		local at = 4 + (i - 1) * 4
 		if snap[at + 4] then
 			heard(bot.move, snap[at + 1], snap[at + 2], false)
 			bot.state, bot.best = snap[at + 3], snap[at + 4]
@@ -376,13 +369,13 @@ local function addPrompt(one: Pickup, rig: Rig.Rig, order: number)
 	prompt.RequiresLineOfSight = false
 	prompt.PromptShown:Connect(function()
 		near = prompt
-		Hud.canHold(true)
+		Hud.offer(prompt, "HOLD TO\nPICK UP")
 	end)
 	prompt.PromptHidden:Connect(function()
 		if near == prompt then
 			near = nil
 			Runner.grabbing = false
-			Hud.canHold(false)
+			Hud.offer(nil)
 		end
 	end)
 	prompt.PromptButtonHoldBegan:Connect(function()
@@ -437,7 +430,7 @@ local function hidePickup(one: Pickup)
 		if near and near:IsDescendantOf(one.rig.folder) then
 			near = nil
 			Runner.grabbing = false
-			Hud.canHold(false)
+			Hud.offer(nil)
 		end
 		Rig.remove(one.rig)
 		one.rig = nil
@@ -561,7 +554,8 @@ local function slowFrame()
 	local here = Economy.meters(root.Position.Z)
 	local zone, index = Zones.at(here)
 	Skies.show(index)
-	Hud.distance(here, zone.name, zone.color)
+	Valleys.show(index)
+	Hud.distance(here, zone.name, zone.color, zone.speed)
 	local band = Config.Husatron.Bands[1]
 	for _, one in Config.Husatron.Bands do
 		if here >= one.from then
@@ -569,7 +563,7 @@ local function slowFrame()
 		end
 	end
 	local gap = math.sqrt((h.move.seenD + root.Position.Z) ^ 2 + (h.move.seenX - root.Position.X) ^ 2) / Config.StudsPerMeter
-	Hud.husatron(gap, h.mode, band.name, if h.target > 0 and bots[h.target] then bots[h.target].friend.name else nil)
+	Hud.husatron(gap, h.mode, band.name)
 	local list: { Hud.Row } = { { name = "You", meters = best, you = true } }
 	for _, bot in bots do
 		table.insert(list, { name = bot.friend.name, meters = bot.best / Config.StudsPerMeter, you = false, home = bot.home })
@@ -611,6 +605,7 @@ local function stop()
 	hideOthers(false)
 	Hud.racing(false)
 	Skies.show(1)
+	Valleys.show(1)
 end
 
 local EVENTS: { [string]: (...any) -> () } = {}
@@ -800,12 +795,9 @@ function EVENTS.botHome(who: number, first: boolean)
 	Hud.toast(if first then `{bot.friend.name} was first back to base and got ${Config.HomeBonus}!` else `{bot.friend.name} is back at base`, if first then "bad" else "info")
 end
 
-function EVENTS.tossed(kind: string, d: number, x: number, fooled: boolean)
+function EVENTS.tossed(kind: string, d: number, x: number)
 	tumble(kind, Vector3.new(x, 4, -d))
 	Sounds.play("Whoosh", 0.6, 1.2)
-	if fooled then
-		Hud.toast("The Husatron went for it! Run!", "good")
-	end
 end
 
 -- Turns the camera to where you've been put, so you see your base and not a wall
@@ -901,13 +893,6 @@ function RaceView.results(info: any, names: { [number]: string })
 end
 
 function RaceView.begin()
-	Hud.onHold = function(down: boolean)
-		if near and down then
-			near:InputHoldBegin()
-		elseif near then
-			near:InputHoldEnd()
-		end
-	end
 	Runner.onHuss = function()
 		local root = Runner.body()
 		if root then

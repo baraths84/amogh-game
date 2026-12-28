@@ -2,7 +2,6 @@
 -- Where every base stands, and where the slots and pads are inside one. The
 -- server builds from this and the screens draw from it.
 -- Inside a base: -Z is the open front, and the stairs are on the -X side.
-local Config = require(script.Parent:WaitForChild("Config"))
 
 local Plots = {
 	Middle = Vector3.new(0, 0, 10), -- what the half circle goes around
@@ -41,6 +40,7 @@ end
 export type Spot = { floor: number, side: number, z: number, slot: Vector3, pad: Vector3 }
 
 local spots: { Spot } = {}
+local floors = 1
 local function add(floor: number, side: number, z: number)
 	local y = Plots.FloorTop + (floor - 1) * Plots.FloorHeight
 	table.insert(spots, { floor = floor, side = side, z = z, slot = Vector3.new(side * Plots.SlotX, y, z), pad = Vector3.new(side * Plots.PadX, y, z) })
@@ -50,15 +50,24 @@ for _, side in { 1, -1 } do
 		add(1, side, z)
 	end
 end
-for floor = 2, Config.MaxFloors do
-	for _, z in ROWS do
-		add(floor, 1, z)
+
+-- Where slot 1, 2, 3... is. Slot 1 is the first to open. There is always another floor.
+function Plots.spot(index: number): Spot
+	while #spots < index do
+		floors += 1
+		for _, z in ROWS do
+			add(floors, 1, z)
+		end
+		for _, z in DOOR_ROWS[floors % 2 + 1] do
+			add(floors, -1, z)
+		end
 	end
-	for _, z in DOOR_ROWS[floor - 1] or DOOR_ROWS[2] do
-		add(floor, -1, z)
-	end
+	return spots[index]
 end
--- Slot 1 is the first to open, and so on
-Plots.Spots = spots
+
+-- Where the door of an upper floor is
+function Plots.door(floor: number): number
+	return if floor % 2 == 0 then -10 else 16
+end
 
 return Plots

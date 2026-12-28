@@ -6,7 +6,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Config = require(Shared:WaitForChild("Config"))
 local Items = require(Shared:WaitForChild("Items"))
 local Bases = require(script.Parent.Bases)
 local Sessions = require(script.Parent.Sessions)
@@ -42,10 +41,6 @@ function Store.ask(session: Sessions.Session, key: any)
 	if pass and not session.passes[key] then
 		MarketplaceService:PromptGamePassPurchase(session.player, pass.id)
 	elseif product then
-		local which = product.which
-		if which and (session.data :: any)[which] + 10 > (Config.Upgrades :: any)[which].max then
-			return -- never sell levels there's no room for
-		end
 		MarketplaceService:PromptProductPurchase(session.player, product.id)
 	end
 end
@@ -82,9 +77,9 @@ function Store.start()
 				return Enum.ProductPurchaseDecision.NotProcessedYet
 			end
 			if bought.which then
-				local data, most = session.data :: any, (Config.Upgrades :: any)[bought.which].max
-				data[bought.which] = math.min(most, data[bought.which] + 10)
-				data.paid[bought.which] = math.min(most, data.paid[bought.which] + 10)
+				local data = session.data :: any
+				data[bought.which] += 10
+				data.paid[bought.which] += 10
 			else
 				-- Not counted as earned, so Robux can't buy a place on the leaderboard
 				session.data.money += Store.truck(session)

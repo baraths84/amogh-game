@@ -1,4 +1,4 @@
--- The Husatron: faster with distance, what a catch does, and how to trick him.
+-- The Husatron: faster with distance, what a catch does, and who he is after.
 local w = newWorld({}, { friends = 0 })
 local p, root, hum = w.join(7)
 w.client(p)
@@ -11,6 +11,7 @@ for _, meters in { 0, 120, 300, 600, 800, 1100 } do
 	check(`he is faster at {meters} m`, speed > last)
 	last = speed
 end
+check("he keeps up with very fast players", Husatron.new(0, 125).keenness > 1.6 and Husatron.new(0, 40).keenness == 1)
 Race.begin(s)
 local r = s.race
 w.run(1)
@@ -38,7 +39,7 @@ local function setUp(d, carry)
 	hum.PlatformStand = false
 end
 setUp(1200, { "egg", "king", "cube" })
-r.hus.mode, r.hus.target, r.hus.d, r.hus.x, r.hus.rethinkAt = "chase", 0, 1150, 0, 1e12
+r.hus.mode, r.hus.d, r.hus.x = "chase", 1150, 0
 local dBefore, all = 1200, 0
 for _, bot in r.bots do bot.room = 0 all += #bot.carry end
 w.remotes.Race:FireClient(p, "carry", r.carry)
@@ -64,26 +65,29 @@ check("and can run again", not hum.PlatformStand and not w.screen("Runner").flyi
 check("he can't catch you again right away", r.caught == 1)
 -- Caught with nothing
 setUp(1200, {})
-r.hus.mode, r.hus.target, r.hus.d, r.hus.x = "chase", 0, 1160, 0
+r.hus.mode, r.hus.d, r.hus.x = "chase", 1160, 0
 w.run(4, function() return if r.caught > 1 then "stop" else nil end, root, hum)
 check("a catch with empty hands is harmless", r.caught == 2 and #r.carry == 0)
 w.run(3, nil, root, hum)
--- Tossing one
+-- Tossing one makes you lighter, and he keeps coming
 setUp(1400, { "egg", "apple" })
-r.hus.mode, r.hus.target, r.hus.d, r.hus.x = "chase", 0, 1350, 0
+r.hus.mode, r.hus.d, r.hus.x = "chase", 1300, 0
 w.run(0.4, nil, root, hum)
 w.ask(p, "toss", 2)
-check("a tossed brainrot distracts him", r.hus.mode == "bait" and #r.carry == 1)
-w.run(2, nil, root, hum)
-check("he stops to eat it", r.hus.mode == "snack" and r.caught == 2)
--- Bots get caught too
+check("a tossed brainrot doesn't stop him", r.hus.mode == "chase" and #r.carry == 1)
+-- He is only ever after you, but bonks a bot that's right in his way
+setUp(3300, {})
 local bot = r.bots[1]
-bot.d, bot.x, bot.carry, bot.state, bot.safeUntil = 3000, 0, { "egg", "bee" }, "run", 0
-r.hus.mode, r.hus.target, r.hus.d, r.hus.x = "chase", 1, 2996, 0
+bot.d, bot.x, bot.carry, bot.state, bot.safeUntil = 3100, 30, { "egg", "bee" }, "run", 0
+r.hus.mode, r.hus.d, r.hus.x = "chase", 3096, 0
+w.run(0.6, nil, root, hum)
+check("he runs past a bot, toward you", bot.state == "run" and math.abs(r.hus.x) < 1 and r.hus.d > 3110)
+bot.d, bot.x, bot.state = r.hus.d + 4, 0, "run"
 w.run(0.2, nil, root, hum)
-check("bots get caught and lose theirs", bot.state == "flung" and #bot.carry == 0)
+check("a bot in his way loses its brainrots", bot.state == "flung" and #bot.carry == 0)
+check("and he keeps chasing you", r.hus.mode == "chase")
 w.run(3, nil, root, hum)
-check("and are thrown back", bot.d < 2950)
+check("and are thrown back", bot.d < 3080)
 r.start -= 200
 w.run(0.2)
 check("the end comes no matter what", s.race == nil)

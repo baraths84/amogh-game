@@ -129,7 +129,7 @@ function Ui.icon(name: string, words: string, picture: string, position: UDim2, 
 	-- A slightly bigger dark copy behind it makes the outline
 	Ui.model(picture, UDim2.fromScale(-0.05, -0.1), UDim2.fromScale(1.1, 1.1), new, true)
 	Ui.model(picture, UDim2.fromScale(0, -0.05), UDim2.fromScale(1, 1), new)
-	local label = Ui.text("Words", words, UDim2.new(0, -7, 1, -size * 0.32), UDim2.new(1, 14, 0, size * 0.34), 30, new)
+	local label = Ui.text("Words", words, UDim2.new(0, -5, 1, -size * 0.32), UDim2.new(1, 10, 0, size * 0.34), 30, new)
 	label.FontFace = Ui.Fat
 	label.TextScaled, label.TextWrapped = true, false
 	new.Parent = parent

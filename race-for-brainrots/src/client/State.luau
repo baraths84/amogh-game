@@ -4,7 +4,7 @@ export type Item = { id: number, kind: string, slot: number? }
 export type State = {
 	money: number, speed: number, strength: number, backpack: number, tier: number, rebirths: number,
 	best: number, races: number, wins: number, items: { Item }, holding: { string }, found: { [string]: boolean },
-	tips: { [string]: boolean }, runSpeed: number, capacity: number, income: number, bonus: number,
+	tips: { [string]: boolean }, speedShown: number, runSpeed: number, capacity: number, income: number, bonus: number,
 	passes: { [string]: boolean }, plot: number,
 }
 

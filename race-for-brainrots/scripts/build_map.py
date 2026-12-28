@@ -7,62 +7,15 @@ Bases aren't in here: src/server/Bases.luau builds one for each player who joins
 import json
 import math
 import random
+import re
 from pathlib import Path
 
+from props import GROWN, island
+from shapes import DECOR, folder, oval, part, post, text_face
+
 random.seed(7)
-DECOR = random.Random(11)  # looks only, so changing them never moves an obstacle
 METER, HALF = 4, 38
 OUT = Path(__file__).resolve().parent.parent / "map/Map.model.json"
-
-
-def hexed(text):
-    return [round(int(text[i:i + 2], 16) / 255, 4) for i in (0, 2, 4)]
-
-
-def turned(x, y, z):
-    x, y, z = map(math.radians, (x, y, z))
-    cx, sx, cy, sy, cz, sz = math.cos(x), math.sin(x), math.cos(y), math.sin(y), math.cos(z), math.sin(z)
-    rows = [[cy * cz, -cy * sz, sy], [cx * sz + sx * sy * cz, cx * cz - sx * sy * sz, -sx * cy], [sx * sz - cx * sy * cz, sx * cz + cx * sy * sz, cx * cy]]
-    return [[round(v, 5) for v in row] for row in rows]
-
-
-def folder(name, children, kind="Folder"):
-    return {"name": name, "className": kind, "children": children}
-
-
-def part(name, at, size, color, turn=(0, 0, 0), shape="Block", material="SmoothPlastic", solid=False, clear=0, shadow=None, kind="Part", children=None):
-    props = {
-        "Anchored": True, "CanCollide": solid, "CanTouch": False, "CanQuery": solid,
-        "CFrame": {"CFrame": {"position": [round(v, 3) for v in at], "orientation": turned(*turn)}},
-        "Size": [round(max(0.05, v), 3) for v in size], "Color": hexed(color) if isinstance(color, str) else color, "Material": material,
-        "TopSurface": "Smooth", "BottomSurface": "Smooth", "CastShadow": (max(size) > 5) if shadow is None else shadow,
-    }
-    if clear:
-        props["Transparency"] = clear
-    if shape in ("Cylinder", "Ball") and kind == "Part":
-        props["Shape"] = shape
-    kids = list(children or [])
-    if shape == "Oval":  # a ball that can be stretched
-        kids.append({"name": "Mesh", "className": "SpecialMesh", "properties": {"MeshType": "Sphere"}})
-    return {"name": name, "className": kind, "properties": props, "children": kids}
-
-
-def post(name, x, y, z, wide, tall, color, tilt=(0, 0), **more):
-    """A round pillar standing on y."""
-    return part(name, (x, y + tall / 2, z), (tall, wide, wide), color, (tilt[0], 0, 90 + tilt[1]), "Cylinder", **more)
-
-
-def oval(name, x, y, z, w, h, d, color, turn=(0, 0, 0), **more):
-    return part(name, (x, y, z), (w, h, d), color, turn, "Oval", **more)
-
-
-def text_face(words, face, color="FFFFFF", scale=30, height=1.0, name="Sign"):
-    """Words painted on one side of a part."""
-    stroke = {"name": "Line", "className": "UIStroke", "properties": {"Thickness": 5, "Color": [0.05, 0.04, 0.08]}}
-    label = {"name": "Words", "className": "TextLabel", "properties": {
-        "Size": {"UDim2": [[1, 0], [height, 0]]}, "BackgroundTransparency": 1, "Text": words, "TextScaled": True, "TextColor3": hexed(color),
-        "FontFace": {"Font": {"family": "rbxasset://fonts/families/FredokaOne.json", "weight": "Regular", "style": "Normal"}}}, "children": [stroke]}
-    return {"name": name, "className": "SurfaceGui", "properties": {"Face": face, "SizingMode": "PixelsPerStud", "PixelsPerStud": scale, "LightInfluence": 0}, "children": [label]}
 
 
 # SMALL THINGS TO LOOK AT
@@ -321,8 +274,8 @@ def shop(name, words, side, main, light, icon):
         out.append(post("Pole", x + s * 14, 0, z - 6, 1.2, 15, "FFFFFF", solid=True))
     for i in range(6):  # a striped roof
         out.append(part("Awning", (x - 12.5 + i * 5, 14.6, z + 0.6), (5, 0.7, 17), main if i % 2 else "FFFFFF", (10, 0, 0)))
-    out.append(post("Pad", x, 0, z + 19, 15, 0.3, "FFFFFF", shadow=False))
-    out.append(post("PadGlow", x, 0.05, z + 19, 13, 0.32, main, material="Neon", shadow=False))
+    out.append(post("Pad", x, 0, z + 13.2, 7.5, 0.3, "FFFFFF", shadow=False))
+    out.append(post("PadMiddle", x, 0.05, z + 13.2, 6.3, 0.32, main, shadow=False))
     if icon == "speed":  # a lightning bolt, and running shoes on the wall
         for dx, dy, turn in ((0.9, 25.6, -24), (-0.9, 23.6, -24)):
             out.append(part("Bolt", (x + dx, dy, z + 7), (2, 4.6, 1), "FFD93A", (0, 0, turn)))
@@ -344,7 +297,7 @@ def shop(name, words, side, main, light, icon):
             out.append(part("SmallBar", (sx, 8.5, z - 6.6), (3.6, 0.4, 0.4), "D8DEE8", shape="Cylinder"))
             for s in (-1, 1):
                 out.append(part("SmallWeight", (sx + s * 1.5, 8.5, z - 6.6), (0.9, 1.7, 1.7), color, shape="Cylinder"))
-    out.append(part("Zone", (x, 5, z + 19), (15, 10, 15), "FFFFFF", clear=1, shadow=False))
+    out.append(part("Zone", (x, 5, z + 13.2), (7, 10, 7), "FFFFFF", clear=1, shadow=False))
     return folder(name, out)
 
 
@@ -356,6 +309,15 @@ def boards():
         out.append(part(name, (x, 8.2, 7), (23, 14.6, 0.4), "1B2140", children=[rows]))
         out.append(part("Title", (x, 17.2, 7), (23, 2.8, 0.4), "FFC930", children=[text_face(words, "Back", scale=40)]))
     return folder("Boards", out)
+
+
+SPEEDS = [int(n) for n in re.findall(r"speed = (\d+)", (OUT.parent.parent / "src/shared/Zones.luau").read_text())]
+
+
+def advice(n, x, y, z, wide):
+    """What speed is good for valley n, which starts here. The numbers are in Zones.luau."""
+    return [part("Advice", (x, y, z), (wide, 5.4, 2), "1E2438", shadow=False, children=[text_face(f"RECOMMENDED SPEED: {SPEEDS[n]}", "Back", scale=24)]),
+            part("AdviceTrim", (x, y, z - 0.4), (wide + 1.4, 6.8, 1.6), "FFFFFF", shadow=False)]
 
 
 # THE TRACK
@@ -422,37 +384,96 @@ def pillar(x, z):
 
 
 ZONES = [
-    # name, from, to, ground, stripe, side ground, hill colors, sign color, obstacles, slow patch color and name
-    ("Starter Valley", 0, 100, "6FD64F", "7FE35E", "5CC443", ("4DB944", "66CC52"), "3FA84A", (fence, hay), ("8A6238", "Mud")),
-    ("Desert Valley", 100, 250, "F7D27A", "FFDF92", "EFC264", ("E8A94C", "F0BC62"), "E08A2C", (cactus, lambda x, z: rock(x, z, "D99A54")), ("D9A648", "Quicksand")),
-    ("Lava Valley", 250, 500, "5E4650", "6A505A", "4A363F", ("3E2C36", "55404A"), "E8482C", (lambda x, z: rock(x, z, "3A2C34", "FF7A2C"), lambda x, z: rock(x, z, "4A3A42")), ("FF6A24", "Lava")),
-    ("Jungle Valley", 500, 750, "3FA657", "4AB562", "2F8C48", ("237A3E", "2F9A4C"), "1F7A3C", (trunk, trunk, lambda x, z: rock(x, z, "6B8A6A")), ("4E6A34", "Swamp")),
-    ("Galaxy Valley", 750, 1000, "5A46B4", "6A54C8", "43338E", ("3A2A82", "7A52CC"), "7A3FE0", (crystal, lambda x, z: rock(x, z, "7E74A8")), ("241A5C", "Stardust")),
-    ("Glitch Valley", 1000, 1300, "2AB8B4", "36C9C4", "1C8F92", ("146A78", "C83AA8"), "E82CB4", (glitch,), ("1E1E2C", "Static")),
-    ("Secret Valley", 1300, 1600, "FFD75E", "FFE384", "F2BE3E", ("FF9ECF", "FFF0B8"), "E0A010", (pillar, crystal), ("FF9ECF", "Bubblegum")),
+    # name, from, to, ground, stripe, side ground and tile seams, sign color, obstacles, slow patch color and name
+    ("Starter Valley", 0, 100, "6FD64F", "7FE35E", "5CC443", "3FA84A", (fence, hay), ("8A6238", "Mud")),
+    ("Desert Valley", 100, 250, "F7D27A", "FFDF92", "EFC264", "E08A2C", (cactus, lambda x, z: rock(x, z, "D99A54")), ("D9A648", "Quicksand")),
+    ("Lava Valley", 250, 500, "5E4650", "6A505A", "4A363F", "E8482C", (lambda x, z: rock(x, z, "3A2C34", "FF7A2C"), lambda x, z: rock(x, z, "4A3A42")), ("FF6A24", "Lava")),
+    ("Jungle Valley", 500, 750, "3FA657", "4AB562", "2F8C48", "1F7A3C", (trunk, trunk, lambda x, z: rock(x, z, "6B8A6A")), ("4E6A34", "Swamp")),
+    ("Galaxy Valley", 750, 1000, "8E5AD8", "A272E8", "6E40BC", "7A3FE0", (crystal, lambda x, z: rock(x, z, "7E74A8")), ("241A5C", "Stardust")),
+    ("Glitch Valley", 1000, 1300, "2AB8B4", "36C9C4", "1C8F92", "E82CB4", (glitch,), ("1E1E2C", "Static")),
+    ("Secret Valley", 1300, 1600, "FFD75E", "FFE384", "F2BE3E", "E0A010", (pillar, crystal), ("FF9ECF", "Bubblegum")),
 ]
 
 
-# What each valley is made of: ground, sides, hills, peaks and their tops, what grows there, and its big sights
+# What each valley is made of: ground, sides, peaks and their tops, what grows there, and its big sights
 STYLE = [
-    ("Grass", "Grass", "Grass", ("6E8FB4", "FFFFFF", "Rock"), ((tuft, ("4DB944", "3FA84A")), (tuft, ("5CC64E", "3FA84A")), (flower, ("FF6FA5", "FFFFFF", "9A7BFF", "FF8A3C"))), (windmill, barn)),
-    ("Sand", "Sand", "Sand", ("D98A4A", "E8A45C", "Sandstone"), ((pebble, ("D99A54", "C98A48")), (tuft, ("C9A83E", "A8B04A")), (pebble, ("E8C07A",))), (pyramid, oasis)),
-    ("Basalt", "Basalt", "Basalt", ("3A2A32", "FF8A3C", "Basalt"), ((pebble, ("3A2C34", "7A5A64")), (shard, ("FF8A3C", "FFB04A")), (pebble, ("8A6A72",))), (volcano,)),
-    ("LeafyGrass", "LeafyGrass", "LeafyGrass", ("2C6A48", "3FA657", "Rock"), ((tuft, ("2F8C48", "5CC64E")), (tuft, ("237A3E",)), (flower, ("FF6FA5", "FFB04A", "FF5A5A"))), (temple, waterfall)),
-    ("Slate", "Slate", "Slate", ("4A3A9A", "B48AFF", "Slate"), ((shard, ("FF7AE0", "7AD8FF", "B48AFF")), (pebble, ("7E74A8", "4A3A9A")), (pebble, ("9A90C8",))), (planet, rocket)),
-    ("SmoothPlastic", "SmoothPlastic", "SmoothPlastic", ("14506A", "FF32C8", "SmoothPlastic"), ((bit, ("00E5E8", "FF32C8", "1E1E2C", "FFFFFF")), (bit, ("146A78", "FFFFFF"))), (screen, cubes)),
-    ("Sand", "Sand", "Fabric", ("FFB0D8", "FFFFFF", "Sandstone"), ((lolly, ("FF7AB8", "7AD8FF", "8AE07A")), (flower, ("FF9ECF", "FFFFFF")), (tuft, ("FF9ECF", "F2BE3E"))), (castle, rainbow)),
+    ("Grass", "Grass", ("6E8FB4", "FFFFFF", "Rock"), ((tuft, ("4DB944", "3FA84A")), (tuft, ("5CC64E", "3FA84A")), (flower, ("FF6FA5", "FFFFFF", "9A7BFF", "FF8A3C"))), (windmill, barn)),
+    ("Sand", "Sand", ("D98A4A", "E8A45C", "Sandstone"), ((pebble, ("D99A54", "C98A48")), (tuft, ("C9A83E", "A8B04A")), (pebble, ("E8C07A",))), (pyramid, oasis)),
+    ("Basalt", "Basalt", ("3A2A32", "FF8A3C", "Basalt"), ((pebble, ("3A2C34", "7A5A64")), (shard, ("FF8A3C", "FFB04A")), (pebble, ("8A6A72",))), (volcano,)),
+    ("LeafyGrass", "LeafyGrass", ("2C6A48", "3FA657", "Rock"), ((tuft, ("2F8C48", "5CC64E")), (tuft, ("237A3E",)), (flower, ("FF6FA5", "FFB04A", "FF5A5A"))), (temple, waterfall)),
+    ("Slate", "Slate", ("4A3A9A", "B48AFF", "Slate"), ((shard, ("FF7AE0", "7AD8FF", "B48AFF")), (pebble, ("7E74A8", "4A3A9A")), (pebble, ("9A90C8",))), (planet, rocket)),
+    ("SmoothPlastic", "SmoothPlastic", ("14506A", "FF32C8", "SmoothPlastic"), ((bit, ("00E5E8", "FF32C8", "1E1E2C", "FFFFFF")), (bit, ("146A78", "FFFFFF"))), (screen, cubes)),
+    ("Sand", "Sand", ("FFB0D8", "FFFFFF", "Sandstone"), ((lolly, ("FF7AB8", "7AD8FF", "8AE07A")), (flower, ("FF9ECF", "FFFFFF")), (tuft, ("FF9ECF", "F2BE3E"))), (castle, rainbow)),
 ]
+
+
+# Beside the track in each valley: two wall colors, what lies on every step, the knobs on
+# the wall, the materials of the two, and how tall it all gets
+WALLS = [
+    (("B07E4C", "A06E40"), "5CC64E", "C99660", ("Rock", "Grass"), 0.55),
+    (("D98A4A", "C9783C"), "F2C06C", "E8A45C", ("Sandstone", "Sand"), 0.9),
+    (("4A343E", "3A2A32"), "6E505C", "FF8A3C", ("Basalt", "Basalt"), 1.0),
+    (("6B7A5A", "5A6A4E"), "3FA657", "849470", ("Cobblestone", "LeafyGrass"), 1.0),
+    (("5A3CB4", "4A3098"), "8A62E0", "6E4CCC", ("SmoothPlastic", "SmoothPlastic"), 1.1),
+    (("14506A", "103E58"), "00D6DC", "FF32C8", ("SmoothPlastic", "SmoothPlastic"), 1.0),
+    (("FF9ECF", "F78CC0"), "FFFFFF", "FFD0E8", ("SmoothPlastic", "SmoothPlastic"), 1.0),
+]
+
+
+def tiles(out, z0, z1, main, light, dark, look):
+    """Big square tiles, three side by side, each with a raised square in the middle."""
+    rows = round((z0 - z1) / 26)
+    long, wide = (z0 - z1) / rows, HALF * 2 / 3
+    for side in (-1, 1):
+        out.append(part("Seam", (side * wide / 2, 0.01, (z0 + z1) / 2), (1, 0.08, z0 - z1), dark, shadow=False, material=look))
+    for row in range(rows):
+        z = z0 - (row + 0.5) * long
+        if row:
+            out.append(part("Seam", (0, 0.01, z + long / 2), (HALF * 2, 0.08, 1), dark, shadow=False, material=look))
+        for k in (-1, 0, 1):
+            out.append(part("TileEdge", (k * wide, 0.01, z), (14, 0.1, 14), dark, shadow=False, material=look))
+            out.append(part("Tile", (k * wide, 0.03, z), (12, 0.16, 12), light, shadow=False, material=look))
+
+
+def terraces(out, small, n, side, z0, z1, sights):
+    """Walls that go up in steps, with things growing on them. They make room for the big sights."""
+    colors, top, knob, (wall_look, top_look), tall = WALLS[n]
+    z, k = z0 - (60 if n == 0 else 12), 0  # nothing right behind the entrance
+    while z > z1 + 24:
+        long = min(DECOR.uniform(44, 62), z - z1 - 6)
+        near = [spot for spot in sights if spot - 48 < z and spot + 48 > z - long]
+        if near:
+            z = min(near) - 48
+            continue
+        middle, front, ys = z - long / 2, HALF + 24 + DECOR.uniform(-3, 2), []
+        for step, high in enumerate((DECOR.uniform(9, 14), DECOR.uniform(23, 32), DECOR.uniform(42, 60))):
+            high *= tall
+            back = front + (16, 18, 40)[step]
+            out.append(part("Wall", (side * (front + back) / 2, high / 2, middle), (back - front, high, long + (3 - step) * 0.4), colors[(k + step) % 2], shadow=False, material=wall_look))
+            out.append(part("WallTop", (side * ((front + back) / 2 - 0.6), high, middle), (back - front + 1.4, 1.6, long + 1.6), top, shadow=False, material=top_look))
+            ys.append((high + 0.8, front))
+            if step < 2:  # rows of knobs on the front
+                floor = ys[step - 1][0] if step else 0
+                for q in range(int(long / 9)):
+                    y = floor + (high - floor) * (0.36 if q % 2 else 0.68)
+                    small.append(part("Knob", (side * front, y, z - 6 - q * 9), (1, 2.2, 3.4), knob, shadow=False, material="Neon" if n == 2 and q % 3 == 0 else "SmoothPlastic"))
+            front = back - 2
+        for q, step in enumerate((k % 2, 1 - k % 2)):
+            y, front = ys[step]
+            grown = GROWN[n][(k + q * 2 + (side > 0)) % len(GROWN[n])]
+            grown(out, side * (front + 7.4), y, middle + (q - 0.5) * long * 0.52, side, DECOR.uniform(0.8, 1.15) * (1, 1.25)[step] * (0.8 if n == 0 else 1))
+        z, k = z - long, k + 1
 
 
 def track():
     random.seed(8)
-    ground, obstacles, slow, boost, scenery, arches, small = [], [], [], [], [], [], []
-    for n, (name, start, end, main, stripe, side_color, hills, sign, kinds, (patch, patch_name)) in enumerate(ZONES):
+    ground, obstacles, slow, boost, valleys, arches = [], [], [], [], [], []
+    for n, (name, start, end, main, stripe, side_color, sign, kinds, (patch, patch_name)) in enumerate(ZONES):
         z0, z1 = -start * METER, -end * METER
         long, middle = z0 - z1, (z0 + z1) / 2
-        ground_look, side_look, hill_look, (peak, cap, peak_look), growing, sights = STYLE[n]
-        # The big sights take turns left and right, and hills make room for them
+        ground_look, side_look, (peak, cap, peak_look), growing, sights = STYLE[n]
+        scenery, small = [], []
+        # The big sights take turns left and right, and the walls make room for them
         taken = []
         z, k = z0 - 130, 0
         while z > z1 + 70:
@@ -461,9 +482,7 @@ def track():
             taken.append((side, z))
             z, k = z - DECOR.uniform(190, 240), k + 1
         ground.append(part("Ground", (0, -2, middle), (HALF * 2 + 4, 4, long), main, solid=True, shadow=False, material=ground_look))
-        for k in range(int((end - start) / 25)):
-            z = z0 - (k * 25 + 6.25) * METER
-            ground.append(part("Stripe", (0, 0.02, z), (HALF * 2 + 4, 0.08, 12.5 * METER), stripe, shadow=False, material=ground_look))
+        tiles(scenery, z0, z1, main, stripe, side_color, ground_look)
         for side in (-1, 1):
             wide = 120 if n else 312  # as wide as the start area
             ground.append(part("Side", (side * (HALF + 2 + wide / 2), -2.2, middle), (wide, 4, long), side_color, solid=True, shadow=False, material=side_look))
@@ -471,20 +490,7 @@ def track():
             for k in range(int(long / 40)):
                 ground.append(part("KerbStripe", (side * (HALF + 2.4), 0.85, z0 - 20 - k * 40), (1.7, 1.85, 18), sign, shadow=False))
             ground.append(part("Edge", (side * (HALF + 2.6), 40, middle), (2, 80, long), "FFFFFF", solid=True, clear=1, shadow=False))
-            # Rolling hills
-            z = z0 - 20
-            while z > z1 + 10:
-                w, h = random.uniform(56, 96), random.uniform(34, 78)
-                hill = oval("Hill", side * (HALF + 58 + random.uniform(0, 34)), 0, z, w, h, w * 1.1, random.choice(hills), shadow=False, material=hill_look)
-                if n and all(s != side or abs(z - spot) > 66 for s, spot in taken):  # the first valley stays flat and open
-                    scenery.append(hill)
-                    if n == 3:  # trees on top
-                        x, top = hill["properties"]["CFrame"]["CFrame"]["position"][0], h / 2
-                        for dx, dz in ((-9, 4), (7, -5)):
-                            y = top * 0.9 - 1
-                            scenery.append(post("HillTrunk", x + dx, y, z + dz, 1.8, 9, "8A5A34", shadow=False))
-                            scenery.append(oval("HillTree", x + dx, y + 13, z + dz, 12, 14, 12, DECOR.choice(("2FA25A", "3FB54A")), shadow=False, material="LeafyGrass"))
-                z -= random.uniform(44, 70)
+            terraces(scenery, small, n, side, z0, z1, [spot for s, spot in taken if s == side])
             # Peaks far behind, so the sky never starts at the edge of the ground
             z = z0 - 40
             while n and z > z1:
@@ -526,7 +532,7 @@ def track():
             for _ in range(int(long / 16)):
                 x, z, a = DECOR.uniform(-HALF + 3, HALF - 3), DECOR.uniform(z1 + 10, z0 - 10), DECOR.uniform(0, 180)
                 for k in range(3):
-                    ground.append(part("Crack", (x, 0.07, z), (0.5, 0.08, 7), "E8702C", (0, a, 0), material="Neon", shadow=False))
+                    ground.append(part("Crack", (x, 0.1, z), (0.5, 0.12, 7), "E8702C", (0, a, 0), material="Neon", shadow=False))
                     x, z, a = x + math.sin(math.radians(a)) * 5.6, z + math.cos(math.radians(a)) * 5.6, a + DECOR.uniform(-50, 50)
         # Obstacles: never two in the same spot, and always room to pass
         z = z0 - (100 if n == 0 else 56)
@@ -538,7 +544,7 @@ def track():
         z = z0 - 130
         while z > z1 + 50:
             x, w = random.choice((-1, 1)) * random.uniform(8, 24), random.uniform(17, 24)
-            slow.append(post(patch_name, x, -0.14, z, w, 0.3, patch, material="Neon" if patch_name == "Lava" else "SmoothPlastic", shadow=False))
+            slow.append(post(patch_name, x, -0.12, z, w, 0.34, patch, material="Neon" if patch_name == "Lava" else "SmoothPlastic", shadow=False))
             z -= random.uniform(150, 220)
         z = z0 - 190
         while z > z1 + 60:
@@ -549,6 +555,13 @@ def track():
                 for s in (-1, 1):
                     scenery.append(part("Arrow", (x + s * 1.6, 0.28, z + 4 - k * 4), (4.6, 0.1, 1.3), "FFFFFF", (0, s * -45 + (0 if s > 0 else 0), 0), shadow=False))
             z -= random.uniform(260, 360)
+        # Islands in the sky, on both sides and never low over the track
+        z, k = z0 - (220 if n == 0 else 90), 0
+        while z > z1 + 60:
+            side = -1 if (k + n) % 2 else 1
+            island(scenery, n, side * DECOR.uniform(44, 74), DECOR.uniform(78, 108), z, side, DECOR.uniform(0.9, 1.4))
+            z, k = z - DECOR.uniform(105, 150), k + 1
+        valleys.append(folder(f"Valley{n + 1}", [folder("Small", small), *scenery]))
         # The sign over the start of each valley
         if n:
             for side in (-1, 1):
@@ -556,9 +569,14 @@ def track():
                 arches.append(oval("Knob", side * (HALF + 5), 33, z0, 8, 8, 8, "FFFFFF"))
             arches.append(part("Board", (0, 29, z0), (HALF * 2 + 6, 9, 3), sign, children=[text_face(name.upper(), "Back", scale=16)]))
             arches.append(part("BoardTrim", (0, 34, z0), (HALF * 2 + 6, 1, 4), "FFFFFF"))
+            arches.extend(advice(n, 0, 20.4, z0 + 0.4, 50))
+        else:
+            arches.extend(advice(n, HALF + 20, 12, -46, 30))
+            for dx in (-11, 11):
+                arches.append(post("Leg", HALF + 20 + dx, 0, -47.4, 1.4, 9, "FFFFFF"))
     for m in range(50, 1600, 50):
         z = -m * METER
-        ground.append(part("Line", (0, 0.1, z), (HALF * 2 + 3, 0.1, 1), "FFFFFF", shadow=False))
+        ground.append(part("Line", (0, 0.13, z), (HALF * 2 + 3, 0.14, 1), "FFFFFF", shadow=False))
         # Text on the ground reads the right way up for someone running at it
         # Words on top of a part have their heads toward its -X side, so it is turned to read right for runners
         mark = part("Meters", (-HALF + 9, 0.12, z + 5), (7, 0.1, 15), "FFFFFF", (0, -90, 0), clear=1, shadow=False, children=[text_face(f"{m}m", "Top", scale=20)])
@@ -567,7 +585,7 @@ def track():
     arches.append(part("EndWall", (0, 24, end - 4), (HALF * 2 + 12, 48, 8), "FFC930", solid=True, children=[text_face("YOU MADE IT!", "Back", scale=14, height=0.6)]))
     ground.append(part("StartSide", (-100, -2.2, -2), (120, 4, 8), "5CC443", solid=True, shadow=False))
     ground.append(part("StartSide", (100, -2.2, -2), (120, 4, 8), "5CC443", solid=True, shadow=False))
-    return folder("Track", [folder("Ground", ground), folder("Obstacles", obstacles), folder("Slow", slow), folder("Boost", boost), folder("Scenery", [folder("Small", small), *scenery]), folder("Arches", arches)])
+    return folder("Track", [folder("Ground", ground), folder("Obstacles", obstacles), folder("Slow", slow), folder("Boost", boost), folder("Scenery", valleys), folder("Arches", arches)])
 
 
 spawn = part("Spawn", (0, 0.4, 84), (14, 0.6, 14), "FFFFFF", solid=True, clear=1, kind="SpawnLocation", shadow=False)

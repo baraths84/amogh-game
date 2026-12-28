@@ -32,6 +32,7 @@ function Sessions.note(player: Player, text: string, tone: string?)
 	Remotes.Note:FireClient(player, text, tone or "info")
 end
 
+-- The number on the screen
 function Sessions.speed(session: Session): number
 	local speed = Economy.speed(session.data.speed, session.data.rebirths)
 	return if session.passes.speed then speed * Items.SpeedTimes else speed
@@ -43,6 +44,11 @@ end
 
 function Sessions.bonus(session: Session): number
 	return Economy.bonus(session.data.tier, session.data.rebirths) * (if session.passes.money then 2 else 1)
+end
+
+-- How many studs a second they really run with empty hands
+function Sessions.running(session: Session): number
+	return Economy.running(Sessions.speed(session))
 end
 
 -- What the whole base makes in a second
@@ -116,7 +122,7 @@ end
 -- Adds a brainrot. It takes a free slot, or the place of the worst one if it's better.
 function Sessions.give(session: Session, kind: string): Data.Item?
 	local data = session.data
-	if #data.items >= Config.MaxItems then
+	if #data.items >= Economy.room(data.rebirths) then
 		-- No room at all, so the worst one is sold, which may be this one
 		local worst: Data.Item? = nil
 		for _, other in data.items do
@@ -190,7 +196,7 @@ function Sessions.push(session: Session)
 		money = data.money, speed = data.speed, strength = data.strength, backpack = data.backpack,
 		tier = data.tier, rebirths = data.rebirths, best = data.best, races = data.races, wins = data.wins,
 		items = items, holding = data.holding, found = data.found, tips = data.tips,
-		runSpeed = Sessions.speed(session), capacity = Sessions.capacity(session),
+		speedShown = Sessions.speed(session), runSpeed = Sessions.running(session), capacity = Sessions.capacity(session),
 		income = Sessions.income(session), bonus = Sessions.bonus(session), passes = session.passes, plot = session.plot,
 	})
 	local stats = session.player:FindFirstChild("leaderstats")

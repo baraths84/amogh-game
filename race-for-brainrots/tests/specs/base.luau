@@ -1,8 +1,25 @@
 -- Base, shops, rebirths, index, and every button on the screen.
 local w = newWorld({}, { friends = 3, studio = true })
 local p, root, hum = w.join(7)
+local scenery = Instance.new("Folder")
+scenery.Name, scenery.Parent = "Scenery", w.workspace.Map.Track
+for i = 1, 7 do
+	local valley = Instance.new("Folder")
+	valley.Name, valley.Parent = `Valley{i}`, scenery
+	for _ = 1, 400 do Instance.new("Part").Parent = valley end
+end
 w.client(p)
 w.run(2)
+local function valleys()
+	local out = ""
+	for i = 1, 7 do out ..= if #scenery[`Valley{i}`]:GetChildren() == 400 then "1" elseif #scenery[`Valley{i}`]:GetChildren() == 0 then "0" else "?" end
+	return out
+end
+check("only the scenery nearby is there", valleys() == "1110000")
+w.screen("Valleys").show(5) w.screen("Valleys").show(4) w.run(1)
+check("it follows you", valleys() == "0111110")
+w.screen("Valleys").show(1) w.run(1)
+check("and comes back", valleys() == "1110000")
 local s = w.session(p)
 local E, B, C, S = w.shared("Economy"), w.shared("Brainrots"), w.shared("Config"), w.server("Sessions")
 local gui = p.PlayerGui.Game
@@ -19,8 +36,8 @@ end
 check("there are 50 brainrots", #B.List == 50)
 check("six rarities", #B.Rarities == 6 and B.Rarities[4].id == "Brainrot God" and B.Rarities[6].id == "Fantastic")
 check("seven valleys", #w.shared("Zones").List == 7)
-check("slots by rebirth: 10, 15, 16, 17, 18, 23, 24, 25, 26", (function()
-	for i, n in { 10, 15, 16, 17, 18, 23, 24, 25, 26, 26 } do if E.slots(i - 1) ~= n then return false end end
+check("slots by rebirth: 10, 15, 16, 17, 18, 23, 24, 25, 26, 31... without an end", (function()
+	for i, n in { 10, 15, 16, 17, 18, 23, 24, 25, 26, 31, 32, 33, 34, 39 } do if E.slots(i - 1) ~= n then return false end end
 	return true
 end)())
 check("1.5x money per rebirth", near(E.bonus(1, 2), 2.25, 1e-9))
@@ -43,12 +60,18 @@ for _, m in { 50, 200, 400, 600, 900, 1100, 1500 } do
 end
 check("rarer with every valley", true)
 
--- Shops open by walking in
+-- Shops open by holding E at their circle
 for _, shop in { "SpeedShop", "StrengthShop" } do
 	local zone = w.workspace.Map[shop].Zone.Position
 	root.Position = Vector3.new(zone.X, zone.Y, zone.Z)
 	w.run(0.6)
-	check(shop .. " opens when you step in", gui[shop].Visible)
+	check(shop .. " stays closed when you only walk by", not gui[shop].Visible)
+	local prompt
+	for _, one in w.workspace.Map[shop].Zone:GetDescendants() do if one.Name == "Open" then prompt = one end end
+	check("its prompt says hold E", prompt.KeyboardKeyCode == Enum.KeyCode.E and prompt.HoldDuration > 0 and prompt.Enabled)
+	prompt.Triggered:Fire()
+	w.run(0.6)
+	check(shop .. " opens when you hold E", gui[shop].Visible and not prompt.Enabled)
 	S.earn(s, 1e6)
 	w.run(0.3)
 	for _, key in if shop == "SpeedShop" then { "speed" } else { "strength", "backpack" } do
@@ -73,6 +96,26 @@ for _, shop in { "SpeedShop", "StrengthShop" } do
 	root.Position = Vector3.new(0, 3, 84)
 	w.run(0.6)
 	check(shop .. " closes when you leave", not gui[shop].Visible)
+end
+-- No maximum
+do
+	local d = s.data
+	local keep = { d.money, d.speed, d.strength, d.backpack }
+	d.speed, d.strength, d.backpack, d.money = 500, 500, 0, 1e290
+	for _, key in { "speed", "strength" } do w.ask(p, "upgrade", key, 10) w.run(0.2) check(key .. " goes on past 500", d[key] == 510) end
+	for _ = 1, 4 do w.ask(p, "upgrade", "backpack", 1) w.run(0.2) end
+	check("the backpack stops at 5 brainrots", S.capacity(s) == 5)
+	check("the number keeps growing, your legs stay in control", S.speed(s) >= 530 and S.running(s) > 100 and S.running(s) < C.TopSpeed)
+	local last = 0
+	for level = 0, 3000, 50 do local now = E.running(E.speed(level, 0)) check("always a bit faster", now > last) last = now end
+	d.money, d.speed, d.strength, d.backpack = table.unpack(keep)
+end
+check("big numbers stay short", E.short(1.25e15) == "1.2Qa" and E.short(3.45e33) == "3.4Dc" and E.short(5e40) == "5.0e40")
+check("later rebirths get very hard", E.rebirthPrice(4) == 2e9 and E.rebirthPrice(12) / E.rebirthPrice(11) == 20 and E.rebirthPrice(900) < math.huge)
+for _, zone in w.shared("Zones").List do
+	local you = zone.speed * E.weightShare({ 1, 1 }, 0) * 0.92 -- a bit is lost on turns
+	local him = w.server("Husatron").speedAt(zone.from * 4 + 1) * w.server("Husatron").new(0, E.running(zone.speed)).keenness
+	check(`speed {zone.speed} outruns him in {zone.name}, and not by much`, you > him and you - him < 7)
 end
 check("strength makes a pile lighter", E.weightShare({ 1, 1, 1, 1, 1 }, 10) > E.weightShare({ 1, 1, 1, 1, 1 }, 0))
 check("five without strength is very heavy", E.weightShare({ 1, 1, 1, 1, 1 }, 0) <= 0.55)
@@ -115,7 +158,7 @@ s.data.money = 10
 press("Side", "Rebirth")
 press("Rebirth", "Go")
 check("a rebirth isn't free", s.data.rebirths == 0)
-for n = 1, 6 do
+for n = 1, 11 do
 	s.data.money = E.rebirthPrice(s.data.rebirths)
 	s.data.speed = 9
 	press("Rebirth", "Go")
@@ -129,15 +172,49 @@ for n = 1, 6 do
 end
 check("stored brainrots moved onto new slots", (function() for _, i in s.data.items do if not i.slot then return false end end return true end)())
 press("Rebirth", "Close")
+-- Every upper floor can be walked into: stairs, landing and door line up, with room for a head
+local plots = w.shared("Plots")
+local inBase = plots.place(s.plot):Inverse()
+local steps, walls = {}, {}
+for _, part in base():GetChildren() do
+	if part.ClassName ~= "Part" then continue end
+	local at = (inBase * part.CFrame).Position
+	local one = { x = at.X, y = at.Y, z = at.Z, sx = part.Size.X / 2, sy = part.Size.Y / 2, sz = part.Size.Z / 2 }
+	if part.Name == "Step" and at.X < -20 or part.Name == "Landing" then table.insert(steps, one) end
+	if part.CanCollide then table.insert(walls, one) end
+end
+local blocked, tops = 0, {}
+for _, step in steps do
+	local top = step.y + step.sy
+	tops[math.floor(top + 0.5)] = true
+	for _, wall in walls do
+		local under = wall.y - wall.sy
+		if math.abs(wall.x - step.x) < wall.sx + 1 and math.abs(wall.z - step.z) < wall.sz + 1 and under > top + 2 and under < top + 6 then blocked += 1 end
+	end
+end
+check("nothing hangs in your face on the stairs", blocked == 0)
+local reached = true
+for floor = 2, #E.floors(11) do reached = reached and tops[plots.FloorTop + (floor - 1) * plots.FloorHeight] ~= nil end
+check("the stairs reach every floor", reached)
+-- The tallest base next to another one
+local clash = 0
+for i = 1, 8 do for j = 1, 8 do if i ~= j then
+	local over = plots.place(j):Inverse() * plots.place(i)
+	for _, step in steps do
+		local at = (over * CFrame.new(step.x - step.sx, 0, step.z)).Position
+		if math.abs(at.X) < plots.Width / 2 + 2 and math.abs(at.Z) < plots.Depth / 2 + 2 then clash += 1 end
+	end
+end end end
+check("and don't run into the neighbors", clash == 0)
 -- Standing on a pad upstairs takes only that floor's money
-for _, item in s.data.items do item.cash = 100 end
+for _, item in s.data.items do item.cash = 1e12 end
 S.give(s, "bee").slot = 21
-for _, i in s.data.items do i.cash = 100 end
+for _, i in s.data.items do i.cash = 1e12 end
 local up = base().Slots:FindFirstChild("Pad21").Position
 root.Position = Vector3.new(up.X, up.Y + 3, up.Z)
 w.run(0.25)
 local paid = 0
-for _, i in s.data.items do if i.cash < 90 then paid += 1 end end
+for _, i in s.data.items do if i.cash < 9e11 then paid += 1 end end
 check("a pad upstairs pays only its own slot", paid == 1)
 root.Position = Vector3.new(0, 3, 84)
 
@@ -171,7 +248,7 @@ check("a full storage still keeps a rare one", planets == 1 and #s.data.items ==
 press("Sound") press("Sound")
 press("Tests", "Test")
 for _, name in { "money", "levels", "brainrots", "rebirth" } do press("Tests", name) end
-check("the Studio test buttons work", s.data.rebirths == 7)
+check("the Studio test buttons work", s.data.rebirths == 12)
 press("Index", "Close")
 local map = w.workspace.Map
 for _, one in { { "Speed", "SpeedShop" }, { "Strength", "StrengthShop" } } do

@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Brainrots = require(Shared:WaitForChild("Brainrots"))
+local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Bases = require(script.Parent.Bases)
 local Race = require(script.Parent.Race)
@@ -18,7 +19,7 @@ function TestMenu.start(actions: { [string]: (Sessions.Session, any, any) -> () 
 		if what == "money" then
 			Sessions.earn(session, math.max(1000, data.money * 9))
 		elseif what == "levels" then
-			data.speed, data.strength, data.backpack = math.min(45, data.speed + 8), math.min(20, data.strength + 5), math.min(7, data.backpack + 2)
+			data.speed, data.strength, data.backpack = data.speed + 8, data.strength + 5, math.min(Config.Upgrades.backpack.max, data.backpack + 1)
 			session.dirty = true
 		elseif what == "brainrots" then -- one of each rarity
 			for _, rarity in Brainrots.Rarities do

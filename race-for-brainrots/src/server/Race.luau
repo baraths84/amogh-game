@@ -67,7 +67,7 @@ local function put(player: Player, d: number, x: number)
 end
 
 function Race.carrySpeed(race: Race): number
-	return Sessions.speed(race.session) * Economy.weightShare(Economy.weights(race.carry), race.session.data.strength)
+	return Sessions.running(race.session) * Economy.weightShare(Economy.weights(race.carry), race.session.data.strength)
 end
 
 local function roller(race: Race): () -> number
@@ -113,12 +113,12 @@ function Race.begin(session: Sessions.Session): boolean
 	local start = now + Config.LineUpSeconds + Config.CountdownSeconds
 	local race: Race = {
 		session = session, start = start, pickups = {}, coming = {}, nextPickup = 1, bots = {},
-		hus = Husatron.new(start), guard = Guard.new(START_D, 0), carry = {}, best = 0, bestAt = start, caught = 0,
+		hus = Husatron.new(start, Sessions.running(session)), guard = Guard.new(START_D, 0), carry = {}, best = 0, bestAt = start, caught = 0,
 		flungUntil = 0, safeUntil = 0, boostUntil = 0, away = false, firstHome = nil, holdId = 0, holdAt = 0, random = random, over = false,
 	}
 	local roll = roller(race)
 	for i = 1, session.friends do
-		race.bots[i] = Racers.new(i, Sessions.speed(session), session.data.strength, Sessions.capacity(session), roll)
+		race.bots[i] = Racers.new(i, Sessions.running(session), session.data.strength, Sessions.capacity(session), roll)
 		race.bots[i].tripAt += start
 		race.bots[i].homeAt += start
 	end
@@ -167,8 +167,7 @@ end
 local function catch(race: Race, who: number, now: number)
 	local rules = Config.Husatron
 	local player = race.session.player
-	Husatron.celebrate(race.hus, now)
-	if who > 0 then
+	if who > 0 then -- he swings and runs on, still after the player
 		local bot = race.bots[who]
 		local lost = lose(bot.carry)
 		bot.fromD, bot.fromX = bot.d, bot.x
@@ -177,7 +176,8 @@ local function catch(race: Race, who: number, now: number)
 		Remotes.Race:FireClient(player, "caughtBot", who, #lost, bot.toD, bot.toX)
 		return
 	end
-	-- The brainrot is gone for good. Nobody gets it.
+	Husatron.celebrate(race.hus, now)
+	-- The brainrots are gone for good. Nobody gets it.
 	local lost = lose(race.carry)
 	race.caught += 1
 	local toD, toX = flungTo(race, race.guard.d)
@@ -188,7 +188,6 @@ local function catch(race: Race, who: number, now: number)
 	Guard.moved(race.guard, toD, toX, now + rules.FlingSeconds + 1.2)
 end
 
--- The player says they touched a brainrot. Only counts if they could have.
 -- Started holding E at one. Picking it up only works after holding long enough.
 function Race.hold(session: Sessions.Session, id: any)
 	local race = session.race :: Race?
@@ -197,6 +196,7 @@ function Race.hold(session: Sessions.Session, id: any)
 	end
 end
 
+-- The player says they picked one up. Only counts if they could have.
 function Race.grab(session: Sessions.Session, id: any)
 	local race = session.race :: Race?
 	if not race or race.over or type(id) ~= "number" then
@@ -225,7 +225,7 @@ function Race.grab(session: Sessions.Session, id: any)
 	Remotes.Race:FireClient(session.player, "carry", race.carry)
 end
 
--- Throws one away to run faster. If the Husatron is near, he stops to eat it.
+-- Throws one away to run faster
 function Race.toss(session: Sessions.Session, index: any)
 	local race = session.race :: Race?
 	local now = Workspace:GetServerTimeNow()
@@ -233,9 +233,8 @@ function Race.toss(session: Sessions.Session, index: any)
 		return
 	end
 	local kind = table.remove(race.carry, index) :: string
-	local fooled = Husatron.bait(race.hus, now, race.guard.d - 5, race.guard.x)
 	Remotes.Race:FireClient(session.player, "carry", race.carry)
-	Remotes.Race:FireClient(session.player, "tossed", kind, race.guard.d - 5, race.guard.x, fooled)
+	Remotes.Race:FireClient(session.player, "tossed", kind, race.guard.d - 5, race.guard.x)
 end
 
 -- Walked back out through the entrance. The race is over for them, without a prize,
@@ -305,7 +304,7 @@ end
 
 local function snapshot(race: Race)
 	local hus = race.hus
-	local out = { math.floor(hus.d * 10) / 10, math.floor(hus.x * 10) / 10, table.find(Husatron.Modes, hus.mode) :: number, hus.target, math.floor(hus.speed) }
+	local out = { math.floor(hus.d * 10) / 10, math.floor(hus.x * 10) / 10, table.find(Husatron.Modes, hus.mode) :: number, math.floor(hus.speed) }
 	for _, bot in race.bots do
 		table.insert(out, math.floor(bot.d * 10) / 10)
 		table.insert(out, math.floor(bot.x * 10) / 10)
@@ -374,16 +373,13 @@ local function step(race: Race, now: number, dt: number)
 	end
 	local hus = race.hus
 	for _, bot in race.bots do
-		local chased = hus.mode == "chase" and hus.target == bot.index and bot.d - hus.d < 70
+		local chased = hus.mode == "chase" and bot.d > hus.d and bot.d - hus.d < 70 and math.abs(bot.x - hus.x) < 12
 		Racers.step(bot, now, dt, race.pickups, chased, roll, function(who, pickup)
 			table.insert(who.carry, pickup.kind)
 			taken(race, pickup, who.index)
 		end)
 		if bot.state == "home" and not bot.told then
 			bot.told = true
-			if hus.target == bot.index then
-				hus.target = 0
-			end
 			Remotes.Race:FireClient(session.player, "botHome", bot.index, race.firstHome == nil)
 			race.firstHome = race.firstHome or bot.index
 		end
@@ -392,7 +388,7 @@ local function step(race: Race, now: number, dt: number)
 	for i, bot in race.bots do
 		runners[i] = bot :: any
 	end
-	Husatron.step(hus, now, dt, runners, #race.bots, roll, function(who)
+	Husatron.step(hus, now, dt, runners, #race.bots, function(who)
 		catch(race, who, now)
 	end)
 	snapshot(race)

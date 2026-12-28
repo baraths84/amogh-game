@@ -24,7 +24,11 @@ local Config = {
 	-- Running
 	BaseSpeed = 20, -- studs a second with no upgrades
 	SpeedPerLevel = 1,
-	MaxSpeed = 82,
+	-- Speed has no maximum. Up to EasySpeed every point is a stud a second. After that
+	-- each point adds less to how fast you really run, never quite reaching TopSpeed,
+	-- because nobody could steer around a fence any faster.
+	EasySpeed = 80,
+	TopSpeed = 130,
 	MinSpeedShare = 0.35, -- never slower than this, however much you carry
 	-- The HUSS: a quick burst sideways, or forward if you run straight
 	DashStuds = 28,
@@ -34,7 +38,7 @@ local Config = {
 	BoostSeconds = 1.6,
 	SlowTimes = 0.6, -- speed in mud, sand and lava
 
-	-- The Husatron. Its speed depends on how far its target has run.
+	-- The Husatron. Its speed depends on how far you have run.
 	Husatron = {
 		Bands = {
 			{ from = 0, speed = 14, name = "SLOW" },
@@ -45,6 +49,7 @@ local Config = {
 			{ from = 1000, speed = 50, name = "NIGHTMARE" },
 			{ from = 1300, speed = 57, name = "NIGHTMARE" },
 		},
+		KeepsUpFrom = 75, -- if you run faster than this, he gets faster by the same share
 		StartBehind = 32, -- studs outside the entrance, where he waits
 		Sleeps = 4, -- seconds before he sets off
 		CatchReach = 8,
@@ -59,20 +64,15 @@ local Config = {
 		FlingMax = 80,
 		FlingSeconds = 1.5,
 		Takes = math.huge, -- brainrots lost per catch, newest first. math.huge is all of them
-		SnackSeconds = 2.8, -- how long a tossed brainrot keeps it busy
-		SnackReach = 200,
-		BotChance = 0.4, -- how often it goes after a bot instead of you
-		RethinkSeconds = 9,
 		Calls = { "TUNG!", "TUNG TUNG!", "TUNG TUNG TUNG!" }, -- what he shouts
 	},
 
 	-- Your base. Floor 1 has 10 slots, all open from the start. Rebirth 1 opens floor 2
 	-- with one side of 5; the next three rebirths each open a slot on the side with the
-	-- door. Rebirth 5 opens floor 3 the same way.
+	-- door. Rebirth 5 opens floor 3 the same way, and so on without an end.
 	FirstFloorSlots = 10,
 	WholeSideSlots = 5,
 	DoorSideSlots = 3,
-	MaxFloors = 3,
 	-- Paid looks for the base. Each one makes everything in it earn more.
 	BaseTiers = {
 		{ name = "Gray Base", bonus = 1, price = 0 },
@@ -81,22 +81,25 @@ local Config = {
 		{ name = "Gold Base", bonus = 2, price = 12e7 },
 		{ name = "Cosmic Base", bonus = 3, price = 25e9 },
 	},
-	MaxItems = 120, -- brainrots one player can own
+	MaxItems = 120, -- brainrots one player can own...
+	SpareItems = 60, -- ...or this many more than there are slots, if that is more
 	SellSeconds = 60, -- selling pays this many seconds of income
 	OfflineHours = 2,
 	OfflineShare = 0.5,
 
-	-- Upgrades: price = first * growth ^ level
+	-- Upgrades: price = first * growth ^ level. Without a max they go on forever.
 	Upgrades = {
-		speed = { max = 45, first = 15, growth = 1.507 },
-		strength = { max = 20, first = 60, growth = 2.45 },
-		backpack = { max = 7, first = 500, growth = 13 },
+		speed = { first = 15, growth = 1.507 },
+		strength = { first = 60, growth = 2.45 },
+		backpack = { max = 2, first = 500, growth = 13 },
 	},
 	StartBackpack = 3,
 
 	Rebirth = {
 		first = 2e5,
-		growth = 10,
+		growth = 10, -- each one costs this many times more than the last...
+		laterFrom = 8, -- ...and from this many on, it gets very hard
+		laterGrowth = 20,
 		money = 1.5, -- 1.5x money each time
 		speed = 0.03, -- +3% speed each, up to 10
 		luck = 0.05, -- +5% better finds each, up to 10

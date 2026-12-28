@@ -82,7 +82,7 @@ end
 hum.MoveDirection = Vector3.new(0, 0, -1)
 w.run(8, nil, root, hum)
 check("a bot runs home with its brainrots", r.bots[1].state == "home" and r.firstHome == 1)
-check("and is off the track", w.screen("RaceView") ~= nil and r.hus.target ~= 1)
+check("and is off the track", w.screen("RaceView") ~= nil)
 r.carry = { "egg" }
 hum.MoveDirection = Vector3.new(0, 0, 1)
 w.run(20, function() return if s.race then nil else "stop" end, root, hum)

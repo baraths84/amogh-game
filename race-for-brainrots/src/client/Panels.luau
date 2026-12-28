@@ -172,7 +172,7 @@ local function buildIndex()
 				found += 1
 			end
 		end
-		count.Text = if tab == "All" then `{found}/{#Brainrots.List} found` else `{#state.items}/{Config.MaxItems}`
+		count.Text = if tab == "All" then `{found}/{#Brainrots.List} found` else `{#state.items}/{Economy.room(state.rebirths)}`
 		if tab == "All" and drawnAll ~= tostring(found) then
 			drawnAll = tostring(found)
 			clear(all)
@@ -262,7 +262,7 @@ local function buildRebirth()
 		local price = Economy.rebirthPrice(state.rebirths)
 		local share = math.clamp(state.money / price, 0, 1)
 		local function nice(value: number): string
-			return (string.gsub(string.format("%.2f", value), "%.?0+$", ""))
+			return if value >= 1000 then Economy.short(value) else (string.gsub(string.format("%.2f", value), "%.?0+$", ""))
 		end
 		times.Text = `{nice(Config.Rebirth.money ^ state.rebirths)}x  >  {nice(Config.Rebirth.money ^ (state.rebirths + 1))}x money`
 		local slots = Economy.slots(state.rebirths + 1) - Economy.slots(state.rebirths)
@@ -285,6 +285,7 @@ local function buildRebirth()
 end
 
 -- THE SHOPS
+local SHOP_REACH = 11 -- studs from the middle of its circle
 local ROW = 116
 type Row = { key: string, title: string, count: number, icon: string?, now: (State.State, number) -> number }
 local function buildShop(name: string, title: string, icon: string, rows: { Row }, extras: { string })
@@ -329,14 +330,12 @@ local function buildShop(name: string, title: string, icon: string, rows: { Row 
 		buy.Activated:Connect(function()
 			Ask:FireServer("upgrade", row.key, row.count)
 		end)
-		local pink: TextButton? = nil
 		if robux then
 			local new = Ui.button("Robux", `\u{E002} {product.robux}`, UDim2.new(1, -14, 1, -7), UDim2.fromOffset(188, 42), Vector2.new(1, 1), Color3.fromRGB(255, 84, 214), box, 28)
 			Ui.text("Plus", "+10", UDim2.new(1, -40, 0, -10), UDim2.fromOffset(56, 26), 21, new)
 			new.Activated:Connect(function()
 				Ask:FireServer("buy", row.key .. "10")
 			end)
-			pink = new
 			task.spawn(function() -- Roblox knows the real price
 				if product.id == 0 then
 					return
@@ -352,14 +351,14 @@ local function buildShop(name: string, title: string, icon: string, rows: { Row 
 		table.insert(draws, function(state: State.State)
 			local level = (state :: any)[row.key]
 			local price = Economy.upgradesPrice(row.key, level, row.count)
-			local most = (Config.Upgrades :: any)[row.key].max
-			from.Text = tostring(row.now(state, level))
-			to.Text = tostring(row.now(state, math.min(most, level + row.count)))
+			local function show(at: number): string
+				local value = row.now(state, at)
+				return if value >= 10000 then Economy.short(value) else tostring(value)
+			end
+			from.Text = show(level)
+			to.Text = show(if price then level + row.count else level)
 			Ui.say(buy, if price then `${Economy.short(price)}` else "MAX")
 			buy.BackgroundColor3 = if price and state.money >= price then Ui.Green else Ui.Grey
-			if pink then
-				pink.BackgroundColor3 = if level + 10 <= most then Color3.fromRGB(255, 84, 214) else Ui.Grey
-			end
 		end)
 	end
 	for i, key in extras do
@@ -556,11 +555,34 @@ function Panels.start()
 			end
 		end
 	end)
-	-- Step on a shop's circle to open it, step off to close it
+	-- Hold E at a shop's circle to open it, walk off to close it
 	local map = Workspace:WaitForChild("Map")
 	local zones: { [string]: BasePart } = {}
-	for _, name in { "SpeedShop", "StrengthShop" } do
-		zones[name] = map:WaitForChild(name):WaitForChild("Zone") :: BasePart
+	local prompts: { [string]: ProximityPrompt } = {}
+	local shops: { [string]: string } = { SpeedShop = "Buy speed", StrengthShop = "Buy strength" }
+	for name, words in shops do
+		local zone = map:WaitForChild(name):WaitForChild("Zone") :: BasePart
+		local spot = Instance.new("Attachment")
+		spot.Position = Vector3.new(0, -1, 0)
+		spot.Parent = zone
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "Open"
+		prompt.ActionText, prompt.ObjectText = words, ""
+		prompt.KeyboardKeyCode = Enum.KeyCode.E
+		prompt.HoldDuration = 0.35
+		prompt.MaxActivationDistance = SHOP_REACH - 2
+		prompt.RequiresLineOfSight = false
+		prompt.PromptShown:Connect(function()
+			Hud.offer(prompt, "HOLD TO\nSHOP")
+		end)
+		prompt.PromptHidden:Connect(function()
+			Hud.offer(nil)
+		end)
+		prompt.Triggered:Connect(function()
+			Panels.show(name)
+		end)
+		prompt.Parent = spot
+		zones[name], prompts[name] = zone, prompt
 	end
 	local inside: string? = nil
 	local waited = 0
@@ -572,18 +594,17 @@ function Panels.start()
 		waited = 0
 		local root = Runner.body()
 		local now: string? = nil
-		if root and not Runner.racing then
-			for name, zone in zones do
+		for name, zone in zones do
+			prompts[name].Enabled = open ~= name and not Runner.racing
+			if root and not Runner.racing then
 				local gap = root.Position - zone.Position
-				if gap.X * gap.X + gap.Z * gap.Z < (zone.Size.X / 2) ^ 2 and math.abs(gap.Y) < zone.Size.Y then
+				if gap.X * gap.X + gap.Z * gap.Z < SHOP_REACH ^ 2 and math.abs(gap.Y) < zone.Size.Y then
 					now = name
 				end
 			end
 		end
 		if now ~= inside then
-			if now then
-				Panels.show(now)
-			elseif open == inside then
+			if inside and open == inside then
 				Panels.close()
 			end
 			inside = now

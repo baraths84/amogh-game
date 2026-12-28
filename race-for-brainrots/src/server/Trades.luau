@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Economy = require(Shared:WaitForChild("Economy"))
 local Bases = require(script.Parent.Bases)
 local Sessions = require(script.Parent.Sessions)
 
@@ -91,7 +92,7 @@ local function swap(trade: Trade)
 				return
 			end
 		end
-		if #side.session.data.items - #side.offer + #other.offer > Config.MaxItems then
+		if #side.session.data.items - #side.offer + #other.offer > Economy.room(side.session.data.rebirths) then
 			Trades.stop(side.session.player, `{side.session.player.DisplayName} has no room for that`)
 			return
 		end

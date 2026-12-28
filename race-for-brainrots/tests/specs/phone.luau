@@ -15,6 +15,12 @@ for player, session in w.server("Sessions").all do w.server("Race").begin(sessio
 w.run(6.5)
 check("eight races at once", w.session(p).race ~= nil)
 check("the HUSS button is there", gui.Dash.Visible)
+local prompt
+for _, one in w.workspace.Map.SpeedShop:GetDescendants() do if one.Name == "Open" then prompt = one end end
+prompt.PromptShown:Fire()
+check("a phone gets a button to hold at a shop", gui.Hold.Visible and gui.Hold.Words.Text == "HOLD TO\nSHOP")
+prompt.PromptHidden:Fire()
+check("which goes away again", not gui.Hold.Visible)
 hum.MoveDirection = Vector3.new(1, 0, 0)
 local x = root.Position.X
 gui.Dash.Activated:Fire()

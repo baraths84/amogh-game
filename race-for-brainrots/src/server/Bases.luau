@@ -87,7 +87,7 @@ local function buildFloor(model: Model, frame: CFrame, floor: number, floors: nu
 			part(model, frame, "Pillar", Vector3.new(x * (wide / 2 - 1.2), top + (tall - 1) / 2, z * (deep / 2 - 1.2)), Vector3.new(2.4, tall - 1, 2.4), style.wall, true)
 		end
 		-- The wall by the stairs has a gap for the door
-		local doorZ = if x < 0 and floor == 2 then -10 elseif x < 0 and floor >= 3 then 16 else nil
+		local doorZ = if x < 0 and floor >= 2 then Plots.door(floor) else nil
 		local spans = { { -deep / 2 + 2.4, deep / 2 - 2.4 } }
 		if doorZ then
 			spans = { { -deep / 2 + 2.4, doorZ - 3.5 }, { doorZ + 3.5, deep / 2 - 2.4 } }
@@ -113,23 +113,30 @@ local function buildFloor(model: Model, frame: CFrame, floor: number, floors: nu
 	end
 end
 
--- Stairs up the outside: a ramp to the next floor's door, with a landing
-local function buildStairs(model: Model, frame: CFrame, floor: number, style: any)
+-- Stairs up the outside to this floor's door, with a landing. From floor 4 on they go
+-- back and forth in two lanes, so nobody bumps into the stairs above.
+local function buildStairs(model: Model, frame: CFrame, floor: number, floors: number, style: any)
 	local from = Plots.FloorTop + (floor - 2) * Plots.FloorHeight
 	local x = -Plots.Width / 2 - 3.6
-	local startZ, endZ, landing = -36, -14, -10
-	if floor >= 3 then
-		startZ, endZ, landing = -6, 12, 16
+	local outer = x - 7.2
+	local landing = Plots.door(floor)
+	local startZ, endZ = -36, -14
+	if floor > 2 then
+		startZ, endZ = if floor % 2 == 1 then -6 else 12, if floor % 2 == 1 then 12 else -6
 	end
+	local lane = if floor > 2 and floor % 2 == 0 then outer else x
+	-- Wide enough for both lanes where someone changes from one to the other
+	local both = floor > 2 and (floor % 2 == 0 or floor < floors)
+	local landingX, landingWide, edge = if both then (x + outer) / 2 else x, if both then 14.4 else 7.2, if both then outer else x
 	local steps = 14
 	for step = 1, steps do
 		local z = startZ + (endZ - startZ) * (step - 0.5) / steps
 		local height = Plots.FloorHeight * step / steps
-		part(model, frame, "Step", Vector3.new(x, from + height - 0.5, z), Vector3.new(7, 1, math.abs(endZ - startZ) / steps + 0.6), style.wall, true)
+		part(model, frame, "Step", Vector3.new(lane, from + height - 0.5, z), Vector3.new(7, 1, math.abs(endZ - startZ) / steps + 0.6), style.wall, true)
 	end
-	part(model, frame, "Landing", Vector3.new(x, from + Plots.FloorHeight - 0.5, landing), Vector3.new(7.2, 1, 8.4), style.wall, true)
-	part(model, frame, "StairRail", Vector3.new(x - 3.4, from + Plots.FloorHeight + 1.4, landing), Vector3.new(0.4, 2.8, 8.4), style.trim, true)
-	part(model, frame, "StairPost", Vector3.new(x - 2.6, (from + Plots.FloorHeight) / 2, landing), Vector3.new(1.4, from + Plots.FloorHeight - 1, 1.4), style.wall, true)
+	part(model, frame, "Landing", Vector3.new(landingX, from + Plots.FloorHeight - 0.5, landing), Vector3.new(landingWide, 1, 8.4), style.wall, true)
+	part(model, frame, "StairRail", Vector3.new(edge - 3.4, from + Plots.FloorHeight + 1.4, landing), Vector3.new(0.4, 2.8, 8.4), style.trim, true)
+	part(model, frame, "StairPost", Vector3.new(edge - 2.6, (from + Plots.FloorHeight) / 2, landing + 3), Vector3.new(1.4, from + Plots.FloorHeight - 1, 1.4), style.wall, true)
 end
 
 function Bases.build(session: Sessions.Session)
@@ -148,7 +155,7 @@ function Bases.build(session: Sessions.Session)
 	for floor = 1, #open do
 		buildFloor(model, frame, floor, #open, style)
 		if floor > 1 then
-			buildStairs(model, frame, floor, style)
+			buildStairs(model, frame, floor, #open, style)
 		end
 	end
 	-- The green mat in front
@@ -191,19 +198,23 @@ function Bases.build(session: Sessions.Session)
 	slots.Name = "Slots"
 	slots.Parent = model
 	local count = Economy.slots(data.rebirths)
-	for index, spot in Plots.Spots do
-		if spot.floor <= #open then
-			local isOpen = index <= count
-			local slab = part(slots, frame, `Slot{index}`, spot.slot + Vector3.new(0, 0.2, 0), Vector3.new(7.6, 0.4, 7.6), if isOpen then rgb(206, 212, 226) else rgb(82, 84, 96), false)
-			slab:SetAttribute("Index", index)
-			slab:SetAttribute("Open", isOpen)
-			slab:SetAttribute("Side", spot.side)
-			if isOpen then
-				local pad = part(slots, frame, `Pad{index}`, spot.pad + Vector3.new(0, 0.15, 0), Vector3.new(Plots.PadSize, 0.3, Plots.PadSize), GREEN, false)
-				pad.CFrame *= READ
-				pad:SetAttribute("Index", index)
-			end
+	local index = 1
+	while true do
+		local spot = Plots.spot(index)
+		if spot.floor > #open then
+			break
 		end
+		local isOpen = index <= count
+		local slab = part(slots, frame, `Slot{index}`, spot.slot + Vector3.new(0, 0.2, 0), Vector3.new(7.6, 0.4, 7.6), if isOpen then rgb(206, 212, 226) else rgb(82, 84, 96), false)
+		slab:SetAttribute("Index", index)
+		slab:SetAttribute("Open", isOpen)
+		slab:SetAttribute("Side", spot.side)
+		if isOpen then
+			local pad = part(slots, frame, `Pad{index}`, spot.pad + Vector3.new(0, 0.15, 0), Vector3.new(Plots.PadSize, 0.3, Plots.PadSize), GREEN, false)
+			pad.CFrame *= READ
+			pad:SetAttribute("Index", index)
+		end
+		index += 1
 	end
 	models[session.plot] = model
 	Bases.show(session)
@@ -221,7 +232,7 @@ function Bases.empty(plot: number)
 	model.Name = `Base{plot}`
 	buildFloor(model, frame, 1, 1, style)
 	for index = 1, Config.FirstFloorSlots do
-		local spot = Plots.Spots[index]
+		local spot = Plots.spot(index)
 		part(model, frame, "Slab", spot.slot + Vector3.new(0, 0.2, 0), Vector3.new(7.6, 0.4, 7.6), rgb(206, 212, 226), false)
 		part(model, frame, "Mat", spot.pad + Vector3.new(0, 0.15, 0), Vector3.new(Plots.PadSize, 0.3, Plots.PadSize), GREEN, false)
 	end
@@ -321,7 +332,7 @@ function Bases.stand(session: Sessions.Session, at: Vector3)
 		return
 	end
 	for index, item in Sessions.bySlot(session) do
-		local pad = Plots.Spots[index].pad
+		local pad = Plots.spot(index).pad
 		if item.cash >= 1 and math.abs(spot.X - pad.X) < Plots.PadSize / 2 + 0.6 and math.abs(spot.Z - pad.Z) < Plots.PadSize / 2 + 0.6 and spot.Y > pad.Y - 1.5 and spot.Y < pad.Y + 6 then
 			local amount = Sessions.cashIn(session, item)
 			Remotes.Race:FireClient(session.player, "cash", index, amount)

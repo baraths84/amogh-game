@@ -10,10 +10,20 @@ function Economy.meters(z: number): number
 	return math.clamp(-z / Config.StudsPerMeter, 0, Config.TrackMeters)
 end
 
--- How fast someone runs with empty hands
+-- The speed number on the screen. It has no maximum.
 function Economy.speed(level: number, rebirths: number): number
 	local bonus = 1 + Config.Rebirth.speed * math.min(rebirths, 10)
-	return math.min(Config.MaxSpeed, (Config.BaseSpeed + Config.SpeedPerLevel * level) * bonus)
+	return (Config.BaseSpeed + Config.SpeedPerLevel * level) * bonus
+end
+
+-- How many studs a second that really is, with empty hands
+function Economy.running(speed: number): number
+	local extra = speed - Config.EasySpeed
+	if extra <= 0 then
+		return speed
+	end
+	local room = Config.TopSpeed - Config.EasySpeed
+	return Config.EasySpeed + room * extra / (extra + room * 2)
 end
 
 function Economy.capacity(level: number): number
@@ -54,6 +64,7 @@ function Economy.bonus(tier: number, rebirths: number): number
 end
 
 local function round(price: number): number
+	price = math.min(price, 1e300) -- numbers end soon after that
 	local size = 10 ^ math.max(0, math.floor(math.log10(price)) - 1)
 	return math.floor(price / size + 0.5) * size
 end
@@ -61,7 +72,7 @@ end
 -- The price of the next level, or nil if there isn't one
 function Economy.upgradePrice(which: string, level: number): number?
 	local upgrade = (Config.Upgrades :: any)[which]
-	return if level >= upgrade.max then nil else round(upgrade.first * upgrade.growth ^ level)
+	return if upgrade.max and level >= upgrade.max then nil else round(upgrade.first * upgrade.growth ^ level)
 end
 
 -- What several levels cost together, or nil if there aren't that many left
@@ -81,7 +92,7 @@ end
 function Economy.floors(rebirths: number): { number }
 	local out = { Config.FirstFloorSlots }
 	local left = rebirths
-	while left > 0 and #out < Config.MaxFloors do
+	while left > 0 do
 		table.insert(out, Config.WholeSideSlots + math.min(left - 1, Config.DoorSideSlots))
 		left -= 1 + Config.DoorSideSlots
 	end
@@ -96,13 +107,20 @@ function Economy.slots(rebirths: number): number
 	return total
 end
 
+-- How many brainrots fit in base and storage together
+function Economy.room(rebirths: number): number
+	return math.max(Config.MaxItems, Economy.slots(rebirths) + Config.SpareItems)
+end
+
 function Economy.basePrice(tier: number): number?
 	local after = Config.BaseTiers[tier + 1]
 	return if after then after.price else nil
 end
 
 function Economy.rebirthPrice(rebirths: number): number
-	return round(Config.Rebirth.first * Config.Rebirth.growth ^ rebirths)
+	local rules = Config.Rebirth
+	local later = math.max(0, rebirths - rules.laterFrom)
+	return round(rules.first * rules.growth ^ (rebirths - later) * rules.laterGrowth ^ later)
 end
 
 -- Money for finishing a race. Farther and faster is better.
@@ -137,10 +155,13 @@ function Economy.find(meters: number, luck: number, roll: () -> number): string
 	return kinds[math.min(#kinds, 1 + math.floor(roll() * #kinds))].id
 end
 
-local ENDINGS = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx" }
+local ENDINGS = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc" }
 function Economy.short(amount: number): string
 	local step = 1
 	amount = math.floor(amount)
+	if amount >= 1000 ^ #ENDINGS then -- past the names
+		return (string.gsub(string.format("%.1e", amount), "e%+", "e"))
+	end
 	while amount >= 1000 and step < #ENDINGS do
 		amount /= 1000
 		step += 1

@@ -4,6 +4,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -14,11 +15,16 @@ local Rig = require(script.Parent.Rig)
 local Ui = require(script.Parent.Ui)
 
 local MOVING = 90 -- studs. Farther ones stand still, which costs nothing
+-- Bases can get very tall, so only the brainrots nearest to you are drawn
+local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local MOST, REACH = if phone then 30 else 80, if phone then 110 else 220
+local PER_LOOK = 8 -- new ones at a time, so nothing stutters
 
 type Shown = { slab: BasePart, kind: string, rig: Rig.Rig, at: CFrame, seed: number }
 
 local Displays = {}
 local shown: { [BasePart]: Shown } = {}
+local slabs: { [BasePart]: boolean } = {} -- every open slot in every base
 
 local function tag(kind: string, income: number, height: number, parent: BasePart): BillboardGui
 	local one = Brainrots.ById[kind]
@@ -69,22 +75,57 @@ local function drop(slab: BasePart)
 	end
 end
 
+local function stand(slab: BasePart, kind: string)
+	local index = slab:GetAttribute("Index") :: number
+	local rig = Rig.new(Looks.get(kind), slab, 1.05)
+	-- They look across the carpet, toward whoever walks in
+	local inward = if (slab:GetAttribute("Side") :: number? or 1) > 0 then math.pi / 2 else -math.pi / 2
+	local at = slab.CFrame * CFrame.new(0, 0.2, 0) * CFrame.Angles(0, inward, 0)
+	shown[slab] = { slab = slab, kind = kind, rig = rig, at = at, seed = index * 1.7 }
+	Rig.pose(rig, at, {})
+	tag(kind, slab:GetAttribute("Income") :: number? or 0, rig.height, slab)
+end
+
+-- Draws the ones that came near and takes away the ones that are far now
+local function look(from: Vector3)
+	local near: { { slab: BasePart, far: number } } = {}
+	for slab in slabs do
+		local far = (slab.Position - from).Magnitude
+		if far < REACH and slab:GetAttribute("Kind") then
+			table.insert(near, { slab = slab, far = far })
+		end
+	end
+	table.sort(near, function(a, b)
+		return a.far < b.far
+	end)
+	local keep: { [BasePart]: boolean } = {}
+	for i = 1, math.min(MOST, #near) do
+		keep[near[i].slab] = true
+	end
+	for slab in table.clone(shown) do
+		if not keep[slab] then
+			drop(slab)
+		end
+	end
+	local new = 0
+	for _, one in near do
+		if keep[one.slab] and not shown[one.slab] and new < PER_LOOK then
+			new += 1
+			stand(one.slab, one.slab:GetAttribute("Kind") :: string)
+		end
+	end
+end
+
 local function draw(slab: BasePart)
 	local kind = slab:GetAttribute("Kind") :: string?
 	local index = slab:GetAttribute("Index") :: number
 	local old = shown[slab]
-	if not old or old.kind ~= kind then
+	if old and old.kind ~= kind then
 		drop(slab)
 		if kind then
-			local rig = Rig.new(Looks.get(kind), slab, 1.05)
-			-- They look across the carpet, toward whoever walks in
-			local inward = if (slab:GetAttribute("Side") :: number? or 1) > 0 then math.pi / 2 else -math.pi / 2
-			local at = slab.CFrame * CFrame.new(0, 0.2, 0) * CFrame.Angles(0, inward, 0)
-			shown[slab] = { slab = slab, kind = kind, rig = rig, at = at, seed = index * 1.7 }
-			Rig.pose(rig, at, {})
-			tag(kind, slab:GetAttribute("Income") :: number? or 0, rig.height, slab)
+			stand(slab, kind)
 		end
-	elseif kind then -- the same one, but it may earn more now
+	elseif old then -- the same one, but it may earn more now
 		local label = slab:FindFirstChild("Tag")
 		local income = slab:GetAttribute("Income") :: number? or 0
 		if label then
@@ -105,7 +146,7 @@ end
 
 local function lock(slab: BasePart)
 	local index, rebirths = slab:GetAttribute("Index") :: number, 0
-	while Economy.slots(rebirths) < index and rebirths < 100 do
+	while Economy.slots(rebirths) < index do
 		rebirths += 1
 	end
 	local gui = Instance.new("BillboardGui")
@@ -137,7 +178,9 @@ local function onSlab(slab: BasePart)
 			end)
 		end
 	end)
+	slabs[slab] = true
 	slab.Destroying:Connect(function()
+		slabs[slab] = nil
 		drop(slab)
 	end)
 	draw(slab)
@@ -196,12 +239,17 @@ function Displays.start()
 		local rig = Rig.new(Looks.racer(if i == 1 then 1 else 9), Workspace, 1.35)
 		table.insert(keepers, { rig = rig, at = CFrame.new(spot.Position) * CFrame.Angles(0, math.pi, 0) })
 	end
+	local lookAt = 0
 	RunService.PreRender:Connect(function()
 		local camera = Workspace.CurrentCamera
 		if not camera or Players.LocalPlayer:GetAttribute("Racing") then
 			return
 		end
 		local from, time = camera.CFrame.Position, os.clock()
+		if time > lookAt then
+			lookAt = time + 0.25
+			look(from)
+		end
 		for _, one in shown do
 			if (one.at.Position - from).Magnitude < MOVING then
 				Rig.pose(one.rig, one.at, Rig.idle(time + one.seed))

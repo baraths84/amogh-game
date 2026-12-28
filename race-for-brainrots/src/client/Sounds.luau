@@ -25,7 +25,6 @@ local KITS: { [string]: { Layer } } = {
 	Tung = { layer("bass", "action_jump_land", 0.9, 1.12, 8, -16), layer("snap", "action_footsteps_plastic", 0.22, 0.42, 6, -14) },
 	Bonk = { layer("collide", "action_jump_land", 0.6, 0.8, 8, -6), layer("snap", "action_jump_land", 0.6, 0.55, 4, 0), layer("bass", "action_jump_land", 1, 0.7, 8, -10) },
 	Whoosh = { layer("swordlunge", "action_falling", 0.5, 0.7, -8, -2) },
-	Munch = { layer("snap", "action_footsteps_plastic", 0.4, 0.7, 0, -6) },
 	Land = { layer("collide", "action_jump_land", 0.6, 0.45, 10, -14), layer("bass", "action_jump_land", 0.9, 0.45, 8, -20) },
 }
 

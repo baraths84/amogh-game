@@ -3,7 +3,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
-local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -16,6 +15,7 @@ local Panels = require(script.Panels)
 local RaceView = require(script.RaceView)
 local Runner = require(script.Runner)
 local Skies = require(script.Skies)
+local Valleys = require(script.Valleys)
 local Sounds = require(script.Sounds)
 local State = require(script.State)
 local Ui = require(script.Ui)
@@ -34,17 +34,7 @@ Arrow.start(Ui.Font)
 Displays.start()
 RaceView.begin()
 Skies.show(1)
--- Phones and tablets do without the grass blades and pebbles, and run smoother
-if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
-	task.spawn(function()
-		local track = Workspace:WaitForChild("Map"):WaitForChild("Track")
-		local scenery = track:WaitForChild("Scenery", 20)
-		local small = scenery and scenery:WaitForChild("Small", 20)
-		if small then
-			small:Destroy()
-		end
-	end)
-end
+task.spawn(Valleys.start);
 
 (Remotes:WaitForChild("State") :: RemoteEvent).OnClientEvent:Connect(State.set);
 (Remotes:WaitForChild("Note") :: RemoteEvent).OnClientEvent:Connect(Hud.toast)

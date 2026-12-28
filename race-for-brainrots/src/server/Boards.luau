@@ -10,13 +10,14 @@ local Sessions = require(script.Parent.Sessions)
 
 local ROWS = 10
 local EVERY = 90
+local DIGITS = 1e12
 
 type Board = { name: string, store: OrderedDataStore?, score: (Sessions.Session) -> number, show: (number) -> string }
 
 local function board(name: string, score: (Sessions.Session) -> number, show: (number) -> string): Board
 	local store: OrderedDataStore? = nil
 	pcall(function()
-		store = DataStoreService:GetOrderedDataStore(`Board_{name}`)
+		store = DataStoreService:GetOrderedDataStore(`Board2_{name}`)
 	end)
 	return { name = name, store = store, score = score, show = show }
 end
@@ -30,10 +31,11 @@ local function count(found: { [string]: boolean }): number
 end
 
 local BOARDS = {
+	-- Roblox can't store numbers this big in a list, so it keeps how many digits they have
 	board("Money", function(s)
-		return s.data.earned
+		return math.log10(1 + s.data.earned) * DIGITS
 	end, function(n)
-		return "$" .. Economy.short(n)
+		return "$" .. Economy.short(10 ^ (n / DIGITS) - 0.5)
 	end),
 	board("Distance", function(s)
 		return s.data.best

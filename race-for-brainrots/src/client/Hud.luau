@@ -19,11 +19,11 @@ local Ui = require(script.Parent.Ui)
 
 local Ask = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Ask") :: RemoteEvent
 local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local TIP_Y = if touch then -60 else 40 -- above the buttons on a phone
 
 local Hud = {}
 Hud.gui = nil :: any
 Hud.onButton = {} :: { [string]: () -> () }
-Hud.onHold = function(_down: boolean) end
 
 local TOP, LEFT = Vector2.new(0.5, 0), Vector2.new(0, 0.5)
 local gui: ScreenGui
@@ -31,6 +31,8 @@ local purse: Frame, pace: TextLabel, money: TextLabel, income: TextLabel
 local side: Frame, go: Frame
 local race: Frame, clock: TextLabel, meters: TextLabel, zone: TextLabel
 local cards: Frame, weight: TextLabel, speed: TextLabel, dash: TextButton, hold: TextButton
+local advice: TextLabel
+local offered: ProximityPrompt? = nil
 local danger: Frame, dangerFill: Frame, dangerWords: TextLabel
 local standings: Frame
 local rows: { TextLabel } = {}
@@ -91,8 +93,8 @@ end
 function Hud.tip(words: string, seconds: number)
 	(tip:FindFirstChild("Words") :: TextLabel).Text = words
 	tip.Visible = true
-	tip.Position = UDim2.new(1, 330, 0.5, 40)
-	TweenService:Create(tip, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(1, -14, 0.5, 40) }):Play()
+	tip.Position = UDim2.new(1, 330, 0.5, TIP_Y)
+	TweenService:Create(tip, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(1, -14, 0.5, TIP_Y) }):Play()
 	task.delay(seconds, function()
 		if (tip:FindFirstChild("Words") :: TextLabel).Text == words then
 			tip.Visible = false
@@ -152,22 +154,23 @@ function Hud.clock(seconds: number)
 	end
 end
 
-function Hud.distance(count: number, name: string, color: Color3)
+function Hud.distance(count: number, name: string, color: Color3, speed: number)
 	meters.Text = `{math.floor(count)}m`
 	zone.Text = name
 	zone.TextColor3 = color:Lerp(Ui.White, 0.55)
+	local state = State.now
+	advice.Text = `Recommended speed: {speed}`
+	advice.TextColor3 = if state and state.speedShown >= speed then Ui.Money else Color3.fromRGB(255, 120, 110)
 end
 
--- gap is in meters. after is who he's chasing, or nil for you.
-function Hud.husatron(gap: number, mode: string, band: string, after: string?)
+-- gap is in meters
+function Hud.husatron(gap: number, mode: string, band: string)
 	local near = 1 - math.clamp(gap / 60, 0, 1)
 	dangerFill.Size = UDim2.new(math.max(0.04, near), 0, 1, 0)
 	dangerFill.BackgroundColor3 = Ui.Green:Lerp(Ui.Red, near)
 	dangerWords.Text = if mode == "sleep" then "HUSATRON: waiting for you..."
 		elseif mode == "dance" then "HUSATRON: dancing"
-		elseif mode == "snack" or mode == "bait" then "HUSATRON: eating"
 		elseif mode == "leap" then "HUSATRON: jumping!"
-		elseif after then `HUSATRON: after {after}`
 		else `HUSATRON: {math.floor(gap)}m  {band}`
 end
 
@@ -192,9 +195,14 @@ function Hud.racing(on: boolean)
 	tip.Visible = false
 end
 
--- Next to a brainrot or not. On a computer the E beside it is enough.
-function Hud.canHold(can: boolean)
-	hold.Visible = can and touch
+-- Something you can hold E at, or nil. Phones get a big button for it.
+function Hud.offer(what: ProximityPrompt?, words: string?)
+	if offered and offered ~= what then
+		offered:InputHoldEnd()
+	end
+	offered = what
+	Ui.say(hold, words or "")
+	hold.Visible = what ~= nil and touch
 end
 
 function Hud.start()
@@ -229,10 +237,10 @@ function Hud.start()
 		label.FontFace = Font.new(Ui.Font.Family, Enum.FontWeight.Regular, Enum.FontStyle.Italic)
 	end
 
-	-- Left: Slow Mode, and four pictures two by two
-	side = Ui.group("Side", UDim2.new(0, 24, 0.5, if touch then 60 else 20), UDim2.fromOffset(236, 236), LEFT, gui)
+	-- Left: Slow Mode, and four pictures two by two, no wider than "Speed: 20" below them
+	side = Ui.group("Side", UDim2.new(0, 24, 0.5, if touch then 60 else 20), UDim2.fromOffset(161, 164), LEFT, gui)
 	for i, one in { { "Shop", "basket" }, { "Index", "book" }, { "Rebirth", "rebirth" }, { "Trade", "trade" } } do
-		iconButton(one[1], string.upper(one[1]), one[2], (i - 1) % 2 * 126, (i - 1) // 2 * 126, 104, side)
+		iconButton(one[1], string.upper(one[1]), one[2], (i - 1) % 2 * 89, (i - 1) // 2 * 92, 72, side)
 	end
 	Ui.text("SlowWords", "Slow Mode", UDim2.fromOffset(-4, -92), UDim2.fromOffset(130, 30), 24, side)
 	local switch = Ui.button("SlowMode", "", UDim2.fromOffset(4, -60), UDim2.fromOffset(100, 44), Vector2.zero, Ui.Grey, side)
@@ -245,10 +253,10 @@ function Hud.start()
 	end)
 
 	-- Right: the race, with a shop on each side
-	go = Ui.group("Go", UDim2.new(1, -28, 0.5, 40), UDim2.fromOffset(364, 130), Vector2.new(1, 0.5), gui)
-	iconButton("Strength", "STRENGTH", "dumbbell", 0, 24, 96, go)
-	iconButton("Race", "JOIN RACE", "flag", 118, 0, 126, go)
-	iconButton("Speed", "SPEED", "shoe", 266, 24, 96, go)
+	go = Ui.group("Go", UDim2.new(1, -28, 0.5, if touch then -6 else 44), UDim2.fromOffset(126, 354), Vector2.new(1, 0.5), gui)
+	iconButton("Speed", "SPEED", "shoe", 15, 0, 96, go)
+	iconButton("Race", "JOIN RACE", "flag", 0, 112, 126, go)
+	iconButton("Strength", "STRENGTH", "dumbbell", 15, 256, 96, go)
 	Hud.onButton.Race = function()
 		Ask:FireServer("race")
 	end
@@ -264,8 +272,9 @@ function Hud.start()
 	clock = Ui.text("Clock", "2:00", UDim2.new(0.5, -110, 0, 4), UDim2.fromOffset(220, 60), 58, race)
 	meters = Ui.text("Meters", "0m", UDim2.new(0.5, -110, 0, 60), UDim2.fromOffset(220, 40), 38, race, Ui.Yellow)
 	zone = Ui.text("Zone", "", UDim2.new(0.5, -160, 0, 98), UDim2.fromOffset(320, 26), 22, race)
+	advice = Ui.text("Advice", "", UDim2.new(0.5, -180, 0, 122), UDim2.fromOffset(360, 26), 20, race)
 
-	danger = Ui.box("Husatron", UDim2.new(0.5, 0, 0, 130), UDim2.fromOffset(360, 28), TOP, Ui.Panel, race, 14)
+	danger = Ui.box("Husatron", UDim2.new(0.5, 0, 0, 152), UDim2.fromOffset(360, 28), TOP, Ui.Panel, race, 14)
 	dangerFill = Instance.new("Frame")
 	dangerFill.Size = UDim2.fromScale(0.04, 1)
 	dangerFill.BorderSizePixel = 0
@@ -295,7 +304,7 @@ function Hud.start()
 	Ui.round(dash, 55)
 	dash.Visible = false
 	dash.Activated:Connect(Runner.dash)
-	-- Phones get a big button to hold. It shows up next to a brainrot.
+	-- Phones get a big button to hold. It shows up next to a brainrot or a shop.
 	hold = Ui.button("Hold", "HOLD TO\nPICK UP", UDim2.new(1, -170, 1, -190), UDim2.fromOffset(130, 130), Vector2.new(1, 1), Ui.Green, gui, 25)
 	Ui.round(hold, 65)
 	hold.Visible = false
@@ -303,13 +312,17 @@ function Hud.start()
 	hold.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
 			finger = input
-			Hud.onHold(true)
+			if offered then
+				offered:InputHoldBegin()
+			end
 		end
 	end)
 	UserInputService.InputEnded:Connect(function(input)
 		if input == finger then
 			finger = nil
-			Hud.onHold(false)
+			if offered then
+				offered:InputHoldEnd()
+			end
 		end
 	end)
 
@@ -319,7 +332,7 @@ function Hud.start()
 	pile.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	pile.Parent = toasts
 
-	tip = Ui.box("Tip", UDim2.new(1, -14, 0.5, 40), UDim2.fromOffset(310, 104), Vector2.new(1, 0.5), Ui.Blue, gui, 16)
+	tip = Ui.box("Tip", UDim2.new(1, -14, 0.5, TIP_Y), UDim2.fromOffset(310, 104), Vector2.new(1, 0.5), Ui.Blue, gui, 16)
 	Ui.text("Words", "", UDim2.fromOffset(12, 8), UDim2.new(1, -24, 1, -16), 24, tip)
 	tip.Visible = false
 
@@ -327,7 +340,7 @@ function Hud.start()
 	center.Visible = false
 
 	State.watch(function(state)
-		pace.Text = `Speed: {math.floor(state.runSpeed + 0.5)}`
+		pace.Text = `Speed: {math.floor(state.speedShown + 0.5)}`
 		income.Text = `+${Economy.short(state.income)}/s`
 	end)
 	RunService.Heartbeat:Connect(function(dt)
@@ -345,7 +358,7 @@ function Hud.start()
 			money.Text = words
 		end
 		if race.Visible then
-			speed.Text = `{math.floor(Runner.speed + 0.5)} speed`
+			speed.Text = `{math.floor(Runner.speed * (state.speedShown / state.runSpeed) + 0.5)} speed`
 			local left = Runner.dashAt - os.clock()
 			dash.BackgroundColor3 = if left > 0 then Ui.Grey else Ui.Blue
 		end

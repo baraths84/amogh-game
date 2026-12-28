@@ -39,6 +39,9 @@ function Data.new(): Save
 	}
 end
 
+-- There is no maximum in the game. These only keep a broken save from breaking more.
+local MOST_MONEY, MOST_LEVELS = 1e300, 1e6
+
 local function number(value: any, most: number): number
 	return if type(value) == "number" and value == value then math.clamp(value, 0, most) else 0
 end
@@ -61,10 +64,10 @@ function Data.clean(raw: any): Save
 	if type(raw) ~= "table" then
 		return data
 	end
-	data.money = number(raw.money, 1e18)
-	data.earned = number(raw.earned, 1e18)
-	data.speed = math.floor(number(raw.speed, Config.Upgrades.speed.max))
-	data.strength = math.floor(number(raw.strength, Config.Upgrades.strength.max))
+	data.money = number(raw.money, MOST_MONEY)
+	data.earned = number(raw.earned, MOST_MONEY)
+	data.speed = math.floor(number(raw.speed, MOST_LEVELS))
+	data.strength = math.floor(number(raw.strength, MOST_LEVELS))
 	data.backpack = math.floor(number(raw.backpack, Config.Upgrades.backpack.max))
 	data.tier = math.max(1, math.floor(number(raw.tier, #Config.BaseTiers)))
 	data.rebirths = math.floor(number(raw.rebirths, 1000))
@@ -77,7 +80,7 @@ function Data.clean(raw: any): Save
 	local slots, taken, highest = Economy.slots(data.rebirths), {}, 0
 	if type(raw.items) == "table" then
 		for _, item in raw.items do
-			if type(item) == "table" and Brainrots.ById[item.kind] and #data.items < Config.MaxItems then
+			if type(item) == "table" and Brainrots.ById[item.kind] and #data.items < Economy.room(data.rebirths) then
 				highest += 1
 				local slot = item.slot
 				if type(slot) ~= "number" or slot < 1 or slot > slots or slot % 1 ~= 0 or taken[slot] then
@@ -85,7 +88,7 @@ function Data.clean(raw: any): Save
 				else
 					taken[slot] = true
 				end
-				table.insert(data.items, { id = highest, kind = item.kind, slot = slot, cash = number(item.cash, 1e18) })
+				table.insert(data.items, { id = highest, kind = item.kind, slot = slot, cash = number(item.cash, MOST_MONEY) })
 			end
 		end
 	end
@@ -98,8 +101,8 @@ function Data.clean(raw: any): Save
 		end
 	end
 	if type(raw.paid) == "table" then
-		data.paid.speed = math.floor(number(raw.paid.speed, Config.Upgrades.speed.max))
-		data.paid.strength = math.floor(number(raw.paid.strength, Config.Upgrades.strength.max))
+		data.paid.speed = math.floor(number(raw.paid.speed, MOST_LEVELS))
+		data.paid.strength = math.floor(number(raw.paid.strength, MOST_LEVELS))
 	end
 	if type(raw.receipts) == "table" then
 		for id, at in raw.receipts do

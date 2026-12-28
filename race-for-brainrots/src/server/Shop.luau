@@ -82,11 +82,11 @@ function Shop.rebirth(session: Sessions.Session)
 	Bases.build(session)
 	Bases.show(session)
 	local slots = Economy.slots(data.rebirths) - before
-	local text = `Rebirth {data.rebirths}! All money is now {Config.Rebirth.money}x more`
+	local text = `Rebirth {data.rebirths}! {Config.Rebirth.money}x money`
 	if slots > 1 then
-		text ..= `, and you have a new floor with {slots} slots!`
+		text ..= `, and a new floor with {slots} slots!`
 	elseif slots == 1 then
-		text ..= ", and you have a new slot!"
+		text ..= ", and a new slot!"
 	else
 		text ..= "!"
 	end
