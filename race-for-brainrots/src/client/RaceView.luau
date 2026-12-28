@@ -17,6 +17,7 @@ local Displays = require(script.Parent.Displays)
 local Friends = require(script.Parent.Friends)
 local Hud = require(script.Parent.Hud)
 local Panels = require(script.Parent.Panels)
+local Storms = require(Shared:WaitForChild("Storms"))
 local Rig = require(script.Parent.Rig)
 local Runner = require(script.Parent.Runner)
 local Skies = require(script.Parent.Skies)
@@ -698,6 +699,23 @@ end
 function EVENTS.new(one: any)
 	pickups[one.id] = { id = one.id, d = one.d, x = one.x, kind = one.kind, rig = nil }
 	kinds[one.id] = one.kind
+end
+
+-- A calamity changed one
+function EVENTS.mutated(id: number, kind: string)
+	local one = pickups[id]
+	if not one then
+		return
+	end
+	kinds[id] = kind
+	local shown = one.rig ~= nil
+	hidePickup(one)
+	one.kind = kind
+	if shown then
+		local _, mutation = Storms.split(kind)
+		pop(Vector3.new(one.x, 3, -one.d), Storms.ById[mutation :: string].color, 8)
+		showPickup(one)
+	end
 end
 
 function EVENTS.carry(list: { string })

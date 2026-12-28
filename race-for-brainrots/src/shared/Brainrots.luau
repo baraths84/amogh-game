@@ -5,6 +5,8 @@
 export type Kind = { id: string, name: string, rarity: string, income: number, weight: number, home: number }
 export type Rarity = { id: string, color: Color3, order: number }
 
+local Storms = require(script.Parent:WaitForChild("Storms"))
+
 local Brainrots = {}
 
 local function rgb(r: number, g: number, b: number): Color3
@@ -168,5 +170,20 @@ for _, one in Brainrots.List do
 	Brainrots.ByHome[one.home] = Brainrots.ByHome[one.home] or {}
 	table.insert(Brainrots.ByHome[one.home], one)
 end
+
+-- Mutated ones, such as "egg+lava", are worked out when something asks for them
+local mutated: { [string]: Kind } = {}
+setmetatable(Brainrots.ById, { __index = function(_, id: any): Kind?
+	if type(id) ~= "string" then
+		return nil
+	end
+	local plain, mutation = Storms.split(id)
+	local one, storm = rawget(Brainrots.ById, plain) :: Kind?, if mutation then Storms.ById[mutation] else nil
+	if not one or not storm then
+		return nil
+	end
+	mutated[id] = mutated[id] or { id = id, name = `{storm.name} {one.name}`, rarity = one.rarity, income = one.income * storm.bonus, weight = one.weight, home = one.home }
+	return mutated[id]
+end } :: any)
 
 return Brainrots

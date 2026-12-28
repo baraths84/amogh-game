@@ -11,6 +11,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Looks = require(Shared:WaitForChild("Looks"))
+local Storms = require(Shared:WaitForChild("Storms"))
 local Skins = require(Shared:WaitForChild("Skins"))
 local Rig = require(script.Parent.Rig)
 local Hud = require(script.Parent.Hud)
@@ -48,7 +49,8 @@ local function tag(kind: string, income: number, height: number, parent: BasePar
 		local label = Ui.text("Line", words, UDim2.fromScale(0, y), UDim2.fromScale(1, tall), 20, gui, color)
 		label.TextScaled = true
 	end
-	line(one.name, 0, 0.3, Ui.White)
+	local _, mutation = Storms.split(kind)
+	line(one.name, 0, 0.3, if mutation then Storms.ById[mutation].color else Ui.White)
 	line(rank(kind, level or 1), 0.3, 0.27, Brainrots.RarityById[one.rarity].color)
 	line(`${Economy.rate(income)}/s`, 0.57, 0.43, Ui.Money)
 	gui.Parent = parent

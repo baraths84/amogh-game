@@ -13,6 +13,7 @@ local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Items = require(Shared:WaitForChild("Items"))
+local Storms = require(Shared:WaitForChild("Storms"))
 local Runner = require(script.Parent.Runner)
 local Sounds = require(script.Parent.Sounds)
 local State = require(script.Parent.State)
@@ -269,7 +270,7 @@ function Hud.start()
 	end)
 
 	-- What's left of anything from the shop, next to the sound button
-	local boosts = Ui.text("Boosts", "", UDim2.new(1, -330, 0, 8), UDim2.fromOffset(258, 84), 20, gui, Ui.Yellow)
+	local boosts = Ui.text("Boosts", "", UDim2.new(1, -330, 0, 8), UDim2.fromOffset(258, 108), 20, gui, Ui.Yellow)
 	boosts.TextXAlignment, boosts.TextYAlignment = Enum.TextXAlignment.Right, Enum.TextYAlignment.Top
 	RunService.Heartbeat:Connect(function()
 		local state = State.now
@@ -277,6 +278,11 @@ function Hud.start()
 			return
 		end
 		local lines = {}
+		local at = Workspace:GetAttribute("StormAt") :: number?
+		if at then
+			local here = Storms.ById[tostring(Workspace:GetAttribute("Storm") or Workspace:GetAttribute("StormSoon"))]
+			table.insert(lines, `{if here then here.storm else "Calamity in"} {time(at - Workspace:GetServerTimeNow())}`)
+		end
 		for _, key in { "juice", "bat" } do
 			local left = state.boosts[key] - (os.clock() - state.boostsAt)
 			if left > 0 then
@@ -403,7 +409,7 @@ function Hud.tests()
 		open = not open
 		list.Visible = open
 	end)
-	for i, one in { { "10x money", "money" }, { "+5 levels", "levels" }, { "6 brainrots", "brainrots" }, { "Rebirth", "rebirth" }, { "Race +200m", "ahead" }, { "5 seconds left", "hurry" }, { "Huss Pack", "boosts" }, { "Next huss sound", "huss" } } do
+	for i, one in { { "10x money", "money" }, { "+5 levels", "levels" }, { "6 brainrots", "brainrots" }, { "Rebirth", "rebirth" }, { "Race +200m", "ahead" }, { "5 seconds left", "hurry" }, { "Next calamity", "storm" }, { "Huss Pack", "boosts" }, { "Next huss sound", "huss" } } do
 		Ui.button(one[2], one[1], UDim2.fromOffset(0, (i - 1) * 40), UDim2.new(1, 0, 0, 34), Vector2.zero, Ui.Panel, list, 18).Activated:Connect(function()
 			if one[2] == "huss" then
 				Hud.toast(Sounds.nextHuss(), "info")

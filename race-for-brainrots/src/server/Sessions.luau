@@ -8,6 +8,7 @@ local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Items = require(Shared:WaitForChild("Items"))
+local Storms = require(Shared:WaitForChild("Storms"))
 local Skins = require(Shared:WaitForChild("Skins"))
 local Data = require(script.Parent.Data)
 
@@ -187,7 +188,7 @@ function Sessions.give(session: Session, kind: string, itsLevel: number?): Data.
 		Sessions.earn(session, (if swap and worst then Economy.earns(worst.kind, worst.level) else earns) * Config.SellSeconds)
 		Sessions.note(session.player, `Storage is full, so {Brainrots.ById[if swap and worst then worst.kind else kind].name} was sold`, "info")
 		if not swap then
-			data.found[kind] = true
+			data.found[kind], data.found[Storms.split(kind)] = true, true
 			return nil
 		end
 		Sessions.take(session, (worst :: Data.Item).id)
@@ -195,7 +196,7 @@ function Sessions.give(session: Session, kind: string, itsLevel: number?): Data.
 	local item: Data.Item = { id = data.nextId, kind = kind, level = level, slot = nil, cash = 0 }
 	data.nextId += 1
 	table.insert(data.items, item)
-	data.found[kind] = true
+	data.found[kind], data.found[Storms.split(kind)] = true, true
 	local slot = Sessions.freeSlot(session)
 	if not slot then
 		local worst: Data.Item? = nil

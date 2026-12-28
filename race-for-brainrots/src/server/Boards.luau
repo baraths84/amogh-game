@@ -25,7 +25,10 @@ end
 
 local function count(found: { [string]: boolean }): number
 	local total = 0
-	for _ in found do
+	for id in found do
+		if string.find(id, "+", 1, true) then
+			continue -- a mutation of one that counts already
+		end
 		total += 1
 	end
 	return total

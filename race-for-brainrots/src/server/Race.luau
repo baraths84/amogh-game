@@ -12,6 +12,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
+local Storms = require(Shared:WaitForChild("Storms"))
 local Bases = require(script.Parent.Bases)
 local Course = require(script.Parent.Course)
 local Guard = require(script.Parent.Guard)
@@ -66,6 +67,8 @@ local function put(player: Player, d: number, x: number)
 	end
 end
 
+Race.storm = nil :: string? -- the mutation that a calamity brings right now
+
 function Race.carrySpeed(race: Race): number
 	return Sessions.running(race.session) * Economy.weightShare(Economy.weights(race.carry), race.session.data.strength)
 end
@@ -86,6 +89,10 @@ local function spawnAt(race: Race, d: number): Racers.Pickup
 	end
 	local luck = Config.Rebirth.luck * math.min(race.session.data.rebirths, 10)
 	local kind = Economy.find(near / Config.StudsPerMeter, luck, roller(race))
+	local storm = Race.storm
+	if storm and roller(race)() < 0.15 then
+		kind = Storms.turn(kind, storm) or kind
+	end
 	local pickup = { id = race.nextPickup, d = near, x = x, kind = kind }
 	race.nextPickup += 1
 	race.pickups[pickup.id] = pickup
@@ -375,6 +382,21 @@ local function step(race: Race, now: number, dt: number)
 		if now >= one.at then
 			table.remove(race.coming, i)
 			Remotes.Race:FireClient(session.player, "new", spawnAt(race, one.d))
+		end
+	end
+	-- A calamity changes some of the brainrots around the runner
+	local storm = Race.storm
+	if storm and roll() < Storms.OnTrack * dt then
+		local able: { Racers.Pickup } = {}
+		for id, pickup in race.pickups do
+			if id ~= race.holdId and pickup.d > guard.d + 20 and pickup.d < guard.d + 380 and Storms.turn(pickup.kind, storm) then
+				table.insert(able, pickup)
+			end
+		end
+		if #able > 0 then
+			local one = able[1 + math.floor(roll() * #able) % #able]
+			one.kind = Storms.turn(one.kind, storm) :: string
+			Remotes.Race:FireClient(session.player, "mutated", one.id, one.kind)
 		end
 	end
 	local hus = race.hus

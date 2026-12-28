@@ -18,6 +18,7 @@ local Sessions = require(script.Sessions)
 local Shop = require(script.Shop)
 local Store = require(script.Store)
 local Trades = require(script.Trades)
+local Weather = require(script.Weather)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Entry = Workspace:WaitForChild("Map"):WaitForChild("Gate"):WaitForChild("Entry") :: BasePart
@@ -204,6 +205,7 @@ end
 Bases.start()
 Store.start()
 Race.start()
+Weather.start()
 Boards.start()
 Players.PlayerAdded:Connect(onJoin)
 Players.PlayerRemoving:Connect(onLeave)

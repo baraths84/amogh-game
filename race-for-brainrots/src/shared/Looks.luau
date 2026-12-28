@@ -16,6 +16,7 @@ export type Look = { pieces: { Piece }, joints: { [string]: Vector3 }, height: n
 
 local Skins = require(script.Parent:WaitForChild("Skins"))
 local Stock = require(script.Parent:WaitForChild("Stock"))
+local Storms = require(script.Parent:WaitForChild("Storms"))
 
 local Looks = {}
 
@@ -1402,24 +1403,94 @@ for _, good in Stock.Rare do
 	local colors = good.trail
 	if colors then
 		(MAKE :: any)["trail_" .. good.id] = function(b)
-			for i = 0, 11 do -- a wave of it, with a shoe in front
+			for i = 0, 11 do -- a wave of it
 				local color = colors[1 + i * #colors // 12]
 				b:box(-1.2 + i * 0.26, 1.5 + math.sin(i * 0.7) * 0.22, 0, 0.34, 1.7 - i * 0.1, 0.5, color, 0, 0, math.cos(i * 0.7) * 16)
 			end
-			b:ball(-1.6, 1.4, -0.1, 1.5, 1.7, 1.2, WHITE)
-			b:eyes(1.6, -0.62, 0.62, 0.5)
 			b.look.height = 3
 		end
 	end
+end
+
+-- MUTATIONS: the same brainrot in other colors, with something of the storm on it.
+-- Eyes and mouths stay as they are.
+local function paint(b: Builder, color: Color3, much: number)
+	for _, piece in b.look.pieces do
+		local c = piece.color
+		local most, least = math.max(c.R, c.G, c.B), math.min(c.R, c.G, c.B)
+		if most > 0.2 then
+			local shade = color:Lerp(if most < 0.55 then BLACK else WHITE, if most < 0.55 then 0.3 else most * 0.25)
+			piece.color = c:Lerp(shade, if least > 0.9 then much * 0.3 else much)
+		end
+	end
+end
+-- w, h and d are how wide, tall and deep it is
+local MUTATE: { [string]: (Builder, number, number, number) -> () } = {
+	soaked = function(b, w, h, d)
+		paint(b, rgb(50, 130, 250), 0.62)
+		b:ball(0, 0.1, 0, w * 1.15, 0.24, d * 1.3 + 1, rgb(110, 190, 255))
+		for i, one in { { -0.5, 0.95, 0.5 }, { 0.46, 0.8, 0.4 }, { 0.54, 0.45, 0.32 }, { -0.56, 0.5, 0.36 }, { 0.1, 1.08, 0.36 } } do
+			b:ball(one[1] * w, one[2] * h, -0.3, one[3] * 1.1, one[3] * 1.6, one[3] * 1.1, if i % 2 == 0 then SKY else rgb(90, 170, 255))
+		end
+	end,
+	windy = function(b, w, h, d)
+		paint(b, rgb(130, 240, 190), 0.55)
+		for i = 0, 17 do -- a swirl around it
+			local a, up = i * 0.72, i / 17
+			local out = 0.42 + up * 0.22
+			b:ball(math.cos(a) * w * out, h * (0.08 + up * 0.95), math.sin(a) * (d * out + 0.4), 0.3 + up * 0.3, 0.2 + up * 0.14, 0.3 + up * 0.3, WHITE)
+		end
+	end,
+	frozen = function(b, w, h, d)
+		paint(b, rgb(130, 214, 255), 0.7)
+		b:add("Block", 0, h * 0.25, 0, w * 0.96, h * 0.5, d + 0.5, rgb(190, 238, 255), 0, 0, 0, "SmoothPlastic", 0.5)
+		for _, side in { -1, 1 } do
+			b:box(side * w * 0.5, h * 0.3, -0.2, 0.55, h * 0.6, 0.55, rgb(214, 244, 255), 0, 45, side * -12)
+			b:box(side * w * 0.4, h * 0.18, -d * 0.5, 0.45, h * 0.36, 0.45, WHITE, 0, 45, side * -20)
+		end
+	end,
+	lava = function(b, w, h, d)
+		paint(b, rgb(92, 58, 56), 0.74)
+		b:ball(0, 0.1, 0, w * 1.15, 0.26, d * 1.3 + 1, ORANGE, 0, 0, 0, "Neon")
+		for i, one in { { -0.34, 0.86, 0.6 }, { 0.36, 0.7, 0.5 }, { -0.4, 0.4, 0.5 }, { 0.3, 0.28, 0.6 }, { 0.05, 1, 0.7 } } do
+			b:ball(one[1] * w, one[2] * h, if i == 5 then 0 else -d * 0.3, one[3] * 0.6, one[3] * 0.8, 0.35, if i % 2 == 0 then YELLOW else ORANGE, 0, 0, 0, "Neon")
+		end
+	end,
+	cosmic = function(b, w, h, d)
+		paint(b, rgb(112, 60, 226), 0.72)
+		b:post(0, h * 0.2, 0, math.min(math.max(w, d) * 1.45, w * 1.6 + 1), 0.09, rgb(190, 150, 255), 6, 7)
+		for i = 0, 8 do
+			local a = i * 2.4
+			b:box(math.cos(a) * w * 0.55, h * (0.2 + (i * 5 % 9) / 10), math.sin(a) * d * 0.6 - 0.2, 0.28, 0.28, 0.28, if i % 2 == 0 then YELLOW else rgb(150, 230, 255), 45, 0, 45, "Neon")
+		end
+	end,
+	huss = function(b, w, h, d)
+		paint(b, rgb(176, 116, 64), 0.74)
+		for i = 0, 6 do -- wood chips flying off
+			local a = i * 2.2
+			b:box(math.cos(a) * w * 0.62, h * (0.15 + (i * 4 % 7) / 8), math.sin(a) * d * 0.5 - 0.3, 0.42, 0.16, 0.2, if i % 2 == 0 then rgb(236, 192, 128) else GOLD, 0, 0, i * 40)
+		end
+		-- a bat on its back
+		b:post(w * 0.34, h * 0.72, d * 0.5 + 0.3, 0.8, h * 0.62, rgb(232, 186, 122), 0, -32)
+		b:post(w * 0.34 - h * 0.24, h * 0.72 - h * 0.385, d * 0.5 + 0.3, 0.42, h * 0.32, BROWN, 0, -32)
+	end,
+}
+local function mutate(b: Builder, id: string, w: number, h: number, d: number)
+	MUTATE[id](b, w, h, d)
 end
 
 local made: { [string]: Look } = {}
 function Looks.get(id: string): Look
 	local look = made[id]
 	if not look then
+		local plain, mutation = Storms.split(id)
 		local b = start()
-		MAKE[id](b)
+		MAKE[plain](b)
 		look = b.look
+		if mutation then
+			local before = Looks.get(plain)
+			mutate(b, mutation, before.wide, before.height, before.deep)
+		end
 		local reach, top, back = 0, 0, 0
 		for _, piece in look.pieces do
 			local at, size = piece.place, piece.size
@@ -1429,6 +1500,9 @@ function Looks.get(id: string): Look
 			reach = math.max(reach, math.abs(at.Position.X) + half)
 		end
 		look.wide, look.tall, look.deep = reach * 2, top, back * 2
+		if mutation then -- just as big as without it
+			look.wide = math.min(look.wide, Looks.get(plain).wide * 1.15)
+		end
 		made[id] = look
 	end
 	return look

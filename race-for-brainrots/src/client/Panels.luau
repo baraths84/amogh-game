@@ -13,6 +13,7 @@ local Economy = require(Shared:WaitForChild("Economy"))
 local Items = require(Shared:WaitForChild("Items"))
 local Zones = require(Shared:WaitForChild("Zones"))
 local Hud = require(script.Parent.Hud)
+local Storms = require(Shared:WaitForChild("Storms"))
 local Skins = require(Shared:WaitForChild("Skins"))
 local Stock = require(Shared:WaitForChild("Stock"))
 local Runner = require(script.Parent.Runner)
@@ -115,7 +116,8 @@ local function cell(kind: string, order: number, parent: Instance, line: string)
 	local edge = Ui.edge(new, 3, color)
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	Ui.model(kind, UDim2.fromScale(0.06, 0.02), UDim2.fromScale(0.88, 0.62), new)
-	local name = Ui.text("Name", one.name, UDim2.new(0, 3, 0.62, 0), UDim2.new(1, -6, 0.22, 0), 14, new)
+	local _, mutation = Storms.split(kind)
+	local name = Ui.text("Name", one.name, UDim2.new(0, 3, 0.62, 0), UDim2.new(1, -6, 0.22, 0), 14, new, if mutation then Storms.ById[mutation].color else nil)
 	name.LineHeight = 0.9
 	name.TextScaled = true
 	local most = Instance.new("UITextSizeConstraint")
@@ -231,6 +233,14 @@ local function buildIndex()
 		local small = Instance.new("UITextSizeConstraint")
 		small.MaxTextSize = 17
 		small.Parent = line
+		if has then -- a dot for every mutation, filled in once you had it
+			for i, storm in Storms.List do
+				local state = State.now
+				local got = state ~= nil and state.found[`{one.id}+{storm.id}`] == true
+				local dot = Ui.box(`Dot_{storm.id}`, UDim2.fromOffset(10, 10 + (i - 1) * 20), UDim2.fromOffset(14, 14), Vector2.zero, if got then storm.color else Ui.Ink, box, 7)
+				dot.BackgroundTransparency = if got then 0 else 0.55
+			end
+		end
 		if new then
 			local badge = Ui.box("New", UDim2.new(1, 8, 0, -8), UDim2.fromOffset(70, 30), Vector2.new(1, 0), Ui.Red, box, 10)
 			badge.Rotation = 8
@@ -284,7 +294,10 @@ local function buildIndex()
 			button.BackgroundColor3 = if name == tab then Ui.Blue else Ui.Cell
 		end
 		all.Visible, mine.Visible, foot.Visible = tab == "All", tab == "Mine", tab == "Mine"
-		local found = 0
+		local found, marks = 0, 0
+		for _ in state.found do
+			marks += 1
+		end
 		for _, one in Brainrots.List do
 			if state.found[one.id] then
 				found += 1
@@ -294,8 +307,8 @@ local function buildIndex()
 			opened, known = true, table.clone(state.found)
 		end
 		count.Text = if tab == "All" then `{found}/{#Brainrots.List} found` else `{#state.items}/{Economy.room(state.rebirths)}`
-		if tab == "All" and drawnAll ~= `{found} {valley}` then
-			drawnAll = `{found} {valley}`
+		if tab == "All" and drawnAll ~= `{marks} {valley}` then
+			drawnAll = `{marks} {valley}`
 			for i, row in rows do
 				local got, of = foundIn(state, i)
 				row.count.Text = `{got}/{of}`
@@ -725,10 +738,10 @@ local function buildSkins()
 				Ui.say(buy, "USE")
 				buy.BackgroundColor3 = Ui.Blue
 			elseif skin.needs and state.best < skin.needs then
-				Ui.say(buy, `REACH VALLEY {math.floor(skin.needs / 100) + 1}`)
+				Ui.say(buy, `VALLEY {math.floor(skin.needs / 100) + 1}`)
 				buy.BackgroundColor3 = Ui.Grey
 			else
-				Ui.say(buy, Economy.short(skin.price))
+				Ui.say(buy, `${Economy.short(skin.price)}`)
 				buy.BackgroundColor3 = if state.money >= skin.price then Ui.Green else Ui.Grey
 			end
 		end)
@@ -759,7 +772,7 @@ local function buildItems()
 			Ui.say(buy, "SOLD OUT")
 			buy.BackgroundColor3 = Ui.Grey
 		else
-			Ui.say(buy, Economy.short(price))
+			Ui.say(buy, `${Economy.short(price)}`)
 			buy.BackgroundColor3 = if state.money >= price then Ui.Green else Ui.Grey
 		end
 	end
@@ -793,8 +806,8 @@ local function buildItems()
 		local box = card("Today", string.upper(good.name), if wait == 0 then good.color else Color3.fromRGB(70, 74, 96), UDim2.new(), UDim2.fromScale(1, 1), holder);
 		(box:FindFirstChild("Heading") :: TextLabel).Position = UDim2.fromOffset(70, 8)
 		Ui.model(good.icon, UDim2.fromOffset(12, 14), UDim2.fromOffset(150, 110), box, wait > 0, 1.36)
-		Ui.text("About", good.about, UDim2.fromOffset(170, 44), UDim2.new(1, -350, 0, 26), 17, box)
-		Ui.text("When", if wait == 0 then "RARE! Only today, back in 20 days" else (if wait == 1 then "RARE! Here tomorrow" else `RARE! Here in {wait} days`), UDim2.fromOffset(170, 80), UDim2.new(1, -350, 0, 40), 19, box, Ui.Yellow)
+		Ui.text("About", good.about, UDim2.fromOffset(170, 44), UDim2.new(1, if wait == 0 then -350 else -190, 0, 26), 17, box)
+		Ui.text("When", if wait == 0 then "RARE! Only today, back in 20 days" else (if wait == 1 then "RARE! Here tomorrow" else `RARE! Here in {wait} days`), UDim2.fromOffset(170, 80), UDim2.new(1, if wait == 0 then -350 else -190, 0, 40), 19, box, Ui.Yellow)
 		rareDraw = nil
 		if wait == 0 then
 			local left = Ui.text("Left", "", UDim2.new(1, -170, 0, 40), UDim2.fromOffset(156, 22), 16, box, Ui.Yellow)

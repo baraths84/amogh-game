@@ -17,6 +17,7 @@ local Runner = require(script.Runner)
 local Skies = require(script.Skies)
 local Valleys = require(script.Valleys)
 local Sounds = require(script.Sounds)
+local StormView = require(script.StormView)
 local State = require(script.State)
 local Ui = require(script.Ui)
 
@@ -34,6 +35,7 @@ Arrow.start(Ui.Font)
 Displays.start()
 RaceView.begin()
 Skies.show(1)
+StormView.start()
 task.spawn(Valleys.start);
 
 (Remotes:WaitForChild("State") :: RemoteEvent).OnClientEvent:Connect(State.set);

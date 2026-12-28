@@ -7,12 +7,15 @@ local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Items = require(Shared:WaitForChild("Items"))
+local Storms = require(Shared:WaitForChild("Storms"))
 local Bases = require(script.Parent.Bases)
 local Race = require(script.Parent.Race)
 local Sessions = require(script.Parent.Sessions)
 local Shop = require(script.Parent.Shop)
+local Weather = require(script.Parent.Weather)
 
 local TestMenu = {}
+local tried = 0
 
 function TestMenu.start(actions: { [string]: (Sessions.Session, any, any) -> () })
 	actions.test = function(session: Sessions.Session, what: any)
@@ -36,6 +39,9 @@ function TestMenu.start(actions: { [string]: (Sessions.Session, any, any) -> () 
 			if race then
 				Race.jump(session, math.min(1550, race.guard.d / Config.StudsPerMeter + 200))
 			end
+		elseif what == "storm" then -- the next calamity, one after the other
+			tried = tried % #Storms.List + 1
+			Weather.begin(Storms.List[tried])
 		elseif what == "boosts" then -- everything in a Huss Pack
 			Sessions.boost(session, Items.Products.pack)
 		elseif what == "hurry" then -- only 5 seconds left

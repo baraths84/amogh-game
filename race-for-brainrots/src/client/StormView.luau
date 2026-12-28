@@ -1,0 +1,214 @@
+--!strict
+-- Draws a calamity around you: what falls from the sky, the volcano, the tornado, and softer light.
+-- Only parts near you, moved together, and fewer on a phone. Nothing flashes and nothing touches you.
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Looks = require(Shared:WaitForChild("Looks"))
+local Storms = require(Shared:WaitForChild("Storms"))
+local Rig = require(script.Parent.Rig)
+
+local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local REACH, HIGH = 60, 52 -- studs around you, and above you
+
+-- What falls: how many, how fast, and which way the wind blows it
+type Fall = { count: number, shape: string, size: Vector3, colors: { Color3 }, speed: number, wind: Vector3, material: string?, turns: boolean?, tail: boolean?, clear: number? }
+local function rgb(r: number, g: number, b: number): Color3
+	return Color3.fromRGB(r, g, b)
+end
+local FALLS: { [string]: Fall } = {
+	soaked = { count = 90, shape = "Block", size = Vector3.new(0.24, 5, 0.24), colors = { rgb(150, 205, 255), rgb(110, 180, 250) }, speed = 95, wind = Vector3.new(8, 0, 0), clear = 0.25 },
+	windy = { count = 40, shape = "Block", size = Vector3.new(1.3, 0.2, 0.9), colors = { rgb(120, 200, 90), rgb(226, 190, 90), rgb(240, 255, 246) }, speed = 9, wind = Vector3.new(60, 0, 14), turns = true },
+	frozen = { count = 90, shape = "Ball", size = Vector3.new(0.9, 0.9, 0.9), colors = { rgb(255, 255, 255), rgb(226, 242, 255) }, speed = 20, wind = Vector3.new(26, 0, 6) },
+	lava = { count = 34, shape = "Ball", size = Vector3.new(2, 2, 2), colors = { rgb(255, 130, 30), rgb(255, 180, 50), rgb(90, 64, 62) }, speed = 42, wind = Vector3.new(12, 0, 0), material = "Neon" },
+	cosmic = { count = 18, shape = "Ball", size = Vector3.new(3.2, 3.2, 3.2), colors = { rgb(150, 70, 240), rgb(236, 90, 220) }, speed = 75, wind = Vector3.new(48, 0, 20), material = "Neon", tail = true },
+	huss = { count = 26, shape = "Cylinder", size = Vector3.new(5.4, 1.2, 1.2), colors = { rgb(214, 164, 104), rgb(168, 112, 62) }, speed = 34, wind = Vector3.zero, turns = true },
+}
+
+local StormView = {}
+local folder: Folder? = nil
+local step: ((number, number) -> ())? = nil -- moves everything of the one that's here
+local tint: ColorCorrectionEffect
+
+local function part(shape: string, size: Vector3, color: Color3, material: string?, clear: number?): BasePart
+	local new = Instance.new("Part")
+	new.Anchored, new.CanCollide, new.CanTouch, new.CanQuery, new.CastShadow = true, false, false, false, false
+	if shape ~= "Block" then
+		new.Shape = (Enum.PartType :: any)[shape]
+	end
+	new.Size, new.Color = size, color
+	new.Material = (Enum.Material :: any)[material or "SmoothPlastic"]
+	new.TopSurface, new.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+	new.Transparency = clear or 0
+	new.Parent = folder
+	return new
+end
+
+local function falling(rules: Fall): (number, number) -> ()
+	local count = if phone then math.ceil(rules.count * 0.45) else rules.count
+	local random = Random.new(math.floor(os.clock() * 1000))
+	local parts: { BasePart }, places: { CFrame } = {}, {}
+	local spots: { Vector3 }, turns: { number } = {}, {}
+	local way = (rules.wind - Vector3.new(0, rules.speed, 0)).Unit
+	for i = 1, count do
+		parts[i] = part(rules.shape, rules.size, rules.colors[1 + i % #rules.colors], rules.material, rules.clear)
+		spots[i] = Vector3.new(random:NextNumber() * REACH * 2, random:NextNumber() * HIGH, random:NextNumber() * REACH * 2)
+		turns[i] = random:NextNumber() * 6
+	end
+	if rules.tail then
+		for i = 1, count do
+			parts[count + i] = part("Cylinder", Vector3.new(13, 1.3, 1.3), rules.colors[1 + i % #rules.colors], rules.material, 0.55)
+		end
+	end
+	return function(dt, time)
+		local from = (Workspace.CurrentCamera :: Camera).CFrame.Position
+		for i = 1, count do
+			local at = spots[i] + rules.wind * dt - Vector3.new(0, rules.speed * dt, 0)
+			local y = if at.Y < 0 then at.Y + HIGH else at.Y
+			-- Around you wherever you go: whatever leaves on one side comes in on the other
+			spots[i] = Vector3.new(at.X, y, at.Z)
+			local x = (at.X - from.X) % (REACH * 2) - REACH + from.X
+			local z = (at.Z - from.Z) % (REACH * 2) - REACH + from.Z
+			local place = CFrame.new(x, y, z)
+			if rules.turns then
+				place *= CFrame.Angles(time * 4 + turns[i], turns[i], time * 3 + turns[i])
+			elseif rules.shape == "Block" then
+				place *= CFrame.Angles(0, 0, math.atan2(rules.wind.X, rules.speed))
+			end
+			places[i] = place
+			if rules.tail then
+				local middle = place.Position - way * 7
+				places[count + i] = CFrame.lookAt(middle, middle + way) * CFrame.Angles(0, math.pi / 2, 0)
+			end
+		end
+		Workspace:BulkMoveTo(parts, places, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end
+
+-- Something big in the distance that keeps up with you
+local function far(parts: { BasePart }, shape: (number) -> { CFrame }, x: number, ahead: number): (number, number) -> ()
+	local z: number? = nil
+	return function(_, time: number)
+		local from = (Workspace.CurrentCamera :: Camera).CFrame.Position
+		if not z or math.abs(z - (from.Z - ahead)) > 450 then
+			z = from.Z - ahead
+		end
+		local places = shape(time)
+		for i, place in places do
+			places[i] = CFrame.new(x, 0, z :: number) * place
+		end
+		Workspace:BulkMoveTo(parts, places, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end
+
+local UP = CFrame.Angles(0, 0, math.pi / 2)
+local BIG: { [string]: () -> (number, number) -> () } = {
+	lava = function()
+		local parts: { BasePart }, places: { CFrame } = {}, {}
+		for i = 0, 7 do
+			table.insert(parts, part("Cylinder", Vector3.new(24, 250 - i * 27, 250 - i * 27), if i % 2 == 0 then rgb(74, 58, 62) else rgb(88, 70, 72)))
+			table.insert(places, CFrame.new(0, i * 23, 0) * UP)
+		end
+		table.insert(parts, part("Cylinder", Vector3.new(6, 54, 54), rgb(255, 140, 40), "Neon"))
+		table.insert(places, CFrame.new(0, 175, 0) * UP)
+		for i = 0, 2 do -- lava down the side you see
+			for k = 0, 4 do
+				local out = 32 + k * 15
+				local turn = -0.5 + i * 0.5
+				table.insert(parts, part("Ball", Vector3.new(24, 24, 24), if k % 2 == 0 then rgb(255, 130, 30) else rgb(255, 170, 50), "Neon"))
+				table.insert(places, CFrame.new(math.cos(turn) * out, 164 - k * 25, math.sin(turn) * out + 6))
+			end
+		end
+		for i = 1, 5 do -- smoke
+			table.insert(parts, part("Ball", Vector3.new(1, 1, 1) * (34 + i * 9), rgb(120, 112, 118), nil, 0.25))
+		end
+		local still = #places
+		return far(parts, function(time)
+			local now = table.clone(places)
+			for i = 1, 5 do
+				now[still + i] = CFrame.new(math.sin(time * 0.4 + i) * 8 + i * 9, 190 + i * 24, 0)
+			end
+			return now
+		end, -330, 260)
+	end,
+	windy = function()
+		local parts: { BasePart } = {}
+		for i = 0, 13 do
+			local wide = 9 + i * i * 0.42 + i * 2
+			parts[i + 1] = part("Cylinder", Vector3.new(9, wide, wide), if i % 2 == 0 then rgb(206, 220, 214) else rgb(180, 198, 194), nil, 0.2)
+		end
+		return far(parts, function(time)
+			local now = {}
+			for i = 0, 13 do
+				now[i + 1] = CFrame.new(math.sin(time * 0.25) * 25 + math.sin(time * 3 - i * 0.5) * (2 + i * 0.7), 4 + i * 8, math.cos(time * 3 - i * 0.5) * (2 + i * 0.7) + math.cos(time * 0.2) * 60) * CFrame.Angles(0, 0, math.sin(time * 2 + i) * 0.08) * UP
+			end
+			return now
+		end, -135, 150)
+	end,
+	huss = function()
+		local rig = Rig.new(Looks.get("husatron"), folder :: Folder, 17) -- looks down at everyone from behind the hills
+		local z: number? = nil
+		return function(_: number, time: number)
+			local from = (Workspace.CurrentCamera :: Camera).CFrame.Position
+			local now: number = z or 1e9
+			if math.abs(now - (from.Z - 260)) > 450 then
+				now = from.Z - 260
+				z = now
+			end
+			local at = Vector3.new(-210, -14, now)
+			Rig.pose(rig, CFrame.lookAt(at, Vector3.new(0, -14, at.Z + 200)), Rig.idle(time * 0.4))
+		end
+	end,
+}
+
+local function show(id: string?)
+	step = nil
+	if folder then
+		folder:Destroy()
+		folder = nil
+	end
+	local storm = if id then Storms.ById[id] else nil
+	TweenService:Create(tint, TweenInfo.new(3), { TintColor = if storm then storm.tint else Color3.new(1, 1, 1) }):Play()
+	if not storm then
+		return
+	end
+	local new = Instance.new("Folder")
+	new.Name = "Storm"
+	new.Parent = Workspace
+	folder = new
+	local rain = falling(FALLS[storm.id])
+	local big = if BIG[storm.id] then BIG[storm.id]() else nil
+	step = function(dt, time)
+		rain(dt, time)
+		if big then
+			big(dt, time)
+		end
+	end
+end
+
+function StormView.start()
+	tint = Instance.new("ColorCorrectionEffect")
+	tint.Name = "StormTint"
+	tint.Parent = Lighting
+	Workspace:GetAttributeChangedSignal("Storm"):Connect(function()
+		show(Workspace:GetAttribute("Storm") :: string?)
+	end)
+	show(Workspace:GetAttribute("Storm") :: string?)
+	local waited = 0
+	RunService.PreRender:Connect(function(dt)
+		waited += dt
+		if step and (not phone or waited >= 1 / 32) then -- half as often on a phone
+			step(math.min(waited, 0.1), os.clock())
+			waited = 0
+		elseif not step then
+			waited = 0
+		end
+	end)
+end
+
+return StormView
