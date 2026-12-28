@@ -4,10 +4,12 @@
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
 local Runner = require(script.Parent.Runner)
 
 local COUNT, GAP = 60, 2.6
 local COLOR = Color3.fromRGB(255, 255, 255)
+local ON_SNOW = Color3.fromRGB(58, 132, 226) -- white can't be seen there
 
 local Arrow = {}
 local target: Vector3? = nil
@@ -31,6 +33,15 @@ end
 -- Points somewhere, with words over it. nil turns it off.
 function Arrow.to(where: Vector3?, words: string?)
 	target = where
+	local color = if where and where.Z > 0 and Config.Winter then ON_SNOW else COLOR
+	if big[1].Color ~= color then
+		for _, mark in marks do
+			mark[1].Color, mark[2].Color = color, color
+		end
+		for _, part in big do
+			part.Color = color
+		end
+	end
 	folder.Parent = if where then Workspace else nil
 	sign.Text = words or ""
 end

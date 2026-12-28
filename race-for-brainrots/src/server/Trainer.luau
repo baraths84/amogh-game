@@ -99,7 +99,7 @@ local function build(session: Sessions.Session): Model
 			part("Lock", s * 1.2, 6.8, 2, 0.7, 2.4, 0.7, STEEL)
 		end
 		part("Lock", 0, 8.1, 2, 3.1, 0.7, 0.7, STEEL)
-		for _, one in { { 0.8, 0, BLACK }, { 0, 0.3, WHITE } } :: { any } do -- a white arrow over the screen, with a black edge
+		for _, one in { { 0.8, 0, BLACK }, { 0, 0.3, WHITE }, { 0, -0.3, WHITE } } :: { any } do -- a white arrow over the screen, with a black edge
 			local grow, front, paint = one[1], one[2], one[3]
 			part("Arrow", 0, 17.4 + grow * 0.3, z + front, 3.2 + grow * 2, 4 + grow, 1, paint)
 			local wide, tall = 3.8 + grow * 1.7, 4.2 + grow * 1.6

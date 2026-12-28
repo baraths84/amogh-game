@@ -266,7 +266,7 @@ end
 
 local GAMES: { Kind } = {
 	{ id = "bats", name = "BAT DODGE", about = "Fly between the bats", icon = "rainbow", color = Color3.fromRGB(30, 104, 206), best = "points", build = bats },
-	{ id = "row", name = "BRAINROT ROW", about = "Three in a row beats him", icon = "husatron", color = Color3.fromRGB(128, 48, 206), best = "wins in a row", build = row },
+	{ id = "row", name = "BRAINROT ROW", about = "Get three in a row", icon = "husatron", color = Color3.fromRGB(128, 48, 206), best = "wins in a row", build = row },
 }
 
 function Arcade.start()

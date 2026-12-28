@@ -1477,7 +1477,7 @@ for _, theme in Themes.List do
 		-- a big question mark
 		for _, one: any in { { -0.5, 3.0, 0.42, 0.42 }, { 0, 3.26, 1.0, 0.42 }, { 0.55, 2.85, 0.42, 0.8 }, { 0.22, 2.36, 0.8, 0.42 }, { 0, 2.02, 0.42, 0.5 }, { 0, 1.3, 0.46, 0.46 } } do
 			for _, z in { -1, 1 } do
-				b:box(one[1] * -z, one[2], z * 1.74, one[3], one[4], 0.24, gem, 0, 0, 0, material)
+				b:box(one[1] * z, one[2], z * 1.74, one[3], one[4], 0.24, gem, 0, 0, 0, material)
 			end
 		end
 		b:box(0, 4.3, 0, 1.5, 0.5, 1.5, dark)
