@@ -31,6 +31,38 @@ local function bar(size: Vector3, class: string?): BasePart
 	return part
 end
 
+-- The big arrow: white, a thick black edge with round corners, and a blue rim at the tip. Its
+-- point is at 0, 0, 0, it looks toward -Z, and it's 6 studs tall.
+function Arrow.shape(parent: Instance): { { part: BasePart, at: CFrame } }
+	local all = {}
+	local CORNERS = { { 0, 0.5 }, { 2.3, 3.6 }, { 1.15, 3.6 }, { 1.15, 5.5 }, { -1.15, 5.5 }, { -1.15, 3.6 }, { -2.3, 3.6 } }
+	local function layer(color: Color3, round: number, up: number, back: number)
+		local function put(class: string, size: Vector3, at: CFrame): BasePart
+			local part = bar(size, class)
+			part.Material, part.Color = Enum.Material.SmoothPlastic, color
+			part.Parent = parent
+			table.insert(all, { part = part, at = CFrame.new(0, up, back) * at })
+			return part
+		end
+		for _, s in { -1, 1 } do -- the inside: two wedges standing on their heads, and the stem
+			put("WedgePart", Vector3.new(0.3, 3.1, 2.3), CFrame.new(s * 1.15, 2.05, 0) * CFrame.Angles(0, s * math.pi / 2, 0) * CFrame.Angles(math.pi, 0, 0))
+		end
+		put("Part", Vector3.new(2.3, 2, 0.3), CFrame.new(0, 4.5, 0))
+		for i, one in CORNERS do -- the edge
+			local after = CORNERS[i % #CORNERS + 1]
+			local from, to = Vector3.new(one[1], one[2], 0), Vector3.new(after[1], after[2], 0)
+			local way = to - from
+			put("Part", Vector3.new(way.Magnitude, round * 2, 0.3), CFrame.new((from + to) / 2) * CFrame.Angles(0, 0, math.atan2(way.Y, way.X)))
+			local dot = put("Part", Vector3.new(0.3, round * 2, round * 2), CFrame.new(from) * CFrame.Angles(0, math.pi / 2, 0));
+			(dot :: Part).Shape = Enum.PartType.Cylinder
+		end
+	end
+	layer(Color3.fromRGB(27, 27, 29), 0.62, 0.1, 0)
+	layer(Color3.fromRGB(128, 186, 219), 0.24, 0, -0.35)
+	layer(Color3.new(1, 1, 1), 0.24, 0.42, -0.7)
+	return all
+end
+
 -- Points somewhere, with words over it. nil turns it off.
 function Arrow.to(where: Vector3?, words: string?)
 	target = where
@@ -61,28 +93,7 @@ function Arrow.start(font: Font)
 	for i = 1, COUNT do
 		marks[i] = { bar(Vector3.new(1.5, 0.1, 0.5)), bar(Vector3.new(1.5, 0.1, 0.5)) }
 	end
-	-- The big one: white, with a thick black edge and a blue rim at the tip. It always faces you.
-	-- The black one is the same shape, bigger and behind it.
-	local function shape(color: Color3, grow: number, back: number)
-		local half, tall, stem = 3 + grow * 1.5, 3.6 + grow * 2.1, 1.5 + grow
-		local top = 3.6 + grow * 0.55 -- where the tip begins, over the point
-		local function put(class: string, size: Vector3, at: CFrame)
-			local part = bar(size, class)
-			part.Material, part.Color = Enum.Material.SmoothPlastic, color
-			table.insert(big, { part = part, at = at })
-		end
-		for _, s in { -1, 1 } do -- two wedges, standing on their heads
-			put("WedgePart", Vector3.new(0.4, tall, half), CFrame.new(s * half / 2, top - tall / 2, back) * CFrame.Angles(0, s * math.pi / 2, 0) * CFrame.Angles(math.pi, 0, 0))
-		end
-		put("Part", Vector3.new(stem * 2, 2.8 + grow * 2, 0.4), CFrame.new(0, top + 1.4 - grow * 0.1, back))
-	end
-	shape(Color3.fromRGB(18, 20, 24), 0.55, 0)
-	shape(Color3.fromRGB(116, 180, 220), 0, -0.45)
-	local rim = #big
-	shape(Color3.new(1, 1, 1), 0, -0.9)
-	for i = rim + 1, #big do -- a little higher, so the blue shows at the tip
-		big[i].at = CFrame.new(0, 0.6, 0) * big[i].at
-	end
+	big = Arrow.shape(folder)
 	gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromScale(26, 3.6)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, 7.6, 0)

@@ -38,7 +38,8 @@ end
 
 -- The basketball court in front of a base, beside the way in. -Z points at the race. The second
 -- answer is 1 or -1: the side of the base it's on, always the one away from the shops.
-Plots.Hoop = Vector3.new(5.7, 11.6, 0) -- the ring, seen from the middle of the court
+Plots.Court = 6 -- from its middle to its edge
+Plots.Hoop = Vector3.new(2.2, 9.1, 0) -- the ring, seen from the middle of the court
 function Plots.court(index: number): (CFrame, number)
 	local frame = Plots.place(index)
 	local side = if frame.Position.X > 0 then -1 else 1
