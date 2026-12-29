@@ -24,6 +24,7 @@ for _, slowness in { 1, 2.2 } do -- seconds before they do anything
 		if r and r.slowAt then saw("slow motion") end
 		if r and r.missed then saw("hussed him") end
 		if w.workspace:FindFirstChild("Dream") then saw("goal") end
+		if s.data.trainer > 0 then saw("court") end
 		if gui.Prizes.Visible then saw("7-day prizes") return "stop" end
 		if gui.Caption.Visible and gui.Prizes.Visible then lines += 1 end
 		local egg = w.workspace:FindFirstChild("BigEgg")
@@ -32,8 +33,6 @@ for _, slowness in { 1, 2.2 } do -- seconds before they do anything
 		if hum.PlatformStand or w.screen("Runner").still then hum.WalkSpeed = 0 end
 		if egg and egg.Spot.Hatch.Enabled then
 			if ready("hatch") then egg.Spot.Hatch.Triggered:Fire() end
-		elseif gui:FindFirstChild("Deal") then
-			if ready("deal") then gui.Deal.Activated:Fire() end
 		elseif r and r.slowAt then
 			if ready("huss") then w.screen("Runner").dash() end
 		elseif r then
@@ -49,6 +48,18 @@ for _, slowness in { 1, 2.2 } do -- seconds before they do anything
 				end
 			end
 		elseif #s.data.holding > 0 then to = zone
+		elseif w.screen("Opening").speed and s.data.speed == 0 and ready("speed") then
+			local shop = w.workspace.Map.SpeedShop
+			to = shop.Zone.Position
+			if (Vector3.new(root.Position.X, 0, root.Position.Z) - Vector3.new(to.X, 0, to.Z)).Magnitude < 3 then
+				to = nil
+				if gui.SpeedShop.Visible then if ready("tap") then gui.SpeedShop:FindFirstChild("speed5", true).Buy.Activated:Fire() end
+				elseif ready("open") then shop.Keeper:FindFirstChild("Open", true).Triggered:Fire() end
+			end
+		elseif w.screen("Opening").court and ready("court") then
+			local sign = w.screen("TrainerView").where
+			to = sign
+			if (root.Position - sign).Magnitude < 9 and ready("buy") then to = nil if s.data.trainer == 0 then w.workspace.Court.Screen.Buy.Triggered:Fire() end end
 		elseif s.data.races == 1 and w.screen("Opening").race and ready("race2") then to = entry - Vector3.new(0, 0, 6)
 		elseif s.data.races == 0 and s.data.egg == 2 and w.workspace:FindFirstChild("Arrow") and ready("race") then to = entry - Vector3.new(0, 0, 6) end
 		local gap = if to then Vector3.new(to.X - root.Position.X, 0, to.Z - root.Position.Z) else Vector3.zero
@@ -58,4 +69,5 @@ for _, slowness in { 1, 2.2 } do -- seconds before they do anything
 	print(`ok  TIMES waiting {slowness} s each time: ` .. table.concat(order, ", "))
 	check("the opening is over within 3 minutes", times["7-day prizes"] and times["7-day prizes"] < 180)
 	check("never more than two races", s.data.races == 2)
+	check("the court made the huss longer", s.data.trainer == 1 and (w.shared("Economy").huss(s.data.huss)) > C.Huss.seconds)
 end

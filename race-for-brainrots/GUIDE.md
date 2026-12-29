@@ -41,13 +41,14 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
   2. The first race, 30 seconds: the Husatron comes right away, everything goes into slow motion, and you press Q (or tap HUSS) to send him flying. The slow motion waits 8 seconds for you and then husses by itself, so nobody gets stuck. Grab a brainrot and run home.
   3. Don Voltino runs over and throws you a free aura spark: a glowing ball that flies to you, circles around you and goes into you. Then a small meteor shower mutates Jinglini.
   4. The second race. You walk in and line up like always, 3, 2, 1, GO, and after 3.5 seconds of running everyone is teleported to Secret Valley for ten seconds: "A FANTASTIC SPAWNED IN THIS BIOME!" You see it from close up and run for it, but the Husatron always gets there first. You lose nothing.
-  5. Back home a bar shows how much speed you need for it, with one button to buy your first speed. Then the 7-day prizes open.
+  5. Back home a bar shows how much speed you need for it. An arrow leads to the speed shop, where you buy your first speed.
+  6. The arrow leads on to your basketball court ($150). Once it's yours, a message says that it upgrades your huss and how much longer you huss now. Then the 7-day prizes open.
 - **7-day prizes:** coins, Huss Juice, coins, the Bubblegum Trail, a Bonk Helmet, coins and the Party Base. Missing a day only pauses it. After day 7 it starts again, with coins instead of things you already have. A new day starts at midnight UTC. All of it is in Shared > Days. The gear also opens them.
 - **Leaving early:** walk back over the green BACK TO BASE mat at the start. You keep what you carry, but get no prize money. The first racer back with at least one brainrot gets $50, and the bots try for it too. The amount is `HomeBonus` in Shared > Config.
 - **Sprint:** hold Shift (or the SPRINT button) to run 1.25x faster for 2 seconds, then it recharges for 4. In the safe zone there is no limit. Numbers: `Sprint` in Shared > Config.
 - **Huss:** press Q (or the HUSS button) to shoot sideways and then run 1.7x faster for 2 seconds. Beginners have one per race. The button is gone when you have none left, and comes back in the next race.
 - **Rare spawns:** about 1 of 30 races has a Secret and 1 of 50 a Fantastic waiting for you, with a glowing message. They stand 2 or 3 valleys farther than your speed is good for, never before valley 7, so they are a goal and not a gift. Numbers: `Surprises` in Shared > Config.
-- **Huss trainer:** your own basketball court in front of your base (Server > Trainer, Client > TrainerView). Only you see it. Its arrow shows once you have the money, and what floats over it hides when you are more than 10 meters away. It costs $150 of game money. Just stand on it: you shoot hoops by yourself and your huss trains. Every huss level adds 0.2 seconds, and every fourth one adds a huss per race. Level 20 is the highest: 6 husses of 6 seconds. The court has 10 levels, each 1.8x faster with its own color. Numbers: `Huss` and `Trainer` in Shared > Config.
+- **Huss trainer:** your own basketball court in front of your base (Server > Trainer, Client > TrainerView). Only you see it. Its arrow shows once you have the money, and what floats over it hides when you are more than 10 meters away. It costs $150 of game money, and the first huss level comes with it. Just stand on it: you shoot hoops by yourself and your huss trains. Every huss level adds 0.2 seconds, and every fourth one adds a huss per race. Level 20 is the highest: 6 husses of 6 seconds. The court has 10 levels, each 1.8x faster with its own color. Numbers: `Huss` and `Trainer` in Shared > Config.
 - **PLAY GAMES** shows up while you stand on the court: BAT DODGE, BRAINROT ROW, HUNGRY LOG (a snake), FIND PAIRS (memory) and BONK HIM (hit the Husatron, not the cloud). They pay coins, more for a better score, and sometimes an extra huss for the next race. The first 10 games a day pay (`GamePay` in Shared > Config). They are in Client > Arcade and CourtGames.
 - **The huss sound** is the one you uploaded, and it stops after 1.9 seconds so it's over before the next huss. Its number is `HussSound`, near the top of Shared > Config. If Roblox can't load it, the game uses a free sound from Roblox's store. TEST > "Next huss sound" plays yours and 5 free ones, one by one.
 
@@ -122,7 +123,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **Test rebirths:** TEST > "Rebirth". Rebirth 1 opens floor 2 with 5 slots, and 2, 3 and 4 each add one on the door side. Rebirth 5 opens floor 3 the same way, and it goes on like that without an end. From rebirth 9 on they get very hard.
 
 ## Stage 10: testing
-- The code comes with 802 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
+- The code comes with 807 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
 - In Studio, open View > Output. Send any red text to Claude.
 
 # Publish

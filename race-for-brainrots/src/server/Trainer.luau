@@ -32,8 +32,15 @@ function Trainer.buy(session: Sessions.Session)
 		return
 	end
 	data.trainer += 1
+	if data.trainer == 1 and data.huss == 0 then -- the first level comes with it, so they notice right away what it's for
+		data.huss, data.hussTrained = 1, 0
+	end
 	session.dirty = true
-	Sessions.note(session.player, if data.trainer == 1 then "The court is yours! Stand on it to train your huss." else `Court level {data.trainer}! It trains faster.`, "good")
+	if data.trainer > 1 then
+		Sessions.note(session.player, `Court level {data.trainer}! It trains your huss {Config.Trainer.faster}x faster, so you can huss longer.`, "good")
+	elseif data.tips.court or data.tips.prizes then -- or else Client > Opening tells them, in big words
+		Sessions.note(session.player, "The court is yours! It makes your huss last longer. Stand on it to train.", "good")
+	end
 end
 
 -- One moment on the court

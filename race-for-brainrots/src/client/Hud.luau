@@ -105,24 +105,6 @@ function Hud.press(on: boolean)
 	Ui.round(dash, if on then 75 else 55)
 end
 
--- One big green button, for the opening. Give nothing to take it away.
-local deal: TextButton? = nil
-function Hud.deal(words: string?, press: (() -> ())?)
-	if deal then
-		deal:Destroy()
-		deal = nil
-	end
-	if words then
-		local new = Ui.button("Deal", words, UDim2.fromScale(0.5, 0.72), UDim2.fromOffset(270, 84), Vector2.new(0.5, 0.5), Ui.Green, gui, 30)
-		new.Activated:Connect(function()
-			if press then
-				press()
-			end
-		end)
-		deal = new
-	end
-end
-
 -- Nothing on the screen but the world, for a scene
 function Hud.movie(on: boolean)
 	gui.Enabled = not on

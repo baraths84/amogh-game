@@ -37,6 +37,7 @@ local KEYS = {
 }
 
 local TrainerView = {}
+TrainerView.where = nil :: Vector3? -- the sign to buy it at
 local model: Model? = nil
 local built = 0 -- which base it stands at
 local frame = CFrame.new()
@@ -198,6 +199,7 @@ local function build(plot: number)
 	part("Foot", turned * CFrame.new(0, 1, 0), 1.6, 2, 0.6, NAVY, true)
 	part("Rim", turned * CFrame.new(0, 3.85, 0), 7.7, 4.4, 0.6, NAVY, true)
 	sign = part("Screen", turned * CFrame.new(0, 3.85, 0), 7.4, 4.1, 0.66, rgb(20, 24, 36))
+	TrainerView.where = sign.Position
 	words(Enum.NormalId.Front, "Words")
 	words(Enum.NormalId.Back, "Behind") -- for who comes from the race
 	local function buy()

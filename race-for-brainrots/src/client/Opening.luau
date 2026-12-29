@@ -34,6 +34,8 @@ local Opening = {}
 Opening.busy = false
 Opening.after = false -- just finished
 Opening.race = false -- time for their second race
+Opening.speed = false -- time for their first speed, at the shop
+Opening.court = false -- time to buy their basketball court
 Opening.changed = nil :: (() -> ())?
 local did: { [string]: boolean } = {}
 local shownDay = 0
@@ -193,47 +195,95 @@ local STEPS: { [string]: () -> () } = {
 			task.wait(0.1)
 		end
 	end,
-	-- Now they know what they need, and there's money for the first bit of it
+	-- Now they know what they need, and there's money for the first bit of it. The arrow leads
+	-- to the real shop, and they buy it there.
 	speed = function()
 		RaceView.closeResults()
 		Ask:FireServer("collect")
-		mark("speed")
 		local zone = Zones.at(Config.Glance.meters)
 		local before = (State.now :: State.State).speed
-		local function show()
+		local function bought(): boolean
+			return (State.now :: State.State).speed > before
+		end
+		local function show(words: string)
 			local now = (State.now :: State.State).speedShown
-			Hud.caption({ { words = "GET FASTER!", color = Ui.Yellow }, { words = `SPEED {Economy.short(now)} / {Economy.short(zone.speed)}`, color = Ui.White } }, now / zone.speed)
+			Hud.caption({ { words = words, color = Ui.Yellow }, { words = `SPEED {Economy.short(now)} / {Economy.short(zone.speed)}`, color = Ui.White } }, now / zone.speed)
 		end
 		Hud.quiet(true)
-		show()
-		wait(1, never)
-		local five, one = Economy.upgradesPrice("speed", before, 5) or 0, Economy.upgradePrice("speed", before) or 0
-		wait(2, function()
-			return (State.now :: State.State).money >= five
-		end)
-		if not racing() then
-			local many = if (State.now :: State.State).money >= five then 5 else 1
-			local pressed = false
-			Hud.deal(`+{many} SPEED  ${Economy.short(if many == 5 then five else one)}`, function()
-				if not pressed then
-					pressed = true
-					Ask:FireServer("upgrade", "speed", many)
-				end
-			end)
-			wait(12, function()
-				return (State.now :: State.State).speed > before
-			end)
-			Hud.deal(nil)
-			if (State.now :: State.State).speed > before and not racing() then
-				show()
-				Sounds.play("Win", 0.8, 1.2)
-				Hud.shout("FASTER!", Ui.Money, 1.4)
-			end
-			wait(2.5, never)
-		end
+		show("GET FASTER!")
+		wait(3, never)
 		Hud.caption(nil)
 		Hud.quiet(false)
-		wait(1.5, never)
+		Opening.speed = true
+		changed()
+		wait(60, bought)
+		if bought() then
+			wait(8, function() -- they may want more of it
+				return Panels.opened() ~= "SpeedShop"
+			end)
+		end
+		Opening.speed = false
+		changed()
+		if racing() then
+			return -- it comes back after the race
+		end
+		mark("speed")
+		if Panels.opened() == "SpeedShop" then
+			Panels.close()
+		end
+		if bought() then
+			Hud.quiet(true)
+			show("FASTER!")
+			Sounds.play("Win", 0.8, 1.2)
+			wait(2.5, never)
+			Hud.caption(nil)
+			Hud.quiet(false)
+		end
+		wait(0.6, never)
+	end,
+	-- The arrow leads to their basketball court. Once it's theirs, they hear what it's for.
+	court = function()
+		local before = State.now :: State.State
+		if before.trainer > 0 then
+			mark("court")
+			return
+		end
+		local price = Economy.trainerPrice(0) or 0
+		for _ = 1, 10 do -- there is nearly always enough already
+			if (State.now :: State.State).money >= price then
+				break
+			end
+			Ask:FireServer("collect")
+			wait(3, function()
+				return (State.now :: State.State).money >= price
+			end)
+		end
+		Opening.court = true
+		changed()
+		wait(45, function()
+			return (State.now :: State.State).trainer > 0
+		end)
+		Opening.court = false
+		changed()
+		if racing() then
+			return -- it comes back after the race
+		end
+		mark("court")
+		local now = State.now :: State.State
+		if now.trainer > 0 then
+			local old, new = Economy.huss(before.huss), Economy.huss(now.huss)
+			Sounds.play("Win", 0.9, 1.1)
+			Hud.quiet(true)
+			Hud.caption({
+				{ words = "THE COURT UPGRADES YOUR HUSS!", color = Ui.Yellow },
+				{ words = string.format("You huss longer now: %.1f > %.1f seconds", old, new), color = Ui.White },
+				{ words = "Stand on it to train more", color = Ui.White },
+			})
+			wait(5, never)
+			Hud.caption(nil)
+			Hud.quiet(false)
+			wait(1, never)
+		end
 	end,
 	prizes = function()
 		mark("prizes")
@@ -249,7 +299,7 @@ local STEPS: { [string]: () -> () } = {
 }
 
 -- How many races they need to have behind them
-local NEEDS: { [string]: number } = { egg = 0, aura = 1, storm = 1, glance = 1, dream = 2, speed = 2, prizes = 2 }
+local NEEDS: { [string]: number } = { egg = 0, aura = 1, storm = 1, glance = 1, dream = 2, speed = 2, court = 2, prizes = 2 }
 local function left(state: State.State): string?
 	for _, name in Config.Opening do
 		if (name == "egg" and state.egg == 1) or (not did[name] and not state.tips[name]) then -- the egg comes until it's hatched

@@ -81,7 +81,7 @@ end
 local bought: { [string]: { level: number, races: number } } = {}
 local function upgrade(state: State.State): string?
 	local choice: string?, longest = nil, 2 -- races
-	for _, which in { "speed", "strength" } do
+	for _, which in { "speed", "strength", "trainer" } do
 		local level = (state :: any)[which] :: number
 		local last = bought[which]
 		if not last or last.level ~= level then
@@ -89,7 +89,8 @@ local function upgrade(state: State.State): string?
 			bought[which] = last
 		end
 		local waited = state.races - last.races
-		if waited > longest and state.money >= (Economy.upgradePrice(which, level) or math.huge) then
+		local price = if which ~= "trainer" then Economy.upgradePrice(which, level) elseif Economy.training(state.huss) then Economy.trainerPrice(level) else nil
+		if waited > longest and state.money >= (price or math.huge) then
 			choice, longest = which, waited
 		end
 	end
@@ -107,6 +108,12 @@ local function guide()
 	elseif Opening.race then
 		Arrow.to(entry.Position)
 		Hud.goal("Race again! You're faster now!", true)
+	elseif Opening.speed then
+		Arrow.to((Workspace :: any).Map.SpeedShop.Zone.Position)
+		Hud.goal("Upgrade your speed here!", true)
+	elseif Opening.court then
+		Arrow.to(TrainerView.where)
+		Hud.goal("Get your basketball court!", true)
 	elseif Opening.busy then
 		Arrow.to(EggView.where)
 		Hud.goal(if EggView.where then "Hatch your egg!" else nil, true)
@@ -134,6 +141,9 @@ local function guide()
 	elseif upgrade(state) == "strength" then
 		Arrow.to((Workspace :: any).Map.StrengthShop.Zone.Position)
 		Hud.goal("Upgrade strength: carry more, stay fast!", true)
+	elseif upgrade(state) == "trainer" and TrainerView.where then
+		Arrow.to(TrainerView.where)
+		Hud.goal(if state.trainer == 0 then "Get your court: huss longer!" else "Upgrade your court: huss longer!", true)
 	else
 		Arrow.to(nil)
 		local _, reached = Zones.at(state.best)

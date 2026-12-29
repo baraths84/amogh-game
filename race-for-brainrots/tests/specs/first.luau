@@ -105,23 +105,37 @@ local poor = false
 local seen, order, t0 = {}, {}, clock
 local function saw(what) if not seen[what] then seen[what] = clock - t0 table.insert(order, what) end end
 local income = w.server("Sessions").income(s)
-local news
+local news, told, pointed
 w.run(90, function()
 	if gui.Alert.Visible and s.race then news = gui.Alert.Text end
-	if gui:FindFirstChild("Deal") then
+	if w.screen("Opening").speed then
 		saw("speed")
-		if s.data.money < 60 and s.data.speed == 0 then poor = true end
-		if clock - t0 - seen.speed > 1.5 then gui.Deal.Activated:Fire() end
+		local shop = w.workspace.Map.SpeedShop
+		if clock - t0 - seen.speed < 1 then pointed = w.workspace:FindFirstChild("Arrow") ~= nil end
+		if s.data.speed == 0 and clock - t0 - seen.speed > 3 then
+			root.CFrame = CFrame.new(shop.Zone.Position)
+			if not gui.SpeedShop.Visible then
+				if s.data.money < w.shared("Economy").upgradesPrice("speed", 0, 5) then poor = true end
+				shop.Keeper:FindFirstChild("Open", true).Triggered:Fire()
+			else gui.SpeedShop:FindFirstChild("speed5", true).Buy.Activated:Fire() end
+		end
 	end
 	if w.workspace:FindFirstChild("Storm") then saw("storm") end
 	if s.data.aura ~= "" then saw("aura") end
 	if w.screen("Opening").race and not s.race then root.CFrame = CFrame.new(w.workspace.Map.Gate.Entry.Position) end
 	if s.race then saw("glance") end
+	if w.screen("Opening").court then
+		saw("court")
+		if clock - t0 - seen.court > 3 then root.CFrame = CFrame.new(w.screen("TrainerView").where + Vector3.new(0, 0, 4)) if s.data.trainer == 0 then w.workspace.Court.Screen.Buy.Triggered:Fire() end end
+	end
+	if s.data.trainer == 1 and gui.Caption.Visible then told = true end
 	if w.workspace:FindFirstChild("Dream") then saw("dream") end
 	if gui.Prizes.Visible then saw("prizes") return "stop" end
 end)
-check("one thing after the other: " .. table.concat(order, " "), table.concat(order, " ") == "aura storm glance dream speed prizes")
+check("one thing after the other: " .. table.concat(order, " "), table.concat(order, " ") == "aura storm glance dream speed court prizes")
 for i = 2, #order do check(`{order[i]} comes {math.floor(seen[order[i]] - seen[order[i - 1]])} s after {order[i - 1]}`, seen[order[i]] - seen[order[i - 1]] > 3 and seen[order[i]] - seen[order[i - 1]] < 25) end
+check("the arrow leads to the speed shop, and it closes by itself after", pointed and not gui.SpeedShop.Visible)
+check("they hear what the court is for", told and s.data.huss == 1)
 check("there was enough money for five levels", not poor and s.data.speed == 5)
 check("the meteors made the brainrot better", s.data.items[2].kind == C.First.kind .. "+cosmic" and w.server("Sessions").income(s) > income)
 check("the big news in the far valley", news == "A FANTASTIC SPAWNED\nIN THIS BIOME!")

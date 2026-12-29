@@ -13,8 +13,8 @@ local Config = {
 	Version = "FILE 13", -- shown in the TEST menu
 	-- egg, and then their first race. Back home: money and a first speed level, meteors that make
 	-- their new brainrot better, Don Voltino's free aura, a short look at a far valley (that's
-	-- the second race), the best brainrot there is, and the 7-day prizes.
-	Opening = { "egg", "aura", "storm", "glance", "dream", "speed", "prizes" },
+	-- the second race), the best brainrot there is, their basketball court, and the 7-day prizes.
+	Opening = { "egg", "aura", "storm", "glance", "dream", "speed", "court", "prizes" },
 	Creators = {} :: { number }, -- user ids that may use the creator panel, besides whoever owns the game on Roblox
 	MostGiven = 500, -- the panel never lifts a speed or strength level over this
 	OpeningWait = 2.5, -- seconds before it begins
