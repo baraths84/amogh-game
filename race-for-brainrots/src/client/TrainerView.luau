@@ -22,7 +22,8 @@ local ORANGE = Color3.fromRGB(240, 130, 40)
 local BOUNCE, SHOT, DROP = 1.5, 0.8, 0.5
 
 local TrainerView = {}
-type Court = { model: Model, owner: number, frame: CFrame, hoop: Vector3, ball: Part, arrows: { [BasePart]: CFrame }, time: number, from: Vector3, scored: boolean, draw: ((State.State) -> ())?, bar: (() -> ())? }
+type Court = {	mirror: () -> (), -- the sign says the same on its back
+ model: Model, owner: number, frame: CFrame, hoop: Vector3, ball: Part, arrows: { [BasePart]: CFrame }, time: number, from: Vector3, scored: boolean, draw: ((State.State) -> ())?, bar: (() -> ())? }
 local courts: { [Model]: Court } = {}
 local shot: AnimationTrack? = nil
 
@@ -105,12 +106,7 @@ local function add(model: Model)
 	-- The same words on the back, for who comes from the race
 	local behind = gui:Clone()
 	behind.Name, behind.Face = "Behind", Enum.NormalId.Front
-	local twins = { { title, behind:FindFirstChild("Title") }, { under, behind:FindFirstChild("Under") } } :: { any }
-	for _, twin in twins do
-		twin[1]:GetPropertyChangedSignal("Text"):Connect(function()
-			twin[2].Text = twin[1].Text
-		end)
-	end
+	local back, backUnder = behind:FindFirstChild("Title") :: TextLabel, behind:FindFirstChild("Under") :: TextLabel
 	behind.Parent = model:WaitForChild("Rim")
 	local ball = Instance.new("Part")
 	ball.Name = "Ball"
@@ -125,7 +121,9 @@ local function add(model: Model)
 	local owner = model:GetAttribute("Owner") :: number
 	local court: Court = {
 		model = model, owner = owner, frame = frame, hoop = (frame * CFrame.new(Plots.Hoop.X * side, Plots.Hoop.Y, 0)).Position,
-		ball = ball, arrows = {}, time = 0, from = Vector3.zero, scored = false, draw = nil, bar = nil,
+		ball = ball, arrows = {}, time = 0, mirror = function()
+			back.Text, backUnder.Text = title.Text, under.Text
+		end, from = Vector3.zero, scored = false, draw = nil, bar = nil,
 	}
 	local mine = owner == player.UserId
 	for _, one in model:GetChildren() do
@@ -258,6 +256,7 @@ function TrainerView.start()
 		end
 		for _, court in courts do
 			if (camera.CFrame.Position - court.frame.Position).Magnitude < 220 then
+				court.mirror()
 				local up = Vector3.new(0, math.sin(os.clock() * 3) * 0.7, 0)
 				for one, home in court.arrows do
 					one.CFrame = home + up
