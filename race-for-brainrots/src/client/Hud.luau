@@ -22,8 +22,15 @@ local State = require(script.Parent.State)
 local Ui = require(script.Parent.Ui)
 
 local Ask = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Ask") :: RemoteEvent
-local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-local TIP_Y = if touch then -60 else 40 -- above the buttons on a phone
+
+-- Fingers, or a keyboard? It follows what they use right now, so the big round buttons for
+-- fingers are never there on a computer.
+local function fingers(): boolean
+	return UserInputService.PreferredInput == Enum.PreferredInput.Touch
+end
+local touch = fingers()
+local TIP_Y = 40
+local arrange: () -> ()
 
 local Hud = {}
 Hud.gui = nil :: any
@@ -268,7 +275,7 @@ end
 function Hud.racing(on: boolean)
 	race.Visible, side.Visible, go.Visible = on, not on, not on
 	dash.Visible = on and Runner.husses > 0
-	sprint.Visible = on or touch
+	sprint.Visible = on or touch -- phones can also hold it in the safe zone
 	hold.Visible = false
 	purse.Visible, low.Visible = not on, not on
 	goal.Visible = not on and goal:GetAttribute("On") == true
@@ -397,11 +404,11 @@ function Hud.start()
 		local bounds, seen = label.TextBounds, label.AbsoluteSize
 		return if bounds and seen and bounds.X > 0 and seen.X > 0 then bounds.X * whole / seen.X else #label.Text * each
 	end
-	low = Ui.group("Low", UDim2.new(0, if touch then 240 else 14, 1, 0), UDim2.fromOffset(460, 92), Vector2.new(0, 1), gui)
+	low = Ui.group("Low", UDim2.new(0, 14, 1, 0), UDim2.fromOffset(460, 92), Vector2.new(0, 1), gui)
 	Ui.model("shoe", UDim2.fromOffset(-3, -5), UDim2.fromOffset(58, 58), low, true)
 	Ui.model("shoe", UDim2.fromOffset(0, -2), UDim2.fromOffset(52, 52), low)
 	pace = Ui.text("Speed", "", UDim2.fromOffset(60, 2), UDim2.fromOffset(200, 48), 44, low, Color3.fromRGB(255, 176, 44))
-	local more = Ui.plus("More", UDim2.fromOffset(100, 26), if touch then 44 else 36, Color3.fromRGB(255, 176, 44), low)
+	local more = Ui.plus("More", UDim2.fromOffset(100, 26), 42, Color3.fromRGB(255, 176, 44), low)
 	more.Activated:Connect(function()
 		if Hud.onButton.Speed then
 			Hud.onButton.Speed()
@@ -436,7 +443,7 @@ function Hud.start()
 	line()
 
 	-- Left: four square buttons
-	side = Ui.group("Side", UDim2.new(0, 9, 0.5, if touch then -44 else 5), UDim2.fromOffset(TILE, TILE * 4 + 9), LEFT, gui)
+	side = Ui.group("Side", UDim2.new(0, 9, 0.5, 5), UDim2.fromOffset(TILE, TILE * 4 + 9), LEFT, gui)
 	for i, one: any in { { "Shop", "basket", Color3.fromRGB(252, 172, 66) }, { "Index", "book", Color3.fromRGB(148, 44, 232) }, { "Rebirth", "rebirth", Color3.fromRGB(62, 170, 240) }, { "Trade", "trade", Color3.fromRGB(240, 92, 40) } } do
 		local new = tile(one[1], one[1], one[2], (i - 1) * (TILE + 3), one[3], side)
 		if i == 1 then
@@ -447,11 +454,13 @@ function Hud.start()
 	end
 
 	-- Right: the race, with a shop on each side
-	local small = if touch then 88 else 66 -- the same size for all three, and always fully on the screen
-	go = Ui.group("Go", UDim2.new(1, -12, 0.5, if touch then -72 else 28), UDim2.fromOffset(small, small * 3 + 18), Vector2.new(1, 0.5), gui)
+	local small = 66 -- the same size for all three
+	go = Ui.group("Go", UDim2.new(1, -12, 0.5, 28), UDim2.fromOffset(small, small * 3 + 18), Vector2.new(1, 0.5), gui)
 	tile("Speed", "Speed", "shoe", 0, Color3.fromRGB(246, 154, 56), go, small)
 	tile("Race", "Join Race", "flag", small + 9, Color3.fromRGB(134, 62, 30), go, small)
 	tile("Strength", "Strength", "dumbbell", small * 2 + 18, Color3.fromRGB(246, 154, 56), go, small)
+	local bigger = Instance.new("UIScale")
+	bigger.Parent = go
 	Hud.onButton.Race = function()
 		Ask:FireServer("race")
 	end
@@ -464,8 +473,6 @@ function Hud.start()
 	event.Name = "Event"
 	event.Text = ""
 	event.AutoButtonColor = false
-	event.AnchorPoint = if touch then Vector2.new(1, 0) else Vector2.new(1, 1)
-	event.Position = if touch then UDim2.new(1, -11, 0, 8) else UDim2.new(1, -11, 1, -12)
 	event.Size = UDim2.fromOffset(54, 54)
 	event.BackgroundColor3 = CALM
 	event.BorderSizePixel = 0
@@ -494,7 +501,7 @@ function Hud.start()
 	end)
 
 	-- What's left of anything from the shop, at the top right
-	local boosts = Ui.text("Boosts", "", UDim2.new(1, if touch then -336 else -270, 0, 8), UDim2.fromOffset(258, 80), 18, gui, Ui.Yellow)
+	local boosts = Ui.text("Boosts", "", UDim2.new(1, -270, 0, 8), UDim2.fromOffset(258, 80), 18, gui, Ui.Yellow)
 	boosts.TextXAlignment, boosts.TextYAlignment = Enum.TextXAlignment.Right, Enum.TextYAlignment.Top
 	RunService.Heartbeat:Connect(function()
 		local state = State.now
@@ -550,7 +557,7 @@ function Hud.start()
 	Ui.round(dangerFill, 4)
 	dangerFill.Parent = danger
 
-	standings = Ui.group("Standings", UDim2.new(0, 18, 0, if touch then 56 else 90), UDim2.fromOffset(290, 170), Vector2.zero, race)
+	standings = Ui.group("Standings", UDim2.new(0, 18, 0, 90), UDim2.fromOffset(290, 170), Vector2.zero, race)
 	for i = 1, Config.Bots + 1 do
 		local row = Ui.text("Row", "", UDim2.fromOffset(0, (i - 1) * 27), UDim2.new(1, 0, 0, 26), 21, standings)
 		row.TextXAlignment = Enum.TextXAlignment.Left
@@ -570,13 +577,12 @@ function Hud.start()
 	speed = Ui.text("Speed", "", UDim2.new(0.5, 10, 1, -126), UDim2.fromOffset(160, 30), 26, race, Color3.fromRGB(130, 220, 255))
 	live = { plate, clock, place, danger, standings, cards, weight, speed }
 	-- Q and Shift. On a phone they stay clear of Roblox's jump button in the corner.
-	dash = Ui.button("Dash", "HUSS", if touch then UDim2.new(1, -20, 1, -226) else UDim2.new(1, -24, 1, -84), UDim2.fromOffset(110, 110), Vector2.new(1, 1), Ui.Blue, gui, 24)
+	dash = Ui.button("Dash", "HUSS", UDim2.new(), UDim2.fromOffset(110, 110), Vector2.new(1, 1), Ui.Blue, gui, 24)
 	Ui.round(dash, 55)
 	dash.Visible = false
 	dash.Activated:Connect(Runner.dash)
-	sprint = Ui.button("Sprint", if touch then "SPRINT" else "SPRINT\n[Shift]", if touch then UDim2.new(1, -224, 1, -50) else UDim2.new(1, -146, 1, -84), UDim2.fromOffset(110, 110), Vector2.new(1, 1), Ui.Orange, gui, 22)
+	sprint = Ui.button("Sprint", "SPRINT", UDim2.new(), UDim2.fromOffset(110, 110), Vector2.new(1, 1), Ui.Orange, gui, 22)
 	Ui.round(sprint, 55)
-	sprint.Visible = touch -- phones can also hold it in the safe zone
 	local thumb: InputObject? = nil
 	sprint.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
@@ -651,8 +657,38 @@ function Hud.start()
 			local left = Runner.hussUntil - now
 			dash.BackgroundColor3 = if left > 0 then Ui.Green else Ui.Blue
 			dash.Visible = left > 0 or Runner.husses > 0 -- gone when they are used up, back in the next race
-			Ui.say(dash, (if touch then "HUSS\n" else "HUSS [Q]\n") .. if left > 0 then string.format("%.1f", left) else `{Runner.husses} left`)
+			Ui.say(dash, (if touch then "HUSS\n" else "[Q] HUSS  ") .. if left > 0 then string.format("%.1f", left) else `{Runner.husses} left`)
 			sprint.BackgroundColor3 = if now < Runner.sprintUntil then Ui.Green elseif now < Runner.sprintAt then Ui.Grey else Ui.Orange
+		end
+	end)
+	-- Where things are for fingers, and where for a keyboard
+	arrange = function()
+		TIP_Y = if touch then -60 else 40 -- above the buttons on a phone
+		low.Position = UDim2.new(0, if touch then 240 else 14, 1, 0)
+		side.Position = UDim2.new(0, 9, 0.5, if touch then -44 else 5)
+		go.Position = UDim2.new(1, -12, 0.5, if touch then -72 else 28)
+		bigger.Scale = if touch then 88 / 66 else 1
+		event.AnchorPoint = if touch then Vector2.new(1, 0) else Vector2.new(1, 1) -- the jump button is in the corner
+		event.Position = if touch then UDim2.new(1, -11, 0, 8) else UDim2.new(1, -11, 1, -12)
+		boosts.Position = UDim2.new(1, if touch then -336 else -270, 0, 8)
+		standings.Position = UDim2.new(0, 18, 0, if touch then 56 else 90)
+		tip.Position = UDim2.new(1, -14, 0.5, TIP_Y)
+		for _, one in { dash, sprint } do -- big and round for a thumb, or just a small reminder of the key
+			one.Size = if touch then UDim2.fromOffset(110, 110) else UDim2.fromOffset(172, 36)
+			Ui.round(one, if touch then 55 else 10);
+			(one:FindFirstChild("Words") :: TextLabel).TextSize = if touch then 23 else 18
+		end
+		dash.Position = if touch then UDim2.new(1, -20, 1, -226) else UDim2.new(1, -11, 1, -82)
+		sprint.Position = if touch then UDim2.new(1, -224, 1, -50) else UDim2.new(1, -11, 1, -124)
+		Ui.say(sprint, if touch then "SPRINT" else "[Shift] SPRINT")
+		sprint.Visible = race.Visible or touch
+		hold.Visible = offered ~= nil and touch
+	end
+	arrange()
+	RunService.Heartbeat:Connect(function()
+		if fingers() ~= touch then
+			touch = not touch
+			arrange()
 		end
 	end)
 	if RunService:IsStudio() then

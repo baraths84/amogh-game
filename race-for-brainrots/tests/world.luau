@@ -159,6 +159,7 @@ local function newWorld(records, options)
 		remotes.Ask.localPlayer = player
 		game:GetService("UserInputService").TouchEnabled = options.touch or false
 		game:GetService("UserInputService").KeyboardEnabled = not options.touch
+		game:GetService("UserInputService").PreferredInput = if options.touch then Enum.PreferredInput.Touch else Enum.PreferredInput.KeyboardAndMouse
 		remotes.Note.OnClientEvent:Connect(function(text) table.insert(world.notes, text) end)
 		remotes.Race.OnClientEvent:Connect(function(...) table.insert(world.events, { ... }) end)
 		local client = load("client", "Client", game)

@@ -19,6 +19,12 @@ local prompt
 for _, one in w.workspace.Map.SpeedShop:GetDescendants() do if one.Name == "Open" then prompt = one end end
 prompt.PromptShown:Fire()
 check("a phone gets a button to hold at a shop", gui.Hold.Visible and gui.Hold.Words.Text == "HOLD TO\nSHOP")
+w.service("UserInputService").PreferredInput = Enum.PreferredInput.KeyboardAndMouse
+w.run(0.2)
+check("with a keyboard it's only holding E", not gui.Hold.Visible and gui.Sprint.Words.Text == "[Shift] SPRINT" and gui.Sprint.Size.Y.Offset < 40)
+w.service("UserInputService").PreferredInput = Enum.PreferredInput.Touch
+w.run(0.2)
+check("and with fingers the button is back", gui.Hold.Visible and gui.Sprint.Words.Text == "SPRINT")
 prompt.PromptHidden:Fire()
 check("which goes away again", not gui.Hold.Visible)
 hum.MoveDirection = Vector3.new(1, 0, 0)
