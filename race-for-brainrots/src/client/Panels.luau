@@ -8,6 +8,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Auras = require(Shared:WaitForChild("Auras"))
 local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Config = require(Shared:WaitForChild("Config"))
 local Days = require(Shared:WaitForChild("Days"))
@@ -458,6 +459,49 @@ local function tabbed(name: string, title: string, icon: string, wide: number, t
 	(words:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint).MaxTextSize = 50
 	panel.body = Ui.group("Field", UDim2.new(0.5, 0, 0, 88), UDim2.new(1, -28, 1, -102), TOPMID, frame)
 	return panel
+end
+
+-- AURA SPARKS, from Don Voltino
+local function buildAuras()
+	local panel = tabbed("Auras", "AURA SPARKS", "voltino", 640, 640, Color3.fromRGB(84, 40, 200))
+	local field = panel.body
+	local says = Ui.text("Says", "", UDim2.fromOffset(12, 0), UDim2.new(1, -24, 0, 34), 23, field, Ui.Yellow)
+	Ui.fit(says, 23)
+	local draws: { (State.State) -> () } = {}
+	for i, aura in Auras.List do
+		local box = card(aura.id, string.upper(aura.name), aura.main:Lerp(Ui.Ink, 0.45), UDim2.fromOffset(12 + (i - 1) % 3 * 199, 42 + (i - 1) // 3 * 244), UDim2.fromOffset(188, 232), field)
+		Ui.icon("aura_" .. aura.id, UDim2.new(0.5, -56, 0, 36), UDim2.fromOffset(112, 112), box)
+		Ui.text("Times", `{aura.times}x SPEED`, UDim2.fromOffset(6, 148), UDim2.new(1, -12, 0, 28), 23, box, Ui.Yellow)
+		local buy = Ui.button("Buy", "", UDim2.new(0.5, 0, 1, -8), UDim2.new(1, -22, 0, 42), BOTMID, Ui.Green, box, 25)
+		buy.Activated:Connect(function()
+			Ask:FireServer("aura", aura.id)
+		end)
+		table.insert(draws, function(state: State.State)
+			if state.auras[aura.id] then
+				local on = state.aura == aura.id
+				Ui.say(buy, if on then "TAKE OFF" else "WEAR")
+				buy.BackgroundColor3 = if on then Ui.Grey else Ui.Blue
+			elseif aura.price == 0 then
+				Ui.say(buy, "FREE")
+				buy.BackgroundColor3 = Ui.Green
+			else
+				Ui.say(buy, `${Economy.short(aura.price)}`)
+				buy.BackgroundColor3 = if state.money >= aura.price then Ui.Green else Ui.Grey
+			end
+		end)
+	end
+	panel.draw = function(state)
+		local more = 0
+		for _, aura in Auras.List do
+			if not state.auras[aura.id] then
+				more += 1
+			end
+		end
+		says.Text = if more == 0 then "You have them all! You're the king!" elseif more >= #Auras.List - 1 then "Ciao! The first spark is a gift. Now run!" else "Ciao! Want something stronger?"
+		for _, act in draws do
+			act(state)
+		end
+	end
 end
 
 -- REBIRTH
@@ -1155,6 +1199,7 @@ end
 
 function Panels.start()
 	buildIndex()
+	buildAuras()
 	buildRebirth()
 	buildTrade()
 	local speed: { Row }, strength: { Row } = {}, {}

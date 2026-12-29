@@ -175,6 +175,8 @@ end
 -- The one on the pedestal in the safe zone. Only for sale, so it isn't on the track or in the index.
 Brainrots.ById.supremo = { id = "supremo", name = "Cristallino Supremo", rarity = "Fantastic", income = 1.5e6, weight = 1, home = 27, limited = true }
 -- From the egg on the very first visit. One for each player, and there is no other way to get it.
+Brainrots.ById.jester = { id = "jester", name = "Jinglini Monkini", rarity = "Legendary", income = 5, weight = 1, home = 1, limited = true, bound = true }
+-- What came out of that egg before file 12. Saves can still have it.
 Brainrots.ById.rainbow = { id = "rainbow", name = "Arcobalino Nuvoletto", rarity = "Legendary", income = 5, weight = 1, home = 1, limited = true, bound = true }
 -- For the top 10 of the week. No other way to get them, and they can't be traded.
 Brainrots.Top = { money = "topcash", home = "topcup" } :: { [string]: string }

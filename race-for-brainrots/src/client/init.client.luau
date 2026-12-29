@@ -6,10 +6,12 @@ local StarterGui = game:GetService("StarterGui")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Economy = require(Shared:WaitForChild("Economy"))
 local Plots = require(Shared:WaitForChild("Plots"))
 local Zones = require(Shared:WaitForChild("Zones"))
 local Arcade = require(script.Arcade)
 local Arrow = require(script.Arrow)
+local AuraView = require(script.AuraView)
 local Displays = require(script.Displays)
 local EggView = require(script.EggView)
 local Friends = require(script.Friends)
@@ -27,6 +29,7 @@ local State = require(script.State)
 local TrainerView = require(script.TrainerView)
 local TruckView = require(script.TruckView)
 local Ui = require(script.Ui)
+local VoltView = require(script.VoltView)
 local WeekView = require(script.WeekView)
 local WheelView = require(script.WheelView)
 
@@ -48,6 +51,8 @@ task.spawn(TrainerView.start)
 task.spawn(LimitedView.start)
 task.spawn(WheelView.start)
 task.spawn(WeekView.start)
+VoltView.start()
+AuraView.start()
 task.spawn(SnowView.start)
 TruckView.start()
 EggView.start()
@@ -66,6 +71,10 @@ end)
 -- Where to go: your COLLECT ZONE while you're holding brainrots, and the race for
 -- someone who has never been in one
 local entry = Workspace:WaitForChild("Map"):WaitForChild("Gate"):WaitForChild("EntryMat") :: BasePart
+-- Still in their first few races
+local function new(state: State.State): boolean
+	return state.races > 0 and state.races < 5 and state.rebirths == 0
+end
 local function guide()
 	local state = State.now
 	if not state then
@@ -90,9 +99,15 @@ local function guide()
 	elseif #state.holding > 0 then
 		Hud.goal("Take them to your base!", true)
 		Arrow.to((Plots.place(state.plot) * CFrame.new(Plots.CollectZone)).Position)
-	elseif (state.races == 0 and not state.tips.prizes) or Opening.after then
+	elseif new(state) and state.tips.prizes and VoltView.owes(state) and VoltView.where then
+		Arrow.to(VoltView.where)
+		Hud.goal("Get your FREE aura!", true)
+	elseif (state.races < 2 and not state.tips.prizes) or Opening.after then
 		Arrow.to(entry.Position)
-		Hud.goal("Race to get more of these!")
+		Hud.goal(if state.races > 0 and state.aura ~= "" then "Race again! You're faster now!" else "Race to get more of these!", state.races > 0)
+	elseif new(state) and state.races > 1 and state.speed == 0 and state.money >= (Economy.upgradePrice("speed", 0) or 0) then
+		Arrow.to((Workspace :: any).Map.SpeedShop.Zone.Position)
+		Hud.goal("Buy more speed!", true)
 	else
 		Arrow.to(nil)
 		local _, reached = Zones.at(state.best)
@@ -100,7 +115,24 @@ local function guide()
 		Hud.goal(if Zones.List[next] then `Reach {Zones.List[next].name}!` else "You reached every valley!")
 	end
 end
-State.watch(guide)
+local owed = true
+State.watch(function(state)
+	local owes = VoltView.owes(state)
+	if owed and not owes and new(state) and state.races == 1 then -- just got it, so off to try it out
+		Opening.point()
+	end
+	owed = owes
+	guide()
+end)
+task.spawn(function() -- he walks, so the arrow has to follow him
+	while true do
+		task.wait(0.3)
+		local state = State.now
+		if state and new(state) and VoltView.owes(state) then
+			guide()
+		end
+	end
+end)
 EggView.changed = guide
 Opening.changed = guide
 player:GetAttributeChangedSignal("Racing"):Connect(function()

@@ -42,7 +42,7 @@ local CALM = Color3.fromRGB(38, 170, 92)
 local TOP, LEFT = Vector2.new(0.5, 0), Vector2.new(0, 0.5)
 local gui: ScreenGui
 local goal: Frame
-local caption: Frame
+local caption: Frame, bar: Frame, big: TextLabel
 local live: { GuiObject } = {}
 local purse: Frame, pace: TextLabel, money: TextLabel, income: TextLabel
 local side: Frame, go: Frame, low: Frame
@@ -52,7 +52,7 @@ local offered: ProximityPrompt? = nil
 local danger: Frame, dangerFill: Frame
 local standings: Frame
 local rows: { TextLabel } = {}
-local toasts: Frame, tip: Frame, center: TextLabel
+local toasts: Frame, tip: Frame, center: TextLabel, gift: Frame
 local shownMoney = 0
 
 -- Lighter at the top, like the numbers on a price tag
@@ -89,6 +89,37 @@ function Hud.quiet(on: boolean)
 	goal.Visible = not on and not race.Visible and goal:GetAttribute("On") == true
 end
 
+-- "Press Q!", or the HUSS button gets bigger on a phone
+local pressing = false
+function Hud.press(on: boolean)
+	if on == pressing then
+		return
+	end
+	pressing = on
+	big.Visible = on
+	big.Text = if touch then "TAP HUSS!" else "PRESS  Q!"
+	dash.Size = if on and touch then UDim2.fromOffset(150, 150) else UDim2.fromOffset(110, 110)
+	Ui.round(dash, if on and touch then 75 else 55)
+end
+
+-- One big green button, for the opening. Give nothing to take it away.
+local deal: TextButton? = nil
+function Hud.deal(words: string?, press: (() -> ())?)
+	if deal then
+		deal:Destroy()
+		deal = nil
+	end
+	if words then
+		local new = Ui.button("Deal", words, UDim2.fromScale(0.5, 0.72), UDim2.fromOffset(270, 84), Vector2.new(0.5, 0.5), Ui.Green, gui, 30)
+		new.Activated:Connect(function()
+			if press then
+				press()
+			end
+		end)
+		deal = new
+	end
+end
+
 -- Nothing on the screen but the world, for a scene
 function Hud.movie(on: boolean)
 	gui.Enabled = not on
@@ -105,8 +136,10 @@ end
 -- Up to three big lines at the top of the screen, about something that is being shown. They're on
 -- the screen itself, so they always fit. Give nothing to take them away.
 export type Line = { words: string, color: Color3, rainbow: boolean? }
-function Hud.caption(lines: { Line }?)
+function Hud.caption(lines: { Line }?, share: number?) -- share fills a bar under them
 	caption.Visible = lines ~= nil
+	bar.Visible = share ~= nil;
+	(bar:FindFirstChild("Fill") :: Frame).Size = UDim2.fromScale(math.clamp(share or 0, 0.03, 1), 1)
 	for i = 1, 3 do
 		local label = caption:FindFirstChild(`Line{i}`) :: TextLabel
 		local one = lines and lines[i]
@@ -401,6 +434,9 @@ function Hud.start()
 	caption.BackgroundTransparency, caption.BackgroundColor3, caption.BorderSizePixel = 0, Color3.new(0, 0, 0), 0
 	caption.Visible = false
 	fade(caption)
+	bar = Ui.box("Bar", UDim2.new(0.5, 0, 0, 176), UDim2.fromOffset(330, 20), TOP, Color3.fromRGB(24, 26, 38), caption, 10)
+	bar.Visible = false
+	Ui.box("Fill", UDim2.new(), UDim2.fromScale(0.1, 1), Vector2.zero, Ui.Money, bar, 10)
 	for i, row in { { 4, 76, 66 }, { 82, 46, 38 }, { 126, 46, 38 } } do
 		local label = Ui.text(`Line{i}`, "", UDim2.fromOffset(0, row[1]), UDim2.new(1, 0, 0, row[2]), row[3], caption)
 		Ui.fit(label, row[3])
@@ -480,7 +516,7 @@ function Hud.start()
 
 	gear()
 
-	-- The next disaster: a square with its picture and a countdown
+	-- A disaster, while there is one: a square with its picture and how long it lasts
 	local event = Instance.new("TextButton")
 	event.Name = "Event"
 	event.Text = ""
@@ -528,7 +564,7 @@ function Hud.start()
 			return
 		end
 		local at = Workspace:GetAttribute("StormAt") :: number?
-		event.Visible = at ~= nil
+		event.Visible = Workspace:GetAttribute("Storm") ~= nil -- only while there is one
 		if at then
 			local left = time(at - Workspace:GetServerTimeNow())
 			if when.Text ~= left then
@@ -618,6 +654,8 @@ function Hud.start()
 			Runner.sprint(false)
 		end
 	end)
+	big = Ui.text("Press", "", UDim2.fromScale(0.5, 0.36), UDim2.fromOffset(420, 96), 60, gui, Ui.Yellow)
+	big.AnchorPoint, big.Visible = Vector2.new(0.5, 0.5), false
 	-- Phones get a big button to hold. It shows up next to a brainrot or a shop.
 	hold = Ui.button("Hold", "HOLD TO\nPICK UP", UDim2.new(1, -230, 1, -176), UDim2.fromOffset(130, 130), Vector2.new(1, 1), Ui.Green, gui, 25)
 	Ui.round(hold, 65)
@@ -652,6 +690,14 @@ function Hud.start()
 	Ui.fit(Ui.text("Words", "", UDim2.fromOffset(12, 8), UDim2.new(1, -24, 1, -16), 24, tip), 24)
 	tip.Visible = false
 
+	-- The free lucky block a new player waits for
+	gift = Ui.box("Gift", UDim2.fromOffset(14, 62), UDim2.fromOffset(236, 62), Vector2.zero, Color3.fromRGB(148, 44, 232), gui, 14)
+	Ui.solid(gift, 5, 62)
+	Ui.icon("block_candy", UDim2.fromOffset(6, 3), UDim2.fromOffset(54, 54), gift)
+	Ui.text("Words", "FREE LUCKY BLOCK", UDim2.fromOffset(62, 5), UDim2.new(1, -68, 0, 22), 15, gift)
+	local soon = Ui.text("Time", "", UDim2.fromOffset(62, 25), UDim2.new(1, -68, 0, 32), 28, gift, Ui.Yellow)
+	gift.Visible = false
+
 	center = Ui.text("Center", "", UDim2.new(0.5, -400, 0.32, -60), UDim2.fromOffset(800, 120), 100, gui)
 	center.Visible = false
 
@@ -673,6 +719,11 @@ function Hud.start()
 		local words = "$" .. Economy.short(shownMoney)
 		if money.Text ~= words then
 			money.Text = words
+		end
+		local waits = if state.gift > 0 and state.egg ~= 1 then math.max(0, state.gift - (os.clock() - state.boostsAt)) else 0
+		gift.Visible = waits > 0 and state.tips.prizes == true and not race.Visible and not quiet
+		if gift.Visible then
+			soon.Text = string.format("%d:%02d", math.ceil(waits) // 60, math.ceil(waits) % 60)
 		end
 		if race.Visible then
 			speed.Text = `{Hud.number(Runner.speed * (state.speedShown / state.runSpeed))} speed`

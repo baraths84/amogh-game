@@ -1,5 +1,5 @@
 --!strict
--- The hole that the rainbow egg makes in your roof, with pieces flying around, and mending it.
+-- The hole that the big egg makes in your roof, with pieces flying around, and mending it.
 -- Only on your own screen: the real roof stays where it is, so nobody can get hurt or stuck.
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")

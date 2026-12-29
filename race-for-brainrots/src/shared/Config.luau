@@ -8,16 +8,21 @@ local Config = {
 	CountdownSeconds = 3, -- ...then 3, 2, 1. The clock starts after both
 	StartD = 18, -- studs past the entrance where everyone lines up
 	Lanes = { 10, -10, 20, -20, 30 }, -- where the bots stand. You get the middle.
-	-- What a new player sees, once. The rainbow egg falls first, at their base. After the first race,
+	-- What a new player sees, once. The big egg falls first, at their base. After the first race,
 	-- once their brainrot is in the base: the rarest brainrot over their head, and the 7-day prizes.
 	Version = "FILE 11", -- shown in the TEST menu
-	Opening = { "egg", "dream", "prizes" },
+	-- egg, and then their first race. Back home: money and a first speed level, meteors that make
+	-- their new brainrot better, Don Voltino's free aura, a short look at a far valley (that's
+	-- the second race), the best brainrot there is, and the 7-day prizes.
+	Opening = { "egg", "speed", "storm", "aura", "glance", "dream", "prizes" },
 	OpeningWait = 2.5, -- seconds before it begins
 	-- Look: seconds to look at what came out of the egg
-	Egg = { Kind = "rainbow", Look = 4.5 },
+	Egg = { Kind = "jester", Look = 4.5 },
 	-- A player's very first race: short, with a nice brainrot close to the start that only they can
 	-- take. The Husatron jumps in when they grab it, and they always get home with one.
-	First = { seconds = 30, kind = "star", at = 95 },
+	First = { seconds = 30, kind = "star", at = 185, storm = "cosmic", near = 100 }, -- near: how far from the entrance the Husatron is right behind them
+	-- Then one time to a valley far away. Nothing from there can be kept.
+	Glance = { seconds = 10, wait = 1.8, meters = 620, kind = "fox", ahead = 70 }, -- ahead: studs to the brainrot
 	StudsPerMeter = 8,
 	TrackMeters = 2700,
 	PickupLasts = { 25, 60 }, -- seconds until one on the track leaves and another takes its place
@@ -65,6 +70,12 @@ local Config = {
 	-- faster and look cooler.
 	Trainer = { first = 150, growth = 12, most = 10, faster = 1.8 },
 	Winter = true, -- snow on the whole map. false brings the green grass back
+	-- What a game on the court pays: up to so many seconds of the most money you've ever made a
+	-- second, for the points in GamePar or more. Only a few times a day, or it would be better
+	-- than racing. A new best also gives one huss extra in your next race.
+	GamePay = { seconds = 60, least = 60, aDay = 10, wait = 8 },
+	GamePar = { bats = 15, row = 3, snake = 20, memory = 24, whack = 30 },
+	GiftAfter = 170, -- seconds until a new player gets a free lucky block, once
 	Games = { "bats", "row", "snake", "memory", "whack" }, -- what you can play on it, see Client > Arcade
 	-- Leveling up a brainrot: each level multiplies what it earns. The first one costs this
 	-- many seconds of its income, and the price climbs faster than what it earns.
@@ -107,6 +118,9 @@ local Config = {
 			{ from = 2400, speed = 72.2, name = "NIGHTMARE" },
 			{ from = 2600, speed = 77.3, name = "NIGHTMARE" },
 		},
+		-- Too slow for a valley (from the second on)? Then he is faster than you: 0.97 times your
+		-- legs, and TooSlow more for every part of the recommended speed that you're missing.
+		TooSlow = 1.7,
 		KeepsUpFrom = 105, -- if you run faster than this, he gets faster by the same share
 		StartBehind = 32, -- studs outside the entrance, where he waits
 		Sleeps = 4, -- seconds before he sets off
@@ -116,6 +130,9 @@ local Config = {
 		LeapGap = 420, -- ...and farther than this, it jumps
 		LandBehind = 90,
 		LeapSeconds = 1.3,
+		FlySeconds = 1.4, -- how long he flies when someone husses him in their first race
+		FlyStuds = 75,
+		TripSeconds = 2.8, -- how long he lies there when he misses in someone's first race
 		DanceSeconds = 2.6, -- how long it celebrates a catch
 		SafeSeconds = 3.9, -- how long after a catch you can't be caught: until he has landed behind you
 		FlingMin = 22, -- meters you're thrown back

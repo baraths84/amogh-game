@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Auras = require(Shared:WaitForChild("Auras"))
 local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
@@ -22,6 +23,11 @@ export type Save = {
 	skin: string, -- ...and the one it has now
 	trails: { [string]: boolean },
 	trail: string, -- the one they run with, or ""
+	auras: { [string]: boolean }, -- aura sparks they own...
+	aura: string, -- ...and the one they have on, or ""
+	gift: number, -- seconds a new player still waits for their free lucky block. 0 is done.
+	gamesPaid: { day: number, times: number }, -- how many games on the court paid something that day
+	moreHuss: number, -- extra husses for the next race, won on the court
 	peak: number, -- the most money a second they ever made. Item shop prices follow it.
 	stock: { day: number, bought: { [string]: number } }, -- what they bought in the item shop that day
 	rebirths: number,
@@ -39,7 +45,7 @@ export type Save = {
 	trainer: number, -- 0 is not bought yet
 	huss: number, -- huss level
 	hussTrained: number, -- on the way to the next one
-	egg: number, -- the rainbow egg: 1 is waiting, 2 is hatched
+	egg: number, -- the big egg: 1 is waiting, 2 is hatched
 	prizeDay: number, -- the day of their last 7-day prize
 	prizes: number, -- how many they have had
 	games: { [string]: number }, -- best scores on the court, only for fun
@@ -57,7 +63,7 @@ local Data = {}
 function Data.new(): Save
 	return {
 		money = 0, earned = 0, speed = 0, strength = 0, backpack = 0, rebirths = 0,
-		skins = { classic = true }, skin = "classic", trails = {}, trail = "", peak = 0, stock = { day = 0, bought = {} },
+		skins = { classic = true }, skin = "classic", trails = {}, trail = "", auras = {}, aura = "", gift = Config.GiftAfter, gamesPaid = { day = 0, times = 0 }, moreHuss = 0, peak = 0, stock = { day = 0, bought = {} },
 		best = 0, races = 0, wins = 0, nextId = 1, items = {}, holding = {}, found = {}, tips = {}, seen = 0, receipts = {},
 		paid = { speed = 0, strength = 0 }, boosts = { juice = 0, bat = 0 }, helmets = 0,
 		trainer = 0, huss = 0, hussTrained = 0, egg = 1, prizeDay = 0, prizes = 0, games = {}, wheelDay = 0, spins = 0, blocks = {}, week = { id = 0, money = 0, home = 0 }, waiting = {},
@@ -109,6 +115,17 @@ function Data.clean(raw: any): Save
 		end
 	end
 	data.trail = if data.trails[raw.trail] then raw.trail else ""
+	for id in flags(raw.auras) do
+		if Auras.ById[id] then
+			data.auras[id] = true
+		end
+	end
+	data.aura = if data.auras[raw.aura] then raw.aura else ""
+	data.gift = if raw.gift == nil then (if number(raw.races, 1e9) == 0 then Config.GiftAfter else 0) else number(raw.gift, Config.GiftAfter)
+	if type(raw.gamesPaid) == "table" then
+		data.gamesPaid = { day = number(raw.gamesPaid.day, 1e9), times = number(raw.gamesPaid.times, 1000) }
+	end
+	data.moreHuss = math.floor(number(raw.moreHuss, 1))
 	data.peak = number(raw.peak, MOST_MONEY)
 	if type(raw.stock) == "table" and type(raw.stock.bought) == "table" then
 		data.stock.day = number(raw.stock.day, 1e9)
@@ -127,7 +144,7 @@ function Data.clean(raw: any): Save
 	data.egg = if raw.egg == 1 then 1 elseif raw.egg == nil and (data.seen == 0 or data.races == 0) then 1 else 2 -- one each, ever
 	data.found = flags(raw.found)
 	data.tips = flags(raw.tips)
-	if raw.egg == nil and data.egg == 2 then -- they played before there was an opening
+	if (raw.egg == nil and data.egg == 2) or data.tips.prizes then -- they played before there was an opening
 		for _, name in Config.Opening do
 			data.tips[name] = true
 		end

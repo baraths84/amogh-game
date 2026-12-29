@@ -12,7 +12,7 @@ export type Piece = {
 	material: string,
 	clear: number,
 }
-export type Look = { pieces: { Piece }, joints: { [string]: Vector3 }, height: number, wide: number, tall: number, deep: number }
+export type Look = { pieces: { Piece }, joints: { [string]: Vector3 }, height: number, wide: number, tall: number, deep: number, glow: Color3? }
 
 local Skins = require(script.Parent:WaitForChild("Skins"))
 local Stock = require(script.Parent:WaitForChild("Stock"))

@@ -213,6 +213,17 @@ local function show(id: string?)
 	end
 end
 
+-- A few seconds of one, only on this screen
+function StormView.mini(id: string, seconds: number)
+	if Workspace:GetAttribute("Storm") then
+		return -- there's a real one
+	end
+	show(id)
+	task.delay(seconds, function()
+		show(Workspace:GetAttribute("Storm") :: string?)
+	end)
+end
+
 function StormView.start()
 	tint = Instance.new("ColorCorrectionEffect")
 	tint.Name = "StormTint"

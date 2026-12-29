@@ -1,6 +1,6 @@
 --!strict
 -- What happens once for a new player, in the order of Config.Opening. The egg comes right at the
--- start, and the rest after the first race. A race in between stops it, and it goes on afterwards. Also opens the 7-day prizes
+-- start, and the rest around the first two races. A race in between stops it, and it goes on afterwards. Also opens the 7-day prizes
 -- once a day.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,11 +9,21 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Days = require(Shared:WaitForChild("Days"))
+local Economy = require(Shared:WaitForChild("Economy"))
+local Brainrots = require(Shared:WaitForChild("Brainrots"))
+local Plots = require(Shared:WaitForChild("Plots"))
+local Storms = require(Shared:WaitForChild("Storms"))
 local EggView = require(script.Parent.EggView)
+local Hud = require(script.Parent.Hud)
 local Panels = require(script.Parent.Panels)
 local RaceView = require(script.Parent.RaceView)
 local RoofView = require(script.Parent.RoofView)
+local Scene = require(script.Parent.Scene)
+local Sounds = require(script.Parent.Sounds)
 local State = require(script.Parent.State)
+local StormView = require(script.Parent.StormView)
+local Ui = require(script.Parent.Ui)
+local VoltView = require(script.Parent.VoltView)
 
 local Ask = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Ask") :: RemoteEvent
 local player = Players.LocalPlayer
@@ -40,6 +50,17 @@ local function ready(state: State.State): boolean
 	return Days.today(Workspace:GetServerTimeNow()) > state.prizeDay
 end
 
+-- Waits until something is true, for so many seconds at most. A race ends it too.
+local function wait(seconds: number, done: () -> boolean)
+	local time = 0
+	while time < seconds and not racing() and not done() do
+		time += task.wait(0.1)
+	end
+end
+local function never(): boolean
+	return false
+end
+
 -- Each one waits until it's over
 local STEPS: { [string]: () -> () } = {
 	egg = function()
@@ -60,6 +81,110 @@ local STEPS: { [string]: () -> () } = {
 			end
 		end
 		mark("egg")
+	end,
+	-- The money flies in, and one button turns it into speed
+	speed = function()
+		RaceView.closeResults()
+		Ask:FireServer("collect")
+		mark("speed")
+		wait(1.2, never)
+		local price = Economy.upgradePrice("speed", 0) or 0
+		wait(2, function()
+			return (State.now :: State.State).money >= price
+		end)
+		if (State.now :: State.State).speed == 0 and not racing() then
+			local pressed = false
+			Hud.deal(`+1 SPEED  ${Economy.short(price)}`, function()
+				if not pressed then
+					pressed = true
+					Ask:FireServer("upgrade", "speed", 1)
+				end
+			end)
+			wait(12, function()
+				return (State.now :: State.State).speed > 0
+			end)
+			Hud.deal(nil)
+			if (State.now :: State.State).speed > 0 and not racing() then
+				Sounds.play("Win", 0.8, 1.2)
+				Hud.shout("FASTER!", Ui.Money, 1.2)
+			end
+		end
+		wait(3.5, never)
+	end,
+	-- Meteors fall, and the brainrot from their first race is worth a lot more
+	storm = function()
+		local id = Config.First.storm
+		StormView.mini(id, 7.5)
+		Hud.shout("METEORS!", Storms.ById[id].color, 1.5)
+		wait(2.2, never)
+		RaceView.meteor = nil
+		Ask:FireServer("meteor")
+		mark("storm")
+		wait(2, function()
+			return RaceView.meteor ~= nil
+		end)
+		local hit = RaceView.meteor
+		if not hit or racing() then
+			return
+		end
+		local kind = Brainrots.ById[hit.kind]
+		local plain = Brainrots.ById[(Storms.split(hit.kind))]
+		Hud.quiet(true)
+		Hud.caption({
+			{ words = kind.name, color = Storms.ById[id].color },
+			{ words = `${Economy.short(plain.income)}/s  >  ${Economy.short(kind.income)}/s`, color = Ui.Money },
+		})
+		Sounds.play("Bonk", 1, 0.6)
+		Sounds.play("Win")
+		local spot = Plots.spot(hit.slot)
+		local base = Plots.place((State.now :: State.State).plot)
+		local at = spot.slot + Vector3.new(0, 3, 0)
+		Scene.play(function(time)
+			return if time > 3.6 then nil else base * CFrame.lookAt(Vector3.new(-spot.side * 7, at.Y + 3.5, at.Z - 8), at)
+		end)
+		wait(3.8, never)
+		Hud.caption(nil)
+		Hud.quiet(false)
+		wait(2, never) -- a calm moment
+	end,
+	-- Don Voltino runs over with a free aura
+	aura = function()
+		if VoltView.owes(State.now :: State.State) then
+			VoltView.visit(true, "WAIT UP!")
+			wait(5, function()
+				return VoltView.near
+			end)
+			VoltView.visit(true, "THIS IS FOR YOU!")
+			wait(1.4, never)
+			if racing() then
+				VoltView.visit(false)
+				return
+			end
+			Ask:FireServer("aura")
+			Sounds.play("Bonk", 1, 1.6)
+			Sounds.play("Win", 1, 1.2)
+			Hud.caption({ { words = "FREE AURA!", color = Ui.Yellow }, { words = "You run faster now!", color = Ui.White } })
+			wait(3.4, never)
+			Hud.caption(nil)
+			wait(2.5, never) -- to try it out
+		end
+		VoltView.visit(true, "NOW LOOK AT THIS...")
+		mark("aura")
+		wait(2, never)
+		VoltView.visit(false)
+	end,
+	-- Their second race: ten seconds in a valley far away
+	glance = function()
+		Ask:FireServer("glance")
+		task.wait(1)
+		while racing() do
+			task.wait(0.1)
+		end
+		wait(2, function()
+			return (State.now :: State.State).races > 1
+		end)
+		mark("glance")
+		wait(0.8, never)
 	end,
 	dream = function()
 		mark("dream")
@@ -82,10 +207,19 @@ local STEPS: { [string]: () -> () } = {
 	end,
 }
 
+-- How many races they need to have behind them
+local NEEDS: { [string]: number } = { egg = 0, speed = 1, storm = 1, aura = 1, glance = 1, dream = 2, prizes = 2 }
 local function left(state: State.State): string?
 	for _, name in Config.Opening do
 		if (name == "egg" and state.egg == 1) or (not did[name] and not state.tips[name]) then -- the egg comes until it's hatched
-			return if name == "egg" or state.races > 0 then name else nil
+			local needs = NEEDS[name]
+			if state.races < needs then
+				return nil
+			elseif needs == 1 and state.races > 1 then
+				mark(name) -- raced again before it was their turn
+				continue
+			end
+			return name
 		end
 	end
 	return nil
@@ -112,6 +246,16 @@ local function changed()
 	end
 end
 
+-- The arrow shows the way back to the race for a moment
+function Opening.point()
+	Opening.after = true
+	changed()
+	task.delay(AFTER, function()
+		Opening.after = false
+		changed()
+	end)
+end
+
 function Opening.start()
 	local function try()
 		local state = State.now
@@ -131,12 +275,8 @@ function Opening.start()
 				STEPS[name]()
 			end
 			Opening.busy = false
-			if not pending(State.now :: State.State) then -- the arrow shows the way back to the race for a moment, and never again
-				Opening.after = true
-				task.delay(AFTER, function()
-					Opening.after = false
-					changed()
-				end)
+			if not pending(State.now :: State.State) then
+				Opening.point()
 			end
 			changed()
 		end)

@@ -301,7 +301,7 @@ def vip_room(z):
     """A room inside the right wall. The wall comes forward to the lane here, with a solid door in it."""
     x0, x1, half, door, high = HALF + 1.2, HALF + ROOM, VIP, 6, 13
     middle, wide = (x0 + x1) / 2, x1 - x0
-    out = [part("Floor", (middle, 0.1, z), (wide, 0.2, half * 2), "FFD23F", shadow=False),
+    out = [part("Floor", (middle, 0.1, z), (wide, 0.2, half * 2), "5A2A9C", shadow=False),
            part("Wall", (x0 + 1, (TALL + high) / 2 - 0.5, z), (2, TALL - high - 1, door * 2), ORANGE, solid=True, shadow=False),
            part("Ceiling", (middle + 1, 20, z), (wide - 2, 1, half * 2 - 2), ORANGE, solid=True, shadow=False),
            part("WallTop", (middle - 0.7, TALL + 0.5, z), (wide + 1.5, 5, half * 2 + 1.5), "45B04C", shadow=False),
@@ -313,6 +313,32 @@ def vip_room(z):
         out.append(part("WallFoot", (x0 + 0.6, 1.2, z + s * (door + long / 2)), (2.4, 2.4, long + 0.6), "7D8098", shadow=False))
     out.append(part("Door", (x0 + 0.8, high / 2, z), (1.4, high, door * 2), "A9C8F0", solid=True, material="Glass", clear=0.35, shadow=False,
                     children=[text_face("V.I.P", "Left", color="FFE03A", scale=30)]))
+    # Inside: a red sofa, a crown on a stand, plants and pink lights
+    out.append(part("Rug", (middle, 0.14, z), (wide - 5, 0.2, 16), "FF5FA8", shadow=False))
+    out.append(part("Sofa", (x1 - 2.6, 1.3, z), (3.6, 2, 13), "D8283C", shadow=False))
+    out.append(part("SofaBack", (x1 - 1.2, 3.2, z), (1.4, 4, 13), "B41E32", shadow=False))
+    for s in (-1, 1):
+        out.append(part("SofaArm", (x1 - 2.6, 2.1, z + s * 6.8), (3.8, 3, 1.2), "FFC21E", shadow=False))
+        out.append(part("Light", (x1 - 0.4, 9, z + s * 4), (0.4, 0.7, 7), "FF7AD9", (s * 28, 0, 0), material="Neon", shadow=False))
+        out.append(post("Pot", x1 - 3, 0.2, z + s * 11, 2.4, 2, "FFFFFF", shadow=False))
+        out.append(oval("Plant", x1 - 3, 4, z + s * 11, 3.4, 4.6, 3.4, "3FBF5A", shadow=False))
+    out.append(post("Stand", x0 + 5, 0.2, z - 10.5, 3, 3, "FFFFFF", shadow=False))
+    out.append(post("Crown", x0 + 5, 3.2, z - 10.5, 2.2, 1, "FFC21E", shadow=False))
+    for k in range(5):
+        a = k * math.pi * 2 / 5
+        out.append(oval("Crown", x0 + 5 + math.cos(a) * 0.95, 4.7, z - 10.5 + math.sin(a) * 0.95, 0.6, 1.5, 0.6, "FFC21E", shadow=False))
+    # Gold all around the door, a gold carpet up to it, and a sign that hangs over the lane
+    gold, edge = "FFC21E", "C98A10"
+    for s in (-1, 1):
+        out.append(part("Gold", (x0 - 0.2, high / 2 + 0.6, z + s * (door + 1)), (2.6, high + 1.2, 2), gold, solid=True, shadow=False))
+    out.append(part("Gold", (x0 - 0.2, high + 1.4, z), (2.6, 2.4, door * 2 + 4), gold, shadow=False))
+    out.append(part("Carpet", (x0 - 9, 0.07, z), (18, 0.14, door * 2), gold, shadow=False))
+    for s in (-1, 1):
+        out.append(part("CarpetEdge", (x0 - 9, 0.09, z + s * door), (18, 0.18, 0.9), edge, shadow=False))
+    out.append(part("Pole", (x0 - 7, 27.4, z), (15, 1, 1), edge, shadow=False))
+    out.append(part("SignEdge", (x0 - 8, 22, z), (13.4, 9.4, 0.8), edge, shadow=False))
+    out.append(part("Sign", (x0 - 8, 22, z), (12.4, 8.4, 1.2), "3A1C6E", shadow=False,
+                    children=[text_face("V.I.P", face, color="FFE03A", scale=30) for face in ("Front", "Back")]))
     return out
 
 
@@ -353,17 +379,24 @@ def track():
         z0, z1 = -n * 100 * METER, -(n + 1) * 100 * METER
         long, middle = z0 - z1, (z0 + z1) / 2
         scenery, wide = [], HALF + ROOM
+        lounges = [middle] if n % 2 else [middle, middle - 200]  # every other valley has two V.I.P rooms
         ground.append(part("Ground", (0, -2, middle), (wide * 2 + 4, 4, long), FLOORS[n], solid=True, shadow=False))
         for side in (-1, 1):
             ground.extend(wall(side * (wide + 2.5), middle, 5, long))
-            pieces = [(middle, long)] if side < 0 else [(middle + (long / 2 + VIP) / 2, long / 2 - VIP), (middle - (long / 2 + VIP) / 2, long / 2 - VIP)]
-            for at, size in pieces:  # the V.I.P room stands in between
+            pieces, top = [], z0
+            for at in lounges if side > 0 else []:  # a V.I.P room stands in between
+                pieces.append(((top + at + VIP) / 2, top - at - VIP))
+                top = at - VIP
+            pieces.append(((top + z1) / 2, top - z1))
+            for at, size in pieces:
                 ground.append(part("Edge", (side * (HALF + 2.6), 40, at), (2, 80, size), "FFFFFF", solid=True, clear=1, shadow=False))
             # A few big things from this valley along the wall. The rest stays open.
             z, k = z0 - (96 if side < 0 else 190), n
             while z > z1 + 58:
-                if side > 0 and abs(z - middle) < 30:
-                    z -= 40  # the V.I.P room
+                while side > 0 and any(abs(z - at) < 34 for at in lounges):
+                    z -= 40
+                if z <= z1 + 58:
+                    break
                 GROWN[n][k % len(GROWN[n])](scenery, side * (HALF + 9.5), 0, z, side, DECOR.uniform(1.25, 1.6))
                 z, k = z - DECOR.uniform(170, 210), k + 1
         # Obstacles: few, and always lots of room to pass
@@ -371,7 +404,7 @@ def track():
         while z > z1 + 56:
             for x in random.sample((-46, -23, 0, 23, 46), 1 if n < 2 else random.choice((1, 2))):
                 thing = random.choice(kinds)(x + random.uniform(-6, 6), z + random.uniform(-8, 8))
-                if x < 40 or abs(z - middle) > 30:
+                if x < 40 or all(abs(z - at) > 34 for at in lounges):
                     obstacles.append(thing)
             z -= random.uniform(74, 104)
         z = z0 - 150
@@ -387,7 +420,8 @@ def track():
                 for s in (-1, 1):
                     scenery.append(part("Arrow", (x + s * 1.6, 0.28, z + 4 - k * 4), (4.6, 0.1, 1.3), "FFFFFF", (0, s * -45, 0), shadow=False))
             z -= random.uniform(260, 360)
-        rooms.extend(vip_room(middle))
+        for at in lounges:
+            rooms.extend(vip_room(at))
         valleys.append(folder(f"Valley{n + 1}", scenery))
         # The name of each valley hangs over its start and lies on the ground
         at = z0 if n else -110

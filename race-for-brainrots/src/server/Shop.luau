@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Auras = require(Shared:WaitForChild("Auras"))
 local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
@@ -114,13 +115,43 @@ function Shop.coin(session: Sessions.Session, id: any)
 	Sessions.note(session.player, `{good.name} is yours!`, "big")
 end
 
--- Puts their trail on their back
+-- An aura spark: the free one from Don Voltino, one to buy, or one they own on or off
+function Shop.aura(session: Sessions.Session, id: any)
+	local data = session.data
+	if session.race then
+		return
+	end
+	if not data.auras[Auras.First] then
+		data.auras[Auras.First], data.aura = true, Auras.First
+		session.dirty = true
+		Shop.wear(session)
+		Sessions.note(session.player, `{Auras.ById[Auras.First].name} is yours! {Auras.times(Auras.First)}x speed`, "big")
+	end
+	local aura = if type(id) == "string" then Auras.ById[id] else nil
+	if not aura then
+		return
+	end
+	if data.auras[id] then
+		data.aura = if data.aura == id then "" else id
+	elseif Sessions.pay(session, aura.price) then
+		data.auras[id], data.aura = true, id
+		Sessions.note(session.player, `{aura.name} is yours! {aura.times}x speed`, "big")
+	else
+		poor(session, aura.price)
+		return
+	end
+	session.dirty = true
+	Shop.wear(session)
+end
+
+-- Puts their trail on their back, and their aura spark around them
 function Shop.wear(session: Sessions.Session)
 	local character = session.player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if not root then
 		return
 	end
+	(character :: Model):SetAttribute("Aura", if session.data.aura ~= "" then session.data.aura else nil)
 	for _, old in root:GetChildren() do
 		if old.Name == "HussTrail" then
 			old:Destroy()

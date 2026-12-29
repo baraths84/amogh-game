@@ -1,5 +1,5 @@
 --!strict
--- On the very first visit: a rainbow egg falls from the sky, right through the roof of your base.
+-- On the very first visit: a big glowing egg falls from the sky, right through the roof of your base.
 -- You hatch it, and out comes a brainrot that nobody can get any other way. Lucky blocks fall the same way.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25,7 +25,7 @@ local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Ask = Remotes:WaitForChild("Ask") :: RemoteEvent
 local player = Players.LocalPlayer
 local FALL, HIGH, ROOF = 1.5, 130, 14 -- seconds from the sky to the ground, how high that is, and the height of a roof
--- The rainbow egg takes longer: first the sky, then a tiny egg far up that gets bigger and bigger
+-- That egg takes longer: first the sky, then a tiny egg far up that gets bigger and bigger
 local LONG, FAR, BEHIND, SKY = 3.2, 420, 190, 0.7
 local RAINBOW = Ui.Rainbow
 
@@ -88,7 +88,7 @@ local function watch(on: boolean)
 	end
 end
 
--- The rainbow egg comes through the roof and lands on the carpet. A lucky block lands in the front
+-- The big egg comes through the roof and lands on the carpet. A lucky block lands in the front
 -- corner of the COLLECT ZONE, on the side where they aren't standing, so they see it.
 function EggView.drop(plot: number, block: string?)
 	local base = Plots.place(plot)
@@ -97,11 +97,16 @@ function EggView.drop(plot: number, block: string?)
 	local inside = not block and RoofView.has(plot)
 	local side = if root and base:PointToObjectSpace(root.Position).X > 4 then -1 else 1
 	local spot = base * (if inside then CFrame.new(RoofView.Hole + Vector3.new(0, Plots.FloorTop + 0.16, 0)) else CFrame.new(side * 6, 0.3, Plots.CollectZone.Z + 2))
-	local rig = Rig.new(Looks.get(if block then "block_" .. block else "rainbowegg"), Workspace, if block then 1.3 else 1.7)
-	rig.folder.Name = if block then "LuckyBlock" else "RainbowEgg"
+	local rig = Rig.new(Looks.get(if block then "block_" .. block else "firstegg"), Workspace, if block then 1.3 else 1.45)
+	rig.folder.Name = if block then "LuckyBlock" else "BigEgg"
+	if not block then
+		local light = Instance.new("PointLight")
+		light.Color, light.Range, light.Brightness = Color3.fromRGB(90, 200, 255), 26, 2
+		light.Parent = rig.spot
+	end
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "Hatch"
-	prompt.ActionText, prompt.ObjectText = if block then "Open" else "Hatch", if block then "Lucky Block" else "Rainbow Egg"
+	prompt.ActionText, prompt.ObjectText = if block then "Open" else "Hatch", if block then "Lucky Block" else "Mystery Egg"
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.HoldDuration = 0.8
 	prompt.MaxActivationDistance = if inside then 18 else 14
@@ -143,6 +148,7 @@ function EggView.drop(plot: number, block: string?)
 	if not inside then
 		Sounds.play("Whoosh", 1, 0.6)
 	end
+	local cracked = 0
 	local time, landed, crashed, whistled = 0, false, false, false
 	if inside then -- from outside: up at the sky, down with the egg, and after the crash into the base
 		watch(true)
@@ -199,7 +205,13 @@ function EggView.drop(plot: number, block: string?)
 			height = math.abs(math.sin(since / 0.7 * math.pi * 2)) * 3 * (1 - since / 0.7) -- two little hops
 		end
 		local shake = if holding then math.sin(time * 42) * 0.13 elseif landed then math.max(0, math.sin(time * 2.2)) ^ 6 * math.sin(time * 26) * 0.12 else 0
-		Rig.pose(rig, spot * CFrame.new(0, height, back) * CFrame.Angles(if landed then 0 else time * 1.5, 0, shake), {})
+		cracked = math.clamp(cracked + (if holding then dt / 0.7 else -dt * 2), 0, 1)
+		local flap = if landed then math.sin(time * 3) * 0.16 + (if holding then math.sin(time * 30) * 0.2 else 0) else 0.7
+		Rig.pose(rig, spot * CFrame.new(0, height, back) * CFrame.Angles(if landed then 0 else time * 1.5, 0, shake), {
+			armL = CFrame.Angles(0, 0, -flap), armR = CFrame.Angles(0, 0, flap),
+			crack = CFrame.new(0, 0, (1 - cracked) * 0.9), -- pushed out while they hatch it
+			comet = if landed then CFrame.new(0, -400, 0) else CFrame.new(0, math.sin(time * 30) * 0.4, back * 0.004),
+		})
 	end)
 end
 

@@ -81,7 +81,7 @@ local function onCharacter(player: Player, character: Model)
 			Race.returned(session)
 		elseif session.fresh then
 			session.fresh = false
-			if session.data.egg == 1 then -- first the rainbow egg, which comes through the roof of their base
+			if session.data.egg == 1 then -- first the big egg, which comes through the roof of their base
 				send(player, Bases.inside(session.plot))
 			else
 				send(player, RACE)
@@ -180,13 +180,14 @@ local ACTIONS: { [string]: (Sessions.Session, any, any) -> () } = {
 	coin = function(session, id)
 		Shop.coin(session, id)
 	end,
+	aura = Shop.aura,
 	level = function(session, slot)
 		if not Trades.busy(session.player) then
 			Shop.level(session, slot)
 		end
 	end,
 	trainer = Trainer.buy,
-	hatch = function(session) -- the rainbow egg of the first visit. Everyone has one, once.
+	hatch = function(session) -- the big egg of the first visit. Everyone has one, once.
 		if session.data.egg == 1 and not session.race then
 			session.data.egg = 2
 			Sessions.give(session, Config.Egg.Kind)
@@ -202,18 +203,21 @@ local ACTIONS: { [string]: (Sessions.Session, any, any) -> () } = {
 			end
 		end
 	end,
+	collect = Prizes.collect,
+	meteor = Prizes.meteor,
+	glance = function(session) -- once, after the aura
+		local data = session.data
+		if data.races == 1 and data.tips.aura and not session.race and not Trades.busy(session.player) then
+			Race.begin(session, true)
+		end
+	end,
 	open = Wheel.open,
 	prize = function(session)
 		if Prizes.claim(session) then
 			task.spawn(save, session, false)
 		end
 	end,
-	score = function(session, id, points) -- it earns nothing, so a made-up score does no harm
-		if type(id) == "string" and table.find(Config.Games, id) and type(points) == "number" and points == points then
-			session.data.games[id] = math.max(session.data.games[id] or 0, math.clamp(math.floor(points), 0, 1e5))
-			session.dirty = true
-		end
-	end,
+	score = Prizes.game,
 	huss = Race.huss,
 	sprint = Race.sprint,
 	touched = Race.touched,
@@ -314,6 +318,7 @@ task.spawn(function()
 			Bases.grow(session, now - last)
 			Sessions.tick(session, now - last)
 			Sessions.climb(session)
+			Prizes.gift(session, now - last)
 			Bases.build(session) -- does nothing if it stands there already
 			Bases.show(session)
 		end

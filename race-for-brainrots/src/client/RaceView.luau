@@ -34,7 +34,7 @@ local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Ask = Remotes:WaitForChild("Ask") :: RemoteEvent
 
 local AHEAD, BEHIND = 260, 50 -- studs around you where brainrots are drawn
-local MODES = { "sleep", "chase", "leap", "dance" }
+local MODES = { "sleep", "chase", "leap", "dance", "trip", "fly" }
 local HUSATRON_SIZE = 2.2
 local RUN = "rbxassetid://913376220" -- Roblox's own running animation
 
@@ -50,9 +50,11 @@ type Bot = {
 local RaceView = {}
 local running = false
 RaceView.dreaming = false -- looking at the rarest brainrot, after that race
+RaceView.meteor = nil :: { kind: string, slot: number }?
 RaceView.pointing = nil :: string? -- what the arrow says in their first race
 local start, seconds = 0, Config.RaceSeconds
 local first = false -- their very first race
+local glance = false -- the short look at a far valley
 local pickups: { [number]: Pickup } = {}
 local kinds: { [number]: string } = {} -- what each pickup was, also after it's gone
 local bots: { Bot } = {}
@@ -289,7 +291,7 @@ local function drawHusatron(dt: number, time: number, you: Vector3)
 			h.face += turn * math.min(1, dt * 9)
 		end
 	end
-	local spin = 0
+	local spin, tilt = 0, 0
 	local sinceSwing = time - h.swingAt
 	if h.mode == "chase" then
 		h.phase += dt * math.clamp(6 + h.speed * 0.17, 6, 17)
@@ -319,6 +321,18 @@ local function drawHusatron(dt: number, time: number, you: Vector3)
 		y = math.abs(math.sin(since * 9)) * 2.2
 		pose = { armL = CFrame.Angles(0, 0, -2.4 + math.sin(since * 9) * 0.5), armR = CFrame.Angles(0, 0, 2.4 - math.sin(since * 9) * 0.5), legL = CFrame.Angles(math.sin(since * 9) * 0.6, 0, 0), legR = CFrame.Angles(-math.sin(since * 9) * 0.6, 0, 0) }
 		h.bubble.Text = "HA HA HA!"
+	elseif h.mode == "fly" then
+		local share = math.clamp(since / Config.Husatron.FlySeconds, 0, 1)
+		y = math.sin(share * math.pi) * 26
+		tilt = share * math.pi * 5.5
+		pose = { armL = CFrame.Angles(2.6, 0, -0.6), armR = CFrame.Angles(2.6, 0, 0.6), legL = CFrame.Angles(0.8, 0, 0), legR = CFrame.Angles(-0.8, 0, 0) }
+		h.bubble.Text = "NOOOO!"
+	elseif h.mode == "trip" then -- flat on his face, with his feet in the air
+		local down = math.min(1, since / 0.25)
+		local up = math.clamp((Config.Husatron.TripSeconds - since) / 0.4, 0, 1)
+		tilt = -1.45 * math.min(down, up)
+		pose = { armL = CFrame.Angles(2.8, 0, -0.5), armR = CFrame.Angles(2.8, 0, 0.5), legL = CFrame.Angles(math.sin(since * 13) * 0.7, 0, 0), legR = CFrame.Angles(-math.sin(since * 13) * 0.7, 0, 0) }
+		h.bubble.Text = "OOF!"
 	else -- waiting outside, slapping his bat into his hand
 		pose = Rig.idle(time)
 		pose.armR = CFrame.Angles(1.1 + math.abs(math.sin(time * 4)) * 0.7, 0, -0.35)
@@ -329,7 +343,7 @@ local function drawHusatron(dt: number, time: number, you: Vector3)
 		pose.armR = CFrame.Angles(2.6 - sinceSwing / 0.45 * 3.4, 0, 0)
 		spin = -sinceSwing * 3
 	end
-	Rig.pose(h.rig, CFrame.new(x, y, -d) * CFrame.Angles(0, h.face + spin, 0), pose)
+	Rig.pose(h.rig, CFrame.new(x, y, -d) * CFrame.Angles(0, h.face + spin, 0) * CFrame.Angles(tilt, 0, 0), pose)
 	-- He touches you on your screen, so he hits you, however slow the connection is
 	if h.mode == "chase" and far < Config.Husatron.CatchReach and not Runner.flying and time > touchedAt + 0.3 then
 		touchedAt = time
@@ -605,10 +619,14 @@ local function slowFrame()
 		return a.meters > b.meters
 	end)
 	Hud.standings(list)
-	if first then -- shows them what to do: grab that one, and bring it home
+	if first or glance then -- shows them what to do: grab that one, and bring it home
 		local goal: Vector3?, words = nil, ""
 		if #carry > 0 then
-			goal, words = Vector3.new(0, 0, -6), "RUN HOME!"
+			if first then
+				goal, words = Vector3.new(0, 0, -6), "RUN HOME!"
+			else
+				words = "RUN!"
+			end
 		else
 			for _, one in pickups do
 				if one.mine then
@@ -621,12 +639,15 @@ local function slowFrame()
 			Arrow.to(goal, words)
 		end
 	end
+	-- He is right behind them: time for their first huss
+	Hud.press(first and #carry > 0 and h.mode == "chase" and Runner.husses > 0)
 	hideOthers(true)
 end
 
 local function stop()
-	running, first = false, false
+	running, first, glance = false, false, false
 	RaceView.pointing = nil
+	Hud.press(false)
 	if lining then
 		lining = false
 		local camera = Workspace.CurrentCamera
@@ -690,7 +711,7 @@ function EVENTS.start(info: any)
 		card = nil
 	end
 	running = true
-	start, seconds, first = info.start, info.seconds, info.first
+	start, seconds, first, glance = info.start, info.seconds, info.first, info.glance == true
 	best = 0
 	for _, one in info.pickups do
 		addPickup(one)
@@ -712,14 +733,31 @@ function EVENTS.start(info: any)
 	openDoors()
 	setCarry({})
 	Hud.racing(true)
-	lining = true
+	lining = not glance
+	if glance and hus then
+		hus.move = mover(info.from - Config.Husatron.LandBehind, 0)
+	end
 	if not portal then
 		portal = Workspace:WaitForChild("Map"):WaitForChild("Gate"):WaitForChild("Portal") :: BasePart
 	end
 	if portal then
 		portal.LocalTransparencyModifier = 1 -- so you can see him through the entrance
 	end
-	if State.now then
+	if glance then
+		local root, camera = Runner.body(), Workspace.CurrentCamera
+		if root and camera then
+			camera.CFrame = CFrame.lookAt(Vector3.new(0, 13, -info.from + 18), Vector3.new(0, 5, -info.from - 40))
+		end
+		local zone = Zones.at(Economy.meters(-info.from))
+		Hud.caption({ { words = string.upper(zone.name), color = zone.color }, { words = `{math.floor(info.from / Config.StudsPerMeter)} m away!`, color = Ui.White } })
+		Sounds.play("Win", 1, 0.7)
+		local mine = start
+		task.delay(3.4, function()
+			if start == mine then
+				Hud.caption(nil)
+			end
+		end)
+	elseif State.now then
 		tips(State.now)
 	end
 	Ask:FireServer("tip", "race")
@@ -731,7 +769,7 @@ function EVENTS.start(info: any)
 			if wait <= 0 then
 				break
 			end
-			if wait ~= last and wait <= Config.CountdownSeconds then
+			if wait ~= last and wait <= Config.CountdownSeconds and not glance then
 				last = wait
 				Hud.shout(tostring(wait), Ui.Yellow, 0.95)
 				Sounds.play("Tick", 1, 1.2)
@@ -743,7 +781,7 @@ function EVENTS.start(info: any)
 		end
 		if running and start == mineStart then
 			Runner.held = false
-			Hud.shout("GO!", Ui.Money, 1)
+			Hud.shout(if glance then "GRAB IT!" else "GO!", Ui.Money, 1)
 			Sounds.play("Go")
 		end
 	end)
@@ -884,6 +922,44 @@ function EVENTS.caught(lost: { string }, d: number, x: number, toD: number, toX:
 	end
 end
 
+local function lookAhead()
+	local root, camera = Runner.body(), Workspace.CurrentCamera
+	if root and camera then
+		local way = root.CFrame.LookVector
+		camera.CFrame = CFrame.lookAt(root.Position - way * 16 + Vector3.new(0, 9, 0), root.Position + way * 12)
+	end
+end
+
+-- In their first race he never gets them, only almost
+function EVENTS.missed(hussed: boolean?)
+	local h = hus
+	if h then
+		h.swingAt = os.clock()
+		pop(Vector3.new(h.move.seenX, 1, -h.move.seenD), Color3.fromRGB(230, 214, 180), 14)
+	end
+	Sounds.play("Whoosh", 1, 0.7)
+	Sounds.play("Land", 1)
+	if hussed then
+		Sounds.play("Bonk", 1, 0.7)
+	end
+	Hud.press(false)
+	Hud.shout(if hussed then "HUSSED HIM!" else "THAT WAS CLOSE!", Ui.Yellow, 1.6)
+end
+
+-- Back home from the far valley
+function EVENTS.woke()
+	stop()
+	setCarry({})
+	Hud.caption(nil)
+	Sounds.play("Whoosh", 1, 0.6)
+	lookAhead()
+end
+
+-- Meteors, only for them
+function EVENTS.meteor(kind: string, slot: number)
+	RaceView.meteor = { kind = kind, slot = slot }
+end
+
 function EVENTS.caughtBot(who: number, count: number, toD: number, toX: number)
 	local bot = bots[who]
 	local h = hus
@@ -933,15 +1009,8 @@ function EVENTS.tossed(kind: string, d: number, x: number)
 end
 
 -- Turns the camera to where you've been put, so you see your base and not a wall
-local function lookAhead()
-	local root, camera = Runner.body(), Workspace.CurrentCamera
-	if root and camera then
-		local way = root.CFrame.LookVector
-		camera.CFrame = CFrame.lookAt(root.Position - way * 16 + Vector3.new(0, 9, 0), root.Position + way * 12)
-	end
-end
 
--- After their first race: the rarest brainrot there is to find floats over them for a moment
+-- After their look at the far valley: the brainrot they almost got floats over them for a moment
 local DREAM_SECONDS = 7
 function RaceView.closeResults()
 	if card then
@@ -953,16 +1022,14 @@ function RaceView.dream()
 	RaceView.dreaming = true
 	Hud.quiet(true)
 	Arrow.to(nil)
-	local kind = Brainrots.List[1]
-	for _, one in Brainrots.List do
-		if one.income > kind.income then
-			kind = one
-		end
-	end
+	-- The one they almost got, and what it takes
+	local kind = Brainrots.ById[Config.Glance.kind]
+	local zone = Zones.at(Config.Glance.meters)
+	local speed = (State.now :: State.State).speedShown
 	local rig = Rig.new(Looks.get(kind.id), Workspace, Looks.fit(kind.id, 7, 7.5))
 	rig.folder.Name = "Dream"
 	local rarity = Brainrots.RarityById[kind.rarity]
-	Hud.caption({ { words = "TRY TO ACHIEVE THIS!", color = Ui.Yellow }, { words = kind.name, color = rarity.color }, { words = `${Economy.short(kind.income)}/s`, color = Ui.Money } })
+	Hud.caption({ { words = "TRY TO ACHIEVE THIS!", color = Ui.Yellow }, { words = kind.name, color = rarity.color }, { words = `SPEED {Economy.short(speed)} / {Economy.short(zone.speed)}`, color = Ui.White } }, speed / zone.speed)
 	local shine = Instance.new("PointLight")
 	shine.Color, shine.Range, shine.Brightness = rarity.color, 26, 1.4
 	shine.Parent = rig.spot
@@ -1042,7 +1109,11 @@ function EVENTS.cash(_index: number, amount: number)
 	Sounds.play("Cash", 0.8)
 	local root = Runner.body()
 	if root then
-		words(root.Position + Vector3.new(0, 4, 0), `+${Economy.short(amount)}`, Ui.Money, 2)
+		words(root.Position + Vector3.new(0, 4, 0), `+${Economy.short(amount)}`, Ui.Money, if _index == 0 then 5 else 2)
+		if _index == 0 then
+			pop(root.Position + Vector3.new(0, 3, 0), Ui.Money, 26)
+			Sounds.play("Win", 0.7, 1.3)
+		end
 	end
 end
 

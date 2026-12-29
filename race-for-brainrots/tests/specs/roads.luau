@@ -115,13 +115,13 @@ check("when its time is up another takes its place", r.pickups[id] == nil and th
 check("but not while you're picking it up", r.pickups[held] ~= nil)
 
 -- V.I.P
-check("a V.I.P room in every valley", #Course.vips == 27)
+check("a V.I.P room in every valley, and two in every other one", #Course.vips == 41)
 local room = Course.vips[2]
 r.hus.mode, r.hus.d, r.hus.x = "chase", room.d - 120, 0
 for i, one in r.bots do one.d, one.state, one.homeAt = room.d - 60 - i * 5, "run", math.huge end
 local doors = {}
 for _, one in w.workspace.Map.Track.Vip:GetChildren() do if one.Name == "Door" then table.insert(doors, one) end end
-check("every room has a solid door", #doors == 27 and doors[2].CanCollide)
+check("every room has a solid door", #doors == 41 and doors[2].CanCollide)
 for _, spot in { { 0, 0 }, { 0, -5 }, { 9, 0 }, { -9, 3 } } do
 	root.Position = Vector3.new(room.x + spot[2], 3, -(room.d + spot[1]))
 	w.run(1)

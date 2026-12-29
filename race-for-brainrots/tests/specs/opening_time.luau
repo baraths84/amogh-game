@@ -1,0 +1,56 @@
+-- A new player goes through the whole opening the way a person would: how long does it take?
+for _, slowness in { 1, 2.2 } do -- seconds before they do anything
+	local w = newWorld({}, { friends = 5, newcomer = true, prizes = true })
+	local p, root, hum = w.join(7)
+	w.client(p)
+	local t0 = clock
+	local s, C = w.session(p), w.shared("Config")
+	local gui = p.PlayerGui.Game
+	local times, order = {}, {}
+	local function saw(what) if not times[what] then times[what] = clock - t0 table.insert(order, `{what} {math.floor(clock - t0)}s`) end end
+	local waits, holding = {}, nil
+	local function ready(what) waits[what] = waits[what] or clock return clock - waits[what] > slowness end
+	local zone = (w.shared("Plots").place(s.plot) * CFrame.new(w.shared("Plots").CollectZone)).Position
+	local entry = w.workspace.Map.Gate.EntryMat.Position
+	local lines = 0
+	w.run(300, function()
+		local r = s.race
+		if s.data.egg == 2 then saw("egg open") end
+		if s.data.speed > 0 then saw("first speed") end
+		if w.workspace:FindFirstChild("Storm") then saw("meteors") end
+		if s.data.aura ~= "" then saw("free aura") end
+		if s.data.races == 1 and not r then saw("home from race 1") end
+		if r and r.glance then saw("far valley") elseif r then saw("race 1") end
+		if r and r.missed then saw("near miss") end
+		if w.workspace:FindFirstChild("Dream") then saw("goal") end
+		if gui.Prizes.Visible then saw("7-day prizes") return "stop" end
+		if gui.Caption.Visible and gui.Prizes.Visible then lines += 1 end
+		local egg = w.workspace:FindFirstChild("BigEgg")
+		local to
+		hum.WalkSpeed = if r then (if clock + 1000000 < r.start then 0 else w.server("Race").carrySpeed(r) * 0.94) else w.server("Sessions").running(s) * 0.94
+		if hum.PlatformStand or w.screen("Runner").still then hum.WalkSpeed = 0 end
+		if egg and egg.Spot.Hatch.Enabled then
+			if ready("hatch") then egg.Spot.Hatch.Triggered:Fire() end
+		elseif gui:FindFirstChild("Deal") then
+			if ready("deal") then gui.Deal.Activated:Fire() end
+		elseif r then
+			local one
+			for _, pickup in r.pickups do if pickup.mine then one = pickup end end
+			if #r.carry > 0 then to = Vector3.new(0, 0, if r.glance then root.Position.Z - 50 else 5)
+			elseif one and clock + 1000000 > r.flungUntil then
+				to = Vector3.new(one.x, 0, -one.d)
+				if (Vector3.new(root.Position.X, 0, root.Position.Z) - to).Magnitude < 5 then
+					to = nil
+					if holding ~= one.id then holding = one.id waits.hold = clock w.ask(p, "hold", one.id)
+					elseif clock - waits.hold > 0.7 then w.ask(p, "grab", one.id) end
+				end
+			end
+		elseif #s.data.holding > 0 then to = zone
+		elseif s.data.races == 0 and s.data.egg == 2 and w.workspace:FindFirstChild("Arrow") and ready("race") then to = entry - Vector3.new(0, 0, 6) end
+		local gap = if to then Vector3.new(to.X - root.Position.X, 0, to.Z - root.Position.Z) else Vector3.zero
+		hum.MoveDirection = if gap.Magnitude > 1 then gap.Unit else Vector3.zero
+	end, root, hum)
+	print(`ok  TIMES waiting {slowness} s each time: ` .. table.concat(order, ", "))
+	check("the opening is over within 3 minutes", times["7-day prizes"] and times["7-day prizes"] < 180)
+	check("never more than two races", s.data.races == 2)
+end

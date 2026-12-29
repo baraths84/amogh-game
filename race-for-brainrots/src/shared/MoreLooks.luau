@@ -1,6 +1,8 @@
 --!strict
 -- Fifty more brainrots, drawn with the same pen as the ones in Looks.luau and in the
 -- order of the valleys they live in. b is the builder from Looks.luau.
+local Auras = require(script.Parent:WaitForChild("Auras"))
+
 return function(MAKE: { [string]: (any) -> () })
 	local function rgb(r: number, g: number, b: number): Color3
 		return Color3.fromRGB(r, g, b)
@@ -1003,21 +1005,244 @@ return function(MAKE: { [string]: (any) -> () })
 		b:ball(0, 1, -0.4, 0.55, 0.55, 0.3, PURPLE)
 		b.look.height = 3.1
 	end
-	-- The first visit: an egg with rainbow stripes, and the little cloud that is in it
-	local RAINBOW = { rgb(255, 84, 84), rgb(255, 160, 50), rgb(255, 224, 70), rgb(96, 214, 96), rgb(80, 170, 255), rgb(176, 100, 240) }
-	function MAKE.rainbowegg(b)
-		local rows = 18
-		for i = 0, rows - 1 do
-			local t = (i + 0.5) / rows * 2 - 1 -- -1 at the bottom, 1 at the top
-			local wide = 4.6 * math.sqrt(1 - t * t) * (1 - t * 0.14)
-			b:post(0, (i + 0.5) * 5.8 / rows, 0, wide, 5.8 / rows + 0.02, RAINBOW[6 - i // 3])
+	-- The first visit: a dark egg of bricks with energy in it, and who lives inside
+	local ROCK, ROCK2, ROCK3 = rgb(52, 48, 78), rgb(66, 60, 98), rgb(38, 35, 60)
+	local ICE, GLOW, VIOLET = rgb(196, 250, 255), rgb(44, 200, 255), rgb(150, 92, 255)
+	local CREAM, SAND = rgb(255, 240, 206), rgb(255, 196, 72)
+	-- A flame of glowing bricks, each smaller than the one below, leaning over
+	local function flame(b, x, y, z, wide, tall, lean, deep)
+		local steps = 4
+		for i = 0, steps - 1 do
+			local t = i / steps
+			local w = wide * (1 - t * 0.78)
+			b:add("Block", x + lean * t * t * tall, y + tall * (t + 0.5 / steps), z, w, tall / steps + 0.05, deep * (1 - t * 0.6), if i == 0 then VIOLET elseif i == 1 then GLOW else ICE, 0, 0, -lean * t * 38, "Neon")
 		end
-		for k = 0, 7 do -- white dots around the middle
-			local a = math.rad(k * 45)
-			b:ball(math.cos(a) * 2.27, 2.75 + (k % 2) * 0.9, math.sin(a) * 2.27, 0.55, 0.55, 0.55, WHITE)
-		end
-		b.look.height = 5.8
 	end
+	-- A crack that zigzags: points are { across, up }
+	local function crack(b, points, z, thick, color)
+		for i = 2, #points do
+			local a, c = points[i - 1], points[i]
+			local dx, dy = c[1] - a[1], c[2] - a[2]
+			local long = math.sqrt(dx * dx + dy * dy)
+			b:add("Block", (a[1] + c[1]) / 2, (a[2] + c[2]) / 2, z, long + thick * 0.6, thick * (1.25 - i * 0.12), 0.16, color, 0, 0, math.deg(math.atan2(dy, dx)), "Neon")
+		end
+	end
+	function MAKE.firstegg(b)
+		local ROWS = { 2.7, 3.9, 4.6, 4.9, 4.8, 4.4, 3.7, 2.8, 1.7 }
+		local H = 0.74
+		for i, wide in ROWS do
+			local y = (i - 0.5) * H
+			local color = if i % 3 == 0 then ROCK2 elseif i % 3 == 1 then ROCK else ROCK3
+			b:add("Block", 0, y, 0, wide, H, wide * 0.72, color)
+			b:add("Block", 0, y, 0, wide * 0.72, H, wide, color)
+			b:add("Block", 0, y, 0, wide * 0.88, H, wide * 0.88, color)
+			-- Studs on every ledge
+			local above = ROWS[i + 1] or 0
+			if above < wide then
+				local r = (wide + above) / 4 + 0.02
+				local count = math.floor(r * 5.4)
+				for k = 0, count - 1 do
+					local a = (k + 0.5) / count * math.pi * 2
+					local out = r / math.max(math.abs(math.cos(a)), math.abs(math.sin(a)), (math.abs(math.cos(a)) + math.abs(math.sin(a))) * 0.62)
+					b:post(math.cos(a) * out, y + H / 2 + 0.05, math.sin(a) * out, 0.27, 0.12, color:Lerp(WHITE, 0.09))
+				end
+			end
+		end
+		-- Bricks that stick out a bit
+		for _, one in { { -1.5, 1.6, -2.32, 1, 0.6 }, { 1.45, 3.2, -2.36, 0.9, 0.7 }, { -1.2, 4.25, -2.15, 0.8, 0.5 }, { 0.9, 0.95, -2, 0.8, 0.5 } } do
+			b:add("Block", one[1], one[2], one[3], one[4], one[5], 0.4, ROCK2:Lerp(WHITE, 0.07))
+		end
+		-- Always there: one big crack in front, and one on every other side
+		crack(b, { { -0.5, 5.2 }, { 0.35, 4.3 }, { -0.35, 3.5 }, { 0.6, 2.5 }, { 0, 1.7 } }, -2.47, 0.3, GLOW)
+		crack(b, { { 0.35, 4.3 }, { 1.05, 4.6 } }, -2.44, 0.22, ICE)
+		crack(b, { { -0.35, 3.5 }, { -1.1, 3.1 }, { -1.3, 2.4 } }, -2.44, 0.22, ICE)
+		for side = -1, 1, 2 do
+			for i, one in { { 3.9, 0.5, 50 }, { 3.1, -0.3, -48 }, { 2.3, 0.3, 52 } } do
+				b:add("Block", side * 2.46, one[1], one[2], 0.16, 1.15, 0.24, if i == 2 then ICE else GLOW, one[3], 0, 0, "Neon")
+			end
+		end
+		crack(b, { { 0.6, 4.9 }, { -0.4, 3.9 }, { 0.5, 3 }, { -0.3, 1.9 } }, 2.47, 0.28, GLOW)
+		-- The flames on top
+		flame(b, 0, 6.3, 0, 1.25, 3.1, 0, 0.9)
+		both(function(s)
+			flame(b, s * 0.95, 5.9, 0, 0.95, 2.3, s * 0.35, 0.75)
+			flame(b, s * 1.7, 5.1, 0, 0.75, 1.6, s * 0.6, 0.6)
+		end)
+		flame(b, 0, 5.9, 0.95, 0.8, 1.9, 0, 0.7)
+		-- Little wings that flap
+		for side = -1, 1, 2 do
+			b:joint(if side < 0 then "armL" else "armR", side * 2.2, 3.7, 0.3)
+			for k, feather in { { 0.55, 1.1, 1.3 }, { 1.15, 1.5, 1.9 }, { 1.75, 1.75, 1.7 }, { 2.35, 1.85, 1.2 } } do
+				local x, top, long = side * (2.2 + feather[1]), 3.2 + feather[2], feather[3]
+				b:add("Block", x, top - 0.25, 0.3, 0.62, 0.5, 0.5, SAND)
+				b:add("Block", x, top - 0.5 - long / 2, 0.3, 0.56, long, 0.4, if k % 2 == 0 then CREAM else CREAM:Lerp(SAND, 0.25))
+				b:add("Block", x, top - 0.5 - long - 0.1, 0.3, 0.42, 0.24, 0.34, GLOW, 0, 0, 0, "Neon")
+				b:post(x, top + 0.05, 0.3, 0.27, 0.12, SAND:Lerp(WHITE, 0.25))
+			end
+		end
+		-- More cracks, pushed out from inside while you're hatching it
+		b:joint("crack", 0, 3, 0)
+		crack(b, { { 0.6, 2.5 }, { 1.3, 2.1 }, { 1.2, 1.2 }, { 1.7, 0.9 } }, -2.52, 0.3, ICE)
+		crack(b, { { -0.5, 5.2 }, { -1.3, 4.9 }, { -1.5, 4.1 }, { -2, 3.7 } }, -2.5, 0.28, ICE)
+		crack(b, { { 0, 1.7 }, { -0.8, 1.2 }, { -0.7, 0.5 } }, -2.5, 0.28, ICE)
+		crack(b, { { 1.05, 4.6 }, { 1.5, 3.9 }, { 2, 3.8 } }, -2.5, 0.26, ICE)
+		-- The tail it draws through the sky
+		b:joint("comet", 0, 3, 0)
+		for i = 0, 5 do
+			b:add("Block", 0, 8.6 + i * 2.6, 0, 3.4 - i * 0.55, 2.7, 3.4 - i * 0.55, if i < 2 then GLOW elseif i < 4 then VIOLET else VIOLET:Lerp(WHITE, 0.3), 0, i * 20, 0, "Neon", 0.25 + i * 0.1)
+		end
+		b.look.height = 7.2
+		b.group = "body"
+	end
+	-- Who comes out of it: Jinglini Monkini, after Barath's own picture. He glows, and he juggles.
+	function MAKE.jester(b)
+		local FUR, FUR2 = rgb(206, 198, 196), rgb(232, 226, 222)
+		local SKIN, TEAL, CORAL, IVORY = rgb(66, 62, 112), rgb(122, 50, 222), rgb(240, 190, 40), rgb(240, 190, 40)
+		local DEEP, RUBY, EYE, EYE2 = rgb(86, 32, 170), rgb(226, 34, 52), rgb(255, 150, 20), rgb(255, 214, 70)
+		local function bell(x, y, z, size)
+			b:ball(x, y, z, size, size, size, GOLD)
+			b:post(x, y, z, size * 1.07, size * 0.14, rgb(226, 160, 30))
+			b:ball(x, y - size * 0.3, z - size * 0.33, size * 0.24, size * 0.24, size * 0.2, BLACK)
+		end
+		-- Legs: puffy shorts, fur, a golden cuff with stones, and big feet with toes
+		for side = -1, 1, 2 do
+			b:joint(if side < 0 then "legL" else "legR", side * 0.72, 2, 0)
+			b:post(side * 0.78, 1.1, 0.02, 0.62, 1.3, FUR2)
+			for k = 0, 2 do -- tufts
+				b:add("Block", side * (1.06 + k % 2 * 0.03), 1.45 - k * 0.32, -0.12, 0.2, 0.3, 0.42, FUR, 0, 0, side * 16)
+			end
+			b:post(side * 0.78, 0.58, 0.02, 0.92, 0.3, GOLD)
+			for k = 0, 3 do
+				local a = math.rad(k * 60 - 180)
+				b:add("Block", side * 0.78 + math.cos(a) * 0.45, 0.58, math.sin(a) * 0.45, 0.17, 0.17, 0.17, TEAL, 0, 0, 45)
+			end
+			b:ball(side * 0.86, 0.24, -0.3, 0.95, 0.5, 1.5, SKIN)
+			for k = -1, 1 do
+				b:ball(side * 0.86 + k * 0.29, 0.2, -1, 0.32, 0.34, 0.46, SKIN)
+			end
+			b:ball(side * 0.82, 1.98, 0, 1.25, 1.2, 1.3, TEAL)
+		end
+		b.group = "body"
+		-- The suit: one half of each color, diamonds down the middle, and a skirt of points with bells
+		both(function(s)
+			b:ball(s * 0.42, 2.85, 0, 1.6, 2.1, 1.55, TEAL)
+			for k, y in { 3.35, 2.75, 2.15 } do
+				b:add("Block", s * 0.62, y, -0.7 + math.abs(k - 2) * 0.07, 0.34, 0.34, 0.12, CORAL, 0, s * -28, 45)
+			end
+		end)
+		for k = 0, 9 do
+			local a = math.rad(k * 36 + 18)
+			local x, z = math.cos(a), math.sin(a)
+			b:add("Block", x * 0.95, 1.86, z * 0.88, 0.74, 0.74, 0.14, CORAL, 0, 90 - math.deg(a), 45)
+			b:add("Block", x * 0.97, 1.92, z * 0.9, 0.62, 0.62, 0.16, if k % 2 == 0 then TEAL else DEEP, 0, 90 - math.deg(a), 45)
+			b:add("Block", x * 1.04, 1.86, z * 0.97, 0.2, 0.2, 0.12, CORAL, 0, 90 - math.deg(a), 45)
+			if k % 2 == 0 then
+				bell(x * 1.06, 1.42, z * 1, 0.26)
+			end
+		end
+		b:post(0, 2.22, 0, 1.98, 0.22, GOLD)
+		b:disc(0, 2.22, -0.98, 0.5, 0.14, GOLD)
+		b:add("Block", 0, 2.22, -1.06, 0.24, 0.24, 0.1, RUBY, 0, 0, 45)
+		for k = 0, 2 do
+			b:ball(0, 2.68 + k * 0.36, -0.86 + k * 0.04, 0.2, 0.2, 0.14, GOLD)
+		end
+		-- The ruffled collar, in two layers
+		for layer = 0, 1 do
+			for k = 0, 13 do
+				local a = math.rad(k * 360 / 14 + layer * 13)
+				local r = 1.22 - layer * 0.26
+				b:ball(math.cos(a) * r, 3.78 + layer * 0.17 + (k % 2) * 0.07, math.sin(a) * r * 0.92, 0.58, 0.24, 0.5, if (k + layer) % 2 == 0 then WHITE else FUR2)
+			end
+		end
+		-- Arms: striped puffs, fur, golden cuffs, and hands held out for the next ball
+		for side = -1, 1, 2 do
+			b:joint(if side < 0 then "armL" else "armR", side * 1.15, 3.4, 0)
+			b:ball(side * 1.5, 3.2, 0, 1.3, 1.35, 1.3, TEAL)
+			for k = -1, 1 do -- golden stripes
+				b:add("Cylinder", side * (1.5 + k * 0.36), 3.2, 0, 0.17, 1.37 - math.abs(k) * 0.2, 1.37 - math.abs(k) * 0.2, CORAL)
+			end
+			b:post(side * 1.86, 2.6, -0.2, 0.5, 0.9, FUR2, 20, side * 18)
+			b:ball(side * 1.95, 2.22, -0.32, 0.6, 0.6, 0.6, FUR2)
+			b:add("Cylinder", side * 1.85, 2.3, -0.78, 1, 0.5, 0.5, FUR2, 0, 90, 0)
+			b:add("Cylinder", side * 1.82, 2.32, -1.1, 0.28, 0.76, 0.76, GOLD, 0, 90, 0)
+			for k = 0, 3 do
+				local a = math.rad(k * 60)
+				b:add("Block", side * 1.82 + math.cos(a) * 0.37, 2.32 + math.sin(a) * 0.37, -1.1, 0.15, 0.15, 0.15, TEAL, 0, 0, 45)
+			end
+			b:ball(side * 1.76, 2.36, -1.5, 0.62, 0.3, 0.62, SKIN)
+			for k = -1, 1 do
+				b:ball(side * 1.72 + k * 0.2, 2.44, -1.86, 0.18, 0.22, 0.42, SKIN, -20)
+			end
+			b:ball(side * 1.38, 2.48, -1.5, 0.36, 0.22, 0.2, SKIN, 0, 0, side * -30)
+		end
+		-- The tail curls up behind, with a bell on it
+		b.group = "body"
+		for k = 0, 11 do
+			local a = math.rad(-95 + k * 25)
+			local r = 1.05 - k * 0.035
+			b:ball(0.9 + math.cos(a) * r, 2.5 + math.sin(a) * r, 1.15, 0.42, 0.42, 0.38, if k % 3 == 2 then FUR2 else FUR)
+		end
+		-- The head
+		b:joint("nod", 0, 3.9, 0)
+		b:ball(0, 5.05, 0, 2.5, 2.3, 2.1, FUR)
+		for k = 0, 7 do -- a mane of tufts along the cheeks
+			local a = math.rad(200 + k * 20)
+			b:add("Block", math.cos(a) * 1.22, 5 + math.sin(a) * 1.1, -0.28, 0.36, 0.46, 0.34, if k % 2 == 0 then FUR2 else FUR, 0, 0, math.deg(a) + 45)
+		end
+		both(function(s)
+			b:ball(s * 1.36, 5.2, 0.05, 0.86, 1.02, 0.4, FUR2)
+			b:ball(s * 1.38, 5.2, -0.1, 0.56, 0.7, 0.3, SKIN)
+			b:ball(s * 0.46, 5.38, -0.78, 1.1, 1.1, 0.66, SKIN)
+			-- Eyes that glow like the egg did
+			b:ball(s * 0.48, 5.38, -1.05, 0.82, 0.88, 0.34, rgb(40, 34, 70))
+			b:ball(s * 0.48, 5.38, -1.13, 0.66, 0.72, 0.3, EYE, 0, 0, 0, "Neon")
+			b:ball(s * 0.48, 5.38, -1.22, 0.44, 0.5, 0.2, EYE2, 0, 0, 0, "Neon")
+			b:ball(s * 0.44, 5.36, -1.3, 0.2, 0.3, 0.12, BLACK)
+			b:ball(s * 0.48 + 0.12, 5.52, -1.33, 0.12, 0.12, 0.06, WHITE)
+			b:add("Block", s * 0.56, 5.88, -1.05, 0.72, 0.2, 0.34, FUR2, 0, 0, s * -7)
+		end)
+		b:ball(0, 4.68, -0.88, 1.6, 1.1, 0.9, SKIN)
+		both(function(s)
+			b:ball(s * 0.12, 4.98, -1.32, 0.13, 0.1, 0.08, BLACK)
+		end)
+		b:ball(0, 4.56, -1.22, 1, 0.7, 0.34, BLACK) -- a big happy mouth
+		b:ball(0, 4.38, -1.31, 0.6, 0.32, 0.2, PINK)
+		for k = -1, 1 do
+			b:add("Block", k * 0.2, 4.8 - math.abs(k) * 0.03, -1.36 + math.abs(k) * 0.02, 0.18, 0.13, 0.08, WHITE)
+		end
+		-- The hat: a golden band with a stone, and two long horns that hang over with a bell each
+		b:post(0, 6.02, -0.02, 2.02, 0.36, GOLD)
+		b:post(0, 5.85, -0.02, 2.14, 0.12, rgb(226, 160, 30))
+		b:add("Block", 0, 6.12, -1.02, 0.56, 0.56, 0.18, RUBY, 0, 0, 45)
+		b:add("Block", 0, 6.12, -1.1, 0.26, 0.26, 0.14, rgb(255, 90, 100), 0, 0, 45)
+		for k = 1, 4 do
+			for s = -1, 1, 2 do
+				local a = math.rad(-90 + s * k * 24)
+				b:ball(math.cos(a) * 1.02, 6.02, math.sin(a) * 1.02, 0.18, 0.18, 0.18, if k % 2 == 0 then TEAL else RUBY)
+			end
+		end
+		both(function(s)
+			local x, y, a = 0.42, 6.3, 62
+			for k = 0, 10 do
+				local w = 1.24 - k * 0.075
+				b:ball(s * x, y, 0, w, w, w, if k % 2 == 0 then TEAL else TEAL:Lerp(DEEP, 0.35))
+				x += math.cos(math.rad(a)) * 0.29
+				y += math.sin(math.rad(a)) * 0.29
+				a -= 17
+			end
+			bell(s * (x + 0.02), y - 0.22, 0, 0.62)
+		end)
+		-- Three balls of the egg's energy, always in the air
+		for k = 1, 3 do
+			b:joint("jug" .. k, 0, 2.9, -1.95)
+			b:ball((k - 2) * 1.3, 3.1 + (if k == 2 then 0.9 else 0), -1.95, 0.5, 0.5, 0.5, if k == 1 then EYE elseif k == 2 then VIOLET else EYE2, 0, 0, 0, "Neon")
+		end
+		b.look.glow = rgb(190, 120, 255)
+		b.look.height = 7.3
+		b.group = "body"
+	end
+	-- The little cloud from the games on the court
+	local RAINBOW = { rgb(255, 84, 84), rgb(255, 160, 50), rgb(255, 224, 70), rgb(96, 214, 96), rgb(80, 170, 255), rgb(176, 100, 240) }
 	function MAKE.rainbow(b)
 		local SOFT = rgb(214, 232, 250)
 		b:legs(0.9, 1.3, 0.3, SKY, RAINBOW[6])
@@ -1102,6 +1327,48 @@ return function(MAKE: { [string]: (any) -> () })
 			b:box(0.35 + i * 0.52, 2.35 + i * 0.52, 0.2, 1.7 - i * 0.42, 1.1, 0.7, color, 0, 0, 45)
 		end
 		b.look.height = 4.6
+	end
+	-- The pictures of the aura sparks: a bolt with pieces around it
+	for _, aura in Auras.List do
+		MAKE["aura_" .. aura.id] = function(b)
+			local function bolt(z: number, grow: number, color: Color3)
+				b:box(0.35, 3.75, z, 1.1 + grow, 2.3 + grow, 0.5, color, 0, 0, -24, "Neon")
+				b:box(0, 2.6, z, 2.3 + grow, 0.75 + grow, 0.5, color, 0, 0, 14, "Neon")
+				b:box(-0.35, 1.4, z, 0.9 + grow, 2.4 + grow, 0.5, color, 0, 0, -24, "Neon")
+			end
+			bolt(0.3, 0.5, aura.main)
+			bolt(-0.2, -0.15, aura.light)
+			for i = 1, math.max(3, aura.shards) do
+				local a = i * math.pi * 2 / math.max(3, aura.shards) + 0.4
+				b:box(math.cos(a) * 2.2, 2.6 + math.sin(a) * 2, 0, 0.4, 1, 0.4, if i % 2 == 0 then aura.dark else aura.main, 0, 0, math.deg(a) + 60, "Neon")
+			end
+			b.look.height, b.look.wide = 5.2, 5
+		end
+	end
+	-- Don Voltino: a battery with a lightning moustache and hair that stands up
+	function MAKE.voltino(b)
+		local INK, COPPER, ZAP, SKIN = rgb(34, 36, 50), rgb(214, 126, 58), rgb(255, 220, 50), rgb(255, 214, 150)
+		b:legs(1.3, 1, 0.36, INK, RED)
+		b:post(0, 2.3, 0, 2.2, 2, INK)
+		b:post(0, 3.65, 0, 2.2, 0.9, COPPER)
+		b:post(0, 3.2, 0, 2.26, 0.12, WHITE)
+		b:post(0, 4.2, 0, 1.9, 0.3, STEEL)
+		b:box(0.12, 2.6, -1.14, 0.3, 0.75, 0.12, ZAP, 0, 0, -24)
+		b:box(0, 2.2, -1.14, 0.75, 0.22, 0.12, ZAP, 0, 0, 14)
+		b:box(-0.12, 1.8, -1.14, 0.3, 0.75, 0.12, ZAP, 0, 0, -24)
+		-- Dark glasses, and a grin under the moustache
+		both(function(s)
+			b:box(s * 0.46, 3.85, -1.02, 0.78, 0.46, 0.26, BLACK, 0, s * -14)
+			b:box(s * 0.36, 3.95, -1.18, 0.2, 0.1, 0.05, WHITE, 0, s * -14, 20)
+			b:box(s * 0.34, 3.42, -1.14, 0.66, 0.2, 0.16, ZAP, 0, 0, s * 16)
+			b:box(s * 0.82, 3.44, -1.02, 0.55, 0.18, 0.16, ZAP, 0, s * -24, s * -30)
+		end)
+		b:box(0, 3.92, -1.12, 0.3, 0.12, 0.2, BLACK)
+		for i = -2, 2 do -- the hair
+			b:box(i * 0.42, 4.95 - math.abs(i) * 0.14, 0, 0.3, 1.3 - math.abs(i) * 0.18, 0.3, ZAP, 0, 0, i * -17)
+		end
+		b:arms(3, 2.3, 0.28, 1.2, INK, SKIN, 26)
+		b.look.height = 5.6
 	end
 	-- For the week's top 10 in money: a fat stack of cash in a top hat
 	function MAKE.topcash(b)

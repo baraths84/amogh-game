@@ -6,23 +6,25 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
+local Zones = require(Shared:WaitForChild("Zones"))
 
 local RULES = Config.Husatron
 
-export type Runner = { d: number, x: number, safeUntil: number, best: number }
+export type Runner = { d: number, x: number, safeUntil: number, best: number, least: number? }
 export type Husatron = {
 	d: number,
 	x: number,
-	mode: string, -- sleep, chase, leap, dance
+	mode: string, -- sleep, chase, leap, dance, trip, fly
 	busyUntil: number,
 	keenness: number, -- times his usual speed, so he stays a danger to fast players
 	target: number, -- who he is after: 0 is the player. A bot only while the player has V.I.P.
+	rush: number?, -- exactly this fast, whoever he is after
 	speed: number, -- right now, for the screens
 	fromD: number, fromX: number, toD: number, toX: number, -- a jump
 }
 
 local Husatron = {}
-Husatron.Modes = { "sleep", "chase", "leap", "dance" }
+Husatron.Modes = { "sleep", "chase", "leap", "dance", "trip", "fly" }
 
 -- running is how fast the player is with empty hands
 function Husatron.new(now: number, running: number): Husatron
@@ -44,6 +46,14 @@ function Husatron.speedAt(d: number): (number, string)
 	return band.speed, band.name
 end
 
+-- The least he runs after someone with this speed number, who moves this many studs a second.
+-- Below what the valley asks for he is faster than they are.
+function Husatron.least(d: number, number: number, legs: number): number
+	local zone, index = Zones.at(Economy.meters(-d))
+	local missing = 1 - number / zone.speed
+	return if index > 1 and missing > 0 then legs * (0.97 + RULES.TooSlow * missing) else 0
+end
+
 local function leap(hus: Husatron, now: number, runner: Runner)
 	hus.mode, hus.busyUntil = "leap", now + RULES.LeapSeconds
 	hus.fromD, hus.fromX = hus.d, hus.x
@@ -62,6 +72,17 @@ function Husatron.celebrate(hus: Husatron, now: number)
 	hus.mode, hus.busyUntil, hus.speed = "dance", now + RULES.DanceSeconds, 0
 end
 
+-- He swung and missed, and falls over
+function Husatron.trip(hus: Husatron, now: number)
+	hus.mode, hus.busyUntil, hus.speed, hus.rush = "trip", now + RULES.TripSeconds, 0, nil
+end
+
+-- Someone hussed him: away he goes
+function Husatron.fly(hus: Husatron, now: number)
+	hus.mode, hus.busyUntil, hus.speed, hus.rush = "fly", now + RULES.FlySeconds, 0, nil
+	hus.fromD, hus.fromX, hus.toD, hus.toX = hus.d, hus.x, hus.d + RULES.FlyStuds, hus.x
+end
+
 -- Moves him by dt. runners[0] is the player. caught is called with who he got.
 function Husatron.step(hus: Husatron, now: number, dt: number, runners: { [number]: Runner }, bots: number, resting: boolean, caught: (number) -> ())
 	if hus.mode == "sleep" then
@@ -77,6 +98,18 @@ function Husatron.step(hus: Husatron, now: number, dt: number, runners: { [numbe
 			hus.mode = "chase"
 		end
 		return
+	elseif hus.mode == "fly" then
+		local share = 1 - math.clamp((hus.busyUntil - now) / RULES.FlySeconds, 0, 1)
+		hus.d = hus.fromD + (hus.toD - hus.fromD) * share
+		if now >= hus.busyUntil then
+			Husatron.trip(hus, now)
+		end
+		return
+	elseif hus.mode == "trip" then
+		if now >= hus.busyUntil then
+			hus.mode = "chase"
+		end
+		return
 	elseif hus.mode == "dance" then
 		if now >= hus.busyUntil then
 			leap(hus, now, runners[0])
@@ -86,7 +119,7 @@ function Husatron.step(hus: Husatron, now: number, dt: number, runners: { [numbe
 	local runner = runners[hus.target] or runners[0]
 	local dd, dx = runner.d - hus.d, runner.x - hus.x
 	local far = math.sqrt(dd * dd + dx * dx)
-	if resting then -- nobody to run after
+	if resting or (now < runner.safeUntil and hus.target == 0 and far < 24) then -- nobody to run after, or he can't hit them yet, so he never runs through them
 		hus.speed = 0
 		return
 	end
@@ -94,7 +127,7 @@ function Husatron.step(hus: Husatron, now: number, dt: number, runners: { [numbe
 		leap(hus, now, runner)
 		return
 	end
-	hus.speed = Husatron.speedAt(runner.d) * hus.keenness * (if far > RULES.CatchUpGap then RULES.CatchUpTimes else 1)
+	hus.speed = hus.rush or math.max(Husatron.speedAt(runner.d) * hus.keenness, runner.least or 0) * (if far > RULES.CatchUpGap then RULES.CatchUpTimes else 1)
 	if far > 0.1 then
 		hus.d += dd / far * math.min(far, hus.speed * dt)
 		hus.x += dx / far * math.min(far, hus.speed * dt)
@@ -102,6 +135,9 @@ function Husatron.step(hus: Husatron, now: number, dt: number, runners: { [numbe
 	-- A bot that is right in his way gets bonked too
 	for index = 0, bots do
 		local other = runners[index]
+		if index > 0 and hus.target == 0 and far < 50 then
+			break -- next to the player every swing is for the player, so it's always clear who got hit
+		end
 		-- The player's own screen says when he touches them. That is what they see, so here
 		-- he has to be much closer, or he'd hit from far away on a slow connection.
 		local reach = if index == 0 then RULES.CatchReach * 0.55 else RULES.CatchReach

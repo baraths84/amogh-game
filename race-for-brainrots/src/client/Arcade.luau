@@ -1,11 +1,17 @@
 --!strict
--- PLAY GAMES, on your basketball court: small games for while your huss trains. They're only
--- for fun and give nothing but a best score. To add one, put it in GAMES here and its id in
+-- PLAY GAMES, on your basketball court: small games for while your huss trains. A game pays
+-- money, a few times a day (Config.GamePay), and a new best gives a huss. To add one, put it in GAMES here and its id in
 -- Config.Games.
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Days = require(Shared:WaitForChild("Days"))
+local Economy = require(Shared:WaitForChild("Economy"))
 
 local CourtGames = require(script.Parent.CourtGames)
 local Hud = require(script.Parent.Hud)
@@ -291,7 +297,9 @@ function Arcade.start()
 	local body = panel.body
 	menu = Ui.group("Menu", UDim2.new(), UDim2.fromScale(1, 1), ZERO, body)
 	local foot = Ui.group("Foot", UDim2.fromOffset(0, TALL + 8), UDim2.new(1, 0, 0, 44), ZERO, body)
-	local best = Ui.text("Best", "", UDim2.fromOffset(170, 0), UDim2.new(1, -170, 1, 0), 24, foot, Ui.Yellow)
+	local best = Ui.text("Best", "", UDim2.new(1, -230, 0, 0), UDim2.new(0, 230, 1, 0), 22, foot, Ui.Yellow)
+	local won = Ui.fit(Ui.text("Won", "", UDim2.fromOffset(160, 0), UDim2.new(1, -396, 1, 0), 24, foot, Ui.Money), 24)
+	local prizes = Ui.text("Prizes", "", UDim2.fromOffset(0, TALL + 8), UDim2.new(1, 0, 0, 44), 23, body, Ui.Yellow)
 	best.TextXAlignment = Enum.TextXAlignment.Right
 	local back = Ui.button("Back", "GAMES", UDim2.new(), UDim2.fromOffset(150, 42), ZERO, Ui.Blue, foot, 22)
 	back.Activated:Connect(leave)
@@ -301,7 +309,13 @@ function Arcade.start()
 	end
 	local shown: { [string]: TextLabel } = {}
 	local function draw()
-		foot.Visible = playing ~= nil
+		foot.Visible, prizes.Visible = playing ~= nil, playing == nil
+		local state = State.now
+		if state then
+			local today = Days.today(Workspace:GetServerTimeNow())
+			local left = Config.GamePay.aDay - (if state.gamesPaid.day == today then state.gamesPaid.times else 0)
+			prizes.Text = if left > 0 then `Play to win money! {left} prizes left today` else "No prizes left. New ones tomorrow!"
+		end
 		if playing then
 			best.Text = `Best: {top(playing)} {playing.best}`
 		end
@@ -340,9 +354,7 @@ function Arcade.start()
 				local field = block("Field_" .. kind.id, Ui.White, UDim2.new(), UDim2.fromOffset(WIDE, TALL), body, 12)
 				field.ClipsDescendants = true
 				local built = kind.build(field, function(score)
-					if score > top(kind) then
-						Ask:FireServer("score", kind.id, score)
-					end
+					Ask:FireServer("score", kind.id, score)
 				end)
 				one = { field = field, game = built }
 				games[kind.id] = one
@@ -358,11 +370,22 @@ function Arcade.start()
 			playing = kind
 			hold()
 			menu.Visible, one.field.Visible = false, true
+			won.Text = ""
 			one.game.go()
 			draw()
 		end)
 	end
-	panel.draw = draw
+	panel.draw = draw;
+	(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Race") :: RemoteEvent).OnClientEvent:Connect(function(what: string, amount: any, huss: any)
+		if what == "gamePaid" then
+			won.Text = `+${Economy.short(amount)}{if huss then "  +1 HUSS" else ""}`
+			Ui.bounce(won)
+			Sounds.play("Cash", 0.9)
+			if huss then
+				Hud.toast("New best! +1 huss in your next race", "big")
+			end
+		end
+	end)
 	button.Activated:Connect(function()
 		leave()
 		Panels.show("Games")

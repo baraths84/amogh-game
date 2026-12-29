@@ -65,6 +65,11 @@ function Rig.new(look: Looks.Look, parent: Instance, scale: number): Rig
 		table.insert(rig.places, CFrame.new(piece.place.Position * scale) * piece.place.Rotation)
 		table.insert(rig.groups, piece.group)
 	end
+	if look.glow then -- a soft light around it
+		local light = Instance.new("PointLight")
+		light.Color, light.Range, light.Brightness, light.Shadows = look.glow, 7 * scale + 6, 1.6, false
+		light.Parent = spot
+	end
 	spot.Parent = folder
 	table.insert(rig.parts, spot)
 	table.insert(rig.places, CFrame.new(0, 0.1, 0))
@@ -115,6 +120,21 @@ function Rig.run(phase: number, power: number): Pose
 	}
 end
 
+-- Three balls that go from hand to hand: over in an arc, and back low. The numbers are where they
+-- rest in the drawing.
+local function juggled(time: number, which: number): CFrame
+	local share = (time * 0.75 + which / 3) % 1
+	local x, y = 0, 0
+	if share < 0.72 then
+		local t = share / 0.72
+		x, y = 1.6 - t * 3.2, math.sin(t * math.pi) * 1.7
+	else
+		local t = (share - 0.72) / 0.28
+		x, y = -1.6 + t * 3.2, -math.sin(t * math.pi) * 0.25
+	end
+	return CFrame.new(x - (which - 2) * 1.3, y - (if which == 2 then 1 else 0.1), 0)
+end
+
 -- Hopping on the spot, like something very pleased with itself
 function Rig.idle(time: number): Pose
 	local hop = math.abs(math.sin(time * 2.6))
@@ -123,6 +143,8 @@ function Rig.idle(time: number): Pose
 		armL = CFrame.Angles(0, 0, -hop * 0.35),
 		armR = CFrame.Angles(0, 0, hop * 0.35),
 		flame = CFrame.new(0, 0, hop * 0.3),
+		nod = CFrame.Angles(0, math.sin(time * 1.7) * 0.16, math.sin(time * 2.6) * 0.06),
+		jug1 = juggled(time, 1), jug2 = juggled(time, 2), jug3 = juggled(time, 3),
 	}
 end
 

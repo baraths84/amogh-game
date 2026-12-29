@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Auras = require(Shared:WaitForChild("Auras"))
 local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
@@ -30,6 +31,7 @@ export type Session = {
 	blockWeek: string?, -- the theme they saw when they last asked for a lucky block
 	maySpin: boolean?, -- Roblox lets them buy random items
 	friendBoost: number, -- 0.1 is 10% more money
+	nextGame: number?, -- when a game on the court may pay again
 	asked: number, -- for slowing down anyone who sends too much
 }
 
@@ -64,11 +66,14 @@ function Sessions.tick(session: Session, seconds: number)
 	end
 end
 
--- The number on the screen. plain leaves out Huss Juice.
+-- The number on the screen. plain leaves out Huss Juice and the aura spark.
 function Sessions.speed(session: Session, plain: boolean?): number
 	local speed = Economy.speed(session.data.speed, session.data.rebirths)
 	if session.data.boosts.juice > 0 and not plain then
 		speed *= Items.JuiceTimes
+	end
+	if not plain then
+		speed *= Auras.times(session.data.aura)
 	end
 	return if session.passes.speed then speed * Items.SpeedTimes else speed
 end
@@ -85,7 +90,12 @@ end
 
 -- How many studs a second they really run with empty hands
 function Sessions.running(session: Session, plain: boolean?): number
-	return Economy.running(Sessions.speed(session, plain))
+	local legs = Economy.running(Sessions.speed(session, plain))
+	if plain then
+		return legs
+	end
+	-- Legs grow much slower than the number does. An aura spark should be felt, so it does the rest.
+	return math.max(legs, math.min(Config.TopSpeed, legs * Auras.times(session.data.aura) ^ (1 - Config.RunPower)))
 end
 
 -- What the whole base makes in a second
@@ -275,7 +285,7 @@ function Sessions.push(session: Session)
 	end
 	Remotes.State:FireClient(session.player, {
 		money = data.money, speed = data.speed, strength = data.strength, backpack = data.backpack,
-		skins = data.skins, skin = data.skin, trails = data.trails, trail = data.trail, peak = data.peak, stock = data.stock,
+		skins = data.skins, skin = data.skin, trails = data.trails, trail = data.trail, auras = data.auras, aura = data.aura, gift = data.gift, gamesPaid = data.gamesPaid, peak = data.peak, stock = data.stock,
 		rebirths = data.rebirths, best = data.best, races = data.races, wins = data.wins,
 		items = items, holding = data.holding, found = data.found, tips = data.tips,
 		speedShown = Sessions.speed(session), runSpeed = Sessions.running(session), capacity = Sessions.capacity(session),

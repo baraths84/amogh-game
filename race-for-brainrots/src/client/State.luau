@@ -9,6 +9,7 @@ export type State = {
 	wheelDay: number, spins: number, blocks: { string }, maySpin: boolean,
 	passes: { [string]: boolean }, plot: number, friendBoost: number,
 	skins: { [string]: boolean }, skin: string, trails: { [string]: boolean }, trail: string, peak: number,
+	auras: { [string]: boolean }, aura: string, gift: number, gamesPaid: { day: number, times: number },
 	stock: { day: number, bought: { [string]: number } },
 	boosts: { [string]: number }, helmets: number, boostsAt: number, -- seconds left at that moment
 }
