@@ -1040,6 +1040,69 @@ return function(MAKE: { [string]: (any) -> () })
 		b:arms(2.2, 3.6, 0.24, 0.9, WHITE, WHITE, 50)
 		b.look.height = 5.5
 	end
+	-- Signs for the menus, for as long as the drawn pictures have no numbers yet (Pictures.luau)
+	function MAKE.sign_lock(b)
+		local METAL = rgb(196, 204, 216)
+		both(function(s)
+			b:post(s * 0.95, 3.2, 0, 0.55, 1.8, METAL)
+		end)
+		b:box(0, 4.2, 0, 2.45, 0.55, 0.55, METAL)
+		b:box(0, 1.5, 0, 3.4, 2.8, 1.4, rgb(255, 200, 48))
+		b:disc(0, 1.7, -0.75, 0.8, 0.2, BLACK)
+		b:box(0, 1.15, -0.75, 0.36, 0.9, 0.2, BLACK)
+		b.look.height = 4.6
+	end
+	function MAKE.sign_check(b)
+		b:box(-1.05, 1.5, 0, 0.95, 2.4, 0.9, rgb(110, 236, 90), 0, 0, 45)
+		b:box(0.75, 2.2, 0, 0.95, 4.4, 0.9, rgb(110, 236, 90), 0, 0, -40)
+		b.look.height = 4.4
+	end
+	function MAKE.sign_soaked(b) -- a drop
+		b:ball(0, 1.5, 0, 3, 3, 2.4, rgb(70, 160, 255))
+		for i = 0, 4 do
+			b:post(0, 2.2 + i * 0.5, 0, 2.5 - i * 0.52, 0.52, rgb(70, 160, 255))
+		end
+		b:ball(-0.7, 1.7, -1.1, 0.5, 0.9, 0.3, WHITE)
+		b.look.height = 4.7
+	end
+	function MAKE.sign_windy(b) -- a whirlwind
+		for i = 0, 5 do
+			b:post(math.sin(i * 1.7) * 0.4, 0.4 + i * 0.75, 0, 0.8 + i * 0.62, 0.56, if i % 2 == 0 then rgb(214, 226, 236) else rgb(150, 176, 196))
+		end
+		b.look.height = 4.7
+	end
+	function MAKE.sign_frozen(b) -- a snowflake
+		for i = 0, 2 do
+			b:box(0, 2.3, 0, 0.5, 4.5, 0.5, rgb(214, 244, 255), 0, 0, i * 60)
+		end
+		for i = 0, 5 do
+			local a = math.rad(i * 60 + 90)
+			for _, s in { -1, 1 } do
+				b:box(math.cos(a) * 1.65 - math.sin(a) * s * 0.4, 2.3 + math.sin(a) * 1.65 + math.cos(a) * s * 0.4, 0, 0.36, 1.05, 0.4, rgb(150, 220, 255), 0, 0, i * 60 + s * -45)
+			end
+		end
+		b.look.height = 4.6
+	end
+	function MAKE.sign_lava(b) -- a volcano
+		for i = 0, 5 do
+			b:post(0, 0.3 + i * 0.5, 0, 4.2 - i * 0.5, 0.52, rgb(98, 62, 60))
+		end
+		b:post(0, 3.3, 0, 1.5, 0.3, rgb(255, 120, 30))
+		b:box(-0.5, 2.6, -0.95, 0.4, 1.4, 0.3, rgb(255, 120, 30), -24)
+		for i, at in { { 0, 4.2, 0.9 }, { -0.8, 3.9, 0.6 }, { 0.8, 4, 0.7 } } do
+			b:ball(at[1], at[2], 0, at[3], at[3], at[3], if i == 1 then rgb(255, 205, 56) else rgb(255, 90, 40))
+		end
+		b.look.height = 4.7
+	end
+	function MAKE.sign_cosmic(b) -- a shooting star
+		b:ball(-0.6, 1.5, 0, 2.4, 2.4, 2.2, rgb(150, 84, 224))
+		b:ball(-1, 1.9, -0.9, 0.6, 0.6, 0.4, rgb(98, 50, 160))
+		b:ball(-0.2, 1, -0.95, 0.5, 0.5, 0.4, rgb(98, 50, 160))
+		for i, color in { rgb(255, 150, 60), rgb(255, 205, 80), rgb(255, 236, 170) } do
+			b:box(0.35 + i * 0.52, 2.35 + i * 0.52, 0.2, 1.7 - i * 0.42, 1.1, 0.7, color, 0, 0, 45)
+		end
+		b.look.height = 4.6
+	end
 	-- For the week's top 10 in money: a fat stack of cash in a top hat
 	function MAKE.topcash(b)
 		local CASH, PALE, DARK, GOLD = rgb(70, 178, 92), rgb(196, 240, 190), rgb(36, 110, 60), rgb(255, 205, 56)
