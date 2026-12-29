@@ -1,0 +1,8 @@
+const {I,DEFS}=require('./more.js');const fs=require('fs');const {chromium}=require('/opt/node22/lib/node_modules/playwright');
+const font=fs.readFileSync('/tmp/view/node_modules/@fontsource/montserrat/files/montserrat-latin-900-normal.woff2').toString('base64');
+const A=['cash1','cash2','cash3','juice','helmet','bat','pack','truck','shoe','backpack','dumbbell','crown','wheel','lucky','supremo','gift','soaked','windy','frozen','lava','cosmic','huss','lock','check','mystery'];
+const B=['trail_gum','trail_fire','trail_frost','trail_slime','trail_rainbowtrail','trail_starry','skin_classic','skin_candy','skin_ice','skin_lava','skin_gold','skin_galaxy','skin_husatron','skin_rainbow','skin_party','basket','book','rebirth','tradei','flag','g_bats','g_row','g_snake','g_memory','g_whack'];
+(async()=>{const b=await chromium.launch();for(const[n,l]of[['pictures-1',A],['pictures-2',B]]){const p=await b.newPage({viewport:{width:1024,height:1024}});
+const body=l.map((k,i)=>`<svg style="position:absolute;left:${i%5*204+2}px;top:${Math.floor(i/5)*204+2}px;overflow:hidden" width="200" height="200" viewBox="-7 -7 214 214">${I[k]()}</svg>`).join('');const h=`<style>@font-face{font-family:Mont;font-weight:900;src:url(data:font/woff2;base64,${font})}body{margin:0;background:transparent}</style>${DEFS()}`+body;
+await p.setContent(h);await p.evaluate(()=>document.fonts.load('900 20px Mont'));await p.waitForTimeout(200);await p.screenshot({path:n+'.png',omitBackground:true});await p.evaluate(()=>document.body.style.background='#7f97b8');await p.screenshot({path:n+'-see.png'})}await b.close();
+fs.writeFileSync('names.json',JSON.stringify([A,B]))})();
