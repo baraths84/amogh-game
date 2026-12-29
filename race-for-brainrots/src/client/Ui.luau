@@ -2,10 +2,12 @@
 -- Shared pieces for everything on screen: bright flat boxes, fat round letters,
 -- and a thick dark line around it all.
 local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Looks = require(Shared:WaitForChild("Looks"))
+local Pictures = require(Shared:WaitForChild("Pictures"))
 local Rig = require(script.Parent.Rig)
 
 local function rgb(r: number, g: number, b: number): Color3
@@ -58,6 +60,75 @@ function Ui.box(name: string, position: UDim2, size: UDim2, anchor: Vector2, col
 	return new
 end
 
+-- The same color, but as bright as it goes
+function Ui.bright(color: Color3): Color3
+	local most = math.max(color.R, color.G, color.B, 0.01)
+	local up = 0.96 / most
+	return if up > 1 then Color3.new(color.R * up, color.G * up, color.B * up) else color
+end
+
+-- Makes something look thick: a lighter edge on top and a darker one at the bottom, both with a
+-- hard line. pixels is how thick, tall how tall the thing is.
+function Ui.solid(parent: Instance, pixels: number, tall: number)
+	local fade = Instance.new("UIGradient")
+	local edge = math.clamp(pixels / math.max(tall, 1), 0.012, 0.16)
+	local light, plain, dark = rgb(255, 255, 255), rgb(232, 232, 236), rgb(188, 188, 200)
+	fade.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, light), ColorSequenceKeypoint.new(edge, light), ColorSequenceKeypoint.new(edge + 0.002, plain),
+		ColorSequenceKeypoint.new(1 - edge * 1.3, plain), ColorSequenceKeypoint.new(1 - edge * 1.3 + 0.002, dark), ColorSequenceKeypoint.new(1, dark),
+	})
+	fade.Rotation = 90
+	fade.Parent = parent
+end
+
+-- Round studs all over something, behind everything else on it
+function Ui.studs(parent: Instance, color: Color3, wide: number, tall: number, gap: number)
+	local across, down = math.floor(wide / gap), math.floor(tall / gap)
+	local size = math.floor(gap * 0.56)
+	for i = 0, across - 1 do
+		for k = 0, down - 1 do
+			local stud = Instance.new("Frame")
+			stud.Name = "Stud"
+			stud.ZIndex = 0
+			stud.Position = UDim2.fromOffset((wide - across * gap) / 2 + (i + 0.5) * gap - size / 2, (tall - down * gap) / 2 + (k + 0.5) * gap - size / 2)
+			stud.Size = UDim2.fromOffset(size, size)
+			stud.BackgroundColor3 = color:Lerp(Ui.White, 0.14)
+			stud.BorderSizePixel = 0
+			Ui.round(stud, size)
+			local rim = Ui.edge(stud, 1.5, color:Lerp(BLACK, 0.3))
+			rim.Transparency = 0.5
+			stud.Parent = parent
+		end
+	end
+end
+
+-- A drawn picture. dark is for ones you don't have yet.
+function Ui.icon(name: string, position: UDim2, size: UDim2, parent: Instance, dark: boolean?): GuiObject
+	local sheet, at = Pictures.find(name)
+	if not sheet then
+		return (Ui.model(Pictures.model(name), position, size, parent, dark))
+	end
+	local new = Instance.new("ImageLabel")
+	new.Name = "Picture"
+	new.BackgroundTransparency = 1
+	new.Position, new.Size = position, size
+	new.ScaleType = Enum.ScaleType.Fit
+	new.ImageRectOffset, new.ImageRectSize = at :: Vector2, Vector2.new(Pictures.Size, Pictures.Size)
+	if dark then
+		new.ImageColor3 = rgb(20, 20, 30)
+	end
+	-- The number may be the one of the decal around the picture. The server looks that up.
+	local function load()
+		new.Image = Workspace:GetAttribute(`Picture{sheet}`) :: string? or `rbxassetid://{Pictures.Ids[sheet]}`
+	end
+	load()
+	if not Workspace:GetAttribute(`Picture{sheet}`) then
+		Workspace:GetAttributeChangedSignal(`Picture{sheet}`):Connect(load)
+	end
+	new.Parent = parent
+	return new
+end
+
 -- An empty holder
 function Ui.group(name: string, position: UDim2, size: UDim2, anchor: Vector2, parent: Instance): Frame
 	local new = Instance.new("Frame")
@@ -97,12 +168,9 @@ function Ui.button(name: string, words: string, position: UDim2, size: UDim2, an
 	new.AutoButtonColor = true
 	new.Text = ""
 	Ui.round(new, 12)
-	local line = Ui.edge(new, 3)
+	local line = Ui.edge(new, 4)
 	line.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	local shine = Instance.new("UIGradient") -- lighter at the top
-	shine.Color = ColorSequence.new(rgb(255, 255, 255), rgb(196, 196, 206))
-	shine.Rotation = 90
-	shine.Parent = new
+	Ui.solid(new, 5, size.Y.Offset)
 	Ui.text("Words", words, UDim2.new(0, 4, 0, 0), UDim2.new(1, -8, 1, 0), textSize or 24, new)
 	new.Parent = parent
 	new.Activated:Connect(function()
@@ -151,9 +219,12 @@ function Ui.tile(name: string, words: string, picture: string, position: UDim2, 
 		rim.Transparency = 0.35
 		stud.Parent = new
 	end
-	-- A slightly bigger dark copy behind the picture makes its outline
-	Ui.model(picture, UDim2.fromScale(0.08, -0.01), UDim2.fromScale(0.84, 0.84), new, true)
-	Ui.model(picture, UDim2.fromScale(0.13, 0.04), UDim2.fromScale(0.74, 0.74), new)
+	if Pictures.find(picture) then
+		Ui.icon(picture, UDim2.fromScale(0.1, 0.02), UDim2.fromScale(0.8, 0.8), new)
+	else -- a slightly bigger dark copy behind the model makes its outline
+		Ui.icon(picture, UDim2.fromScale(0.08, -0.01), UDim2.fromScale(0.84, 0.84), new, true)
+		Ui.icon(picture, UDim2.fromScale(0.13, 0.04), UDim2.fromScale(0.74, 0.74), new)
+	end
 	-- Inside the tile, and small enough that the longest one fits, so all are the same size
 	Ui.fit(Ui.text("Words", words, UDim2.fromScale(0.03, 0.7), UDim2.fromScale(0.94, 0.25), 30, new), math.floor(size * 0.16 + 0.5))
 	new.Parent = parent

@@ -30,7 +30,7 @@ local Ask = Remotes:WaitForChild("Ask") :: RemoteEvent
 
 local MIDDLE, TOPMID, BOTMID = Vector2.new(0.5, 0.5), Vector2.new(0.5, 0), Vector2.new(0.5, 1)
 
-type Panel = { frame: Frame, body: Frame, draw: ((State.State) -> ())? }
+type Panel = { frame: Frame, body: Frame, draw: ((State.State) -> ())?, studs: (() -> ())? }
 local panels: { [string]: Panel } = {}
 local open: string? = nil
 
@@ -55,6 +55,10 @@ function Panels.show(name: string)
 	Panels.close()
 	local panel = panels[name]
 	open = name
+	if panel.studs then -- only once someone opens it
+		panel.studs()
+		panel.studs = nil
+	end
 	panel.frame.Visible = true
 	Hud.window(true)
 	Ui.bounce(panel.frame)
@@ -73,20 +77,26 @@ local function toggle(name: string)
 end
 
 local function window(name: string, title: string, wide: number, tall: number, color: Color3, onClose: (() -> ())?): Panel
-	local frame = Ui.box(name, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(wide, tall), MIDDLE, Ui.Panel, Hud.gui, 20)
+	local paint = Ui.bright(color)
+	local height = tall + 24
+	local frame = Ui.box(name, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(wide, height), MIDDLE, paint, Hud.gui, 22);
+	(frame:FindFirstChildOfClass("UIStroke") :: UIStroke).Thickness = 6
+	Ui.solid(frame, 7, height)
 	frame.Visible = false
 	frame.ZIndex = 5
-	local top = Ui.box("Top", UDim2.new(0.5, 0, 0, -22), UDim2.fromOffset(math.min(wide - 90, 40 + #title * 25), 54), TOPMID, color, frame, 16)
-	Ui.text("Title", title, UDim2.new(), UDim2.fromScale(1, 1), 34, top)
-	local close = Ui.button("Close", "X", UDim2.new(1, 12, 0, -14), UDim2.fromOffset(50, 50), Vector2.new(1, 0), Ui.Red, frame, 28)
+	Ui.fit(Ui.text("Title", title, UDim2.fromOffset(22, 10), UDim2.new(1, -90, 0, 50), 42, frame), 42).TextXAlignment = Enum.TextXAlignment.Left
+	local close = Ui.button("Close", "X", UDim2.new(1, 14, 0, -16), UDim2.fromOffset(58, 58), Vector2.new(1, 0), Ui.Red, frame, 32)
+	Ui.round(close, 16)
 	close.Activated:Connect(function()
 		if onClose then
 			onClose()
 		end
 		Panels.close()
 	end)
-	local body = Ui.group("Body", UDim2.fromOffset(18, 42), UDim2.new(1, -36, 1, -58), Vector2.zero, frame)
-	local panel: Panel = { frame = frame, body = body, draw = nil }
+	local body = Ui.group("Body", UDim2.fromOffset(18, 66), UDim2.new(1, -36, 1, -82), Vector2.zero, frame)
+	local panel: Panel = { frame = frame, body = body, draw = nil, studs = function()
+		Ui.studs(frame, paint, wide, height, 46)
+	end }
 	panels[name] = panel
 	return panel
 end
@@ -427,32 +437,16 @@ local function buildIndex()
 	panel.draw = draw
 end
 
--- The look of Shop, Rebirth and Trade, after Barath's own design: a dark frame, a
--- colored tab with a picture, and a field with an edge in the same color
+-- The same with room for a picture next to the title
 local function tabbed(name: string, title: string, icon: string, wide: number, tall: number, color: Color3, onClose: (() -> ())?): Panel
-	local panel = window(name, "", wide, tall, color, onClose)
-	local frame = panel.frame;
-	(frame:FindFirstChild("Top") :: Instance):Destroy()
+	local panel = window(name, title, wide, tall - 24, color, onClose)
+	local frame = panel.frame
 	panel.body:Destroy()
-	frame.BackgroundColor3 = Color3.fromRGB(16, 20, 28)
-	local rim = frame:FindFirstChildOfClass("UIStroke")
-	if rim then
-		rim.Color, rim.Thickness = Color3.fromRGB(78, 82, 96), 7
-	end
-	local long = 150 + #title * 34
-	local tab = Ui.box("Tab", UDim2.new(0.5, 0, 0, 14), UDim2.fromOffset(long, 96), TOPMID, color, frame, 16)
-	local shine = Instance.new("UIGradient")
-	shine.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(186, 186, 196))
-	shine.Rotation = 90
-	shine.Parent = tab
-	Ui.model(icon, UDim2.fromOffset(20, 4), UDim2.fromOffset(78, 72), tab)
-	Ui.text("Title", title, UDim2.fromOffset(100, 6), UDim2.fromOffset(long - 116, 66), 52, tab)
-	local field = Ui.box("Field", UDim2.new(0.5, 0, 0, 92), UDim2.new(1, -28, 1, -106), TOPMID, color:Lerp(Color3.fromRGB(6, 8, 16), 0.82), frame, 16)
-	local line = field:FindFirstChildOfClass("UIStroke")
-	if line then
-		line.Color, line.Thickness = color, 6
-	end
-	panel.body = field
+	Ui.icon(icon, UDim2.fromOffset(18, 8), UDim2.fromOffset(74, 74), frame)
+	local words = frame:FindFirstChild("Title") :: TextLabel
+	words.Position, words.Size = UDim2.fromOffset(102, 14), UDim2.new(1, -170, 0, 62);
+	(words:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint).MaxTextSize = 50
+	panel.body = Ui.group("Field", UDim2.new(0.5, 0, 0, 88), UDim2.new(1, -28, 1, -102), TOPMID, frame)
 	return panel
 end
 
@@ -466,7 +460,7 @@ local function buildRebirth()
 	if round then
 		round.Color, round.Thickness = PURPLE, 5
 	end
-	Ui.model("rebirth", UDim2.fromScale(0.08, 0.08), UDim2.fromScale(0.84, 0.84), ring)
+	Ui.icon("rebirth", UDim2.fromScale(0.08, 0.08), UDim2.fromScale(0.84, 0.84), ring)
 	Ui.text("Yours", "YOUR REBIRTHS", UDim2.fromOffset(0, 122), UDim2.new(1, 0, 0, 28), 24, body)
 	local times = Ui.text("Times", "", UDim2.fromOffset(0, 148), UDim2.new(1, 0, 0, 54), 52, body)
 	local prize = Ui.box("Prize", UDim2.new(0.5, 0, 0, 206), UDim2.new(1, -40, 0, 128), TOPMID, Color3.fromRGB(34, 14, 62), body, 12)
@@ -475,7 +469,7 @@ local function buildRebirth()
 		border.Color = PURPLE
 	end
 	Ui.text("Next", "NEXT REBIRTH REWARD", UDim2.fromOffset(0, 5), UDim2.new(1, 0, 0, 26), 20, prize)
-	Ui.model("cash", UDim2.fromOffset(22, 32), UDim2.fromOffset(96, 80), prize)
+	Ui.icon("cash2", UDim2.fromOffset(20, 26), UDim2.fromOffset(96, 96), prize)
 	local more = Ui.text("More", "", UDim2.fromOffset(120, 32), UDim2.new(1, -130, 0, 38), 34, prize, Ui.Money)
 	local get = Ui.text("Get", "", UDim2.fromOffset(120, 70), UDim2.new(1, -130, 0, 52), 18, prize)
 	Ui.text("Toward", "PROGRESS TO NEXT", UDim2.fromOffset(0, 342), UDim2.new(1, 0, 0, 24), 20, body)
@@ -531,8 +525,11 @@ type Row = { key: string, title: string, count: number, icon: string?, now: (Sta
 local function buildShop(name: string, title: string, icon: string, rows: { Row })
 	local panel = window(name, title, 600, 52 + #rows * ROW, Ui.Blue)
 	local frame, body = panel.frame, panel.body
-	frame.BackgroundColor3 = Color3.fromRGB(96, 226, 255);
-	(frame:FindFirstChild("Top") :: Instance):Destroy()
+	frame.BackgroundColor3 = Color3.fromRGB(96, 226, 255)
+	frame.Size = UDim2.fromOffset(600, 52 + #rows * ROW)
+	body.Position, body.Size = UDim2.fromOffset(18, 42), UDim2.new(1, -36, 1, -58)
+	panel.studs = nil;
+	(frame:FindFirstChild("Title") :: Instance):Destroy()
 	-- A big title over the edge, with a light blue copy behind it
 	for i, shade in { Color3.fromRGB(96, 226, 255), Ui.White } do
 		local words = Ui.text(`Title{i}`, title, UDim2.fromOffset(20, -66 + i * 13), UDim2.new(1, -96, 0, 64), 60, frame, shade)
@@ -548,7 +545,7 @@ local function buildShop(name: string, title: string, icon: string, rows: { Row 
 		-- One, two or three of the picture
 		local spots = if row.count == 1 then { { 24, 4, 92 } } elseif row.count == 5 then { { 2, 16, 72 }, { 64, 16, 72 } } else { { 34, -4, 62 }, { 2, 38, 62 }, { 66, 38, 62 } }
 		for _, spot in spots do
-			Ui.model(row.icon or icon, UDim2.fromOffset(spot[1], spot[2]), UDim2.fromOffset(spot[3], spot[3]), box)
+			Ui.icon(row.icon or icon, UDim2.fromOffset(spot[1], spot[2]), UDim2.fromOffset(spot[3], spot[3]), box)
 		end
 		local heading = Ui.text("Heading", `+{row.count} {row.title}`, UDim2.fromOffset(134, 4), UDim2.fromOffset(218, 32), 25, box)
 		local from = Ui.text("From", "", UDim2.fromOffset(130, 40), UDim2.fromOffset(86, 50), 40, box)
@@ -614,6 +611,19 @@ local function buildShop(name: string, title: string, icon: string, rows: { Row 
 	end
 end
 
+-- A colored card with a name on top
+local function card(name: string, title: string, color: Color3, position: UDim2, size: UDim2, parent: Instance): Frame
+	local paint = Ui.bright(color)
+	local box = Ui.box(name, position, size, Vector2.zero, paint, parent, 16);
+	(box:FindFirstChildOfClass("UIStroke") :: UIStroke).Thickness = 5
+	Ui.solid(box, 5, if size.Y.Offset > 0 then size.Y.Offset else 140)
+	if size.X.Scale == 0 then
+		Ui.studs(box, paint, size.X.Offset, size.Y.Offset, 38)
+	end
+	Ui.fit(Ui.text("Heading", title, UDim2.fromOffset(8, 8), UDim2.new(1, -16, 0, 30), 24, box), 24)
+	return box
+end
+
 -- THE ROBUX SHOP: four cards and MORE ITEMS
 local STORE = {
 	{ keys = { "juice", "helmet", "bat", "pack" }, across = 2 },
@@ -622,39 +632,24 @@ local STORE = {
 }
 local function buildStore()
 	local GREEN = Color3.fromRGB(58, 172, 28)
-	local panel = tabbed("Shop", "SHOP", "cart", 600, 640, GREEN)
+	local panel = tabbed("Shop", "SHOP", "basket", 600, 640, GREEN)
 	local field = panel.body
 	local pages: { Frame } = {}
 	local draws: { (State.State) -> () } = {}
 	for n, part in STORE do
 		local page = Ui.group(`Page{n}`, UDim2.fromOffset(16, 16), UDim2.new(1, -32, 1, -108), Vector2.zero, field)
-		local wide = (540 - 12 * (part.across - 1)) / part.across
+		local wide = (540 - 14 * (part.across - 1)) / part.across
 		page.Visible = n == 1
 		pages[n] = page
-		local tall = 206
+		local tall = if #part.keys <= part.across then 426 else 206 -- one row is as tall as two
 		for i, key in part.keys do
 			local pass = (Items.Passes :: any)[key]
 			local item = pass or (Items.Products :: any)[key]
-			local box = Ui.box(key, UDim2.fromOffset((i - 1) % part.across * (wide + 12), (i - 1) // part.across * (tall + 12)), UDim2.fromOffset(wide, tall), Vector2.zero, item.color, page, 14)
-			local fade = Instance.new("UIGradient")
-			fade.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 160))
-			fade.Rotation = 90
-			fade.Parent = box
-			local edge = box:FindFirstChildOfClass("UIStroke")
-			if edge then
-				edge.Color, edge.Thickness = item.color:Lerp(Color3.new(1, 1, 1), 0.22), 4
-			end
-			local name = Ui.text("Heading", string.upper(item.name), UDim2.fromOffset(8, 6), UDim2.new(1, -16, 0, 32), 25, box)
-			name.TextScaled = true
-			local most = Instance.new("UITextSizeConstraint")
-			most.MaxTextSize = 25
-			most.Parent = name
-			local size = if part.across < 3 then 106 else 92
-			Ui.model(item.icon, UDim2.new(0.5, -size * 0.7, 0, 33), UDim2.fromOffset(size * 1.4, size), box)
-			local badge = Ui.text("Badge", item.badge, UDim2.new(1, -96, 1, -110), UDim2.fromOffset(90, 28), 25, box)
-			badge.TextXAlignment = Enum.TextXAlignment.Right
-			Ui.fit(Ui.text("About", item.about, UDim2.new(0, 8, 1, if part.across < 3 then -74 else -84), UDim2.new(1, -16, 0, if part.across < 3 then 22 else 32), 14, box), 14)
-			local buy = Ui.button("Buy", `\u{E002} {item.robux}`, UDim2.new(0.5, 0, 1, -8), UDim2.new(1, -28, 0, 42), BOTMID, GREEN, box, 28)
+			local box = card(key, string.upper(item.name), item.color, UDim2.fromOffset((i - 1) % part.across * (wide + 14), (i - 1) // part.across * (tall + 14)), UDim2.fromOffset(wide, tall), page)
+			local size = if tall > 300 then 230 elseif part.across < 3 then 116 else 104
+			Ui.icon(item.icon, UDim2.new(0.5, -size / 2, 0, 38), UDim2.fromOffset(size, size), box)
+			Ui.fit(Ui.text("About", item.about, UDim2.new(0, 8, 1, -80), UDim2.new(1, -16, 0, 24), 17, box), 17)
+			local buy = Ui.button("Buy", `\u{E002} {item.robux}`, UDim2.new(0.5, 0, 1, -8), UDim2.new(1, -24, 0, 44), BOTMID, Ui.Green, box, 28)
 			buy.Activated:Connect(function()
 				if key == "block" then
 					Panels.show("Block") -- first the chances, then the price
@@ -666,7 +661,7 @@ local function buildStore()
 			table.insert(draws, function(state: State.State)
 				local yours = pass ~= nil and state.passes[key] == true
 				Ui.say(buy, if yours then "YOURS" elseif key == "block" then "SEE THE ODDS" else `\u{E002} {price}`)
-				buy.BackgroundColor3 = if yours then Ui.Grey else GREEN
+				buy.BackgroundColor3 = if yours then Ui.Grey else Ui.Green
 			end)
 			if item.id ~= 0 then
 				task.spawn(function() -- Roblox knows the real price
@@ -683,18 +678,9 @@ local function buildStore()
 			end
 		end
 	end
-	local more = Ui.button("More", "MORE ITEMS!", UDim2.new(1, -16, 1, -14), UDim2.new(0.5, -22, 0, 66), Vector2.new(1, 1), Color3.fromRGB(16, 66, 18), field, 25)
+	local more = Ui.button("More", "MORE!", UDim2.new(0.5, 0, 1, -8), UDim2.new(1, -32, 0, 66), BOTMID, Ui.Orange, field, 34)
 	local words = more:FindFirstChild("Words") :: TextLabel
-	local present = Ui.model("gift", UDim2.fromOffset(8, 8), UDim2.fromOffset(56, 48), more)
-	words.Position, words.Size = UDim2.fromOffset(64, 0), UDim2.new(1, -68, 1, 0)
-	-- Base skins are for game money, and have a window of their own
-	local skins = Ui.button("BaseSkins", "BASE SKINS", UDim2.new(0, 16, 1, -14), UDim2.new(0.5, -22, 0, 66), Vector2.new(0, 1), Color3.fromRGB(28, 110, 220), field, 25)
-	local label = skins:FindFirstChild("Words") :: TextLabel
-	Ui.model("skin_gold", UDim2.fromOffset(6, 8), UDim2.fromOffset(70, 48), skins)
-	label.Position, label.Size = UDim2.fromOffset(76, 0), UDim2.new(1, -80, 1, 0)
-	skins.Activated:Connect(function()
-		Panels.show("Skins")
-	end)
+	local present = Ui.icon("gift", UDim2.new(0.5, -130, 0, 3), UDim2.fromOffset(58, 58), more)
 	local on = 1
 	more.Activated:Connect(function()
 		on = on % #pages + 1
@@ -703,8 +689,7 @@ local function buildStore()
 		end
 		local first = on < #pages
 		present.Visible = first
-		words.Text = if first then "MORE ITEMS!" else "BACK"
-		words.Position, words.Size = UDim2.fromOffset(if first then 64 else 0, 0), UDim2.new(1, if first then -68 else 0, 1, 0)
+		words.Text = if first then "MORE!" else "BACK"
 	end)
 	panel.draw = function(state)
 		for _, act in draws do
@@ -716,7 +701,7 @@ end
 -- THE LUCKY BLOCK: what can be in it this week, with every chance, before anyone can buy one
 local function buildBlock()
 	local PURPLE = Color3.fromRGB(140, 60, 210)
-	local panel = tabbed("Block", "LUCKY BLOCK", "cart", 640, 640, PURPLE)
+	local panel = tabbed("Block", "LUCKY BLOCK", "lucky", 640, 640, PURPLE)
 	local field = panel.body
 	local product = Items.Products.block
 	local price = product.robux
@@ -768,32 +753,21 @@ local function buildBlock()
 	end
 end
 
--- A colored card with a name on top, like the ones in the Robux shop
-local function card(name: string, title: string, color: Color3, position: UDim2, size: UDim2, parent: Instance): Frame
-	local box = Ui.box(name, position, size, Vector2.zero, color, parent, 14)
-	local fade = Instance.new("UIGradient")
-	fade.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 160))
-	fade.Rotation = 90
-	fade.Parent = box
-	local edge = box:FindFirstChildOfClass("UIStroke")
-	if edge then
-		edge.Color, edge.Thickness = color:Lerp(Color3.new(1, 1, 1), 0.22), 4
-	end
-	Ui.fit(Ui.text("Heading", title, UDim2.fromOffset(8, 6), UDim2.new(1, -16, 0, 30), 24, box), 24)
-	return box
-end
-
 -- BASE SKINS, from the sign outside your base
 local function buildSkins()
 	local BLUE = Color3.fromRGB(28, 110, 220)
 	local panel = tabbed("Skins", "BASE SKINS", "skin_gold", 900, 620, BLUE)
 	local field = panel.body
-	local best = Ui.text("Best", "", UDim2.fromOffset(0, 8), UDim2.new(1, 0, 0, 30), 21, field, Ui.Money)
+	local best = Ui.text("Best", "", UDim2.fromOffset(16, 4), UDim2.new(1, -220, 0, 34), 24, field, Ui.Yellow)
+	best.TextXAlignment = Enum.TextXAlignment.Left
+	Ui.button("Items", "ITEMS", UDim2.new(1, -14, 0, 0), UDim2.fromOffset(160, 38), Vector2.new(1, 0), Ui.Orange, field, 22).Activated:Connect(function()
+		Panels.show("ItemShop")
+	end)
 	local draws: { (State.State) -> () } = {}
 	for i, skin in Skins.List do
-		local box = card(skin.id, string.upper(skin.name), skin.sign, UDim2.fromOffset(16 + (i - 1) % 5 * 169, 44 + (i - 1) // 5 * 226), UDim2.fromOffset(160, 214), field)
-		Ui.model("skin_" .. skin.id, UDim2.fromOffset(8, 34), UDim2.new(1, -16, 0, 104), box, false, 1.38)
-		Ui.text("Earns", `Earns {skin.bonus}x`, UDim2.fromOffset(6, 138), UDim2.new(1, -12, 0, 24), 19, box, Ui.Money)
+		local box = card(skin.id, string.upper(skin.name), skin.wall, UDim2.fromOffset(16 + (i - 1) % 5 * 169, 44 + (i - 1) // 5 * 226), UDim2.fromOffset(160, 214), field)
+		Ui.icon("skin_" .. skin.id, UDim2.new(0.5, -52, 0, 34), UDim2.fromOffset(104, 104), box)
+		Ui.text("Earns", `{skin.bonus}x money`, UDim2.fromOffset(6, 138), UDim2.new(1, -12, 0, 24), 19, box, Ui.Money)
 		if skin.needs then
 			Ui.text("Rarest", "RAREST", UDim2.new(1, -78, 0, 32), UDim2.fromOffset(72, 22), 17, box, Ui.Yellow)
 		end
@@ -820,7 +794,7 @@ local function buildSkins()
 		end)
 	end
 	panel.draw = function(state)
-		best.Text = `Your best skin always counts: your base earns {Skins.best(state.skins)}x. Use any one you own!`
+		best.Text = `Best skin: {Skins.best(state.skins)}x money, always on`
 		for _, act in draws do
 			act(state)
 		end
@@ -830,9 +804,14 @@ end
 -- ITEM SHOP: things for game money, only a few a day
 local function buildItems()
 	local ORANGE = Color3.fromRGB(236, 122, 20)
-	local panel = tabbed("ItemShop", "ITEM SHOP", "bonkbat", 660, 650, ORANGE)
+	local panel = tabbed("ItemShop", "ITEM SHOP", "bat", 660, 650, ORANGE)
 	local field = panel.body
-	local timer = Ui.text("Timer", "", UDim2.fromOffset(0, 6), UDim2.new(1, 0, 0, 28), 21, field, Ui.Yellow)
+	local timer = Ui.text("Timer", "", UDim2.fromOffset(16, 2), UDim2.new(1, -240, 0, 40), 23, field, Ui.White)
+	timer.TextXAlignment = Enum.TextXAlignment.Left
+	local skins = Ui.button("BaseSkins", "BASE SKINS", UDim2.new(1, -16, 0, -2), UDim2.fromOffset(204, 44), Vector2.new(1, 0), Ui.Blue, field, 22)
+	skins.Activated:Connect(function()
+		Panels.show("Skins")
+	end)
 	local function deal(good: Stock.Good, box: Frame, buy: TextButton, left: TextLabel, state: State.State)
 		local bought = if state.stock.day == Stock.day(Workspace:GetServerTimeNow()) then state.stock.bought[good.id] or 0 else 0
 		local have = state.trails[good.id] == true or (good.skin ~= nil and state.skins[good.skin] == true)
@@ -851,11 +830,11 @@ local function buildItems()
 	end
 	local draws: { (State.State) -> () } = {}
 	for i, good in Stock.Daily do
-		local box = card(good.id, string.upper(good.name), good.color, UDim2.fromOffset(16 + (i - 1) * 202, 40), UDim2.fromOffset(190, 206), field)
-		Ui.model(good.icon, UDim2.new(0.5, -62, 0, 32), UDim2.fromOffset(124, 88), box)
-		Ui.text("Badge", good.badge, UDim2.new(1, -72, 0, 94), UDim2.fromOffset(66, 26), 23, box)
-		Ui.fit(Ui.text("About", good.about, UDim2.fromOffset(8, 118), UDim2.new(1, -16, 0, 34), 14, box), 14)
-		local left = Ui.text("Left", "", UDim2.fromOffset(8, 34), UDim2.fromOffset(60, 20), 15, box, Ui.Yellow)
+		local box = card(good.id, string.upper(good.name), good.color, UDim2.fromOffset(16 + (i - 1) * 204, 52), UDim2.fromOffset(190, 206), field)
+		Ui.icon(good.icon, UDim2.new(0.5, -46, 0, 34), UDim2.fromOffset(92, 92), box)
+		Ui.fit(Ui.text("About", good.about, UDim2.fromOffset(8, 128), UDim2.new(1, -16, 0, 24), 16, box), 16)
+		local left = Ui.text("Left", "", UDim2.fromOffset(-10, 34), UDim2.fromOffset(72, 22), 16, box, Ui.Yellow)
+		left.Rotation = -10
 		local buy = Ui.button("Buy", "", UDim2.new(0.5, 0, 1, -8), UDim2.new(1, -22, 0, 42), BOTMID, Ui.Green, box, 25)
 		buy.Activated:Connect(function()
 			Ask:FireServer("coin", good.id)
@@ -865,7 +844,7 @@ local function buildItems()
 		end)
 	end
 	-- Today's rare one, or the next one coming
-	local holder = Ui.group("Rare", UDim2.fromOffset(16, 260), UDim2.new(1, -32, 0, 136), Vector2.zero, field)
+	local holder = Ui.group("Rare", UDim2.fromOffset(16, 272), UDim2.fromOffset(598, 128), Vector2.zero, field)
 	local shownRare = ""
 	local rareDraw: ((State.State) -> ())? = nil
 	local function rare()
@@ -876,14 +855,14 @@ local function buildItems()
 		end
 		shownRare = key
 		clear(holder)
-		local box = card("Today", string.upper(good.name), if wait == 0 then good.color else Color3.fromRGB(70, 74, 96), UDim2.new(), UDim2.fromScale(1, 1), holder);
-		(box:FindFirstChild("Heading") :: TextLabel).Position = UDim2.fromOffset(70, 8)
-		Ui.model(good.icon, UDim2.fromOffset(12, 14), UDim2.fromOffset(150, 110), box, wait > 0, 1.36)
-		Ui.text("About", good.about, UDim2.fromOffset(170, 44), UDim2.new(1, if wait == 0 then -350 else -190, 0, 26), 17, box)
-		Ui.text("When", if wait == 0 then "RARE! Only today, back in 20 days" else (if wait == 1 then "RARE! Here tomorrow" else `RARE! Here in {wait} days`), UDim2.fromOffset(170, 80), UDim2.new(1, if wait == 0 then -350 else -190, 0, 40), 19, box, Ui.Yellow)
+		local box = card("Today", string.upper(good.name), if wait == 0 then good.color else Color3.fromRGB(70, 74, 96), UDim2.new(), UDim2.fromOffset(598, 128), holder)
+		local heading = box:FindFirstChild("Heading") :: TextLabel
+		heading.Position, heading.Size, heading.TextXAlignment = UDim2.fromOffset(150, 14), UDim2.fromOffset(if wait == 0 then 260 else 420, 34), Enum.TextXAlignment.Left
+		Ui.icon(good.icon, UDim2.fromOffset(18, 6), UDim2.fromOffset(116, 116), box, wait > 0)
+		Ui.fit(Ui.text("When", if wait == 0 then "RARE! TODAY ONLY" elseif wait == 1 then "RARE! TOMORROW" else `RARE! IN {wait} DAYS`, UDim2.fromOffset(150, 58), UDim2.fromOffset(if wait == 0 then 260 else 420, 34), 26, box, Ui.Yellow), 26).TextXAlignment = Enum.TextXAlignment.Left
 		rareDraw = nil
 		if wait == 0 then
-			local left = Ui.text("Left", "", UDim2.new(1, -170, 0, 40), UDim2.fromOffset(156, 22), 16, box, Ui.Yellow)
+			local left = Ui.text("Left", "", UDim2.new(1, -170, 0, 26), UDim2.fromOffset(156, 24), 18, box, Ui.Yellow)
 			local buy = Ui.button("Buy", "", UDim2.new(1, -14, 1, -14), UDim2.fromOffset(156, 54), Vector2.new(1, 1), Ui.Green, box, 29)
 			buy.Activated:Connect(function()
 				Ask:FireServer("coin", good.id)
@@ -894,15 +873,15 @@ local function buildItems()
 		end
 	end
 	-- Trails they have, to put on or take off
-	Ui.text("TrailWords", "YOUR TRAILS", UDim2.fromOffset(0, 402), UDim2.new(1, 0, 0, 26), 20, field)
-	local none = Ui.text("None", "Trails you get show up here", UDim2.fromOffset(0, 444), UDim2.new(1, 0, 0, 30), 18, field, Color3.fromRGB(190, 196, 214))
+	Ui.text("TrailWords", "YOUR TRAILS", UDim2.fromOffset(16, 406), UDim2.new(1, -32, 0, 30), 24, field).TextXAlignment = Enum.TextXAlignment.Left
+	local none = Ui.text("None", "No trails yet", UDim2.fromOffset(16, 460), UDim2.new(1, -32, 0, 34), 24, field, Color3.fromRGB(255, 236, 200))
 	local n = 0
 	local trails = table.clone(Stock.Rare)
 	table.move(Stock.Prizes, 1, #Stock.Prizes, #trails + 1, trails)
 	for _, good in trails do
 		if good.trail then
-			local chip = Ui.button("Trail_" .. good.id, "", UDim2.fromOffset(14 + n * 101, 432), UDim2.fromOffset(95, 92), Vector2.zero, good.color, field, 18)
-			Ui.model(good.icon, UDim2.fromOffset(3, 2), UDim2.fromOffset(89, 58), chip, false, 1.53)
+			local chip = Ui.button("Trail_" .. good.id, "", UDim2.fromOffset(16 + n * 101, 440), UDim2.fromOffset(92, 92), Vector2.zero, Ui.bright(good.color), field, 18)
+			Ui.icon(good.icon, UDim2.fromOffset(13, 0), UDim2.fromOffset(66, 66), chip)
 			local words = Ui.text("On", "", UDim2.fromOffset(0, 60), UDim2.new(1, 0, 0, 26), 19, chip)
 			chip.Activated:Connect(function()
 				Ask:FireServer("coin", good.id)
@@ -999,7 +978,7 @@ local function buildTrade()
 		lists[key] = grid(key, UDim2.fromOffset(6, 38), UDim2.new(1, -6, 0, 122), 86, half)
 		hints[key] = Ui.text("Hint", "", UDim2.fromOffset(0, 168), UDim2.new(1, 0, 0, 26), 19, half, SOFT)
 	end
-	Ui.model("trade", UDim2.fromOffset(500, 190), UDim2.fromOffset(66, 62), deal).ZIndex = 3
+	Ui.icon("trade", UDim2.fromOffset(500, 190), UDim2.fromOffset(66, 62), deal).ZIndex = 3
 	Ui.text("Pick", "YOUR BRAINROTS", UDim2.fromOffset(616, 14), UDim2.fromOffset(250, 28), 23, deal, SOFT)
 	local bag = grid("Bag", UDim2.fromOffset(614, 46), UDim2.new(1, -618, 1, -146), 112, deal)
 	local ready = Ui.button("Ready", "READY", UDim2.new(0.5, 0, 1, -34), UDim2.new(1, -28, 0, 50), BOTMID, Ui.Green, deal, 32);
@@ -1087,31 +1066,52 @@ local function buildTrade()
 	end)
 end
 
--- 7-DAY PRIZES
+-- 7-DAY PRIZES: six days on the left, and the big one on the right
 local function buildPrizes()
-	local GOLD = Color3.fromRGB(226, 150, 20)
-	local panel = tabbed("Prizes", "7-DAY PRIZES", "cash", 850, 624, GOLD)
+	local panel = window("Prizes", "7-DAY PRIZES", 804, 616, Ui.Orange)
 	local field = panel.body
-	Ui.text("Note", "One prize every day. If you miss a day, it waits for you!", UDim2.fromOffset(0, 10), UDim2.new(1, 0, 0, 26), 20, field, Ui.Yellow)
-	local claim = Ui.button("Claim", "", UDim2.new(0.5, 0, 1, -12), UDim2.new(1, -32, 0, 54), BOTMID, Ui.Green, field, 32)
+	Ui.text("Note", "Miss a day? It waits for you!", UDim2.fromOffset(6, -6), UDim2.new(1, -12, 0, 26), 19, field, Color3.fromRGB(255, 243, 196)).TextXAlignment = Enum.TextXAlignment.Left
+	local claim = Ui.button("Claim", "", UDim2.new(0.5, 0, 1, 0), UDim2.new(1, -8, 0, 74), BOTMID, Ui.Green, field, 36)
+	Ui.round(claim, 18)
+	local COLORS = { Ui.Green, Color3.fromRGB(47, 141, 240), Ui.Green, Color3.fromRGB(240, 88, 159), Color3.fromRGB(233, 192, 42), Ui.Green, Color3.fromRGB(138, 69, 234) }
 	local draws: { (State.State, number, boolean) -> () } = {}
 	for i, day in Days.List do
-		local wide = if i == 7 then 390 else 190
-		local box = card(`Day{i}`, `DAY {i}`, day.color, UDim2.fromOffset(16 + (i - 1) % 4 * 200, 44 + (i - 1) // 4 * 196), UDim2.fromOffset(wide, 186), field)
+		local big = i == 7
+		local wide, tall = if big then 202 else 160, if big then 418 else 199
+		local x, y = if big then 3 else (i - 1) % 3, if big then 0 else (i - 1) // 3
+		local box = Ui.box(`Day{i}`, UDim2.fromOffset(6 + x * 182, 30 + y * 219), UDim2.fromOffset(wide, tall), Vector2.zero, COLORS[i], field, 18)
 		local edge = box:FindFirstChildOfClass("UIStroke") :: UIStroke
-		local plain = edge.Color
-		Ui.model(day.icon, UDim2.fromOffset(10, 36), UDim2.new(1, -20, 0, 96), box, false, (wide - 20) / 96)
-		local words = Ui.fit(Ui.text("Prize", day.name, UDim2.new(0, 6, 1, -50), UDim2.new(1, -12, 0, 42), 21, box), 21)
-		local done = Ui.text("Done", "GOT IT!", UDim2.fromScale(0, 0.36), UDim2.fromScale(1, 0.26), 34, box, Ui.Money)
-		done.Rotation = -8
-		done.ZIndex = 4
+		edge.Thickness = 5
+		Ui.solid(box, 5, tall)
+		Ui.studs(box, COLORS[i], wide, tall, 36)
+		Ui.text("Heading", `DAY {i}`, UDim2.fromOffset(4, if big then 16 else 10), UDim2.new(1, -8, 0, 30), if big then 34 else 23, box)
+		-- The picture is wider than the card, a little
+		local size = if big then 226 else 134
+		local picture = Ui.icon(day.icon, UDim2.new(0.5, -size / 2, if big then 0.48 else 0.53, -size / 2), UDim2.fromOffset(size, size), box)
+		picture.Rotation = if big then 0 elseif i % 2 == 0 then 3 else -3
+		local words = Ui.fit(Ui.text("Prize", day.name, UDim2.new(0, 5, 1, if big then -66 else -37), UDim2.new(1, -10, 0, if big then 40 else 28), if big then 30 else 21, box), if big then 30 else 21)
+		local veil = Instance.new("Frame")
+		veil.Name = "Got"
+		veil.Size = UDim2.fromScale(1, 1)
+		veil.BackgroundColor3, veil.BackgroundTransparency = Color3.fromRGB(12, 16, 24), 0.5
+		veil.BorderSizePixel = 0
+		veil.ZIndex = 3
+		Ui.round(veil, 18)
+		veil.Parent = box
+		Ui.icon("check", UDim2.new(0.5, -48, 0.5, -48), UDim2.fromOffset(96, 96), veil)
+		local lock = Ui.icon("lock", UDim2.new(1, -36, 0, -18), UDim2.fromOffset(52, 52), box)
+		lock.ZIndex = 4
+		local today = Ui.box("Today", UDim2.new(1, 18, 0, -20), UDim2.fromOffset(84, 32), Vector2.new(1, 0), Ui.Red, box, 10)
+		today.Rotation, today.ZIndex = 7, 4
+		Ui.text("Words", "TODAY", UDim2.new(), UDim2.fromScale(1, 1), 18, today)
 		table.insert(draws, function(state, had, ready)
-			local got, next = i <= had, i == had + 1 and ready
-			done.Visible = got
-			box.BackgroundColor3 = if got then day.color:Lerp(Color3.fromRGB(20, 24, 36), 0.65) else day.color
-			edge.Color = if next then Ui.Yellow else plain
-			edge.Thickness = if next then 7 else 4
-			if day.coins and not got and ((not day.trail and not day.skin) or Days.had(day, state.trails, state.skins)) then
+			local next = if i == had + 1 then ready else false
+			veil.Visible = i <= had
+			lock.Visible = i > had and not next
+			today.Visible = next
+			edge.Color = if next then Color3.fromRGB(255, 240, 90) else Ui.Ink
+			edge.Thickness = if next then 8 else 5
+			if day.coins and i > had and ((not day.trail and not day.skin) or Days.had(day, state.trails, state.skins)) then
 				words.Text = `${Economy.short(Days.coins(day, state.peak))}`
 			else
 				words.Text = day.name

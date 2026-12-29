@@ -319,19 +319,23 @@ def limited(x, z):
 
 def wheel(x, z):
     """Where the wheel turns. The screens draw the wheel itself, its prizes and the words."""
-    out = [part("Floor", (x, 0.25, z + 2), (40, 0.5, 18), "C9CDD8", solid=True)]
+    c, y = x - 9, 14.6
+    out = [part("Floor", (x, 0.25, z + 2), (45, 0.5, 18), "C9CDD8", solid=True)]
     for s in (-1, 1):
-        out.append(part("Leg", (x - 7 + s * 5.5, 5.6, z - 2.4), (1.8, 11.2, 1.8), "BC6430", solid=True))
-    out.append(part("Axle", (x - 7, 12, z - 1.4), (12.8, 2.2, 1.6), "BC6430", shadow=False))
-    out.append(part("Hub", (x - 7, 12, z), (1, 1, 1), "FFFFFF", clear=1, shadow=False))
-    out.append(part("Rim", (x - 7, 12, z - 0.55), (0.5, 18.4, 18.4), "FFFFFF", (0, 90, 0), shadow=False, shape="Cylinder"))
-    out.append(part("Cap", (x - 7, 12, z + 0.6), (1, 3, 3), "FFFFFF", (0, 90, 0), shadow=False, shape="Cylinder"))
-    for s in (-1, 1):  # the pointer at the top
-        out.append(part("Arrow", (x - 7 + s * 0.7, 20.9, z + 1.7), (0.8, 2.6, 1.4), "FF3C46", (180, s * -90, 0), kind="WedgePart", shadow=False))
-    out.append(part("OddsFrame", (x + 10.5, 9, z - 1.4), (15.6, 15, 1), "BC6430", solid=True))
-    out.append(part("Odds", (x + 10.5, 9, z - 0.7), (14, 13.6, 0.4), "1B2140", shadow=False))
-    out.append(post("Pad", x - 7, 0.5, z + 7, 5, 0.14, "FFFFFF", shadow=False))
-    out.append(post("PadMiddle", x - 7, 0.5, z + 7, 4.2, 0.2, "FF7ABE", shadow=False))
+        out.append(part("Leg", (c + s * 6.5, 6.6, z - 2.6), (2, 13.2, 2), "4A5064", solid=True))
+    out.append(part("Axle", (c, y, z - 1.6), (15, 2.4, 1.6), "4A5064", shadow=False))
+    out.append(part("Hub", (c, y, z), (1, 1, 1), "FFFFFF", clear=1, shadow=False))
+    out.append(part("Edge", (c, y, z - 0.75), (0.6, 25.2, 25.2), "181A22", (0, 90, 0), shadow=False, shape="Cylinder"))
+    out.append(part("Rim", (c, y, z - 0.5), (0.7, 24.2, 24.2), "FFC834", (0, 90, 0), shadow=False, shape="Cylinder"))
+    out.append(part("CapEdge", (c, y, z + 0.55), (1, 4.4, 4.4), "181A22", (0, 90, 0), shadow=False, shape="Cylinder"))
+    out.append(part("Cap", (c, y, z + 0.75), (1, 3.7, 3.7), "FFC834", (0, 90, 0), shadow=False, shape="Cylinder"))
+    for color, w, h, up, out_z in (("181A22", 2, 4.6, 0, 1.6), ("FF3C46", 1.4, 3.4, 0.25, 2.1)):  # the pointer
+        for s in (-1, 1):
+            out.append(part("Arrow", (c + s * w / 2, y + 12.6 + up, z + out_z), (0.8, h, w), color, (180, s * -90, 0), kind="WedgePart", shadow=False))
+    out.append(part("OddsFrame", (x + 12, 9, z - 1.4), (15.6, 15, 1), "181A22", solid=True))
+    out.append(part("Odds", (x + 12, 9, z - 0.7), (14, 13.6, 0.4), "22283C", shadow=False))
+    out.append(post("Pad", c, 0.5, z + 7, 5, 0.14, "FFFFFF", shadow=False))
+    out.append(post("PadMiddle", c, 0.5, z + 7, 4.2, 0.2, "FF7ABE", shadow=False))
     return folder("Wheel", out)
 
 

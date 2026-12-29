@@ -1,6 +1,6 @@
 --!strict
--- Draws the wheel, turns it, and says what a spin costs. Every part of it is exactly as wide
--- as its chance, and the board next to it lists them all.
+-- Draws the wheel, turns it, and says what a spin costs. The eight parts are equally wide, so
+-- every prize is easy to see. Its chance is written on it, and on the board next to the wheel.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -19,7 +19,8 @@ local Ui = require(script.Parent.Ui)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Ask = Remotes:WaitForChild("Ask") :: RemoteEvent
-local RADIUS, SECONDS = 8.6, 4.2
+local RADIUS, SECONDS = 11, 6
+local GOLD, DARK = Color3.fromRGB(255, 200, 52), Color3.fromRGB(24, 26, 34)
 
 local WheelView = {}
 
@@ -46,27 +47,49 @@ function WheelView.start()
 		end
 		table.clear(pieces)
 		table.clear(icons)
+		local function add(class: string, color: Color3, size: Vector3, at: CFrame): BasePart
+			local one = Instance.new(class :: any) :: BasePart
+			one.Anchored, one.CanCollide, one.CanTouch, one.CanQuery, one.CastShadow = true, false, false, false, false
+			one.Material, one.Color, one.Size = Enum.Material.SmoothPlastic, color, size
+			one.Parent = folder
+			table.insert(pieces, { part = one, at = at })
+			return one
+		end
+		local count = #Spins.List
 		for i, prize in Spins.List do
-			local wide, from = prize.chance / 100, Spins.from(i)
-			local slices = math.max(1, math.ceil(prize.chance / 5))
-			for k = 1, slices do -- a slice is two wedges with their tips in the middle
-				local half = math.pi * wide / slices
+			local middle = around((i - 0.5) / count)
+			for k = 1, 4 do -- a slice is a few wedges with their tips in the middle
+				local half = math.pi / count / 4
 				local tall, side = RADIUS * math.cos(half), RADIUS * math.sin(half)
 				for _, s in { -1, 1 } do
-					local wedge = Instance.new("WedgePart")
-					wedge.Anchored, wedge.CanCollide, wedge.CanTouch, wedge.CanQuery, wedge.CastShadow = true, false, false, false, false
-					wedge.Material = Enum.Material.SmoothPlastic
-					wedge.Color = theme.colors[(i - 1) % #theme.colors + 1]
-					wedge.Size = Vector3.new(0.8, tall, side)
-					wedge.Parent = folder
-					table.insert(pieces, { part = wedge, at = around(from + (k - 0.5) * wide / slices) * CFrame.new(s * side / 2, tall / 2, 0) * CFrame.Angles(math.pi, s * -math.pi / 2, 0) })
+					add("WedgePart", theme.colors[(i - 1) % #theme.colors + 1], Vector3.new(0.8, tall, side + 0.02), around((i - 1 + (k - 0.5) / 4) / count) * CFrame.new(s * side / 2, tall / 2, 0) * CFrame.Angles(math.pi, s * -math.pi / 2, 0))
 				end
 			end
-			local thin = prize.chance < 5 -- its picture doesn't fit, so it rides on the edge
-			local size = if thin then 2.1 else 2.9
-			local icon = if prize.kind then Themes.wheelKind(theme) else prize.icon
-			local rig = Rig.new(Looks.get(icon), folder, Looks.fit(icon, size, size))
-			table.insert(icons, { rig = rig, at = around(from + wide / 2) * CFrame.new(0, (if thin then RADIUS + 1.3 else RADIUS * 0.68) - size / 2, 1.1) * CFrame.Angles(0, math.pi, 0) })
+			-- A dark line between two slices, and lamps on the golden edge
+			add("Part", DARK, Vector3.new(0.22, RADIUS, 0.3), around((i - 1) / count) * CFrame.new(0, RADIUS / 2, 0.32))
+			for k = 0, 2 do
+				local lamp = add("Part", if k == 0 then GOLD else Color3.new(1, 1, 1), Vector3.new(0.75, 0.75, 0.75), around((i - 1 + k / 3) / count) * CFrame.new(0, RADIUS + 0.55, 0.45));
+				(lamp :: Part).Shape = Enum.PartType.Ball
+			end
+			-- What's on it: the picture at the edge, then its name and its chance
+			local face = add("Part", DARK, Vector3.new(7, 8, 0.1), middle * CFrame.new(0, RADIUS - 4.5, 0.5))
+			face.Transparency = 1
+			local gui = Instance.new("SurfaceGui")
+			gui.Name = "Words"
+			gui.Face = Enum.NormalId.Back
+			gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			gui.PixelsPerStud = 40
+			gui.LightInfluence = 0
+			if prize.kind then
+				local icon = Themes.wheelKind(theme)
+				local rig = Rig.new(Looks.get(icon), folder, Looks.fit(icon, 4, 4))
+				table.insert(icons, { rig = rig, at = middle * CFrame.new(0, RADIUS - 4.5, 1.6) * CFrame.Angles(0, math.pi, 0) })
+			else
+				Ui.icon(prize.icon, UDim2.fromScale(0.2, 0.05), UDim2.fromScale(0.6, 0.525), gui)
+			end
+			Ui.fit(Ui.text("Name", string.upper(prize.name), UDim2.fromScale(0.25, 0.58), UDim2.fromScale(0.5, 0.2), 34, gui), 34)
+			Ui.fit(Ui.text("Chance", `{prize.chance}%`, UDim2.fromScale(0.33, 0.78), UDim2.fromScale(0.34, 0.14), 40, gui, Ui.Yellow), 40)
+			gui.Parent = face
 		end
 	end
 	local turn = 0 -- how far it has turned, in whole rounds
@@ -106,7 +129,7 @@ function WheelView.start()
 	local above = Instance.new("BillboardGui")
 	above.Name = "Above"
 	above.Size = UDim2.fromScale(22, 6.4)
-	above.StudsOffsetWorldSpace = Vector3.new(0, RADIUS + 7, 0)
+	above.StudsOffsetWorldSpace = Vector3.new(0, RADIUS + 6.2, 0)
 	above.LightInfluence = 0
 	above.MaxDistance = 110
 	local title = Ui.text("Title", "", UDim2.new(), UDim2.fromScale(1, 0.42), 50, above)
@@ -172,15 +195,18 @@ function WheelView.start()
 		spinning = true
 		show()
 		local from = turn % 1
-		local to = 5 + share -- turning it back by share brings that part to the top
+		-- The same place inside its slice, but never right on a line
+		local won = Spins.at(share)
+		local inside = math.clamp((share - Spins.from(won)) / (Spins.List[won].chance / 100), 0.15, 0.85)
+		local to = 7 + (won - 1 + inside) / #Spins.List -- turning it by this much brings that part to the top
 		local began, tick = os.clock(), -1
 		local loop: RBXScriptConnection
 		loop = RunService.PreRender:Connect(function()
 			local t = math.min(1, (os.clock() - began) / SECONDS)
-			turn = from + (to - from) * (1 - (1 - t) ^ 3)
+			turn = from + (to - from) * (1 - (1 - t) ^ 4)
 			pose()
-			if turn * 12 // 1 ~= tick then
-				tick = turn * 12 // 1
+			if turn * #Spins.List // 1 ~= tick then
+				tick = turn * #Spins.List // 1
 				Sounds.play("Tick", 0.25)
 			end
 			if t >= 1 then
