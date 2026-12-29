@@ -23,6 +23,7 @@ local Scene = require(script.Parent.Scene)
 local Sounds = require(script.Parent.Sounds)
 local State = require(script.Parent.State)
 local StormView = require(script.Parent.StormView)
+local Talk = require(script.Parent.Talk)
 local Ui = require(script.Parent.Ui)
 local VoltView = require(script.Parent.VoltView)
 
@@ -85,6 +86,9 @@ local STEPS: { [string]: () -> () } = {
 				RoofView.reset()
 			else
 				RoofView.mend()
+				if (State.now :: State.State).egg ~= 1 then
+					Talk.say("Brainrots make money for you, all the time. You want more of them!", 5)
+				end
 			end
 			if (State.now :: State.State).egg == 1 then
 				return -- it comes back after the race
@@ -96,6 +100,7 @@ local STEPS: { [string]: () -> () } = {
 	storm = function()
 		local id = Config.First.storm
 		StormView.mini(id, 7.5)
+		Talk.say("Disasters mutate brainrots, and then they make way more money!", 8)
 		Hud.shout("METEORS!", Storms.ById[id].color, 1.5)
 		wait(2.2, never)
 		RaceView.meteor = nil
@@ -138,7 +143,8 @@ local STEPS: { [string]: () -> () } = {
 			wait(5, function()
 				return VoltView.near
 			end)
-			VoltView.visit(true, "THIS IS FOR YOU!")
+			VoltView.visit(true)
+			Talk.say("This aura spark is for you. Catch!", 4)
 			wait(1.4, never)
 			if racing() then
 				VoltView.visit(false)
@@ -155,12 +161,12 @@ local STEPS: { [string]: () -> () } = {
 			if character and character.Parent and not racing() then
 				Sounds.play("Win", 1, 1.2)
 			end
-			Hud.caption({ { words = "FREE AURA!", color = Ui.Yellow }, { words = "You run faster now!", color = Ui.White } })
+			Talk.say("Now you run faster! I sell even cooler ones for coins.", 4.5)
 			wait(3.4, never)
-			Hud.caption(nil)
 			wait(2.5, never) -- to try it out
 		end
-		VoltView.visit(true, "NOW LOOK AT THIS...")
+		VoltView.visit(true)
+		Talk.say("Uh oh... look up! Here comes a disaster!", 2.5)
 		mark("aura")
 		wait(2, never)
 		VoltView.visit(false)
@@ -209,11 +215,6 @@ local STEPS: { [string]: () -> () } = {
 			local now = (State.now :: State.State).speedShown
 			Hud.caption({ { words = words, color = Ui.Yellow }, { words = `SPEED {Economy.short(now)} / {Economy.short(zone.speed)}`, color = Ui.White } }, now / zone.speed)
 		end
-		Hud.quiet(true)
-		show("GET FASTER!")
-		wait(3, never)
-		Hud.caption(nil)
-		Hud.quiet(false)
 		Opening.speed = true
 		changed()
 		wait(60, bought)
@@ -273,17 +274,11 @@ local STEPS: { [string]: () -> () } = {
 		if now.trainer > 0 then
 			local old, new = Economy.huss(before.huss), Economy.huss(now.huss)
 			Sounds.play("Win", 0.9, 1.1)
-			Hud.quiet(true)
-			Hud.caption({
-				{ words = "THE COURT UPGRADES YOUR HUSS!", color = Ui.Yellow },
-				{ words = string.format("You huss longer now: %.1f > %.1f seconds", old, new), color = Ui.White },
-				{ words = "Stand on it to train more", color = Ui.White },
-			})
-			wait(5, never)
-			Hud.caption(nil)
-			Hud.quiet(false)
-			wait(1, never)
+			Talk.say(string.format("The court upgrades your huss! It lasts %.1f seconds now, not %.1f. Stand on it to train more.", new, old), 6.5)
+			wait(6.5, never)
 		end
+		Talk.say("That's all! Get faster, go farther, and get the rarest ones!", 4)
+		wait(4, never)
 	end,
 	prizes = function()
 		mark("prizes")

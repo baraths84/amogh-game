@@ -9,7 +9,7 @@ local gui = p.PlayerGui.Game
 local home = w.shared("Plots").place(s.plot)
 local see = home:PointToObjectSpace(root.Position)
 check("a new player starts inside their base", math.abs(see.X) < 1 and see.Z > -20 and see.Z < 0)
-check("not a word about racing before the egg", w.workspace:FindFirstChild("Arrow") == nil and gui.Goal.Words.Text == "")
+check("not a word about racing before the egg", w.workspace:FindFirstChild("Arrow") == nil and gui.Goal.Words.Text == "" and not gui.Talk.Visible)
 local roof = w.workspace.Bases["Base" .. s.plot].Roof
 w.run(5, function() if w.workspace:FindFirstChild("BigEgg") then return "stop" end end)
 w.run(0.5)
@@ -21,7 +21,7 @@ check("the egg breaks it", roof.Transparency == 1 and w.workspace:FindFirstChild
 check("and nobody can bump into the pieces", not w.workspace.BrokenRoof.RoofPiece.CanCollide and roof.CanCollide)
 local egg = w.workspace:FindFirstChild("BigEgg")
 w.run(2.4)
-check("then you can move again", gui.Enabled and hum.WalkSpeed > 0 and gui.Goal.Words.Text == "Hatch your egg!")
+check("then you can move again", gui.Enabled and hum.WalkSpeed > 0 and gui.Talk.Visible and string.find(gui.Talk.Bubble.Words.Text, "open your egg") ~= nil and not gui.Goal.Visible)
 check("it lands right in front of them", egg ~= nil and egg.Spot.Hatch.Enabled)
 egg.Spot.Hatch.Triggered:Fire()
 w.run(0.5)
@@ -41,7 +41,7 @@ check("the roof is whole again", roof.Transparency == 0 and w.workspace:FindFirs
 check("the prizes wait until after the race", not gui.Prizes.Visible and s.data.prizes == 0)
 check("they have their camera back", w.workspace.CurrentCamera.CameraType == Enum.CameraType.Custom)
 check("then you stand in front of the race", math.abs(root.Position.X) < 1 and math.abs(root.Position.Z - 40) < 3 and s.race == nil)
-check("with the arrow to it", w.workspace:FindFirstChild("Arrow") ~= nil and gui.Goal.Words.Text == "Race to get more of these!")
+check("with the arrow to it", w.workspace:FindFirstChild("Arrow") ~= nil and not gui.Goal.Visible and gui.Talk.Visible)
 local W = w.shared("Economy")
 local pressed = {}
 local function walk(to, near) -- as fast as they can, straight there
@@ -106,6 +106,7 @@ local seen, order, t0 = {}, {}, clock
 local function saw(what) if not seen[what] then seen[what] = clock - t0 table.insert(order, what) end end
 local income = w.server("Sessions").income(s)
 local news, told, pointed
+local said = {}
 w.run(90, function()
 	if gui.Alert.Visible and s.race then news = gui.Alert.Text end
 	if w.screen("Opening").speed then
@@ -128,13 +129,16 @@ w.run(90, function()
 		saw("court")
 		if clock - t0 - seen.court > 3 then root.CFrame = CFrame.new(w.screen("TrainerView").where + Vector3.new(0, 0, 4)) if s.data.trainer == 0 then w.workspace.Court.Screen.Buy.Triggered:Fire() end end
 	end
-	if s.data.trainer == 1 and gui.Caption.Visible then told = true end
+	if gui.Talk.Visible then said[gui.Talk.Bubble.Words.Text] = true end
+	if s.data.trainer == 1 and gui.Talk.Visible and string.find(gui.Talk.Bubble.Words.Text, "2.2 seconds now, not 2.0", 1, true) then told = true end
 	if w.workspace:FindFirstChild("Dream") then saw("dream") end
 	if gui.Prizes.Visible then saw("prizes") return "stop" end
 end)
 check("one thing after the other: " .. table.concat(order, " "), table.concat(order, " ") == "aura storm glance dream speed court prizes")
 for i = 2, #order do check(`{order[i]} comes {math.floor(seen[order[i]] - seen[order[i - 1]])} s after {order[i - 1]}`, seen[order[i]] - seen[order[i - 1]] > 3 and seen[order[i]] - seen[order[i - 1]] < 25) end
 check("the arrow leads to the speed shop, and it closes by itself after", pointed and not gui.SpeedShop.Visible)
+local lines = 0 for words in said do lines += 1 print("ok  said: " .. words) check("short enough", #words <= 100) end
+check("everything was explained", lines >= 9)
 check("they hear what the court is for", told and s.data.huss == 1)
 check("there was enough money for five levels", not poor and s.data.speed == 5)
 check("the meteors made the brainrot better", s.data.items[2].kind == C.First.kind .. "+cosmic" and w.server("Sessions").income(s) > income)

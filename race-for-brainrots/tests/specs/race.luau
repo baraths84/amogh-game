@@ -40,9 +40,10 @@ local before, heavier, wrongMath = nil, false, false
 w.run(260, function(t)
 	local r = s.race
 	if not r then return "stop" end
-	local tip = gui.Tip
-	if tip.Visible then
-		if string.find(tip.Words.Text, "farther") then tipFar += 1 elseif string.find(tip.Words.Text, "heavier") then tipHeavy += 1 end
+	local talk = gui.Talk
+	if talk.Visible then
+		local words = talk.Bubble.Words.Text
+		if string.find(words, "farther") then tipFar += 1 elseif string.find(words, "slower") then tipHeavy += 1 end
 	end
 	if t > 10 then for _, label in gui.RaceInfo.Standings:GetChildren() do names[string.match(label.Text, "%d%. (%a+)") or ""] = true end end
 	local room = w.server("Race").carrySpeed(r)
@@ -86,6 +87,6 @@ w.run(1)
 check("you can race again", s.race ~= nil)
 check("the old results are gone", gui:FindFirstChild("Results") == nil)
 local again = false
-w.run(18, function() again = again or gui.Tip.Visible return nil end, root, hum)
+w.run(18, function() again = again or gui.Talk.Visible return nil end, root, hum)
 check("the hints never come back", not again)
 check("tips are saved", s.data.tips.far and s.data.tips.heavy and s.data.tips.race)

@@ -29,6 +29,7 @@ local Valleys = require(script.Parent.Valleys)
 local Sounds = require(script.Parent.Sounds)
 local Stack = require(script.Parent.Stack)
 local State = require(script.Parent.State)
+local Talk = require(script.Parent.Talk)
 local Ui = require(script.Parent.Ui)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -298,6 +299,11 @@ local function slowMotion(on: boolean)
 	end
 	Sounds.play("Whoosh", 1, if on then 0.35 else 1.2)
 	Hud.press(on)
+	if on then
+		Talk.say("The Husatron! HUSS and you send him flying!", 30)
+	else
+		Talk.say("", 0)
+	end
 end
 
 local touchedAt = 0
@@ -569,11 +575,11 @@ local function hideOthers(hide: boolean)
 end
 
 local function tips(state: State.State)
-	-- The whole tutorial: two short hints, one time only
+	-- Two more things to know, in their first long race, one time only
 	if not state.tips.far then
 		task.delay(3 + Config.LineUpSeconds, function()
 			if running then
-				Hud.tip("The farther you get, the rarer the brainrots, but the harder it is!", 8)
+				Talk.say("The farther you get, the rarer the brainrots, but the harder it is!", 7)
 				Ask:FireServer("tip", "far")
 			end
 		end)
@@ -581,7 +587,7 @@ local function tips(state: State.State)
 	if not state.tips.heavy then
 		task.delay(12.5 + Config.LineUpSeconds, function()
 			if running then
-				Hud.tip("The more brainrots you carry, the heavier you are!", 8)
+				Talk.say("The more brainrots you carry, the slower you run. Strength helps!", 7)
 				Ask:FireServer("tip", "heavy")
 			end
 		end)
@@ -679,6 +685,9 @@ local function slowFrame()
 		if RaceView.pointing ~= words then
 			RaceView.pointing = words
 			Arrow.to(goal, words)
+			if first then
+				Talk.task(if #carry > 0 then "Got it! Now run home before he hits you!" elseif goal then `See that brainrot? {Hud.holds()} next to it to grab it!` else nil)
+			end
 		end
 	end
 	hideOthers(true)
@@ -687,6 +696,7 @@ end
 local function stop()
 	running, first, tour, glance = false, false, false, false
 	RaceView.pointing = nil
+	Talk.task(nil)
 	slowMotion(false)
 	Hud.alert(nil)
 	if lining then

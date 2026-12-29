@@ -30,11 +30,14 @@ local function fingers(): boolean
 	return UserInputService.PreferredInput == Enum.PreferredInput.Touch
 end
 local touch = fingers()
-local TIP_Y = 40
 local arrange: () -> ()
 
 local Hud = {}
 Hud.gui = nil :: any
+-- How to hold something: "Hold E", or the round button for fingers
+function Hud.holds(): string
+	return if touch then "Hold the button" else "Hold E"
+end
 Hud.onButton = {} :: { [string]: () -> () }
 
 local TILE = 78 -- how big the square buttons are
@@ -52,7 +55,7 @@ local offered: ProximityPrompt? = nil
 local danger: Frame, dangerFill: Frame
 local standings: Frame
 local rows: { TextLabel } = {}
-local toasts: Frame, tip: Frame, center: TextLabel, gift: Frame
+local toasts: Frame, center: TextLabel, gift: Frame
 local shownMoney = 0
 
 -- Lighter at the top, like the numbers on a price tag
@@ -294,19 +297,6 @@ function Hud.alert(words: string?, color: Color3?)
 	end)
 end
 
--- The little hint at the side
-function Hud.tip(words: string, seconds: number)
-	(tip:FindFirstChild("Words") :: TextLabel).Text = words
-	tip.Visible = true
-	tip.Position = UDim2.new(1, 330, 0.5, TIP_Y)
-	TweenService:Create(tip, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(1, -14, 0.5, TIP_Y) }):Play()
-	task.delay(seconds, function()
-		if (tip:FindFirstChild("Words") :: TextLabel).Text == words then
-			tip.Visible = false
-		end
-	end)
-end
-
 -- Cards for what you're carrying. Tap one to toss it.
 function Hud.carry(kinds: { string }, room: number)
 	for _, old in cards:GetChildren() do
@@ -390,7 +380,6 @@ function Hud.racing(on: boolean)
 	purse.Visible, low.Visible = not on, not on
 	goal.Visible = not on and goal:GetAttribute("On") == true
 	center.Visible = false
-	tip.Visible = false
 end
 
 -- Something you can hold E at, or nil. Phones get a big button for it.
@@ -786,11 +775,6 @@ function Hud.start()
 	pile.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	pile.Parent = toasts
 
-	tip = Ui.box("Tip", UDim2.new(1, -14, 0.5, TIP_Y), UDim2.fromOffset(310, 104), Vector2.new(1, 0.5), Ui.Blue, gui, 16)
-	Ui.solid(tip, 5, 104)
-	Ui.fit(Ui.text("Words", "", UDim2.fromOffset(12, 8), UDim2.new(1, -24, 1, -16), 24, tip), 24)
-	tip.Visible = false
-
 	-- The free lucky block a new player waits for
 	gift = Ui.box("Gift", UDim2.fromOffset(14, 62), UDim2.fromOffset(236, 62), Vector2.zero, Color3.fromRGB(148, 44, 232), gui, 14)
 	Ui.solid(gift, 5, 62)
@@ -839,7 +823,6 @@ function Hud.start()
 	end)
 	-- Where things are for fingers, and where for a keyboard
 	arrange = function()
-		TIP_Y = if touch then -60 else 40 -- above the buttons on a phone
 		low.Position = UDim2.new(0, if touch then 240 else 14, 1, 0)
 		side.Position = UDim2.new(0, 9, 0.5, if touch then -44 else 5)
 		go.Position = UDim2.new(1, -12, 0.5, if touch then -72 else 28)
@@ -849,7 +832,6 @@ function Hud.start()
 		what.Position = UDim2.new(1, -190, 0, -26)
 		boosts.Position = UDim2.new(1, if touch then -336 else -270, 0, 8)
 		standings.Position = UDim2.new(0, 18, 0, if touch then 56 else 90)
-		tip.Position = UDim2.new(1, -14, 0.5, TIP_Y)
 		for _, one in { dash, sprint } do -- big and round for a thumb, or just a small reminder of the key
 			one.Size = if touch then UDim2.fromOffset(110, 110) else UDim2.fromOffset(172, 36)
 			Ui.round(one, if touch then 55 else 10);

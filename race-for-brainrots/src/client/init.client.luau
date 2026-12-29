@@ -27,6 +27,7 @@ local SnowView = require(script.SnowView)
 local Sounds = require(script.Sounds)
 local StormView = require(script.StormView)
 local State = require(script.State)
+local Talk = require(script.Talk)
 local TrainerView = require(script.TrainerView)
 local TruckView = require(script.TruckView)
 local Ui = require(script.Ui)
@@ -50,6 +51,7 @@ Displays.start()
 RaceView.begin()
 StormView.start()
 task.spawn(TrainerView.start)
+Talk.start()
 task.spawn(LimitedView.start)
 task.spawn(WheelView.start)
 task.spawn(WeekView.start)
@@ -96,6 +98,27 @@ local function upgrade(state: State.State): string?
 	end
 	return if state.tips.prizes then choice else nil
 end
+-- During the opening Don Voltino says what to do. After that it's the short line under the money.
+local function teach(words: string?, goal: string?)
+	local state = State.now
+	if state and not state.tips.prizes then
+		Talk.task(words)
+		Hud.goal(nil)
+	else
+		Talk.task(nil)
+		Hud.goal(goal or words, true)
+	end
+end
+-- What an upgrade is for: he says it once each time the arrow comes, and the short line stays
+local reminded = ""
+local function remind(state: State.State, which: string, words: string, goal: string)
+	local about = which .. tostring((state :: any)[which])
+	if reminded ~= about then
+		reminded = about
+		Talk.say(words, 7)
+	end
+	Hud.goal(goal, true)
+end
 local function guide()
 	local state = State.now
 	if not state then
@@ -107,45 +130,51 @@ local function guide()
 		Hud.goal(nil)
 	elseif Opening.race then
 		Arrow.to(entry.Position)
-		Hud.goal("Race again! You're faster now!", true)
+		teach("Now walk into the race again. The rarest brainrots are far away!")
 	elseif Opening.speed then
 		Arrow.to((Workspace :: any).Map.SpeedShop.Zone.Position)
-		Hud.goal("Upgrade your speed here!", true)
+		teach("You need way more speed for that one. Follow the arrow and buy some!")
 	elseif Opening.court then
 		Arrow.to(TrainerView.where)
-		Hud.goal("Get your basketball court!", true)
+		teach("Next: your own basketball court! Follow the arrow and buy it.", "Get your basketball court!")
 	elseif Opening.busy then
 		Arrow.to(EggView.where)
-		Hud.goal(if EggView.where then "Hatch your egg!" else nil, true)
+		teach(if EggView.where then `Yo, I'm Don Voltino! {Hud.holds()} to open your egg!` else nil)
 	elseif state.egg == 1 and #state.holding == 0 then -- not a word about the race before the egg
 		Arrow.to(nil)
-		Hud.goal(nil)
+		teach(nil)
 	elseif EggView.where then
 		Arrow.to(EggView.where)
-		Hud.goal("Open your Lucky Block!", true)
+		teach(`{Hud.holds()} to open your Lucky Block!`, "Open your Lucky Block!")
 	elseif player:GetAttribute("Trained") then -- the words over the treadmill are enough
 		Arrow.to(nil)
 		Hud.goal(nil)
 	elseif #state.holding > 0 then
-		Hud.goal("Take them to your base!", true)
+		teach("Walk into the green zone to put it in your base!", "Take them to your base!")
 		Arrow.to((Plots.place(state.plot) * CFrame.new(Plots.CollectZone)).Position)
 	elseif new(state) and state.tips.prizes and VoltView.owes(state) and VoltView.where then
 		Arrow.to(VoltView.where)
 		Hud.goal("Get your FREE aura!", true)
 	elseif (state.races < 2 and not state.tips.prizes) or Opening.after then
 		Arrow.to(entry.Position)
-		Hud.goal(if state.races > 0 and state.aura ~= "" then "Race again! You're faster now!" else "Race to get more of these!", state.races > 0)
+		if state.tips.prizes then
+			Talk.task(nil)
+			Hud.goal("Race to get more of these!", true)
+		else
+			teach("Follow the arrow and walk into the race to get more!")
+		end
 	elseif upgrade(state) == "speed" then
 		Arrow.to((Workspace :: any).Map.SpeedShop.Zone.Position)
-		Hud.goal("Upgrade speed: reach harder zones!", true)
+		remind(state, "speed", "More speed helps you travel to harder zones and get their brainrots!", "Upgrade your speed!")
 	elseif upgrade(state) == "strength" then
 		Arrow.to((Workspace :: any).Map.StrengthShop.Zone.Position)
-		Hud.goal("Upgrade strength: carry more, stay fast!", true)
+		remind(state, "strength", "More strength helps you carry more brainrots without getting slower!", "Upgrade your strength!")
 	elseif upgrade(state) == "trainer" and TrainerView.where then
 		Arrow.to(TrainerView.where)
-		Hud.goal(if state.trainer == 0 then "Get your court: huss longer!" else "Upgrade your court: huss longer!", true)
+		remind(state, "trainer", "The basketball court upgrades your huss, so you can huss longer!", if state.trainer == 0 then "Get your basketball court!" else "Upgrade your court!")
 	else
 		Arrow.to(nil)
+		Talk.task(nil)
 		local _, reached = Zones.at(state.best)
 		local next = reached + 1
 		Hud.goal(if Zones.List[next] then `Reach {Zones.List[next].name}!` else "You reached every valley!")
@@ -166,6 +195,38 @@ task.spawn(function() -- he walks, so the arrow has to follow him
 		local state = State.now
 		if state and new(state) and VoltView.owes(state) then
 			guide()
+		end
+	end
+end)
+-- After the opening: a few more things, each one once, when they can use it
+local LESSONS: { { id: string, words: string, now: (State.State) -> boolean } } = {
+	{ id = "level", words = "Got money left? The orange button at each brainrot levels it up, and it makes more!", now = function(state)
+		for _, item in state.items do
+			if state.money >= Economy.levelPrice(item.kind, item.level) then
+				return true
+			end
+		end
+		return false
+	end },
+	{ id = "index", words = "The INDEX on the left shows every brainrot you found. Can you get all of them?", now = function(state)
+		return state.races >= 4
+	end },
+	{ id = "rebirth", words = "You can REBIRTH! You start over, but from now on you earn way more money.", now = function(state)
+		return state.rebirths == 0 and state.money >= Economy.rebirthPrice(0)
+	end },
+}
+task.spawn(function()
+	while true do
+		task.wait(12)
+		local state = State.now
+		if state and state.tips.prizes and not Opening.busy and not Opening.after and not player:GetAttribute("Racing") and #state.holding == 0 and not Panels.opened() and not Talk.talking() then
+			for _, lesson in LESSONS do
+				if not state.tips[lesson.id] and lesson.now(state) then
+					Talk.say(lesson.words, 8);
+					(Remotes:WaitForChild("Ask") :: RemoteEvent):FireServer("tip", lesson.id)
+					break
+				end
+			end
 		end
 	end
 end)
