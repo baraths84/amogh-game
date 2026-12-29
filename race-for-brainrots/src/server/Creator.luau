@@ -193,6 +193,16 @@ local EVENTS: { [string]: (string) -> () } = {
 			Sessions.note(session.player, `A {string.upper(id)} will spawn in your next race!`, "big")
 		end
 	end,
+	special = function(id)
+		local one = Config.Special.ById[id]
+		if not one then
+			return
+		end
+		for _, session in Sessions.all do
+			session.special = id
+			Sessions.note(session.player, `Your next race is a {one.name}!`, "big")
+		end
+	end,
 	say = function(words)
 		Remotes.Note:FireAllClients(words, "creator")
 	end,

@@ -79,7 +79,8 @@ local function special(id: string?)
 			human.JumpHeight, human.JumpPower = Config.Special.MoonJump, math.sqrt(2 * Config.Special.MoonGravity * Config.Special.MoonJump)
 		end
 	end
-	Hud.alert(`{one.name}!\n{one.about}`, one.color)
+	Hud.alert(`{one.name}!`, one.color)
+	Hud.toast(one.about, "big")
 	Sounds.play("Win", 1, 1.1)
 end
 
@@ -162,6 +163,16 @@ function FunView.swing()
 	readyAt = now() + (if goldNow() then Config.Bat.GoldWait else Config.Bat.Wait)
 	Sounds.play("Whoosh", 0.7, if (ends.giant or 0) > now() then 0.8 else 1.35)
 	Ask:FireServer("bat")
+end
+
+-- Whether there's a power-up in front of them
+function FunView.ahead(d: number, far: number): boolean
+	for _, one in powers do
+		if one.d > d + 15 and one.d < d + far then
+			return true
+		end
+	end
+	return false
 end
 
 -- 0 to 1: how far the bat is ready again

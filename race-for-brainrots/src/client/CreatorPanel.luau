@@ -7,6 +7,7 @@ local TextChatService = game:GetService("TextChatService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Storms = require(Shared:WaitForChild("Storms"))
 local Hud = require(script.Parent.Hud)
@@ -120,6 +121,9 @@ local function build()
 		{ "rare", "Secret", "SECRET SPAWN", Ui.Grey },
 		{ "rare", "Fantastic", "FANTASTIC SPAWN", Ui.Purple },
 	}
+	for _, one in Config.Special.List do
+		table.insert(list2, { "special", one.id, one.name, one.color:Lerp(Ui.Ink, 0.3) })
+	end
 	local storms: { [string]: TextButton }, on: { [string]: number } = {}, {}
 	for _, storm in Storms.List do
 		table.insert(list2, { "storm", storm.id, storm.storm, storm.color:Lerp(Ui.Ink, 0.3) })

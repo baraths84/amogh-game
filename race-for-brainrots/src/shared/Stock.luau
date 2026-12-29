@@ -13,7 +13,7 @@ local Stock = {}
 Stock.Daily = {
 	{ id = "juice", name = "Huss Juice", about = "1.5x speed, 10 min", badge = "x1.5", icon = "juice", tier = "Common", color = rgb(30, 104, 206), minutes = 15, least = 5e3, aDay = 2, item = "juice" },
 	{ id = "helmet", name = "Bonk Helmet", about = "Survive 3 bonks", badge = "x3", icon = "helmet", tier = "Rare", color = rgb(128, 48, 206), minutes = 15, least = 5e3, aDay = 2, item = "helmet" },
-	{ id = "bat", name = "Golden Bat", about = "2x money, 10 min", badge = "x2", icon = "bat", tier = "Hyper", color = rgb(206, 142, 22), minutes = 9, least = 5e3, aDay = 1, item = "bat" },
+	{ id = "bat", name = "Golden Bat", about = "2x money and hits farther, 10 min", badge = "x2", icon = "bat", tier = "Hyper", color = rgb(206, 142, 22), minutes = 9, least = 5e3, aDay = 1, item = "bat" },
 } :: { Good }
 -- Each of these is here for one day in every 20, and yours forever once you buy it.
 -- There is one every fourth day.

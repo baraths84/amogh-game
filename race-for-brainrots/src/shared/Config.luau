@@ -2,6 +2,7 @@
 -- Every number that decides how the game plays. Change them here, nowhere else.
 local Config = {
 	-- The race
+	PageBonus = 0.02, -- more money for every valley whose brainrots you found all of, forever
 	AtHome = 0.7, -- how often a brainrot you find is one that lives in that valley
 	RaceSeconds = 240, -- a race always lasts exactly this long
 	LineUpSeconds = 2.5, -- a look at everyone on the line, with the Husatron waiting behind them...
@@ -166,11 +167,11 @@ local Config = {
 			{ from = 1200, speed = 43.4, name = "VERY FAST" },
 			{ from = 1400, speed = 48.9, name = "EXTREMELY FAST" },
 			{ from = 1600, speed = 55, name = "EXTREMELY FAST" },
-			{ from = 1800, speed = 61.8, name = "EXTREMELY FAST" },
-			{ from = 2000, speed = 68.1, name = "NIGHTMARE" },
-			{ from = 2200, speed = 73.3, name = "NIGHTMARE" },
-			{ from = 2400, speed = 78, name = "NIGHTMARE" },
-			{ from = 2600, speed = 82.2, name = "NIGHTMARE" },
+			{ from = 1800, speed = 62.8, name = "EXTREMELY FAST" },
+			{ from = 2000, speed = 70.1, name = "NIGHTMARE" },
+			{ from = 2200, speed = 76, name = "NIGHTMARE" },
+			{ from = 2400, speed = 81.2, name = "NIGHTMARE" },
+			{ from = 2600, speed = 84.9, name = "NIGHTMARE" },
 		},
 		-- Too slow for a valley (from the second on)? Then he is faster than you: 0.97 times your
 		-- legs, and TooSlow more for every part of the recommended speed that you're missing.

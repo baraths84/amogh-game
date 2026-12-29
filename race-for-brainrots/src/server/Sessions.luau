@@ -9,6 +9,7 @@ local Auras = require(Shared:WaitForChild("Auras"))
 local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
+local Zones = require(Shared:WaitForChild("Zones"))
 local Items = require(Shared:WaitForChild("Items"))
 local Themes = require(Shared:WaitForChild("Themes"))
 local Storms = require(Shared:WaitForChild("Storms"))
@@ -87,7 +88,7 @@ end
 -- plain leaves out the Golden Bat
 function Sessions.bonus(session: Session, plain: boolean?): number
 	local bat = if session.data.boosts.bat > 0 and not plain then Items.BatTimes else 1
-	return Economy.bonus(Skins.best(session.data.skins), session.data.rebirths) * (if session.passes.money then 2 else 1) * bat * (if plain then 1 else 1 + session.friendBoost)
+	return Economy.bonus(Skins.best(session.data.skins), session.data.rebirths) * (1 + Brainrots.pages(session.data.found) * Config.PageBonus) * (if session.passes.money then 2 else 1) * bat * (if plain then 1 else 1 + session.friendBoost)
 end
 
 -- How many studs a second they really run with empty hands
@@ -207,6 +208,18 @@ function Sessions.cashIn(session: Session, item: Data.Item): number
 end
 
 -- Adds a brainrot. It takes a free slot, or the place of the worst one if it's better.
+-- Puts it in the index. The last one of a valley means more money from now on.
+local function discover(session: Session, kind: string)
+	local found = session.data.found
+	local plain = Storms.split(kind)
+	local new = not found[plain]
+	found[Storms.bare(kind)], found[plain] = true, true
+	local home = Brainrots.ById[plain].home
+	if new and Brainrots.complete(found, home) then
+		Sessions.note(session.player, `You found all of {Zones.List[home].name}! +{math.floor(Config.PageBonus * 100 + 0.5)}% money forever!`, "big")
+	end
+end
+
 function Sessions.give(session: Session, kind: string, itsLevel: number?): Data.Item?
 	local level = itsLevel or 1
 	local earns = Economy.earns(kind, level)
@@ -225,7 +238,7 @@ function Sessions.give(session: Session, kind: string, itsLevel: number?): Data.
 		Sessions.earn(session, (if swap and worst then Economy.earns(worst.kind, worst.level) else earns) * Config.SellSeconds)
 		Sessions.note(session.player, `Storage is full, so {Brainrots.ById[if swap and worst then worst.kind else kind].name} was sold`, "info")
 		if not swap then
-			data.found[Storms.bare(kind)], data.found[Storms.split(kind)] = true, true
+			discover(session, kind)
 			return nil
 		end
 		Sessions.take(session, (worst :: Data.Item).id)
@@ -234,7 +247,7 @@ function Sessions.give(session: Session, kind: string, itsLevel: number?): Data.
 	data.nextId += 1
 	table.insert(data.items, item)
 	if not limited then
-		data.found[Storms.bare(kind)], data.found[Storms.split(kind)] = true, true
+		discover(session, kind)
 	end
 	local slot = Sessions.freeSlot(session)
 	if not slot then

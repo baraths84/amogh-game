@@ -42,6 +42,9 @@ end
 function Hud.husses(): string
 	return if touch then "Tap HUSS" else "Press Q to HUSS"
 end
+function Hud.bats(): string
+	return if touch then "Tap BAT" else "Click"
+end
 Hud.onButton = {} :: { [string]: () -> () }
 
 local TILE = 78 -- how big the square buttons are

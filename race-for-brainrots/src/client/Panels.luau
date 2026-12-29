@@ -297,11 +297,11 @@ local function buildIndex()
 		local got, of = foundIn(state, valley)
 		-- The top of the page, in the valley's own color
 		local top = Ui.box("Top", UDim2.new(), UDim2.new(1, 0, 0, 78), Vector2.zero, zone.color, page, 16)
-		local title = Ui.text("Title", string.upper(zone.name), UDim2.fromOffset(16, 6), UDim2.new(1, -190, 0, 40), 34, top)
+		local title = Ui.text("Title", string.upper(zone.name), UDim2.fromOffset(16, 6), UDim2.new(1, -276, 0, 40), 34, top)
 		title.TextScaled = true
 		title.TextXAlignment = Enum.TextXAlignment.Left
 		local done = got == of
-		Ui.fit(Ui.text("Got", if done then "COMPLETE!" else `{got} of {of}`, UDim2.new(1, -170, 0, 6), UDim2.fromOffset(160, 40), 27, top, if done then Ui.Yellow else Ui.White), 27)
+		Ui.fit(Ui.text("Got", if done then `DONE! +{math.floor(Config.PageBonus * 100 + 0.5)}% money` else `{got} of {of}`, UDim2.new(1, -250, 0, 6), UDim2.fromOffset(240, 40), 27, top, if done then Ui.Yellow else Ui.White), 27)
 		local track = Ui.box("Track", UDim2.fromOffset(14, 50), UDim2.new(1, -28, 0, 18), Vector2.zero, Ui.Ink, top, 9)
 		if got > 0 then
 			local fill = Instance.new("Frame")

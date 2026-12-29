@@ -611,24 +611,81 @@ local function hideOthers(hide: boolean)
 	end
 end
 
+-- What Don Voltino says in their first long races: each thing once, one at a time, and most of
+-- them just when it's in front of them
+type Hint = { id: string, after: number, words: () -> string, now: (d: number) -> boolean }
+local function always(): boolean
+	return true
+end
+local HINTS: { Hint } = {
+	{ id = "far", after = 3, words = function()
+		return "Farther is harder, but rarer!"
+	end, now = always },
+	{ id = "power", after = 5, words = function()
+		return "Grab the spinning power-ups!"
+	end, now = function(d)
+		return FunView.ahead(d, 110)
+	end },
+	{ id = "heavy", after = 12.5, words = function()
+		return "The more you carry, the slower you are!"
+	end, now = always },
+	{ id = "bat", after = 8, words = function()
+		return `{Hud.bats()} to bonk racers! They drop stuff!`
+	end, now = function(d)
+		if not FunView.on then
+			return false
+		end
+		for _, bot in bots do
+			if #bot.carry > 0 and math.abs(bot.move.seenD - d) < 45 then
+				return true
+			end
+		end
+		return false
+	end },
+	{ id = "jump", after = 5, words = function()
+		return "The ramps jump over the trucks!"
+	end, now = function(d)
+		return Runner.rampAhead(d, 130)
+	end },
+}
 local function tips(state: State.State)
-	-- Two more things to know, in their first long race, one time only
-	if not state.tips.far then
-		task.delay(3 + Config.LineUpSeconds, function()
-			if running then
-				Talk.say("The farther you get, the rarer the brainrots, but the harder it is!", 7)
-				Ask:FireServer("tip", "far")
-			end
-		end)
+	local left: { Hint } = {}
+	for _, one in HINTS do
+		if not state.tips[one.id] then
+			table.insert(left, one)
+		end
 	end
-	if not state.tips.heavy then
-		task.delay(12.5 + Config.LineUpSeconds, function()
-			if running then
-				Talk.say("The more brainrots you carry, the slower you run. Strength helps!", 7)
-				Ask:FireServer("tip", "heavy")
-			end
-		end)
+	if #left == 0 then
+		return
 	end
+	task.spawn(function()
+		local time, rest = -Config.LineUpSeconds, 0
+		task.wait(0.1)
+		local mine = start
+		while running and start == mine and #left > 0 do
+			local dt = task.wait(0.25)
+			time += dt
+			rest -= dt
+			local character = Players.LocalPlayer.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if not root or rest > 0 or Talk.talking() then
+				continue
+			end
+			for i, one in left do
+				if time >= one.after and one.now(-root.Position.Z) then
+					Talk.say(one.words(), 6)
+					Ask:FireServer("tip", one.id)
+					state.tips[one.id] = true
+					table.remove(left, i)
+					rest = 8
+					break -- one at a time
+				end
+			end
+		end
+		if not running and rest > 2 then
+			Talk.say("", 0) -- it was about a race that's over
+		end
+	end)
 end
 
 -- Before 3, 2, 1: the camera looks back at everyone on the line, and at who's waiting
@@ -1459,7 +1516,7 @@ function RaceView.results(info: any, names: { [number]: string })
 	card = new
 	Ui.text("Place", `{PLACES[info.place] or info.place} PLACE!`, UDim2.fromOffset(0, 8), UDim2.new(1, 0, 0, 46), 42, new, if info.place == 1 then Ui.Yellow else Ui.White)
 	Ui.text("Prize", `+${Economy.short(info.prize)}`, UDim2.fromOffset(0, 54), UDim2.new(1, 0, 0, 34), 30, new, Ui.Money)
-	Ui.text("Meters", if info.record then `{info.meters}m  NEW RECORD!` else `{info.meters}m`, UDim2.fromOffset(0, 88), UDim2.new(1, 0, 0, 28), 23, new, if info.record then Ui.Yellow else Ui.White)
+	Ui.text("Meters", (if info.record then `{info.meters}m  NEW RECORD!` else `{info.meters}m`) .. (if (info.hits or 0) > 0 then `   {info.hits} bonk{if info.hits > 1 then "s" else ""}!` else ""), UDim2.fromOffset(0, 88), UDim2.new(1, 0, 0, 28), 23, new, if info.record then Ui.Yellow else Ui.White)
 	for i, row in info.results do
 		local you = row.who == 0
 		local left = Ui.text("Row", `{i}. {if you then "You" else names[row.who] or "Racer"}`, UDim2.fromOffset(18, 96 + i * 27), UDim2.fromOffset(200, 26), 20, new, if you then Ui.Yellow else Ui.White)

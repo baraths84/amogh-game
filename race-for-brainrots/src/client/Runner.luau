@@ -60,6 +60,16 @@ local function over(patches: { Patch }, at: Vector3): boolean
 	return false
 end
 
+-- Whether there's a ramp in front of them
+function Runner.rampAhead(d: number, far: number): boolean
+	for _, one in jumps do
+		if -one.z > d + 15 and -one.z < d + far then
+			return true
+		end
+	end
+	return false
+end
+
 function Runner.weigh(kinds: { string })
 	local state = State.now
 	Runner.share = Economy.weightShare(Economy.weights(kinds), if state then state.strength else 0)

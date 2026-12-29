@@ -194,3 +194,13 @@ for _ = 1, 2000 do
 end
 check(`a special race in 1 of {math.floor(2000 / n * 10) / 10}`, near(n / 2000, Config.Special.chance, 0.04))
 check("never for beginners", Fun.new(true, 3, 0, nil, function() return 0 end).special == nil and Fun.new(false, 9, 0, "moon", function() return 0 end).special == nil)
+
+-- Every brainrot of a valley found: more money from then on
+local B = w.shared("Brainrots")
+s.data.found = {}
+local plain = Sessions.bonus(s)
+for i, one in B.ByHome[1] do
+	check("not before the last one", Sessions.bonus(s) == plain)
+	Sessions.give(s, one.id .. (if i == 2 then "+golden" else ""))
+end
+check("a whole valley pays", near(Sessions.bonus(s), plain * (1 + Config.PageBonus), 1e-9) and B.pages(s.data.found) == 1)

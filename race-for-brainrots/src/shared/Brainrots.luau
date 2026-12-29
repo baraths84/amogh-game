@@ -174,6 +174,23 @@ for _, one in Brainrots.List do
 	table.insert(Brainrots.ByHome[one.home], one)
 end
 
+-- How many valleys someone found every brainrot of
+function Brainrots.pages(found: { [string]: boolean }): number
+	local done = 0
+	for home in Brainrots.ByHome do
+		done += if Brainrots.complete(found, home) then 1 else 0
+	end
+	return done
+end
+function Brainrots.complete(found: { [string]: boolean }, home: number): boolean
+	for _, one in Brainrots.ByHome[home] do
+		if not found[one.id] then
+			return false
+		end
+	end
+	return true
+end
+
 -- The one on the pedestal in the safe zone. Only for sale, so it isn't on the track or in the index.
 Brainrots.ById.supremo = { id = "supremo", name = "Cristallino Supremo", rarity = "Fantastic", income = 1.5e6, weight = 1, home = 27, limited = true }
 -- From the egg on the very first visit. One for each player, and there is no other way to get it.

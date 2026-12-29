@@ -175,3 +175,9 @@ for _, broken in { "unfiltered", "offline", "both" } do
 	local sign = me.PlayerGui.Game:FindFirstChild("Herald")
 	check("the message shows in Studio too, " .. broken, sign ~= nil and string.find(sign.Words.Text, "hello Studio", 1, true) ~= nil)
 end
+
+-- Special races for everyone
+w.ask(boss, "creator", "event", { event = "special", id = "moon" }) w.run(0.3)
+check("a special race next, for everyone here", S.all[boss].special == "moon")
+w.ask(boss, "creator", "event", { event = "special", id = "nonsense" }) w.run(0.3)
+check("only real ones", S.all[boss].special == "moon")

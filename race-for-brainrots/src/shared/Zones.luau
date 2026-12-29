@@ -89,39 +89,39 @@ Zones.List = {
 		odds = { Common = 1.077, Uncommon = 37.23, Legendary = 48.46, ["Brainrot God"] = 12.29, Secret = 0.8923, Fantastic = 0.04615 },
 	},
 	{
-		name = "City Valley", from = 1800, to = 1900, speed = 1250, color = rgb(90, 96, 112),
+		name = "City Valley", from = 1800, to = 1900, speed = 1300, color = rgb(90, 96, 112),
 		odds = { Uncommon = 32.92, Legendary = 50.31, ["Brainrot God"] = 15.31, Secret = 1.373, Fantastic = 0.08846 },
 	},
 	{
-		name = "Pirate Valley", from = 1900, to = 2000, speed = 1500, color = rgb(242, 212, 140),
+		name = "Pirate Valley", from = 1900, to = 2000, speed = 1650, color = rgb(242, 212, 140),
 		odds = { Uncommon = 28.31, Legendary = 50.77, ["Brainrot God"] = 18.77, Secret = 2.008, Fantastic = 0.1462 },
 	},
 	{
-		name = "Pizza Valley", from = 2000, to = 2100, speed = 1750, color = rgb(240, 180, 90),
+		name = "Pizza Valley", from = 2000, to = 2100, speed = 2000, color = rgb(240, 180, 90),
 		odds = { Uncommon = 23.69, Legendary = 51.23, ["Brainrot God"] = 22.23, Secret = 2.642, Fantastic = 0.2038 },
 	},
 	{
-		name = "Sakura Valley", from = 2100, to = 2200, speed = 2050, color = rgb(168, 212, 140),
+		name = "Sakura Valley", from = 2100, to = 2200, speed = 2450, color = rgb(168, 212, 140),
 		odds = { Uncommon = 19.08, Legendary = 51.69, ["Brainrot God"] = 25.69, Secret = 3.277, Fantastic = 0.2615 },
 	},
 	{
-		name = "Robot Valley", from = 2200, to = 2300, speed = 2400, color = rgb(138, 152, 176),
+		name = "Robot Valley", from = 2200, to = 2300, speed = 3000, color = rgb(138, 152, 176),
 		odds = { Uncommon = 14.77, Legendary = 51, ["Brainrot God"] = 29.54, Secret = 4.262, Fantastic = 0.4308 },
 	},
 	{
-		name = "Honey Valley", from = 2300, to = 2400, speed = 2800, color = rgb(242, 184, 58),
+		name = "Honey Valley", from = 2300, to = 2400, speed = 3700, color = rgb(242, 184, 58),
 		odds = { Uncommon = 11.08, Legendary = 48, ["Brainrot God"] = 34.15, Secret = 5.946, Fantastic = 0.8231 },
 	},
 	{
-		name = "Magic Valley", from = 2400, to = 2500, speed = 3300, color = rgb(76, 106, 168),
+		name = "Magic Valley", from = 2400, to = 2500, speed = 4600, color = rgb(76, 106, 168),
 		odds = { Uncommon = 7.385, Legendary = 45, ["Brainrot God"] = 38.77, Secret = 7.631, Fantastic = 1.215 },
 	},
 	{
-		name = "Storm Valley", from = 2500, to = 2600, speed = 3900, color = rgb(94, 110, 128),
+		name = "Storm Valley", from = 2500, to = 2600, speed = 5800, color = rgb(94, 110, 128),
 		odds = { Uncommon = 3.692, Legendary = 42, ["Brainrot God"] = 43.38, Secret = 9.315, Fantastic = 1.608 },
 	},
 	{
-		name = "Husatron Valley", from = 2600, to = 2700, speed = 4600, color = rgb(200, 138, 76),
+		name = "Husatron Valley", from = 2600, to = 2700, speed = 7200, color = rgb(200, 138, 76),
 		odds = { Legendary = 39, ["Brainrot God"] = 48, Secret = 11, Fantastic = 2 },
 	},
 } :: { Zone }

@@ -43,7 +43,7 @@ w.run(260, function(t)
 	local talk = gui.Talk
 	if talk.Visible then
 		local words = talk.Bubble.Words.Text
-		if string.find(words, "farther") then tipFar += 1 elseif string.find(words, "slower") then tipHeavy += 1 end
+		if string.find(words, "Farther") then tipFar += 1 elseif string.find(words, "slower") then tipHeavy += 1 end
 	end
 	if t > 10 then for _, label in gui.RaceInfo.Standings:GetChildren() do names[string.match(label.Text, "%d%. (%a+)") or ""] = true end end
 	local room = w.server("Race").carrySpeed(r)
@@ -81,12 +81,12 @@ root.Position = Vector3.new(pad.X, 4, pad.Z)
 w.run(0.5)
 check("stepping on the pad collects it", s.data.money > money and s.data.items[1].cash < had)
 
--- The second race has no hints
+-- The second race doesn't say the same again
 root.Position = Vector3.new(0, 3, 6)
 w.run(1)
 check("you can race again", s.race ~= nil)
 check("the old results are gone", gui:FindFirstChild("Results") == nil)
 local again = false
-w.run(18, function() again = again or gui.Talk.Visible return nil end, root, hum)
+w.run(18, function() local words = gui.Talk.Bubble.Words.Text again = again or (gui.Talk.Visible and (string.find(words, "Farther") or string.find(words, "slower")) ~= nil) return nil end, root, hum)
 check("the hints never come back", not again)
 check("tips are saved", s.data.tips.far and s.data.tips.heavy and s.data.tips.race)
