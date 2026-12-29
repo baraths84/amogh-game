@@ -2,7 +2,7 @@
 
 Everything below is already in `huss-for-brainrots-14.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
 
-**Before you start:** open the file in Roblox Studio and press **Play**. In Studio only, a purple **TEST** button at the top right gives money, levels, brainrots, a rebirth, +200 m in a race, "5 seconds left", the next disaster, a rare spawn in the next race, a free Huss Pack, or the next huss sound. Under it stands which file you have open, such as FILE 13.
+**Before you start:** open the file in Roblox Studio and press **Play**. In Studio only, a purple **TEST** button at the top right gives money, levels, brainrots, a rebirth, +200 m in a race, "5 seconds left", the next disaster, a rare spawn in the next race, a free Huss Pack, or the next huss sound. Under it stands which file you have open, such as FILE 14.
 
 **Where the scripts are**
 
@@ -10,7 +10,7 @@ Everything below is already in `huss-for-brainrots-14.rbxl`. You don't have to p
 | --- | --- |
 | ServerScriptService > Server (Script) | The rules. Everything that counts happens here. 24 ModuleScripts inside |
 | ReplicatedStorage > Shared (Folder) | Numbers, brainrots, valleys, looks. 18 ModuleScripts |
-| StarterPlayer > StarterPlayerScripts > Client (LocalScript) | What a player sees and hears. 32 ModuleScripts inside |
+| StarterPlayer > StarterPlayerScripts > Client (LocalScript) | What a player sees and hears. 33 ModuleScripts inside |
 | ReplicatedFirst > Loading (LocalScript) | The loading screen |
 | ReplicatedStorage > Remotes (Folder) | Ask, State, Note, Race, Trade, Snap: how screens and server talk |
 | Workspace > Map | The plaza, entrance, shops, leaderboards and track |
@@ -22,7 +22,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **Objects:** Workspace > Map > Plaza (the safe zone), Gate, SpeedShop, StrengthShop, ItemShop, Wheel, Limited, Boards, Track.
 - **Test:** press Play. The very first time you start inside your own base, and the big egg comes. After that you start on the green COLLECT ZONE of your own base. The race entrance is in the middle, the shops and the wheel stand beside it, and 8 bases stand in a half circle. Yours has your name on it.
 
-- **Base skins:** go to the item shop and press BASE SKINS, to buy a look with game money or change it. Candy, Ice, Lava, Gold, Galaxy and Husatron also raise what your base earns, and the best one you own always counts, whichever you use. Husatron, the rarest, also needs a run to valley 27. Prices, colors and shapes are in Shared > Skins.
+- **Base skins:** go to the item shop and open the Base Skins card, to buy a look with game money or change it. Candy, Ice, Lava, Gold, Galaxy and Husatron also raise what your base earns, and the best one you own always counts, whichever you use. Husatron, the rarest, also needs a run to valley 27. Prices, colors and shapes are in Shared > Skins.
 - **The look:** every flat piece has studs, each valley has its own floor color, and tall orange walls run along the whole track. The colors are at the top of `scripts/build_map.py`.
 - **Winter:** snow falls, and the grass, wall tops and edges are snowy. To bring the green back, set `Winter = false` in Shared > Config.
 - **World 2:** the closed gate with WORLD 2 COMING SOON stands at the back wall. It leads nowhere yet.
@@ -84,12 +84,12 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **Aura sparks:** Don Voltino walks around the safe zone with the next one you can get in his hand. A new one flies to you as a ball in its own color (Client > AuraBall and VoltView), and your aura comes on when it lands. The first spark is free, the others cost game money. They make you run faster and lightning jumps off you, softly, without flashing the screen. Names, prices and speeds are in Shared > Auras.
 - **Leveling up brainrots:** in your base, every brainrot has an orange button in front of it with the price and "Level 1 > Level 2". Click or tap it, or stand close and hold E. It is brown while you can't pay. Each level multiplies what the brainrot earns by 1.5, and costs 3x more than the last. There is no maximum. Levels stay through saving, rebirths and trades, and the trade menu shows them. The numbers are `Level` in Shared > Config.
 
-- **Item shop:** the stand next to the strength shop, and everything in it costs game money. New stock comes at midnight UTC for everyone, and each player can buy 1 or 2 of each a day. Prices follow the most money a second you ever made, so they stay expensive. Every fourth day there is a rare item: the Fire, Frost, Slime or Rainbow Trail, or the Rainbow Base. The BASE SKINS button there opens the looks for your base. Each of those comes back after 20 days. All of it is in Shared > Stock.
+- **Item shop:** the stand next to the strength shop, and everything in it costs game money. New stock comes at midnight UTC for everyone, and each player can buy 1 or 2 of each a day. Prices follow the most money a second you ever made, so they stay expensive. Every fourth day there is a rare item: the Fire, Frost, Slime or Rainbow Trail, or the Rainbow Base. The Base Skins card there opens the looks for your base. RESTOCK fills up the same items again for Robux; nothing in it is random. Each of those comes back after 20 days. All of it is in Shared > Stock.
 - **The limited brainrot:** Cristallino Supremo stands in the quiet corner at the back left of the safe zone and makes $1.5M a second. Nothing points to it. Only 10 will ever exist, in all servers together. While someone has Roblox's payment window open, one is put aside for them, so nobody should pay for one that's gone. It can be traded but not sold, and never disappears to make room. The rules are in Server > Limited.
 - **The wheel**, left of the speed shop: one free spin a day, and more for Robux. The board beside it shows every chance, and each part of the wheel shows its picture and its chance. The eight parts are equally wide, so go by the numbers. 1% is a brainrot. Prizes are in Shared > Spins, the rules in Server > Wheel.
 - **Lucky blocks:** at the top of the SHOP, with the button and all five chances on one card. It falls into your base and you hold E to open it.
 - **Weekly themes:** Lava, Ice, Candy and Galaxy change the wheel and the lucky block together, every Monday at midnight UTC. A block keeps the theme of the week you bought it in. To add a theme, copy one in Shared > Themes and change it. What comes out of the wheel and the blocks can't be traded.
-- **Disasters:** one every 15 minutes (at :00, :15, :30 and :45), for 60 seconds, with a countdown on the big blue sign. The square at the bottom right only shows while one is on, with its picture and the time left. It mutates some brainrots on the track and at least one in every base:
+- **Disasters:** one every 15 minutes (at :00, :15, :30 and :45), for 60 seconds, with a countdown on the big blue sign. Several can be on at once if you start them yourself. The squares at the bottom right only show while they are on, each with its picture and the time left. It mutates some brainrots on the track and at least one in every base:
 
 | Disaster | Mutation | Money | How often |
 | --- | --- | --- | --- |
@@ -114,8 +114,8 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **Scripts:** Server > Creator, Client > CreatorPanel.
 - **Who gets it:** only the account that owns the game on Roblox, or the owner of the group if a group owns it. The server checks that for every press, so cheaters can't use it. To let someone else in, put their user id in `Creators` in Shared > Config. In Studio everybody has it, so you can test it.
 - **GIVE:** pick a player or EVERYONE HERE, type a number (10, 5k and 2m work) and press what they get: speed, strength, money, husses, lucky blocks or a Huss Pack. For a brainrot, type its name or a rarity. Limited ones and prizes can't be given, and given money doesn't count on the boards.
-- **EVENTS:** any disaster, 2x money for 10 minutes, or a Secret or Fantastic in everyone's next race. The switch at the top sends it to this server or to all of them.
-- **MESSAGE:** shows on every screen in every server, up to 150 letters. It goes through Roblox's text filter first, as Roblox asks for.
+- **EVENTS:** as many disasters at once as you like (press one again to stop it, or STOP ALL DISASTERS), 2x money for 10 minutes, or a Secret or Fantastic in everyone's next race. The switch at the top sends it to this server or to all of them.
+- **MESSAGE:** shows on every screen, up to 150 letters: in your server at once, then in all others. Studio has no other servers, so there you only see it yourself. It goes through Roblox's text filter first, as Roblox asks for.
 - **Badge:** [CREATOR] stands in gold before your name in the chat.
 - **Leaderboard:** Roblox's own list at the top right shows Speed first, then Money/s.
 
@@ -127,7 +127,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **Test rebirths:** TEST > "Rebirth". Rebirth 1 opens floor 2 with 5 slots, and 2, 3 and 4 each add one on the door side. Rebirth 5 opens floor 3 the same way, and it goes on like that without an end. From rebirth 9 on they get very hard.
 
 ## Stage 10: testing
-- The code comes with 807 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
+- The code comes with 903 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
 - In Studio, open View > Output. Send any red text to Claude.
 
 # Publish
@@ -151,6 +151,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 | Developer product | Bonk Helmet (3 bonks) | 59 |
 | Developer product | Golden Bat (2x money, 10 minutes) | 49 |
 | Developer product | Huss Pack (all three) | 119 |
+| Developer product | Restock (fills up the item shop for that player) | 49 |
 | Developer product | Money Truck (30 minutes of income) | 39 |
 | Developer product | +10 Speed (kept after a rebirth) | 179 |
 | Developer product | +10 Strength (kept after a rebirth) | 179 |

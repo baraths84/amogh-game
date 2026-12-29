@@ -36,7 +36,14 @@ other:SetAttribute("Creator", nil)
 -- The creator gives
 local function give(to, gift, amount) w.ask(boss, "creator", "give", { to = to, gift = gift, amount = amount }) w.run(0.7) end
 give(8, "speed", 10)
-check("speed for one player", t.data.speed == 15 and s.data.speed == 0)
+check("speed for one player, as much as was typed", S.speed(t) >= 35 and S.speed(t) < 39 and s.data.speed == 0)
+give(8, "speed", 5000)
+check("5k speed is 5k speed", S.speed(t) >= 5035 and S.speed(t) < 5400)
+give(8, "strength", 5000)
+check("5k strength is 5k strength", t.data.strength == 5000)
+give(8, "speed", 500)
+check("and 500 more on top", S.speed(t) >= 5535 and S.speed(t) < 6100)
+t.data.strength = 0
 give(0, "strength", 4)
 check("strength for everyone here", t.data.strength == 4 and s.data.strength == 4)
 local had = t.data.money
@@ -56,7 +63,7 @@ local speed, money = t.data.speed, t.data.money
 for _, amount in { -5, 0, 0 / 0, "10", {}, false } do give(8, "speed", amount) give(8, "money", amount) end
 check("silly amounts do nothing", t.data.speed == speed and t.data.money < money + 1e6 and t.data.money == t.data.money)
 give(8, "speed", math.huge)
-check("never too much to go on from", t.data.speed == C.MostGiven and E.upgradePrice("speed", t.data.speed) < math.huge)
+check("never too much to go on from", t.data.speed > 1e5 and t.data.speed <= C.MostGiven and E.upgradePrice("speed", t.data.speed) < math.huge)
 give(8, "strength", math.huge)
 check("the same for strength", t.data.strength == C.MostGiven and E.upgradePrice("strength", t.data.strength) < math.huge)
 for _, bad in { 5, "x", {}, { to = "all", gift = {}, amount = 1 }, { to = 99, gift = "speed", amount = 1 } } do w.ask(boss, "creator", "give", bad) w.ask(boss, "creator", bad, bad) w.ask(boss, "creator", "event", bad) w.ask(boss, "creator", "say", bad) end
@@ -123,6 +130,48 @@ local badge = chat({ TextSource = { UserId = 7 }, PrefixText = "Boss:" })
 check("CREATOR stands before the creator's name", badge ~= nil and string.find(badge.PrefixText, "CREATOR") ~= nil and string.find(badge.PrefixText, "Boss:") ~= nil)
 check("and before nobody else's", chat({ TextSource = { UserId = 8 }, PrefixText = "x" }) == nil and chat({ PrefixText = "x" }) == nil)
 
+-- Several disasters at once
+body.TabEVENTS.Activated:Fire()
+local W = w.workspace
+local Storms = w.shared("Storms")
+local function now() local out = {} for _, one in Storms.read(W:GetAttribute("Storms")) do table.insert(out, one.storm.id) end return table.concat(out, " ") end
+w.ask(boss, "creator", "event", { event = "calm", id = "" }) w.run(1)
+check("stop all", now() == "" and W:GetAttribute("Storm") == nil and W:FindFirstChild("Storm") == nil and body.EVENTS.Calm.Visible == false)
+for i, id in { "soaked", "lava", "huss" } do body.EVENTS["storm" .. id].Activated:Fire() w.run(1.2) end
+check("three at once from the panel", now() == "soaked lava huss")
+local tiles = 0
+for _, one in gui:GetChildren() do if one.Name == "Event" and one.Visible then tiles += 1 end end
+check("each has its own square with its own time", tiles == 3)
+check("the button says how to stop it", string.find(body.EVENTS.stormlava.Words.Text, "TAP TO STOP", 1, true) ~= nil and body.EVENTS.Calm.Visible)
+body.EVENTS.stormlava.Activated:Fire() w.run(1.2)
+check("press again and only that one stops", now() == "soaked huss" and body.EVENTS.stormlava.Words.Text == "VOLCANO")
+for _, one in Storms.List do if not string.find(now(), one.id, 1, true) then body.EVENTS["storm" .. one.id].Activated:Fire() w.run(0.6) end end
+check("all of them together", #Storms.read(W:GetAttribute("Storms")) == #Storms.List)
+check("not more parts than one or two", #W.Storm:GetChildren() < 330)
+for i = 1, 6 do S.give(t, "sock") end
+w.run(58)
+local kinds = {}
+for _, item in t.data.items do local _, m = Storms.split(item.kind) if m then kinds[m] = true end end
+check("they all mutate brainrots", next(kinds) ~= nil and next(kinds, (next(kinds))) ~= nil)
+w.run(12)
+check("each ends by itself", now() == "" and W:FindFirstChild("Storm") == nil and W:GetAttribute("StormSoon") ~= nil and W:GetAttribute("StormAt") > W:GetServerTimeNow())
+
+-- Races still work with silly numbers
+s.data.speed, s.data.strength, s.data.races = 1e6, 1e6, 9
+w.server("Race").begin(s) w.run(20)
+check("the fastest there is can still race", s.race ~= nil and root.Position.X == root.Position.X)
+w.server("Race").cancel(s) w.run(1)
+
 -- In Studio everybody can try it
 local test = newWorld({}, { friends = 1, studio = true })
 check("in Studio the panel is there to test", (test.join(3)):GetAttribute("Creator") == true)
+
+for _, broken in { "unfiltered", "offline", "both" } do
+	local o = { friends = 1, studio = true, unfiltered = broken ~= "offline", offline = broken ~= "unfiltered" }
+	local st = newWorld({}, o)
+	local me = st.join(3)
+	st.client(me) st.run(2)
+	st.ask(me, "creator", "say", { words = "hello Studio" }) st.run(1)
+	local sign = me.PlayerGui.Game:FindFirstChild("Herald")
+	check("the message shows in Studio too, " .. broken, sign ~= nil and string.find(sign.Words.Text, "hello Studio", 1, true) ~= nil)
+end

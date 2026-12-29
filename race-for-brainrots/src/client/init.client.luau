@@ -136,7 +136,7 @@ local function strengthShop(): Vector3
 	return (Workspace :: any).Map.StrengthShop.Zone.Position
 end
 local LESSONS: { Lesson } = {
-	{ id = "level", words = "Upgrade your brainrots! The orange button next to one levels it up, and it makes more money.", now = function(state)
+	{ id = "level", words = "Level up your brainrots with the orange buttons, and they make more money!", now = function(state)
 		local _, price = cheapest(state)
 		return state.money >= price
 	end, done = function(state)
@@ -150,12 +150,12 @@ local LESSONS: { Lesson } = {
 		local item = cheapest(state)
 		return if item then (Plots.place(state.plot) * CFrame.new(Plots.spot(item.slot :: number).slot)).Position else nil
 	end },
-	{ id = "strength", words = "Now strength! It lets you carry more brainrots without getting slower. Follow the arrow and buy some!", now = function(state)
+	{ id = "strength", words = "Brainrots are heavy. Get stronger, so they don't slow you down!", now = function(state)
 		return state.money >= (Economy.upgradePrice("strength", state.strength) or math.huge)
 	end, done = function(state)
 		return state.strength > 0
 	end, where = strengthShop },
-	{ id = "backpack", words = "Get a bigger backpack! Then you can bring home more brainrots from one race.", now = function(state)
+	{ id = "backpack", words = "Get a bigger backpack to carry more!", now = function(state)
 		return state.money >= (Economy.upgradePrice("backpack", state.backpack) or math.huge)
 	end, done = function(state)
 		return state.backpack > 0
@@ -180,16 +180,16 @@ local function guide()
 		Hud.goal(nil)
 	elseif Opening.race then
 		Arrow.to(entry.Position)
-		teach("Now walk into the race again. The rarest brainrots are far away!")
+		teach("Race again! Follow the arrow and walk in!")
 	elseif Opening.speed then
 		Arrow.to((Workspace :: any).Map.SpeedShop.Zone.Position)
-		teach("You need way more speed for that one. Follow the arrow and buy some!")
+		teach("Follow the arrow and upgrade your speed!")
 	elseif Opening.court then
 		Arrow.to(TrainerView.where)
-		teach("Next: your own basketball court! Follow the arrow and buy it.", "Get your basketball court!")
+		teach("Now get your basketball court, so you can huss longer!", "Get your basketball court!")
 	elseif Opening.busy then
 		Arrow.to(EggView.where)
-		teach(if EggView.where then `Yo, I'm Don Voltino! {Hud.holds()} to open your egg!` else nil)
+		teach(if EggView.where then `{Hud.holds()} to crack it open!` else nil)
 	elseif state.egg == 1 and #state.holding == 0 then -- not a word about the race before the egg
 		Arrow.to(nil)
 		teach(nil)
@@ -211,7 +211,7 @@ local function guide()
 			Talk.task(nil)
 			Hud.goal("Race to get more of these!", true)
 		else
-			teach("Follow the arrow and walk into the race to get more!")
+			teach("Want more brainrots? Follow the arrow and walk into the race!")
 		end
 	elseif lesson and lesson.where then
 		Arrow.to(lesson.where(state))

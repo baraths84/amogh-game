@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Items = require(Shared:WaitForChild("Items"))
+local Stock = require(Shared:WaitForChild("Stock"))
 local Themes = require(Shared:WaitForChild("Themes"))
 local Bases = require(script.Parent.Bases)
 local Limited = require(script.Parent.Limited)
@@ -44,6 +45,13 @@ function Store.ask(session: Sessions.Session, key: any)
 	if product and product.random and not session.maySpin then
 		Sessions.note(session.player, if key == "spin" then "You can spin for free once a day" else "Roblox doesn't allow lucky blocks where you live", "info")
 		return
+	end
+	if key == "restock" then
+		local stock = session.data.stock
+		if stock.day ~= Stock.day(os.time()) or next(stock.bought) == nil then
+			Sessions.note(session.player, "The shop is still full!", "info")
+			return
+		end
 	end
 	if key == "block" then
 		session.blockWeek = Themes.at(os.time()).id -- they've read the chances of this one
@@ -99,6 +107,8 @@ function Store.start()
 				Bases.show(session)
 			elseif bought.block then
 				table.insert(session.data.blocks, session.blockWeek or Themes.at(os.time()).id)
+			elseif bought.restock then
+				session.data.stock = { day = Stock.day(os.time()), bought = {} }
 			elseif bought.which then
 				local data = session.data :: any
 				data[bought.which] += 10
@@ -119,7 +129,7 @@ function Store.start()
 			if bought.spins then
 				task.spawn(Wheel.spin, session) -- if they can't right now, it waits for them
 			end
-			Sessions.note(player, if bought == Items.Products.cash then "The Money Truck is here!" elseif bought.block then "Your Lucky Block is falling into your base!" else `{bought.name}! Thank you!`, "big")
+			Sessions.note(player, if bought == Items.Products.cash then "The Money Truck is here!" elseif bought.block then "Your Lucky Block is falling into your base!" elseif bought.restock then "The item shop is full again!" else `{bought.name}! Thank you!`, "big")
 		end
 		-- Only settled once it's safely saved. Until then Roblox asks again.
 		if Store.save and Store.save(session) then

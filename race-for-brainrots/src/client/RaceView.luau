@@ -321,7 +321,7 @@ local function slowMotion(on: boolean)
 	Sounds.play("Whoosh", 1, if on then 0.35 else 1.2)
 	Hud.press(on)
 	if on then
-		Talk.say("The Husatron! HUSS and you send him flying!", 30)
+		Talk.say(`Husatron's coming! {Hud.husses()}!`, 30)
 	else
 		Talk.say("", 0)
 	end
@@ -707,7 +707,7 @@ local function slowFrame()
 			RaceView.pointing = words
 			Arrow.to(goal, words)
 			if first then
-				Talk.task(if #carry > 0 then "Got it! Now run home before he hits you!" elseif goal then `See that brainrot? {Hud.holds()} next to it to grab it!` else nil)
+				Talk.task(if #carry > 0 then "Nice! Now bring it to your base!" elseif goal then `{Hud.holds()} next to it to grab it!` else nil)
 			end
 		end
 	end
@@ -909,6 +909,7 @@ function EVENTS.jump(info: any)
 			Runner.held = false
 			Sounds.play("Go")
 			Hud.shout("GET IT!", Ui.Money, 1)
+			Talk.say("Whoa, a FANTASTIC! Go get it!", 4)
 		end
 	end)
 end
@@ -1195,7 +1196,7 @@ function RaceView.dream()
 	rig.folder.Name = "Dream"
 	local rarity = Brainrots.RarityById[kind.rarity]
 	Hud.aim(kind.name, rarity.color, `Speed {Economy.short(speed)} / {Economy.short(zone.speed)}`, speed / zone.speed)
-	Talk.say(`Try to achieve this one! You need {Economy.short(zone.speed)} speed for it.`, DREAM_SECONDS - 0.5)
+	Talk.say(`Too slow! You need {Economy.short(zone.speed)} speed for this one.`, DREAM_SECONDS - 0.5)
 	local shine = Instance.new("PointLight")
 	shine.Color, shine.Range, shine.Brightness = rarity.color, 26, 1.4
 	shine.Parent = rig.spot

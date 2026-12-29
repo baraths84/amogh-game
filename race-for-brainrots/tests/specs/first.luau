@@ -13,6 +13,8 @@ check("not a word about racing before the egg", w.workspace:FindFirstChild("Arro
 local roof = w.workspace.Bases["Base" .. s.plot].Roof
 w.run(5, function() if w.workspace:FindFirstChild("BigEgg") then return "stop" end end)
 w.run(0.5)
+local film = p.PlayerGui:FindFirstChild("Film")
+check("Don says hello while it falls", film ~= nil and film:FindFirstChild("Talk") ~= nil and film.Talk.Visible and string.find(film.Talk.Bubble.Words.Text, "Look up", 1, true) ~= nil)
 check("first only the sky", w.workspace.CurrentCamera.CFrame.LookVector.Y > 0.6 and not gui.Enabled and hum.WalkSpeed == 0)
 w.run(2)
 check("the roof is still whole", roof.Transparency ~= 1 and w.workspace:FindFirstChild("BrokenRoof") == nil)
@@ -21,7 +23,7 @@ check("the egg breaks it", roof.Transparency == 1 and w.workspace:FindFirstChild
 check("and nobody can bump into the pieces", not w.workspace.BrokenRoof.RoofPiece.CanCollide and roof.CanCollide)
 local egg = w.workspace:FindFirstChild("BigEgg")
 w.run(2.4)
-check("then you can move again", gui.Enabled and hum.WalkSpeed > 0 and gui.Talk.Visible and string.find(gui.Talk.Bubble.Words.Text, "open your egg") ~= nil and not gui.Goal.Visible)
+check("then you can move again", gui.Enabled and hum.WalkSpeed > 0 and gui.Talk.Visible and string.find(gui.Talk.Bubble.Words.Text, "crack it open") ~= nil and not gui.Goal.Visible)
 check("it lands right in front of them", egg ~= nil and egg.Spot.Hatch.Enabled)
 egg.Spot.Hatch.Triggered:Fire()
 w.run(0.5)

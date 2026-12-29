@@ -36,7 +36,7 @@ local GREY: { [string]: number } = { soaked = 0.42, windy = 0.34, frozen = 0.42 
 local StormView = {}
 local roofs: { Vector3 } = {} -- the bases near the race have one
 local folder: Folder? = nil
-local step: ((number, number) -> ())? = nil -- moves everything of the one that's here
+local steps: { (number, number) -> () } = {} -- each moves everything of one that's here
 local tint: ColorCorrectionEffect
 
 local function part(shape: string, size: Vector3, color: Color3, material: string?, clear: number?): BasePart
@@ -53,8 +53,9 @@ local function part(shape: string, size: Vector3, color: Color3, material: strin
 	return new
 end
 
-local function falling(rules: Fall): (number, number) -> ()
-	local count = if phone then math.ceil(rules.count * 0.45) else rules.count
+-- many is how many disasters share the sky, so together they never draw more than one does
+local function falling(rules: Fall, many: number): (number, number) -> ()
+	local count = math.ceil(rules.count * (if phone then 0.45 else 1) / many)
 	local random = Random.new(math.floor(os.clock() * 1000))
 	local parts: { BasePart }, places: { CFrame } = {}, {}
 	local spots: { Vector3 }, turns: { number } = {}, {}
@@ -117,6 +118,7 @@ local function far(parts: { BasePart }, shape: (number) -> { CFrame }, x: number
 end
 
 local UP = CFrame.Angles(0, 0, math.pi / 2)
+local side = -1 -- the Husatron looks over the other hills if the volcano is on his
 local BIG: { [string]: () -> (number, number) -> () } = {
 	lava = function()
 		local parts: { BasePart }, places: { CFrame } = {}, {}
@@ -161,6 +163,7 @@ local BIG: { [string]: () -> (number, number) -> () } = {
 		end, -135, 150)
 	end,
 	huss = function()
+		local where = side
 		local rig = Rig.new(Looks.get("husatron"), folder :: Folder, 17) -- looks down at everyone from behind the hills
 		local z: number? = nil
 		return function(_: number, time: number)
@@ -170,7 +173,7 @@ local BIG: { [string]: () -> (number, number) -> () } = {
 				now = from.Z - 260
 				z = now
 			end
-			local at = Vector3.new(-210, -14, now)
+			local at = Vector3.new(210 * where, -14, now)
 			Rig.pose(rig, CFrame.lookAt(at, Vector3.new(0, -14, at.Z + 200)), Rig.idle(time * 0.4))
 		end
 	end,
@@ -187,15 +190,23 @@ local function findRoofs()
 	end
 end
 
-local function show(id: string?)
-	step = nil
+local function show(ids: { string })
+	table.clear(steps)
 	if folder then
 		folder:Destroy()
 		folder = nil
 	end
-	local storm = if id then Storms.ById[id] else nil
-	TweenService:Create(tint, TweenInfo.new(3), { TintColor = if storm then storm.tint else Color3.new(1, 1, 1), Saturation = -(if id then GREY[id] or 0 else 0) }):Play()
-	if not storm then
+	-- The light is in between that of all of them
+	local red, green, blue, grey = 0, 0, 0, 0
+	for _, id in ids do
+		local color = Storms.ById[id].tint
+		red, green, blue, grey = red + color.R, green + color.G, blue + color.B, grey + (GREY[id] or 0)
+	end
+	local many = #ids
+	TweenService:Create(tint, TweenInfo.new(3), if many > 0
+		then { TintColor = Color3.new(red / many, green / many, blue / many), Saturation = -grey / many }
+		else { TintColor = Color3.new(1, 1, 1), Saturation = 0 }):Play()
+	if many == 0 then
 		return
 	end
 	findRoofs()
@@ -203,24 +214,31 @@ local function show(id: string?)
 	new.Name = "Storm"
 	new.Parent = Workspace
 	folder = new
-	local rain = falling(FALLS[storm.id])
-	local big = if BIG[storm.id] then BIG[storm.id]() else nil
-	step = function(dt, time)
-		rain(dt, time)
-		if big then
-			big(dt, time)
+	side = if table.find(ids, "lava") then 1 else -1
+	for _, id in ids do
+		table.insert(steps, falling(FALLS[id], many))
+		if BIG[id] then
+			table.insert(steps, BIG[id]())
 		end
 	end
 end
 
+local function real(): { string }
+	local ids = {}
+	for _, one in Storms.read(Workspace:GetAttribute("Storms")) do
+		table.insert(ids, one.storm.id)
+	end
+	return ids
+end
+
 -- A few seconds of one, only on this screen
 function StormView.mini(id: string, seconds: number)
-	if Workspace:GetAttribute("Storm") then
+	if #real() > 0 then
 		return -- there's a real one
 	end
-	show(id)
+	show({ id })
 	task.delay(seconds, function()
-		show(Workspace:GetAttribute("Storm") :: string?)
+		show(real())
 	end)
 end
 
@@ -228,17 +246,26 @@ function StormView.start()
 	tint = Instance.new("ColorCorrectionEffect")
 	tint.Name = "StormTint"
 	tint.Parent = Lighting
-	Workspace:GetAttributeChangedSignal("Storm"):Connect(function()
-		show(Workspace:GetAttribute("Storm") :: string?)
-	end)
-	show(Workspace:GetAttribute("Storm") :: string?)
+	local shown = ""
+	local function look()
+		local ids = real()
+		local words = table.concat(ids, " ")
+		if words ~= shown then -- one that only starts over looks the same
+			shown = words
+			show(ids)
+		end
+	end
+	Workspace:GetAttributeChangedSignal("Storms"):Connect(look)
+	look()
 	local waited = 0
 	RunService.PreRender:Connect(function(dt)
 		waited += dt
-		if step and (not phone or waited >= 1 / 32) then -- half as often on a phone
-			step(math.min(waited, 0.1), os.clock())
+		if #steps > 0 and (not phone or waited >= 1 / 32) then -- half as often on a phone
+			for _, step in steps do
+				step(math.min(waited, 0.1), os.clock())
+			end
 			waited = 0
-		elseif not step then
+		elseif #steps == 0 then
 			waited = 0
 		end
 	end)

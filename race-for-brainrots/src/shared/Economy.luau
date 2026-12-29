@@ -75,7 +75,7 @@ end
 -- The price of the next level, or nil if there isn't one
 function Economy.upgradePrice(which: string, level: number): number?
 	local upgrade = (Config.Upgrades :: any)[which]
-	return if upgrade.max and level >= upgrade.max then nil else round(upgrade.first * upgrade.growth ^ math.max(0, level - (upgrade.easy or 0)) * (upgrade.early or 1) ^ math.min(level, upgrade.easy or 0))
+	return if upgrade.max and level >= upgrade.max then nil else math.min(1e300, round(upgrade.first * upgrade.growth ^ math.max(0, level - (upgrade.easy or 0)) * (upgrade.early or 1) ^ math.min(level, upgrade.easy or 0)))
 end
 
 -- What several levels cost together, or nil if there aren't that many left

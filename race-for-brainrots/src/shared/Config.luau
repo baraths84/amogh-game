@@ -16,7 +16,7 @@ local Config = {
 	-- the second race), the best brainrot there is, their basketball court, and the 7-day prizes.
 	Opening = { "egg", "aura", "storm", "glance", "dream", "speed", "court", "prizes" },
 	Creators = {} :: { number }, -- user ids that may use the creator panel, besides whoever owns the game on Roblox
-	MostGiven = 500, -- the panel never lifts a speed or strength level over this
+	MostGiven = 1e6, -- the panel never lifts a speed or strength level over this, the most that is saved
 	OpeningWait = 2.5, -- seconds before it begins
 	-- Look: seconds to look at what came out of the egg
 	Egg = { Kind = "jester", Look = 4.5 },

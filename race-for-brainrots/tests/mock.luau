@@ -128,10 +128,11 @@ end
 
 local Vector2, v2 = {}, {}
 function Vector2.new(x, y) return setmetatable({ X = x or 0, Y = y or 0 }, v2) end
-v2.__index = function(self, key) return if key == "Magnitude" then math.sqrt(self.X ^ 2 + self.Y ^ 2) else nil end
+v2.__index = function(self, key) local m = math.sqrt(self.X ^ 2 + self.Y ^ 2) return if key == "Magnitude" then m elseif key == "Unit" then Vector2.new(self.X / m, self.Y / m) else nil end
 v2.__add = function(a, b) return Vector2.new(a.X + b.X, a.Y + b.Y) end
 v2.__sub = function(a, b) return Vector2.new(a.X - b.X, a.Y - b.Y) end
 v2.__mul = function(a, n) return Vector2.new(a.X * n, a.Y * n) end
+v2.__div = function(a, n) return Vector2.new(a.X / n, a.Y / n) end
 v2.__unm = function(a) return Vector2.new(-a.X, -a.Y) end
 v2.__eq = function(a, b) return a.X == b.X and a.Y == b.Y end
 Vector2.zero = Vector2.new(0, 0)

@@ -25,7 +25,8 @@ local LONGEST = 150 -- letters in a message
 
 local Creator = {}
 local creators: { [Player]: boolean } = {}
-local lastSaid = 0
+local lastSaid = -5
+local ME = `{game.JobId}/{math.random(1, 2 ^ 31 - 1)}` -- this server, so it knows its own messages
 
 local function isCreator(player: Player): boolean
 	if RunService:IsStudio() or table.find(Config.Creators, player.UserId) then
@@ -81,62 +82,89 @@ local function findKind(words: any): string?
 	return close
 end
 
--- Does it, and returns what they got in words
-local GIFTS: { [string]: (Sessions.Session, any) -> string? } = {
+-- Does it, and returns what they got in words. Or nothing, and why not.
+local NUMBER = "Type a number first, like 10 or 5k"
+local GIFTS: { [string]: (Sessions.Session, any) -> (string?, string?) } = {
+	-- What you type is what the number on their screen goes up by
 	speed = function(session, amount)
-		local many = whole(amount, 500)
+		local many = whole(amount, 1e15)
 		if not many then
-			return nil
+			return nil, NUMBER
 		end
-		session.data.speed = math.max(session.data.speed, math.min(Config.MostGiven, session.data.speed + many))
-		return `+{many} speed`
+		local before = Sessions.speed(session)
+		local low, high = session.data.speed, math.max(session.data.speed, Config.MostGiven)
+		while low < high do -- the first level that gets there
+			local middle = (low + high) // 2
+			if Economy.speed(middle, session.data.rebirths) >= Economy.speed(session.data.speed, session.data.rebirths) + many then
+				high = middle
+			else
+				low = middle + 1
+			end
+		end
+		if low == session.data.speed then
+			return nil, "They can't get any faster"
+		end
+		session.data.speed = low
+		return `+{Economy.short(math.floor(Sessions.speed(session)) - math.floor(before))} speed`, nil
 	end,
 	strength = function(session, amount)
-		local many = whole(amount, 500)
+		local many = whole(amount, Config.MostGiven)
 		if not many then
-			return nil
+			return nil, NUMBER
 		end
-		session.data.strength = math.max(session.data.strength, math.min(Config.MostGiven, session.data.strength + many))
-		return `+{many} strength`
+		many = math.min(many, Config.MostGiven - session.data.strength)
+		if many < 1 then
+			return nil, "They can't get any stronger"
+		end
+		session.data.strength += many
+		return `+{Economy.short(many)} strength`, nil
 	end,
 	money = function(session, amount)
 		local many = whole(amount, 1e33)
 		if not many then
-			return nil
+			return nil, NUMBER
 		end
 		session.data.money += many -- not earned, so it counts for no leaderboard
-		return `${Economy.short(many)}`
+		return `${Economy.short(many)}`, nil
 	end,
 	huss = function(session, amount)
 		local many = whole(amount, 20)
 		if not many then
-			return nil
+			return nil, NUMBER
 		end
-		session.data.moreHuss = math.min(20, session.data.moreHuss + many)
-		return if many == 1 then "1 more huss in the next race" else `{many} more husses in the next race`
+		many = math.min(many, 20 - session.data.moreHuss)
+		if many < 1 then
+			return nil, "They already have 20 more husses"
+		end
+		session.data.moreHuss += many
+		return if many == 1 then "1 more huss in the next race" else `{many} more husses in the next race`, nil
 	end,
 	block = function(session, amount)
 		local many = whole(amount, 10)
-		if not many or #session.data.blocks + many > 20 then
-			return nil
+		if not many then
+			return nil, NUMBER
+		end
+		many = math.min(many, 20 - #session.data.blocks)
+		if many < 1 then
+			return nil, "They have 20 lucky blocks to open first"
 		end
 		for _ = 1, many do
 			table.insert(session.data.blocks, Themes.at(os.time()).id)
 		end
-		return if many == 1 then "a lucky block" else `{many} lucky blocks`
+		return if many == 1 then "a lucky block" else `{many} lucky blocks`, nil
 	end,
 	pack = function(session)
 		Sessions.boost(session, Items.Products.pack)
-		return "a Huss Pack"
+		return "a Huss Pack", nil
 	end,
 	brainrot = function(session, words)
 		local kind = findKind(words)
 		if not kind then
-			return nil
+			return nil, "There's no brainrot with that name"
 		end
 		Sessions.give(session, kind)
 		Bases.show(session)
-		return Brainrots.ById[kind].name
+		return Brainrots.ById[kind].name, nil
 	end,
 }
 
@@ -145,6 +173,9 @@ local EVENTS: { [string]: (string) -> () } = {
 		if Storms.ById[id] then
 			Weather.begin(Storms.ById[id])
 		end
+	end,
+	calm = function(id) -- one of them, or all
+		Weather.stop(if id == "" then nil else id)
 	end,
 	money = function()
 		for _, session in Sessions.all do
@@ -173,17 +204,21 @@ local function run(what: any, id: any)
 	end
 end
 
--- In every server, this one too. If Roblox can't reach the others, at least here.
+-- Here at once, and then in every other server. Studio and a game that isn't published have no others.
 local function everywhere(player: Player, what: string, id: string)
-	local ok = pcall(function()
-		MessagingService:PublishAsync(TOPIC, { what = what, id = id })
+	run(what, id)
+	task.spawn(function()
+		local ok = pcall(function()
+			MessagingService:PublishAsync(TOPIC, { what = what, id = id, from = ME })
+		end)
+		if RunService:IsStudio() then
+			Sessions.note(player, "Studio is only one server. In the real game all servers get it", "info")
+		elseif ok then
+			Sessions.note(player, "Sent to all servers", "good")
+		else
+			Sessions.note(player, "Roblox couldn't reach the other servers. Only this one got it", "bad")
+		end
 	end)
-	if ok then
-		Sessions.note(player, "Sent to all servers", "good")
-	else
-		run(what, id)
-		Sessions.note(player, "Only this server got it", "info")
-	end
 end
 
 local function say(player: Player, words: any)
@@ -207,8 +242,11 @@ local function say(player: Player, words: any)
 	local ok, clean = pcall(function()
 		return TextService:FilterStringAsync(words, player.UserId):GetNonChatStringForBroadcastAsync()
 	end)
-	if not ok or type(clean) ~= "string" then
-		Sessions.note(player, "Roblox couldn't check the message. Try again", "bad")
+	if (not ok or type(clean) ~= "string") and RunService:IsStudio() then
+		clean = words -- the filter doesn't always work in Studio, and nobody else is there
+	elseif not ok or type(clean) ~= "string" then
+		lastSaid = -5
+		Sessions.note(player, "Roblox's filter couldn't check the message, so it wasn't sent. Try again", "bad")
 		return
 	end
 	everywhere(player, "say", clean)
@@ -236,18 +274,20 @@ function Creator.act(session: Sessions.Session, what: any, info: any)
 		if not gift then
 			return
 		end
-		local count, got: string? = 0, nil
+		local count, got: string?, why: string? = 0, nil, "That player isn't here"
 		for _, one in table.clone(Sessions.all) do
 			if info.to == 0 or one.player.UserId == info.to then
-				local words = gift(one, info.amount)
+				local words, no = gift(one, info.amount)
 				if words then
 					one.dirty = true
 					count, got = count + 1, words
 					Sessions.note(one.player, `The CREATOR gave you {words}!`, "big")
+				else
+					why = no
 				end
 			end
 		end
-		Sessions.note(player, if got then `{got}: {count} player{if count == 1 then "" else "s"}` else "That didn't work. Check the number or the name", if got then "good" else "bad")
+		Sessions.note(player, if got then `{got}: {count} player{if count == 1 then "" else "s"}` else why or "That didn't work", if got then "good" else "bad")
 	end
 end
 
@@ -258,7 +298,7 @@ function Creator.start()
 			local ok = pcall(function()
 				MessagingService:SubscribeAsync(TOPIC, function(message)
 					local data = message.Data
-					if type(data) == "table" then
+					if type(data) == "table" and data.from ~= ME then
 						run(data.what, data.id)
 					end
 				end)

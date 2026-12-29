@@ -86,7 +86,7 @@ local function put(player: Player, d: number, x: number)
 	end
 end
 
-Race.storm = nil :: string? -- the mutation that a disaster brings right now
+Race.storms = {} :: { string } -- the mutations that disasters bring right now
 
 function Race.carrySpeed(race: Race): number
 	return Sessions.running(race.session) * Economy.weightShare(Economy.weights(race.carry), race.session.data.strength)
@@ -108,9 +108,10 @@ local function spawnAt(race: Race, d: number): Racers.Pickup
 	end
 	local luck = Config.Rebirth.luck * math.min(race.session.data.rebirths, 10)
 	local kind = Economy.find(near / Config.StudsPerMeter, luck, roller(race))
-	local storm = Race.storm
-	if storm and roller(race)() < 0.15 then
-		kind = Storms.turn(kind, storm) or kind
+	for _, storm in Race.storms do
+		if roller(race)() < 0.15 then
+			kind = Storms.turn(kind, storm) or kind
+		end
 	end
 	local lasts = Config.PickupLasts
 	local gone = math.max(race.start, Workspace:GetServerTimeNow()) + lasts[1] + roller(race)() * (lasts[2] - lasts[1])
@@ -706,8 +707,10 @@ local function step(race: Race, now: number, dt: number)
 		end
 	end
 	-- A disaster changes some of the brainrots around the runner
-	local storm = Race.storm
-	if storm and roll() < Storms.OnTrack * dt then
+	for _, storm in Race.storms do
+		if roll() >= Storms.OnTrack * dt then
+			continue
+		end
 		local able: { Racers.Pickup } = {}
 		for id, pickup in race.pickups do
 			if id ~= race.holdId and pickup.d > guard.d + 20 and pickup.d < guard.d + 380 and Storms.turn(pickup.kind, storm) then

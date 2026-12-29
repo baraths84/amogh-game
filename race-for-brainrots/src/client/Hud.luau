@@ -38,10 +38,14 @@ Hud.gui = nil :: any
 function Hud.holds(): string
 	return if touch then "Hold the button" else "Hold E"
 end
+-- How to huss: Q, or the button for fingers
+function Hud.husses(): string
+	return if touch then "Tap HUSS" else "Press Q to HUSS"
+end
 Hud.onButton = {} :: { [string]: () -> () }
 
 local TILE = 78 -- how big the square buttons are
-local CALM = Color3.fromRGB(38, 170, 92)
+local corner = UDim2.new(1, -11, 1, -12) -- where the first disaster square is
 local TOP, LEFT = Vector2.new(0.5, 0), Vector2.new(0, 0.5)
 local gui: ScreenGui
 local goal: Frame
@@ -634,31 +638,31 @@ function Hud.start()
 
 	gear()
 
-	-- A disaster, while there is one: a square with its picture and how long it lasts
-	local event = Instance.new("TextButton")
-	event.Name = "Event"
-	event.Text = ""
-	event.AutoButtonColor = false
-	event.AnchorPoint = Vector2.new(1, 1)
-	event.Size = UDim2.fromOffset(76, 76)
-	event.BackgroundColor3 = CALM
-	event.BorderSizePixel = 0
-	Ui.round(event, 10)
-	Ui.edge(event, 3.5, Color3.new(0, 0, 0)).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	event.Parent = gui
-	local signsOf: { [string]: GuiObject } = {}
+	-- Disasters, only while they last: a square for each with its picture and how long it lasts
+	local events: { [string]: { box: TextButton, when: TextLabel, what: TextLabel } } = {}
 	for _, storm in Storms.List do
-		local one = Ui.icon(storm.id, UDim2.fromScale(0.11, 0.02), UDim2.fromScale(0.78, 0.78), event)
-		one.Visible = false
-		signsOf[storm.id] = one
+		local event = Instance.new("TextButton")
+		event.Name = "Event"
+		event.Text = ""
+		event.AutoButtonColor = false
+		event.AnchorPoint = Vector2.new(1, 1)
+		event.Size = UDim2.fromOffset(76, 76)
+		event.BackgroundColor3 = storm.color:Lerp(Color3.new(0, 0, 0), 0.25)
+		event.BorderSizePixel = 0
+		event.Visible = false
+		event:SetAttribute("Id", storm.id)
+		Ui.round(event, 10)
+		Ui.edge(event, 3.5, Color3.new(0, 0, 0)).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		event.Parent = gui
+		Ui.icon(storm.id, UDim2.fromScale(0.11, 0.02), UDim2.fromScale(0.78, 0.78), event)
+		local when = Ui.text("When", "", UDim2.new(-0.3, 0, 0.7, 0), UDim2.new(1.6, 0, 0.32, 0), 20, event)
+		local what = Ui.text("What", storm.storm, UDim2.new(1, -190, 0, -26), UDim2.fromOffset(190, 24), 18, event, storm.color)
+		what.TextXAlignment, what.TextWrapped = Enum.TextXAlignment.Right, false
+		event.Activated:Connect(function()
+			Hud.toast(`{storm.storm}: {storm.name} brainrots earn {storm.bonus}x money!`, "info")
+		end)
+		events[storm.id] = { box = event, when = when, what = what }
 	end
-	local when = Ui.text("When", "", UDim2.new(-0.3, 0, 0.7, 0), UDim2.new(1.6, 0, 0.32, 0), 20, event)
-	local what = Ui.text("What", "", UDim2.new(1, -190, 0, -26), UDim2.fromOffset(190, 24), 18, event)
-	what.TextXAlignment, what.TextWrapped = Enum.TextXAlignment.Right, false
-	event.Activated:Connect(function()
-		local storm = Storms.ById[tostring(Workspace:GetAttribute("Storm") or Workspace:GetAttribute("StormSoon"))]
-		Hud.toast(if storm then `{storm.name} brainrots earn {storm.bonus}x money!` else "Disasters make brainrots earn more!", "info")
-	end)
 	-- The blue board over the safe zone says the same
 	local signs: { TextLabel } = {}
 	task.spawn(function()
@@ -681,23 +685,32 @@ function Hud.start()
 		if not state then
 			return
 		end
+		local now = Workspace:GetServerTimeNow()
+		local here = Storms.read(Workspace:GetAttribute("Storms"))
+		for _, one in events do
+			one.box.Visible = false
+		end
+		for i, one in here do -- three next to each other, the rest above them
+			local event = events[one.storm.id]
+			event.box.Visible = true
+			event.box.Position = corner + UDim2.fromOffset((i - 1) % 3 * -86, (i - 1) // 3 * -86)
+			event.what.Visible = #here == 1
+			local left = time(one.ends - now)
+			if event.when.Text ~= left then
+				event.when.Text = left
+			end
+		end
 		local at = Workspace:GetAttribute("StormAt") :: number?
-		event.Visible = Workspace:GetAttribute("Storm") ~= nil -- only while there is one
 		if at then
-			local left = time(at - Workspace:GetServerTimeNow())
-			if when.Text ~= left then
-				when.Text = left
-				local on = Workspace:GetAttribute("Storm")
-				local storm = Storms.ById[tostring(on or Workspace:GetAttribute("StormSoon"))]
-				event.BackgroundColor3 = if storm then storm.color:Lerp(Color3.new(0, 0, 0), 0.25) else CALM
-				for id, one in signsOf do
-					one.Visible = storm ~= nil and storm.id == id
-				end
-				what.Text = if storm then storm.storm else ""
-				what.TextColor3 = if storm then storm.color else Ui.White
-				local title = if not storm then "Disaster Starts in" elseif on then `{storm.storm} Ends in` else `{storm.storm} Starts in`
-				for _, label in signs do
-					label.Text = `<font color="#F03E5C">{title}</font> {left}`
+			local title = if #here > 1 then `{#here} Disasters End in` elseif here[1] then `{here[1].storm.storm} Ends in` else "Disaster Starts in"
+			local soon = Storms.ById[tostring(Workspace:GetAttribute("StormSoon"))]
+			if soon and #here == 0 then
+				title = `{soon.storm} Starts in`
+			end
+			local words = `<font color="#F03E5C">{title}</font> {time(at - now)}`
+			for _, label in signs do
+				if label.Text ~= words then
+					label.Text = words
 				end
 			end
 		end
@@ -861,8 +874,7 @@ function Hud.start()
 		go.Position = UDim2.new(1, -12, 0.5, if touch then -72 else 28)
 		bigger.Scale = if touch then 88 / 66 else 1
 		-- In the corner, or as near as it gets to Roblox's jump button
-		event.Position = if touch then UDim2.new(1, -146, 1, -226) else UDim2.new(1, -11, 1, -12)
-		what.Position = UDim2.new(1, -190, 0, -26)
+		corner = if touch then UDim2.new(1, -146, 1, -226) else UDim2.new(1, -11, 1, -12)
 		boosts.Position = UDim2.new(1, if touch then -336 else -270, 0, 8)
 		standings.Position = UDim2.new(0, 18, 0, if touch then 56 else 90)
 		for _, one in { dash, sprint } do -- big and round for a thumb, or just a small reminder of the key

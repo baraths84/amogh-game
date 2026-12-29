@@ -20,6 +20,8 @@ return {
 		helmet = { id = 0, name = "Bonk Helmet", about = "Survive 3 bonks", robux = 59, helmets = 3, badge = "x3", icon = "helmet", color = Color3.fromRGB(128, 48, 206) },
 		bat = { id = 0, name = "Golden Bat", about = "2x money, 10 min", robux = 49, boosts = { "bat" }, badge = "x2", icon = "bat", color = Color3.fromRGB(206, 142, 22) },
 		pack = { id = 0, name = "Huss Pack", about = "All 3, cheaper", robux = 119, boosts = { "juice", "bat" }, helmets = 3, badge = "3 in 1", icon = "pack", color = Color3.fromRGB(200, 34, 34) },
+		-- Fills today's item shop up again. The same things at the same prices, so nothing about it is random.
+		restock = { id = 0, name = "Restock", about = "Fill up the item shop", robux = 49, restock = true, badge = "NEW", icon = "bat", color = Color3.fromRGB(206, 142, 22) },
 		cash = { id = 0, name = "Money Truck", about = "30 min of money, now", robux = 39, badge = "30m", icon = "truck", color = Color3.fromRGB(200, 34, 34) },
 		speed10 = { id = 0, name = "+10 Speed", about = "Kept after a rebirth", robux = 179, which = "speed", badge = "+10", icon = "shoe", color = Color3.fromRGB(30, 104, 206) },
 		strength10 = { id = 0, name = "+10 Strength", about = "Kept after a rebirth", robux = 179, which = "strength", badge = "+10", icon = "dumbbell", color = Color3.fromRGB(200, 34, 34) },

@@ -8,7 +8,7 @@ local s = w.session(p)
 local E, Config = w.shared("Economy"), w.shared("Config")
 local gui = p.PlayerGui.Game
 local function said() return if gui.Talk.Visible then w.screen("Talk") and gui.Talk.Bubble.Words.Text else "" end
-local function has(words) return string.find(said(), words) ~= nil end
+local function has(words) return string.find(said(), words, 1, true) ~= nil end
 local function arrow() return w.workspace:FindFirstChild("Arrow") ~= nil end
 s.data.egg, s.data.races, s.data.trainer, s.data.speed, s.data.huss = 0, 2, 1, 2, 1
 for _, name in Config.Opening do s.data.tips[name] = true end
@@ -23,18 +23,18 @@ s.dirty = true
 local item = s.data.items[1]
 w.run(15)
 s.data.blocks = {}
-check("nothing is explained that they can't pay for", not has("Upgrade your brainrots") and not has("strength") and not has("backpack"))
+check("nothing is explained that they can't pay for", not has("Level up your brainrots") and not has("Get stronger") and not has("backpack"))
 s.data.money = E.levelPrice("egg", 1) s.dirty = true
 w.run(9)
-check("first how to upgrade a brainrot", has("Upgrade your brainrots") and arrow())
+check("first how to upgrade a brainrot", has("Level up your brainrots") and arrow())
 w.run(20)
-check("it stays until they do it", has("Upgrade your brainrots"))
+check("it stays until they do it", has("Level up your brainrots"))
 item.level, s.data.money, s.dirty = 2, 0, true
 w.run(2.5)
 check("done, so it's gone and never comes back", said() == "" and s.data.tips.level == true)
 s.data.money = E.upgradePrice("strength", 0) s.dirty = true
 w.run(9)
-check("then strength, with the arrow at the shop", has("strength") and arrow())
+check("then strength, with the arrow at the shop", has("Get stronger") and arrow())
 s.data.strength, s.data.money, s.dirty = 1, 0, true
 w.run(2.5)
 check("strength is done", said() == "" and s.data.tips.strength == true)

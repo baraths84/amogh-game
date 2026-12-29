@@ -55,6 +55,20 @@ function Storms.turn(kind: string, id: string): string?
 	return `{plain}+{id}`
 end
 
+-- The ones that are here right now, as Weather writes them on the Workspace: "lava=1234.5;soaked=1250"
+export type Now = { storm: Storm, ends: number }
+function Storms.read(words: any): { Now }
+	local out: { Now } = {}
+	if type(words) == "string" then
+		for id, ends in string.gmatch(words, "(%a+)=([%d%.]+)") do
+			if Storms.ById[id] then
+				table.insert(out, { storm = Storms.ById[id], ends = tonumber(ends) or 0 })
+			end
+		end
+	end
+	return out
+end
+
 -- roll is from 0 to 1
 function Storms.pick(roll: number): Storm
 	local all = 0

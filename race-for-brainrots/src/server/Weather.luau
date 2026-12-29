@@ -1,7 +1,8 @@
 --!strict
 -- Runs the disasters: picks one, counts down, and changes brainrots in bases and in races.
--- Screens read it from attributes on the Workspace: Storm (the one that's here), StormSoon
--- (the next one), and StormAt (when it starts, or when the one that's here ends).
+-- Several can be here at once, each with its own time. Screens read it from attributes on the
+-- Workspace: Storms (all that are here, see Storms.read), Storm (the newest of them), StormSoon (the
+-- next one), and StormAt (when that starts, or when the last one that's here ends).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -13,10 +14,10 @@ local Race = require(script.Parent.Race)
 local Sessions = require(script.Parent.Sessions)
 
 local Weather = {}
-local here: Storms.Storm? = nil
+type Here = { storm: Storms.Storm, ends: number, left: { [Sessions.Session]: number } } -- left: how many in each base still get it
+local here: { Here } = {}
 local coming: Storms.Storm? = nil
-local startsAt, endsAt, warned = 0, 0, false
-local left: { [Sessions.Session]: number } = {} -- how many in each base still get it
+local startsAt, warned = 0, false
 
 local function tell(tone: string, words: string)
 	for _, session in Sessions.all do
@@ -24,23 +25,50 @@ local function tell(tone: string, words: string)
 	end
 end
 
+-- What the screens and the races need to know
+local function publish()
+	local words, last = {}, 0
+	table.clear(Race.storms)
+	for i, one in here do
+		words[i] = string.format("%s=%.2f", one.storm.id, one.ends)
+		last = math.max(last, one.ends)
+		Race.storms[i] = one.storm.id
+	end
+	local newest = here[#here]
+	Workspace:SetAttribute("StormSoon", if coming and not newest then coming.id else nil)
+	Workspace:SetAttribute("StormAt", if newest then last else startsAt)
+	Workspace:SetAttribute("Storms", if newest then table.concat(words, ";") else nil)
+	Workspace:SetAttribute("Storm", if newest then newest.storm.id else nil)
+end
+
 local function plan(now: number)
 	startsAt = (now // Storms.Every + 1) * Storms.Every
 	coming, warned = Storms.pick(Random.new(startsAt):NextNumber()), false -- the same one on every server
-	Workspace:SetAttribute("StormSoon", (coming :: Storms.Storm).id)
-	Workspace:SetAttribute("StormAt", startsAt)
+	publish()
 end
 
--- Starts one right now
+-- Starts one right now, next to any others. If it's already here it starts over.
 function Weather.begin(storm: Storms.Storm)
-	local now = Workspace:GetServerTimeNow()
-	here, coming, endsAt = storm, nil, now + Storms.Lasts
-	table.clear(left)
-	Workspace:SetAttribute("StormSoon", nil)
-	Workspace:SetAttribute("StormAt", endsAt)
-	Workspace:SetAttribute("Storm", storm.id)
-	Race.storm = storm.id
+	for i, one in here do
+		if one.storm == storm then
+			table.remove(here, i)
+			break
+		end
+	end
+	local new: Here = { storm = storm, ends = Workspace:GetServerTimeNow() + Storms.Lasts, left = {} }
+	table.insert(here, new)
+	publish()
 	tell("big", storm.now)
+end
+
+-- Ends one of them, or all without an id
+function Weather.stop(id: string?)
+	for i = #here, 1, -1 do
+		if not id or here[i].storm.id == id then
+			table.remove(here, i)
+		end
+	end
+	publish()
 end
 
 -- One brainrot in this base changes
@@ -66,40 +94,39 @@ local function hit(session: Sessions.Session, storm: Storms.Storm)
 end
 
 function Weather.step(now: number)
-	local storm = here
-	if storm then
-		if now >= endsAt then
-			here = nil
-			Race.storm = nil
-			Workspace:SetAttribute("Storm", nil)
-			plan(now)
-			return
+	if startsAt == 0 then
+		plan(now)
+	end
+	for i = #here, 1, -1 do
+		local one = here[i]
+		if now >= one.ends then
+			table.remove(here, i)
+			publish()
+			continue
 		end
 		for _, session in Sessions.all do
-			if not left[session] then
+			if not one.left[session] then
 				local count = 1
 				for _ in Sessions.bySlot(session) do
 					count += if math.random() < Storms.InBase then 1 else 0
 				end
-				left[session] = count
+				one.left[session] = count
 			end
 			-- Spread over the whole time, and all done before it ends
-			if left[session] > 0 and math.random() < left[session] / math.max(1, endsAt - now - 6) then
-				left[session] -= 1
-				hit(session, storm)
+			if one.left[session] > 0 and math.random() < one.left[session] / math.max(1, one.ends - now - 6) then
+				one.left[session] -= 1
+				hit(session, one.storm)
 			end
 		end
-		return
-	end
-	if startsAt == 0 then
-		plan(now)
 	end
 	if coming and not warned and now >= startsAt - Storms.Warning and startsAt - now > 5 then
 		warned = true
 		tell("info", coming.soon)
 	end
 	if now >= startsAt then
-		Weather.begin(coming or Storms.pick(math.random()))
+		local storm = coming or Storms.pick(math.random())
+		plan(now)
+		Weather.begin(storm)
 	end
 end
 

@@ -15,6 +15,7 @@ local Days = require(Shared:WaitForChild("Days"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Items = require(Shared:WaitForChild("Items"))
 local Zones = require(Shared:WaitForChild("Zones"))
+local Front = require(script.Parent.Front)
 local Hud = require(script.Parent.Hud)
 local Storms = require(Shared:WaitForChild("Storms"))
 local Skins = require(Shared:WaitForChild("Skins"))
@@ -646,35 +647,48 @@ local function buildShop(name: string, title: string, icon: string, rows: { Row 
 	end
 end
 
+-- A window that looks like the shop in Barath's other game (see Front.luau)
+local function shopfront(name: string, title: string, icon: string): (Panel, ScrollingFrame, TextLabel)
+	local panel = window(name, title, Front.Wide, Front.Tall - 24, Ui.Red)
+	panel.studs = nil
+	return panel, Front.dress(panel.frame, title, icon, panel.frame:FindFirstChild("Close") :: TextButton)
+end
+
 -- THE ROBUX SHOP: everything on one page. The lucky block is on top, with all its chances.
 local STORE = {
-	{ keys = { "juice", "helmet", "bat", "pack" }, across = 2 },
-	{ keys = { "money", "speed", "bag", "cash", "speed10", "strength10" }, across = 3 },
-	{ keys = { "vip" }, across = 1 }, -- the limited brainrot is only sold on its pedestal
+	{ "juice", "Boost" }, { "helmet", "Boost" }, { "bat", "Boost" }, { "pack", "Bundle" }, { "money", "Forever" }, { "speed", "Forever" }, { "bag", "Forever" },
+	{ "vip", "Forever" }, { "cash", "Money" }, { "speed10", "Upgrade" }, { "strength10", "Upgrade" }, -- the limited brainrot is only sold on its pedestal
 }
 local function buildStore()
-	local GREEN = Color3.fromRGB(58, 172, 28)
-	local panel = tabbed("Shop", "SHOP", "basket", 620, 640, GREEN)
-	local list = Instance.new("ScrollingFrame")
-	list.Name = "List"
-	list.Position, list.Size = UDim2.fromOffset(0, 0), UDim2.fromScale(1, 1)
-	list.BackgroundTransparency, list.BorderSizePixel = 1, 0
-	list.ScrollBarThickness, list.ScrollBarImageColor3 = 10, Ui.Ink
-	list.Parent = panel.body
+	local panel, list, money = shopfront("Shop", "Shop", "basket")
 	local draws: { (State.State) -> () } = {}
-	-- A buy button that knows Roblox's own price
-	local function sells(key: string, box: Frame, buy: TextButton, words: (string) -> string)
+	local y = 4
+	-- A card whose button knows Roblox's own price
+	local function sells(key: string, tier: string, more: number?): Front.Row
 		local pass = (Items.Passes :: any)[key]
 		local item = pass or (Items.Products :: any)[key]
-		buy.Activated:Connect(function()
+		local row = Front.card({ id = key, name = item.name, about = item.about, icon = item.icon, tier = tier, more = more }, list)
+		row.place(y)
+		y += row.tall + Front.Step - 159
+		row.stock(item.about, Ui.White); -- here the pill says what it does
+		(row.face:FindFirstChild("Info") :: TextButton).Visible = false
+		for _, one in row.face:GetChildren() do -- the foot of the i too
+			if one.Name == "Foot" and (one :: Frame).Size.X.Offset == 27 then
+				(one :: Frame).Visible = false
+			end
+		end
+		row.buy.Activated:Connect(function()
 			Ask:FireServer("buy", key)
 		end)
 		local price = item.robux
 		table.insert(draws, function(state: State.State)
-			local yours = pass ~= nil and state.passes[key] == true
-			local banned = item.random and item.id ~= 0 and not state.maySpin
-			Ui.say(buy, if yours then "YOURS" elseif banned then "NOT SOLD HERE" else words(`\u{E002} {price}`))
-			buy.BackgroundColor3 = if yours or banned then Ui.Grey else Ui.Green
+			if pass ~= nil and state.passes[key] == true then
+				row.price("YOURS", Front.Silver)
+			elseif item.random and item.id ~= 0 and not state.maySpin then
+				row.price("NOT SOLD HERE", Front.Silver)
+			else
+				row.price(tostring(price), Front.Green, "robux")
+			end
 		end)
 		if item.id ~= 0 then
 			task.spawn(function()
@@ -689,24 +703,17 @@ local function buildStore()
 				end
 			end)
 		end
+		return row
 	end
-	local WIDE, GAP, y = 562, 14, 5
 
-	-- What can be in the block this week, with every chance, right above the price
-	local block = card("block", "LUCKY BLOCK", Items.Products.block.color, UDim2.fromOffset(6, y), UDim2.fromOffset(WIDE, 262), list)
-	local heading = block:FindFirstChild("Heading") :: TextLabel
-	heading.Size = UDim2.fromOffset(200, 34)
-	Ui.icon("lucky", UDim2.fromOffset(44, 40), UDim2.fromOffset(128, 128), block)
-	local week = Ui.text("Week", "", UDim2.fromOffset(8, 170), UDim2.fromOffset(200, 24), 17, block, Ui.Yellow)
-	sells("block", block, Ui.button("Buy", "", UDim2.fromOffset(14, 198), UDim2.fromOffset(188, 52), Vector2.zero, Ui.Green, block, 28), function(price)
-		return price
-	end)
-	local odds = Ui.group("Odds", UDim2.fromOffset(216, 12), UDim2.fromOffset(334, 238), Vector2.zero, block)
+	-- What can be in the block this week, with every chance, right under the price
+	local block = sells("block", "Random", 124)
+	local odds = Ui.group("Odds", UDim2.fromOffset(9, 160), UDim2.fromOffset(573, 112), Vector2.zero, block.face)
 	local shown = ""
 	local function chances()
 		local now = Workspace:GetServerTimeNow()
 		local theme = Themes.at(now)
-		week.Text = `New ones in {Themes.countdown(now)}`
+		block.stock(`New in {Themes.countdown(now)}`, Ui.Yellow)
 		if shown == theme.id then
 			return
 		end
@@ -714,43 +721,20 @@ local function buildStore()
 		odds:ClearAllChildren()
 		for n, prize in theme.block do
 			local kind = Brainrots.ById[Themes.kind(theme, n)]
-			local row = Ui.box(kind.id, UDim2.fromOffset(0, (n - 1) * 48), UDim2.fromOffset(334, 43), Vector2.zero, theme.colors[1]:Lerp(Color3.fromRGB(20, 24, 40), 0.25), odds, 10)
-			Ui.model(kind.id, UDim2.fromOffset(4, 2), UDim2.fromOffset(52, 39), row, false, 1.34)
-			Ui.fit(Ui.text("Name", prize.name, UDim2.fromOffset(60, 1), UDim2.fromOffset(180, 24), 18, row), 18).TextXAlignment = Enum.TextXAlignment.Left
-			Ui.text("Income", `${Economy.rate(kind.income)}/s`, UDim2.fromOffset(60, 22), UDim2.fromOffset(180, 20), 16, row, Ui.Money).TextXAlignment = Enum.TextXAlignment.Left
-			Ui.text("Chance", `{prize.chance}%`, UDim2.fromOffset(248, 0), UDim2.fromOffset(76, 43), 26, row, Ui.Yellow).TextXAlignment = Enum.TextXAlignment.Right
+			local one = Ui.box(kind.id, UDim2.fromOffset((n - 1) * 115.5, 0), UDim2.fromOffset(110, 110), Vector2.zero, Color3.fromRGB(66, 26, 74), odds, 8)
+			Ui.model(kind.id, UDim2.fromOffset(4, 0), UDim2.fromOffset(102, 62), one, false, 1.34)
+			Ui.fit(Ui.text("Name", prize.name, UDim2.fromOffset(3, 58), UDim2.fromOffset(104, 26), 13, one), 13)
+			Ui.fit(Ui.text("Income", `{Economy.rate(kind.income)}/s`, UDim2.fromOffset(4, 86), UDim2.fromOffset(54, 20), 14, one, Ui.Money), 14)
+			Ui.text("Chance", `{prize.chance}%`, UDim2.fromOffset(56, 84), UDim2.fromOffset(52, 24), 20, one, Ui.Yellow)
 		end
 	end
-	y += 262 + GAP
-
-	for _, part in STORE do
-		local wide = (WIDE - GAP * (part.across - 1)) / part.across
-		local tall = if part.across == 1 then 126 else 206
-		for i, key in part.keys do
-			local item = (Items.Passes :: any)[key] or (Items.Products :: any)[key]
-			local box = card(key, string.upper(item.name), item.color, UDim2.fromOffset(6 + (i - 1) % part.across * (wide + GAP), y + (i - 1) // part.across * (tall + GAP)), UDim2.fromOffset(wide, tall), list)
-			local about = Ui.fit(Ui.text("About", item.about, UDim2.new(0, 8, 1, -80), UDim2.new(1, -16, 0, 24), 17, box), 17)
-			local buy: TextButton
-			if part.across == 1 then
-				Ui.icon(item.icon, UDim2.fromOffset(16, 6), UDim2.fromOffset(114, 114), box)
-				local title = box:FindFirstChild("Heading") :: TextLabel
-				title.Position, title.Size, title.TextXAlignment = UDim2.fromOffset(146, 22), UDim2.fromOffset(210, 40), Enum.TextXAlignment.Left;
-				(title:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint).MaxTextSize = 34
-				about.Position, about.Size, about.TextXAlignment = UDim2.fromOffset(146, 66), UDim2.fromOffset(210, 28), Enum.TextXAlignment.Left
-				buy = Ui.button("Buy", "", UDim2.new(1, -16, 0.5, 0), UDim2.fromOffset(170, 58), Vector2.new(1, 0.5), Ui.Green, box, 28)
-			else
-				Ui.icon(item.icon, UDim2.new(0.5, -44, 0, 37), UDim2.fromOffset(88, 88), box)
-				buy = Ui.button("Buy", "", UDim2.new(0.5, 0, 1, -8), UDim2.new(1, -24, 0, 44), BOTMID, Ui.Green, box, 28)
-			end
-			sells(key, box, buy, function(price)
-				return price
-			end)
-		end
-		y += math.ceil(#part.keys / part.across) * (tall + GAP)
+	for _, one in STORE do
+		sells(one[1], one[2])
 	end
 	list.CanvasSize = UDim2.fromOffset(0, y)
 	panel.draw = function(state)
 		chances()
+		money.Text = `${Economy.short(state.money)}`
 		for _, act in draws do
 			act(state)
 		end
@@ -812,121 +796,96 @@ end
 
 -- ITEM SHOP: things for game money, only a few a day
 local function buildItems()
-	local ORANGE = Color3.fromRGB(236, 122, 20)
-	local panel = tabbed("ItemShop", "ITEM SHOP", "bat", 660, 650, ORANGE)
-	local field = panel.body
-	local timer = Ui.text("Timer", "", UDim2.fromOffset(16, 2), UDim2.new(1, -240, 0, 40), 23, field, Ui.White)
-	timer.TextXAlignment = Enum.TextXAlignment.Left
-	local skins = Ui.button("BaseSkins", "BASE SKINS", UDim2.new(1, -16, 0, -2), UDim2.fromOffset(204, 44), Vector2.new(1, 0), Ui.Blue, field, 22)
-	skins.Activated:Connect(function()
+	local panel, list, money = shopfront("ItemShop", "Shop", "bat")
+	local timer = Front.timer(panel.frame)
+	local refill = Items.Products.restock
+	local restock, robux = Front.restock(panel.frame, refill.robux)
+	restock.Activated:Connect(function()
+		Ask:FireServer("buy", "restock")
+	end)
+	if refill.id ~= 0 then
+		task.spawn(function()
+			local ok, info = pcall(function()
+				return MarketplaceService:GetProductInfoAsync(refill.id, Enum.InfoType.Product)
+			end)
+			if ok and info and info.PriceInRobux then
+				robux.Text = `\u{E002} {info.PriceInRobux}`
+			end
+		end)
+	end
+	local rows: { [string]: Front.Row } = {}
+	for _, goods in { Stock.Daily, Stock.Rare, Stock.Prizes } do
+		for _, good in goods do
+			local row = Front.card({ id = good.id, name = good.name, about = good.about, icon = good.icon, tier = good.tier }, list)
+			row.buy.Activated:Connect(function()
+				Ask:FireServer("coin", good.id)
+			end)
+			rows[good.id] = row
+		end
+	end
+	local skins = Front.card({ id = "BaseSkins", name = "Base Skins", about = "New looks for your base", icon = "skin_gold", tier = "Legendary" }, list)
+	skins.stock("Always in Stock", Front.In)
+	skins.price("OPEN", Front.Green)
+	skins.buy.Activated:Connect(function()
 		Panels.show("Skins")
 	end)
-	local function deal(good: Stock.Good, box: Frame, buy: TextButton, left: TextLabel, state: State.State)
-		local bought = if state.stock.day == Stock.day(Workspace:GetServerTimeNow()) then state.stock.bought[good.id] or 0 else 0
-		local have = state.trails[good.id] == true or (good.skin ~= nil and state.skins[good.skin] == true)
-		local price = Stock.price(good, state.peak)
-		left.Text = if have then "" else `{good.aDay - bought} LEFT`
-		if have then
-			Ui.say(buy, "YOURS")
-			buy.BackgroundColor3 = Ui.Grey
-		elseif bought >= good.aDay then
-			Ui.say(buy, "SOLD OUT")
-			buy.BackgroundColor3 = Ui.Grey
-		else
-			Ui.say(buy, `${Economy.short(price)}`)
-			buy.BackgroundColor3 = if state.money >= price then Ui.Green else Ui.Grey
+
+	local function draw(state: State.State)
+		local today = Stock.day(Workspace:GetServerTimeNow())
+		money.Text = `${Economy.short(state.money)}`
+		local y = 4
+		local function put(row: Front.Row)
+			row.place(y)
+			y += Front.Step
 		end
-	end
-	local draws: { (State.State) -> () } = {}
-	for i, good in Stock.Daily do
-		local box = card(good.id, string.upper(good.name), good.color, UDim2.fromOffset(16 + (i - 1) * 204, 52), UDim2.fromOffset(190, 206), field)
-		Ui.icon(good.icon, UDim2.new(0.5, -46, 0, 34), UDim2.fromOffset(92, 92), box)
-		Ui.fit(Ui.text("About", good.about, UDim2.fromOffset(8, 128), UDim2.new(1, -16, 0, 24), 16, box), 16)
-		local left = Ui.text("Left", "", UDim2.fromOffset(-10, 34), UDim2.fromOffset(72, 22), 16, box, Ui.Yellow)
-		left.Rotation = -10
-		local buy = Ui.button("Buy", "", UDim2.new(0.5, 0, 1, -8), UDim2.new(1, -22, 0, 42), BOTMID, Ui.Green, box, 25)
-		buy.Activated:Connect(function()
-			Ask:FireServer("coin", good.id)
-		end)
-		table.insert(draws, function(state)
-			deal(good, box, buy, left, state)
-		end)
-	end
-	-- Today's rare one, or the next one coming
-	local holder = Ui.group("Rare", UDim2.fromOffset(16, 272), UDim2.fromOffset(598, 128), Vector2.zero, field)
-	local shownRare = ""
-	local rareDraw: ((State.State) -> ())? = nil
-	local function rare()
-		local good, wait = Stock.rare(Stock.day(Workspace:GetServerTimeNow()))
-		local key = `{good.id}{wait}`
-		if key == shownRare then
-			return
-		end
-		shownRare = key
-		clear(holder)
-		local box = card("Today", string.upper(good.name), if wait == 0 then good.color else Color3.fromRGB(70, 74, 96), UDim2.new(), UDim2.fromOffset(598, 128), holder)
-		local heading = box:FindFirstChild("Heading") :: TextLabel
-		heading.Position, heading.Size, heading.TextXAlignment = UDim2.fromOffset(150, 14), UDim2.fromOffset(if wait == 0 then 260 else 420, 34), Enum.TextXAlignment.Left
-		Ui.icon(good.icon, UDim2.fromOffset(18, 6), UDim2.fromOffset(116, 116), box, wait > 0)
-		Ui.fit(Ui.text("When", if wait == 0 then "RARE! TODAY ONLY" elseif wait == 1 then "RARE! TOMORROW" else `RARE! IN {wait} DAYS`, UDim2.fromOffset(150, 58), UDim2.fromOffset(if wait == 0 then 260 else 420, 34), 26, box, Ui.Yellow), 26).TextXAlignment = Enum.TextXAlignment.Left
-		rareDraw = nil
-		if wait == 0 then
-			local left = Ui.text("Left", "", UDim2.new(1, -170, 0, 26), UDim2.fromOffset(156, 24), 18, box, Ui.Yellow)
-			local buy = Ui.button("Buy", "", UDim2.new(1, -14, 1, -14), UDim2.fromOffset(156, 54), Vector2.new(1, 1), Ui.Green, box, 29)
-			buy.Activated:Connect(function()
-				Ask:FireServer("coin", good.id)
-			end)
-			rareDraw = function(state)
-				deal(good, box, buy, left, state)
+		local function deal(good: Stock.Good, wait: number)
+			local row = rows[good.id]
+			local bought = if state.stock.day == today then state.stock.bought[good.id] or 0 else 0
+			local count = if wait > 0 then 0 else good.aDay - bought
+			local price = Stock.price(good, state.peak)
+			put(row)
+			if state.trails[good.id] then
+				row.stock("YOURS", Front.In)
+				row.price(if state.trail == good.id then "Take Off" else "Put On", Front.Green)
+			elseif good.skin and state.skins[good.skin] then
+				row.stock("YOURS", Front.In)
+				row.price(if state.skin == good.skin then "In Use" else "Use", if state.skin == good.skin then Front.Silver else Front.Green)
+			elseif count <= 0 then
+				row.stock(if wait > 1 then `Back in {wait} days` elseif wait == 1 then "Back tomorrow" else "NO STOCK", Front.Out)
+				row.price("No Stock", Front.Silver)
+			else
+				row.stock(`x{count} in Stock`, Front.In)
+				row.price(`${Economy.short(price)}`, if state.money >= price then Front.Green else Front.Silver, "cash")
 			end
 		end
-	end
-	-- Trails they have, to put on or take off
-	Ui.text("TrailWords", "YOUR TRAILS", UDim2.fromOffset(16, 406), UDim2.new(1, -32, 0, 30), 24, field).TextXAlignment = Enum.TextXAlignment.Left
-	local none = Ui.text("None", "No trails yet", UDim2.fromOffset(16, 460), UDim2.new(1, -32, 0, 34), 24, field, Color3.fromRGB(255, 236, 200))
-	local n = 0
-	local trails = table.clone(Stock.Rare)
-	table.move(Stock.Prizes, 1, #Stock.Prizes, #trails + 1, trails)
-	for _, good in trails do
-		if good.trail then
-			local chip = Ui.button("Trail_" .. good.id, "", UDim2.fromOffset(16, 440), UDim2.fromOffset(92, 92), Vector2.zero, Ui.bright(good.color), field, 18)
-			Ui.icon(good.icon, UDim2.fromOffset(13, 0), UDim2.fromOffset(66, 66), chip)
-			local words = Ui.text("On", "", UDim2.fromOffset(0, 60), UDim2.new(1, 0, 0, 26), 19, chip)
-			chip.Activated:Connect(function()
-				Ask:FireServer("coin", good.id)
-			end)
-			table.insert(draws, function(state)
-				chip.Visible = state.trails[good.id] == true
-				if chip.Visible then -- side by side, only the ones you have
-					chip.Position = UDim2.fromOffset(16 + n * 101, 440)
-					n += 1
-				end
-				words.Text = if state.trail == good.id then "ON" else "OFF"
-			end)
+		for _, good in Stock.Daily do
+			deal(good, 0)
 		end
-	end
-	local function draw(state: State.State)
-		rare()
-		if rareDraw then
-			rareDraw(state)
+		put(skins)
+		-- The rare ones, the one that comes next first
+		for _, one in Stock.next(today) do
+			deal(one.good, one.wait)
 		end
-		none.Visible = next(state.trails) == nil
-		n = 0
-		for _, act in draws do
-			act(state)
+		for _, good in Stock.Prizes do -- only the ones they have
+			local have = state.trails[good.id] == true
+			rows[good.id].box.Visible = have
+			if have then
+				deal(good, 0)
+			end
 		end
+		list.CanvasSize = UDim2.fromOffset(0, y)
 	end
 	panel.draw = draw
-	local day = 0
+	local day, shown = 0, -1
 	RunService.Heartbeat:Connect(function()
 		if open ~= "ItemShop" then
 			return
 		end
 		local now = Workspace:GetServerTimeNow()
 		local left = math.ceil(Stock.left(now))
-		local words = string.format("NEW STOCK IN %02d:%02d:%02d", left // 3600, left // 60 % 60, left % 60)
-		if timer.Text ~= words then
-			timer.Text = words
+		if shown ~= left then
+			shown = left
+			timer(string.format("Restock %d:%02d:%02d", left // 3600, left // 60 % 60, left % 60), left / 86400)
 			if Stock.day(now) ~= day and State.now then
 				day = Stock.day(now)
 				draw(State.now)

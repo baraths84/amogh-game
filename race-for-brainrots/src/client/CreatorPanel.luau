@@ -4,6 +4,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextChatService = game:GetService("TextChatService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Economy = require(Shared:WaitForChild("Economy"))
@@ -115,6 +116,7 @@ local function build()
 		where.BackgroundColor3 = if all then Ui.Red else Ui.Panel
 	end)
 	local list2: { { string | Color3 } } = {}
+	local storms: { [string]: TextButton }, on: { [string]: number } = {}, {}
 	for _, storm in Storms.List do
 		table.insert(list2, { "storm", storm.id, storm.storm, storm.color:Lerp(Ui.Ink, 0.3) })
 	end
@@ -122,10 +124,43 @@ local function build()
 	table.insert(list2, { "rare", "Secret", "SECRET SPAWN", Ui.Grey })
 	table.insert(list2, { "rare", "Fantastic", "FANTASTIC SPAWN", Ui.Purple })
 	for i, one: any in list2 do
-		Ui.button(one[1] .. one[2], one[3], UDim2.fromOffset((i - 1) % 3 * 231, 62 + (i - 1) // 3 * 82), UDim2.fromOffset(220, 68), ZERO, one[4], events, 20).Activated:Connect(function()
-			Ask:FireServer("creator", "event", { event = one[1], id = one[2], all = all })
+		local button = Ui.button(one[1] .. one[2], one[3], UDim2.fromOffset((i - 1) % 3 * 231, 62 + (i - 1) // 3 * 82), UDim2.fromOffset(220, 68), ZERO, one[4], events, 20)
+		if one[1] == "storm" then
+			storms[one[2]] = button
+		end
+		button.Activated:Connect(function()
+			local stop = one[1] == "storm" and on[one[2]] ~= nil
+			Ask:FireServer("creator", "event", { event = if stop then "calm" else one[1], id = one[2], all = all })
 		end)
 	end
+	-- As many at once as you like. One that's on shows its time, and pressing it again stops it.
+	local calm = Ui.button("Calm", "STOP ALL DISASTERS", UDim2.fromOffset(0, 312), UDim2.fromOffset(682, 56), ZERO, Ui.Red, events, 26)
+	calm.Activated:Connect(function()
+		Ask:FireServer("creator", "event", { event = "calm", id = "", all = all })
+	end)
+	local function light()
+		table.clear(on)
+		for _, one in Storms.read(Workspace:GetAttribute("Storms")) do
+			on[one.storm.id] = one.ends
+		end
+		local now = Workspace:GetServerTimeNow()
+		for id, button in storms do
+			local storm, ends = Storms.ById[id], on[id]
+			Ui.say(button, if ends then `{storm.storm}\nTAP TO STOP: {math.max(0, math.ceil(ends - now))}s` else storm.storm)
+			button.BackgroundColor3 = if ends then Ui.Green else storm.color:Lerp(Ui.Ink, 0.3)
+		end
+		calm.Visible = next(on) ~= nil
+	end
+	Workspace:GetAttributeChangedSignal("Storms"):Connect(light)
+	light()
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			if panel.frame.Visible and events.Visible and next(on) then
+				light()
+			end
+		end
+	end)
 
 	-- MESSAGE
 	local message = pages.MESSAGE

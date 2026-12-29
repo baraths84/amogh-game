@@ -82,7 +82,7 @@ local theme = Themes.at(w.workspace:GetServerTimeNow())
 local odds = 0
 for _, row in gui.Shop:GetDescendants() do if row.Name == "Chance" then odds += tonumber(string.match(row.Text, "%d+")) end end
 check("the odds are shown before you buy", odds == 100 and gui.Shop.Visible)
-gui.Shop.Field.List.block.Buy.Activated:Fire()
+gui.Shop.List.block.Face.Buy.Activated:Fire()
 check("one at a time", asked == 2)
 receipt("B1", 882) receipt("B1", 882)
 check("exactly one block", #s.data.blocks == 1 and s.data.blocks[1] == theme.id)

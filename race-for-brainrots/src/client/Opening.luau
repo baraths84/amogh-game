@@ -77,6 +77,7 @@ local STEPS: { [string]: () -> () } = {
 	egg = function()
 		local state = State.now
 		if state and state.egg == 1 then
+			Talk.say("Yo, I'm Don Voltino! Look up, something's falling!", 4.5, true)
 			EggView.drop(state.plot)
 			while not racing() and ((State.now :: State.State).egg == 1 or EggView.busy) do
 				task.wait(0.1)
@@ -87,7 +88,7 @@ local STEPS: { [string]: () -> () } = {
 			else
 				RoofView.mend()
 				if (State.now :: State.State).egg ~= 1 then
-					Talk.say("Brainrots make money for you, all the time. You want more of them!", 5)
+					Talk.say("Jinglini Monkini! He makes you money every second.", 4)
 				end
 			end
 			if (State.now :: State.State).egg == 1 then
@@ -100,7 +101,7 @@ local STEPS: { [string]: () -> () } = {
 	storm = function()
 		local id = Config.First.storm
 		StormView.mini(id, 7.5)
-		Talk.say("Uh oh... look up! Here comes a disaster!", 3)
+		Talk.say("Uh oh, a disaster!", 3)
 		Hud.shout("METEORS!", Storms.ById[id].color, 1.5)
 		wait(1.8, never)
 		RaceView.meteor = nil
@@ -115,7 +116,7 @@ local STEPS: { [string]: () -> () } = {
 		end
 		local kind = Brainrots.ById[hit.kind]
 		local plain = Brainrots.ById[(Storms.split(hit.kind))]
-		Talk.say("Disasters mutate brainrots, and then they make way more money!", 5)
+		Talk.say("Wait, it mutated your brainrot! Now it makes more money!", 5)
 		Hud.quiet(true)
 		Hud.caption({
 			{ words = kind.name, color = Storms.ById[id].color },
@@ -144,7 +145,7 @@ local STEPS: { [string]: () -> () } = {
 				return VoltView.near
 			end)
 			VoltView.visit(true)
-			Talk.say("This aura spark is for you. Catch!", 4)
+			Talk.say("You earned this. Catch!", 4)
 			wait(1.4, never)
 			if racing() then
 				VoltView.visit(false)
@@ -271,7 +272,7 @@ local STEPS: { [string]: () -> () } = {
 			Talk.say(string.format("The court upgrades your huss! It lasts %.1f seconds now, not %.1f. Stand on it to train more.", new, old), 6.5)
 			wait(6.5, never)
 		end
-		Talk.say("That's all! Get faster and get the rarest ones. I sell cooler auras, too!", 4)
+		Talk.say("You're ready. Go get that Fantastic!", 4)
 		wait(4, never)
 	end,
 	prizes = function()
