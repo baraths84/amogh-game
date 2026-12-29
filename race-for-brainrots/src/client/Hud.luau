@@ -45,7 +45,7 @@ local CALM = Color3.fromRGB(38, 170, 92)
 local TOP, LEFT = Vector2.new(0.5, 0), Vector2.new(0, 0.5)
 local gui: ScreenGui
 local goal: Frame
-local caption: Frame, bar: Frame, big: TextLabel
+local caption: Frame, aim: Frame, big: TextLabel
 local live: { GuiObject } = {}
 local purse: Frame, pace: TextLabel, muscle: TextLabel, money: TextLabel, income: TextLabel
 local side: Frame, go: Frame, low: Frame
@@ -124,16 +124,25 @@ end
 -- Up to three big lines at the top of the screen, about something that is being shown. They're on
 -- the screen itself, so they always fit. Give nothing to take them away.
 export type Line = { words: string, color: Color3, rainbow: boolean? }
-function Hud.caption(lines: { Line }?, share: number?) -- share fills a bar under them
+function Hud.caption(lines: { Line }?)
 	caption.Visible = lines ~= nil
-	bar.Visible = share ~= nil;
-	(bar:FindFirstChild("Fill") :: Frame).Size = UDim2.fromScale(math.clamp(share or 0, 0.03, 1), 1)
 	for i = 1, 3 do
 		local label = caption:FindFirstChild(`Line{i}`) :: TextLabel
 		local one = lines and lines[i]
 		label.Text = if one then one.words else ""
 		label.TextColor3 = if one then one.color else Ui.White;
 		(label:FindFirstChild("Rainbow") :: UIGradient).Enabled = one ~= nil and one.rainbow == true
+	end
+end
+
+-- A small bar for something they're working on: what, how far, and a line that fills up.
+-- Give nothing to take it away.
+function Hud.aim(what: string?, color: Color3?, detail: string?, share: number?)
+	aim.Visible = what ~= nil
+	if what then
+		local left, right = aim:FindFirstChild("What") :: TextLabel, aim:FindFirstChild("Detail") :: TextLabel
+		left.Text, left.TextColor3, right.Text = what, color or Ui.White, detail or "";
+		((aim:FindFirstChild("Bar") :: Frame):FindFirstChild("Fill") :: Frame).Size = UDim2.fromScale(math.clamp(share or 0, 0.03, 1), 1)
 	end
 end
 
@@ -161,9 +170,25 @@ function Hud.goal(words: string?, stays: boolean?)
 	label.Text = words or ""
 end
 
+function Hud.quieted(): boolean
+	return quiet
+end
+
 -- News sits lower while a window is open, so it doesn't cover the prices
+-- and higher over the speech box
+local windowed, lifted = false, -170
+local function settle()
+	toasts.Position = UDim2.new(0.5, 0, 1, if windowed then -4 else lifted)
+end
 function Hud.window(on: boolean)
-	toasts.Position = UDim2.new(0.5, 0, 1, if on then -4 else -170)
+	windowed = on
+	settle()
+end
+function Hud.lift(y: number)
+	if y ~= lifted then
+		lifted = y
+		settle()
+	end
 end
 
 -- Dark in the middle, gone at the ends
@@ -501,14 +526,22 @@ function Hud.start()
 	Ui.text("Words", "", UDim2.new(), UDim2.fromScale(1, 1), 26, goal)
 
 	-- What is being shown right now
-	caption = Ui.group("Caption", UDim2.new(0.5, 0, 0, -34), UDim2.fromOffset(860, 176), TOP, gui)
+	caption = Ui.group("Caption", UDim2.new(0.5, 0, 0, -30), UDim2.fromOffset(520, 126), TOP, gui)
 	caption.BackgroundTransparency, caption.BackgroundColor3, caption.BorderSizePixel = 0, Color3.new(0, 0, 0), 0
 	caption.Visible = false
 	fade(caption)
-	bar = Ui.box("Bar", UDim2.new(0.5, 0, 0, 176), UDim2.fromOffset(330, 20), TOP, Color3.fromRGB(24, 26, 38), caption, 10)
-	bar.Visible = false
-	Ui.box("Fill", UDim2.new(), UDim2.fromScale(0.1, 1), Vector2.zero, Ui.Money, bar, 10)
-	for i, row in { { 4, 76, 66 }, { 82, 46, 38 }, { 126, 46, 38 } } do
+	aim = Ui.box("Aim", UDim2.new(0.5, 0, 0, -36), UDim2.fromOffset(380, 58), TOP, Ui.Panel, gui, 14)
+	aim.Visible = false
+	Ui.text("What", "", UDim2.fromOffset(14, 5), UDim2.fromOffset(210, 28), 22, aim)
+	Ui.text("Detail", "", UDim2.new(1, -144, 0, 5), UDim2.fromOffset(130, 28), 19, aim)
+	for name, side in { What = Enum.TextXAlignment.Left, Detail = Enum.TextXAlignment.Right } :: { [string]: Enum.TextXAlignment } do
+		local label = aim:FindFirstChild(name) :: TextLabel
+		label.TextXAlignment = side
+		Ui.fit(label, if name == "What" then 22 else 19)
+	end
+	local bar = Ui.box("Bar", UDim2.fromOffset(14, 38), UDim2.new(1, -28, 0, 11), Vector2.zero, Color3.fromRGB(24, 26, 38), aim, 6)
+	Ui.box("Fill", UDim2.new(), UDim2.fromScale(0.1, 1), Vector2.zero, Ui.Money, bar, 6)
+	for i, row in { { 2, 50, 44 }, { 52, 36, 30 }, { 88, 34, 28 } } do
 		local label = Ui.text(`Line{i}`, "", UDim2.fromOffset(0, row[1]), UDim2.new(1, 0, 0, row[2]), row[3], caption)
 		Ui.fit(label, row[3])
 		local colors, keys = Instance.new("UIGradient"), {}

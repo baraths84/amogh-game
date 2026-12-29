@@ -10,7 +10,7 @@ local Config = {
 	Lanes = { 10, -10, 20, -20, 30 }, -- where the bots stand. You get the middle.
 	-- What a new player sees, once. The big egg falls first, at their base. After the first race,
 	-- once their brainrot is in the base: the rarest brainrot over their head, and the 7-day prizes.
-	Version = "FILE 13", -- shown in the TEST menu
+	Version = "FILE 14", -- shown in the TEST menu
 	-- egg, and then their first race. Back home: money and a first speed level, meteors that make
 	-- their new brainrot better, Don Voltino's free aura, a short look at a far valley (that's
 	-- the second race), the best brainrot there is, their basketball court, and the 7-day prizes.
@@ -149,6 +149,11 @@ local Config = {
 		LandBehind = 90,
 		LeapSeconds = 1.3,
 		FlySeconds = 1.8, -- how long he flies when someone husses him in their first race
+		-- A huss this near (studs) sends him flying back so far. Less where you're too slow for the valley.
+		HussReach = 45, HussFly = 150, HussLeast = 50,
+		-- A close call: he was this near, and you got away this far. It pays this part of a first
+		-- prize, so often in one race, with so many seconds in between.
+		CloseReach = 15, CloseGone = 45, ClosePay = 0.1, CloseMost = 3, CloseWait = 10,
 		TripSeconds = 2.8, -- how long he lies there when he misses in someone's first race
 		DanceSeconds = 2.6, -- how long it celebrates a catch
 		SafeSeconds = 3.9, -- how long after a catch you can't be caught: until he has landed behind you

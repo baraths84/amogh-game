@@ -20,6 +20,7 @@ export type Husatron = {
 	target: number, -- who he is after: 0 is the player. A bot only while the player has V.I.P.
 	rush: number?, -- exactly this fast, whoever he is after
 	speed: number, -- right now, for the screens
+	back: boolean?, -- comes back after flying
 	fromD: number, fromX: number, toD: number, toX: number, -- a jump
 }
 
@@ -78,7 +79,8 @@ function Husatron.trip(hus: Husatron, now: number)
 end
 
 -- Someone hussed him: away he goes
-function Husatron.fly(hus: Husatron, now: number, studs: number)
+function Husatron.fly(hus: Husatron, now: number, studs: number, back: boolean?)
+	hus.back = back
 	hus.mode, hus.busyUntil, hus.speed, hus.rush = "fly", now + RULES.FlySeconds, 0, nil
 	hus.fromD, hus.fromX, hus.toD, hus.toX = hus.d, hus.x, hus.d + studs, hus.x
 end
@@ -102,7 +104,11 @@ function Husatron.step(hus: Husatron, now: number, dt: number, runners: { [numbe
 		local share = 1 - math.clamp((hus.busyUntil - now) / RULES.FlySeconds, 0, 1)
 		hus.d = hus.fromD + (hus.toD - hus.fromD) * share
 		if now >= hus.busyUntil then
-			hus.mode, hus.busyUntil = "sleep", math.huge -- far away, and he has had enough
+			if hus.back then
+				hus.mode = "chase"
+			else
+				hus.mode, hus.busyUntil = "sleep", math.huge -- far away, and he has had enough
+			end
 		end
 		return
 	elseif hus.mode == "trip" then

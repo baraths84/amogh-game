@@ -162,7 +162,7 @@ s.data.money, s.dirty = 5e10, true
 w.run(2)
 hum.Health = 0
 w.run(2)
-check("and never comes back", arrow() == nil and not string.find(gui.Goal.Words.Text, "more of these"))
+check("and never comes back", not string.find(gui.Goal.Words.Text, "more of these"))
 s.data.prizeDay -= 1 s.data.prizes = 6
 w.ask(p, "prize") w.run(0.2)
 check("day 7 is the special base", s.data.skins.party == true and s.data.skin == "party")

@@ -1,6 +1,7 @@
 --!strict
 -- Draws a race: brainrots on the track, your friends running, the Husatron
 -- behind you, and everything that happens when he catches someone.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -9,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Goals = require(Shared:WaitForChild("Goals"))
 local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
@@ -109,6 +111,25 @@ local function pop(at: Vector3, color: Color3, count: number)
 			bit:Destroy()
 		end)
 	end
+end
+
+-- The whole view gives a little, and calms down again
+local shakeFrom, shakePower = -10, 0
+local function shake(power: number)
+	shakeFrom, shakePower = os.clock(), if GuiService.ReducedMotionEnabled then 0 else power
+end
+local function shaking()
+	local since = os.clock() - shakeFrom
+	local character = Players.LocalPlayer.Character
+	local human = character and character:FindFirstChildOfClass("Humanoid")
+	if not human or shakePower == 0 then
+		return
+	end
+	local left = math.max(0, 1 - since / 0.45)
+	if left == 0 then
+		shakePower = 0
+	end
+	human.CameraOffset = Vector3.new(math.sin(since * 41), math.sin(since * 53) * 0.8, 0) * shakePower * left * left
 end
 
 -- Words that pop out of the world
@@ -756,6 +777,8 @@ end
 
 function EVENTS.start(info: any)
 	stop()
+	Hud.caption(nil)
+	Talk.say("", 0) -- what was being said at home
 	Panels.close()
 	if card then
 		card:Destroy()
@@ -1052,9 +1075,40 @@ function EVENTS.missed(hussed: boolean?, lasts: number?)
 	Sounds.play("Whoosh", 1, 0.7)
 	Sounds.play("Land", 1)
 	if hussed then
-		Sounds.play("Bonk", 1, 0.7)
+		Sounds.play("Bonk", 1, 0.6)
+		shake(1)
 	end
 	Hud.shout(if hussed then "HUSSED HIM!" else "THAT WAS CLOSE!", Ui.Yellow, 1.6)
+end
+
+-- A huss right next to him: this has to feel big
+function EVENTS.hussed(pay: number)
+	local h = hus
+	if h then
+		h.swingAt = os.clock()
+		local at = Vector3.new(h.move.seenX, 4, -h.move.seenD)
+		pop(at, Color3.fromRGB(255, 226, 120), 22)
+		pop(at - Vector3.new(0, 3, 0), Color3.fromRGB(230, 214, 180), 16)
+		words(at + Vector3.new(0, 6, 0), "BONK!", Ui.Yellow, 5)
+	end
+	shake(1)
+	Sounds.play("Bonk", 1, 0.6)
+	Sounds.play("Land", 1, 0.8)
+	Sounds.play("Whoosh", 1, 0.7)
+	if pay > 0 then
+		EVENTS.close(pay)
+	end
+	Hud.shout(if pay > 0 then "CLOSE CALL!" else "HUSSED HIM!", Ui.Yellow, 1.3)
+end
+
+-- He almost had them, and they got away
+function EVENTS.close(pay: number)
+	Sounds.play("Cash", 1)
+	Hud.shout("CLOSE CALL!", Ui.Money, 1.2)
+	local root = Runner.body()
+	if root then
+		words(root.Position + Vector3.new(0, 5, 0), `+${Economy.short(pay)}`, Ui.Money, 3)
+	end
 end
 
 -- Back home from the far valley
@@ -1122,7 +1176,7 @@ end
 -- Turns the camera to where you've been put, so you see your base and not a wall
 
 -- After their look at the far valley: the brainrot they almost got floats over them for a moment
-local DREAM_SECONDS = 7
+local DREAM_SECONDS = 6
 function RaceView.closeResults()
 	if card then
 		card:Destroy()
@@ -1140,7 +1194,8 @@ function RaceView.dream()
 	local rig = Rig.new(Looks.get(kind.id), Workspace, Looks.fit(kind.id, 7, 7.5))
 	rig.folder.Name = "Dream"
 	local rarity = Brainrots.RarityById[kind.rarity]
-	Hud.caption({ { words = "TRY TO ACHIEVE THIS!", color = Ui.Yellow }, { words = kind.name, color = rarity.color }, { words = `SPEED {Economy.short(speed)} / {Economy.short(zone.speed)}`, color = Ui.White } }, speed / zone.speed)
+	Hud.aim(kind.name, rarity.color, `Speed {Economy.short(speed)} / {Economy.short(zone.speed)}`, speed / zone.speed)
+	Talk.say(`Try to achieve this one! You need {Economy.short(zone.speed)} speed for it.`, DREAM_SECONDS - 0.5)
 	local shine = Instance.new("PointLight")
 	shine.Color, shine.Range, shine.Brightness = rarity.color, 26, 1.4
 	shine.Parent = rig.spot
@@ -1162,7 +1217,7 @@ function RaceView.dream()
 			loop:Disconnect()
 			Rig.remove(rig)
 			RaceView.dreaming = false
-			Hud.caption(nil)
+			Hud.aim(nil)
 			Hud.quiet(false)
 			return
 		end
@@ -1205,9 +1260,55 @@ function EVENTS.left(list: { string }, bonus: number)
 	lookAhead()
 end
 
-function EVENTS.home(list: { string })
+-- They brought a rare one home: a look at it in its place, in a ring of its own color
+local function celebrate(kind: string, slot: number?)
+	local one = Brainrots.ById[kind]
+	local rarity = Brainrots.RarityById[one.rarity]
+	local state = State.now :: State.State
+	RaceView.closeResults()
+	Hud.quiet(true)
+	Hud.caption({ { words = `{string.upper(one.rarity)}!`, color = rarity.color, rainbow = rarity.order >= 5 }, { words = one.name, color = Ui.White }, { words = `+${Economy.short(one.income * state.bonus)}/s`, color = Ui.Money } })
+	Sounds.play("Win", 1, 0.8)
+	Sounds.play("Land", 0.7)
+	local root = Runner.body()
+	local at = if root then root.Position + Vector3.new(0, 4, 0) else Vector3.zero
+	local shine = Instance.new("Part")
+	shine.Name, shine.Transparency, shine.Anchored = "Shine", 1, true
+	shine.CanCollide, shine.CanQuery, shine.CanTouch = false, false, false
+	shine.Size = Vector3.new(1, 1, 1)
+	if slot then
+		local spot, base = Plots.spot(slot), Plots.place(state.plot)
+		local stands = spot.slot + Vector3.new(0, 3, 0)
+		at = (base * CFrame.new(stands)).Position
+		Scene.play(function(time)
+			local turn = (time - 1.6) * 0.16 -- slowly around it
+			return if time > 3.2 or not Hud.quieted() then nil else base * CFrame.lookAt(Vector3.new(-spot.side * 7, stands.Y + 3, stands.Z - 8 + turn * 14), stands)
+		end)
+	end
+	shine.Position = at
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness = rarity.color, 22, 1.6
+	light.Parent = shine
+	shine.Parent = folder
+	for i = 0, 3 do
+		task.delay(0.3 + i * 0.6, function()
+			pop(at + Vector3.new(0, 2, 0), if i % 2 == 0 then rarity.color else Ui.Yellow, 18)
+			Sounds.play("Pop", 0.7, 1 + i * 0.15)
+		end)
+	end
+	task.delay(3.3, function()
+		shine:Destroy()
+		Hud.caption(nil)
+		Hud.quiet(false)
+	end)
+end
+
+function EVENTS.home(list: { string }, star: string?, slot: number?)
 	Stack.clear(mine)
 	Sounds.play("Win")
+	if star then
+		celebrate(star, slot)
+	end
 	for i, kind in list do
 		task.delay((i - 1) * 0.25, function()
 			local one = Brainrots.ById[kind]
@@ -1237,7 +1338,7 @@ function RaceView.results(info: any, names: { [number]: string })
 	if card then
 		card:Destroy()
 	end
-	local tall = 214 + #info.results * 27
+	local tall = 284 + #info.results * 27
 	local new = Ui.box("Results", UDim2.new(1, -172, 0.5, 0), UDim2.fromOffset(360, tall), Vector2.new(1, 0.5), Ui.Panel, Hud.gui, 18)
 	card = new
 	Ui.text("Place", `{PLACES[info.place] or info.place} PLACE!`, UDim2.fromOffset(0, 8), UDim2.new(1, 0, 0, 46), 42, new, if info.place == 1 then Ui.Yellow else Ui.White)
@@ -1248,6 +1349,17 @@ function RaceView.results(info: any, names: { [number]: string })
 		local left = Ui.text("Row", `{i}. {if you then "You" else names[row.who] or "Racer"}`, UDim2.fromOffset(18, 96 + i * 27), UDim2.fromOffset(200, 26), 20, new, if you then Ui.Yellow else Ui.White)
 		left.TextXAlignment, left.TextTruncate, left.TextWrapped = Enum.TextXAlignment.Left, Enum.TextTruncate.AtEnd, false
 		Ui.text("Count", `{row.meters}m   x{row.count}`, UDim2.new(1, -140, 0, 96 + i * 27), UDim2.fromOffset(124, 26), 20, new, if you then Ui.Yellow else Ui.White).TextXAlignment = Enum.TextXAlignment.Right
+	end
+	-- What they are closest to
+	local state = State.now
+	if state then
+		local goal = Goals.next(state)
+		local part = Ui.group("Next", UDim2.new(0.5, 0, 1, -72), UDim2.fromOffset(324, 58), Vector2.new(0.5, 1), new)
+		local what = Ui.text("What", goal.words, UDim2.new(), UDim2.new(1, 0, 0, 25), 20, part, Ui.Yellow)
+		Ui.fit(what, 20)
+		local bar = Ui.box("Bar", UDim2.fromOffset(0, 28), UDim2.new(1, 0, 0, 26), Vector2.zero, Color3.fromRGB(24, 26, 38), part, 8)
+		Ui.box("Fill", UDim2.new(), UDim2.fromScale(math.max(0.04, goal.share), 1), Vector2.zero, Ui.Green, bar, 8)
+		Ui.text("Detail", goal.detail, UDim2.new(), UDim2.fromScale(1, 1), 18, bar).ZIndex = 3
 	end
 	local close = Ui.button("Ok", if #info.kinds > 0 then `NICE! {#info.kinds} BRAINROT{if #info.kinds > 1 then "S" else ""}` else "OK", UDim2.new(0.5, 0, 1, -14), UDim2.fromOffset(320, 50), Vector2.new(0.5, 1), Ui.Green, new, 26)
 	close.Activated:Connect(function()
@@ -1296,6 +1408,7 @@ function RaceView.begin()
 	table.insert(loops, RunService.PreRender:Connect(function(dt)
 		frame(dt)
 		slowFrame()
+		shaking()
 		local character = Players.LocalPlayer.Character
 		local head = character and character:FindFirstChild("Head") :: BasePart?
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?

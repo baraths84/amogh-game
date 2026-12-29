@@ -100,9 +100,9 @@ local STEPS: { [string]: () -> () } = {
 	storm = function()
 		local id = Config.First.storm
 		StormView.mini(id, 7.5)
-		Talk.say("Disasters mutate brainrots, and then they make way more money!", 8)
+		Talk.say("Uh oh... look up! Here comes a disaster!", 3)
 		Hud.shout("METEORS!", Storms.ById[id].color, 1.5)
-		wait(2.2, never)
+		wait(1.8, never)
 		RaceView.meteor = nil
 		Ask:FireServer("meteor")
 		mark("storm")
@@ -115,6 +115,7 @@ local STEPS: { [string]: () -> () } = {
 		end
 		local kind = Brainrots.ById[hit.kind]
 		local plain = Brainrots.ById[(Storms.split(hit.kind))]
+		Talk.say("Disasters mutate brainrots, and then they make way more money!", 5)
 		Hud.quiet(true)
 		Hud.caption({
 			{ words = kind.name, color = Storms.ById[id].color },
@@ -131,13 +132,12 @@ local STEPS: { [string]: () -> () } = {
 		wait(3.8, never)
 		Hud.caption(nil)
 		Hud.quiet(false)
-		wait(2, never) -- a calm moment
+		wait(0.8, never)
 	end,
 	-- Don Voltino runs over with a free aura
 	aura = function()
 		RaceView.closeResults()
 		Ask:FireServer("collect") -- the money flies in
-		wait(3, never)
 		if VoltView.owes(State.now :: State.State) then
 			VoltView.visit(true, "WAIT UP!")
 			wait(5, function()
@@ -161,14 +161,10 @@ local STEPS: { [string]: () -> () } = {
 			if character and character.Parent and not racing() then
 				Sounds.play("Win", 1, 1.2)
 			end
-			Talk.say("Now you run faster! I sell even cooler ones for coins.", 4.5)
-			wait(3.4, never)
-			wait(2.5, never) -- to try it out
+			Talk.say("Now you run faster!", 1.6)
+			wait(1.4, never) -- and right away the disaster comes
 		end
-		VoltView.visit(true)
-		Talk.say("Uh oh... look up! Here comes a disaster!", 2.5)
 		mark("aura")
-		wait(2, never)
 		VoltView.visit(false)
 	end,
 	-- Their second race. They walk in and start it like any other, and then it goes to a valley
@@ -190,7 +186,6 @@ local STEPS: { [string]: () -> () } = {
 		end)
 		if (State.now :: State.State).races > 1 then -- or else they fell out of it, and get another try
 			mark("glance")
-			wait(0.8, never)
 		end
 	end,
 	dream = function()
@@ -213,7 +208,7 @@ local STEPS: { [string]: () -> () } = {
 		end
 		local function show(words: string)
 			local now = (State.now :: State.State).speedShown
-			Hud.caption({ { words = words, color = Ui.Yellow }, { words = `SPEED {Economy.short(now)} / {Economy.short(zone.speed)}`, color = Ui.White } }, now / zone.speed)
+			Hud.aim(words, Ui.Yellow, `Speed {Economy.short(now)} / {Economy.short(zone.speed)}`, now / zone.speed)
 		end
 		Opening.speed = true
 		changed()
@@ -236,11 +231,10 @@ local STEPS: { [string]: () -> () } = {
 			Hud.quiet(true)
 			show("FASTER!")
 			Sounds.play("Win", 0.8, 1.2)
-			wait(2.5, never)
-			Hud.caption(nil)
+			wait(2, never)
+			Hud.aim(nil)
 			Hud.quiet(false)
 		end
-		wait(0.6, never)
 	end,
 	-- The arrow leads to their basketball court. Once it's theirs, they hear what it's for.
 	court = function()
@@ -277,7 +271,7 @@ local STEPS: { [string]: () -> () } = {
 			Talk.say(string.format("The court upgrades your huss! It lasts %.1f seconds now, not %.1f. Stand on it to train more.", new, old), 6.5)
 			wait(6.5, never)
 		end
-		Talk.say("That's all! Get faster, go farther, and get the rarest ones!", 4)
+		Talk.say("That's all! Get faster and get the rarest ones. I sell cooler auras, too!", 4)
 		wait(4, never)
 	end,
 	prizes = function()

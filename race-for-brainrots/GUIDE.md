@@ -1,6 +1,6 @@
 # Huss for BrainRots: guide by stage
 
-Everything below is already in `huss-for-brainrots-13.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
+Everything below is already in `huss-for-brainrots-14.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
 
 **Before you start:** open the file in Roblox Studio and press **Play**. In Studio only, a purple **TEST** button at the top right gives money, levels, brainrots, a rebirth, +200 m in a race, "5 seconds left", the next disaster, a rare spawn in the next race, a free Huss Pack, or the next huss sound. Under it stands which file you have open, such as FILE 13.
 
@@ -8,9 +8,9 @@ Everything below is already in `huss-for-brainrots-13.rbxl`. You don't have to p
 
 | Place in Explorer | What's in it |
 | --- | --- |
-| ServerScriptService > Server (Script) | The rules. Everything that counts happens here. 25 ModuleScripts inside |
-| ReplicatedStorage > Shared (Folder) | Numbers, brainrots, valleys, looks. 17 ModuleScripts |
-| StarterPlayer > StarterPlayerScripts > Client (LocalScript) | What a player sees and hears. 31 ModuleScripts inside |
+| ServerScriptService > Server (Script) | The rules. Everything that counts happens here. 24 ModuleScripts inside |
+| ReplicatedStorage > Shared (Folder) | Numbers, brainrots, valleys, looks. 18 ModuleScripts |
+| StarterPlayer > StarterPlayerScripts > Client (LocalScript) | What a player sees and hears. 32 ModuleScripts inside |
 | ReplicatedFirst > Loading (LocalScript) | The loading screen |
 | ReplicatedStorage > Remotes (Folder) | Ask, State, Note, Race, Trade, Snap: how screens and server talk |
 | Workspace > Map | The plaza, entrance, shops, leaderboards and track |
@@ -41,12 +41,16 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
   2. The first race, 30 seconds: the Husatron comes right away, everything goes into slow motion, and you press Q (or tap HUSS) to send him flying. The slow motion waits 8 seconds for you and then husses by itself, so nobody gets stuck. Grab a brainrot and run home.
   3. Don Voltino runs over and throws you a free aura spark: a glowing ball that flies to you, circles around you and goes into you. Then a small meteor shower mutates Jinglini.
   4. The second race. You walk in and line up like always, 3, 2, 1, GO, and after 3.5 seconds of running everyone is teleported to Secret Valley for ten seconds: "A FANTASTIC SPAWNED IN THIS BIOME!" You see it from close up and run for it, but the Husatron always gets there first. You lose nothing.
-  5. Back home a bar shows how much speed you need for it. An arrow leads to the speed shop, where you buy your first speed.
+  5. Back home a small bar at the top shows how much speed you need for it. An arrow leads to the speed shop, where you buy your first speed.
   6. The arrow leads on to your basketball court ($150). Once it's yours, a message says that it upgrades your huss and how much longer you huss now. Then the 7-day prizes open.
+- **The speech box:** Don Voltino says every step of it in one short line at the bottom of the screen (Client > Talk). After the opening he goes on with the rest, one thing at a time and only when you can pay for it, with the arrow at the real spot: leveling up a brainrot, strength, the backpack, then the index and rebirths. Each one stays until you've done it, for a minute at most. The words are in the LESSONS list of the Client script and in Client > Opening. **Test it:** TEST > "New player" starts over.
 - **7-day prizes:** coins, Huss Juice, coins, the Bubblegum Trail, a Bonk Helmet, coins and the Party Base. Missing a day only pauses it. After day 7 it starts again, with coins instead of things you already have. A new day starts at midnight UTC. All of it is in Shared > Days. The gear also opens them.
 - **Leaving early:** walk back over the green BACK TO BASE mat at the start. You keep what you carry, but get no prize money. The first racer back with at least one brainrot gets $50, and the bots try for it too. The amount is `HomeBonus` in Shared > Config.
 - **Sprint:** hold Shift (or the SPRINT button) to run 1.25x faster for 2 seconds, then it recharges for 4. In the safe zone there is no limit. Numbers: `Sprint` in Shared > Config.
-- **Huss:** press Q (or the HUSS button) to shoot sideways and then run 1.7x faster for 2 seconds. Beginners have one per race. The button is gone when you have none left, and comes back in the next race.
+- **Huss:** press Q (or the HUSS button) to shoot sideways and then run 1.7x faster for 2 seconds. Beginners have one per race. The button is gone when you have none left, and comes back in the next race. When the Husatron is close, it also sends him flying back about 19 meters, and the screen shakes a little. In a valley you're too slow for he doesn't fly as far.
+- **Close calls:** he almost has you and you get away: that pays a tenth of a first prize for that distance, at most 3 times in a race. The numbers are in Shared > Config, under `Husatron`.
+- **A rare one at home:** the first of each Legendary or Brainrot God you bring home, and every Secret and Fantastic, gets the whole screen for 3 seconds.
+- **The next goal:** the results after a race end with a bar for what you're closest to: the next valley or your next rebirth (Shared > Goals).
 - **Rare spawns:** about 1 of 30 races has a Secret and 1 of 50 a Fantastic waiting for you, with a glowing message. They stand 2 or 3 valleys farther than your speed is good for, never before valley 7, so they are a goal and not a gift. Numbers: `Surprises` in Shared > Config.
 - **Huss trainer:** your own basketball court in front of your base (Server > Trainer, Client > TrainerView). Only you see it. Its arrow shows once you have the money, and what floats over it hides when you are more than 10 meters away. It costs $150 of game money, and the first huss level comes with it. Just stand on it: you shoot hoops by yourself and your huss trains. Every huss level adds 0.2 seconds, and every fourth one adds a huss per race. Level 20 is the highest: 6 husses of 6 seconds. The court has 10 levels, each 1.8x faster with its own color. Numbers: `Huss` and `Trainer` in Shared > Config.
 - **PLAY GAMES** shows up while you stand on the court: BAT DODGE, BRAINROT ROW, HUNGRY LOG (a snake), FIND PAIRS (memory) and BONK HIM (hit the Husatron, not the cloud). They pay coins, more for a better score, and sometimes an extra huss for the next race. The first 10 games a day pay (`GamePay` in Shared > Config). They are in Client > Arcade and CourtGames.

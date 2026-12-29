@@ -5,10 +5,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Plots = require(Shared:WaitForChild("Plots"))
 local Skins = require(Shared:WaitForChild("Skins"))
+local Storms = require(Shared:WaitForChild("Storms"))
 local Sessions = require(script.Parent.Sessions)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -341,9 +343,24 @@ function Bases.stand(session: Sessions.Session, at: Vector3)
 	local zone, size = Plots.CollectZone, Plots.CollectSize
 	if #session.data.holding > 0 and math.abs(spot.X - zone.X) < size.X / 2 and math.abs(spot.Z - zone.Z) < size.Z / 2 and spot.Y < size.Y then
 		local kinds = session.data.holding
+		-- The rarest of them gets a big moment, if it's their first of that one, or a really rare one
+		local star, top = nil :: string?, 0
+		for _, kind in kinds do
+			local one = Brainrots.ById[kind]
+			local order = Brainrots.RarityById[one.rarity].order
+			if session.data.races > 2 and order >= 3 and order > top and (order >= 5 or not session.data.found[(Storms.split(kind))]) then
+				star, top = kind, order
+			end
+		end
 		Sessions.deposit(session)
 		Bases.show(session)
-		Remotes.Race:FireClient(session.player, "home", kinds)
+		local slot, newest = nil :: number?, 0
+		for _, item in session.data.items do
+			if item.kind == star and item.slot and item.id > newest then
+				slot, newest = item.slot, item.id
+			end
+		end
+		Remotes.Race:FireClient(session.player, "home", kinds, star, slot)
 		return
 	end
 	if math.abs(spot.X) > Plots.Width / 2 or math.abs(spot.Z) > Plots.Depth / 2 then

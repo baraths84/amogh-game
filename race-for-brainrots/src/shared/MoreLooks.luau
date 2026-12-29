@@ -1345,30 +1345,120 @@ return function(MAKE: { [string]: (any) -> () })
 			b.look.height, b.look.wide = 5.2, 5
 		end
 	end
-	-- Don Voltino: a battery with a lightning moustache and hair that stands up
+	-- Don Voltino, from Barath's own picture: a small green boss in a suit, all of it studded
 	function MAKE.voltino(b)
-		local INK, COPPER, ZAP, SKIN = rgb(34, 36, 50), rgb(214, 126, 58), rgb(255, 220, 50), rgb(255, 214, 150)
-		b:legs(1.3, 1, 0.36, INK, RED)
-		b:post(0, 2.3, 0, 2.2, 2, INK)
-		b:post(0, 3.65, 0, 2.2, 0.9, COPPER)
-		b:post(0, 3.2, 0, 2.26, 0.12, WHITE)
-		b:post(0, 4.2, 0, 1.9, 0.3, STEEL)
-		b:box(0.12, 2.6, -1.14, 0.3, 0.75, 0.12, ZAP, 0, 0, -24)
-		b:box(0, 2.2, -1.14, 0.75, 0.22, 0.12, ZAP, 0, 0, 14)
-		b:box(-0.12, 1.8, -1.14, 0.3, 0.75, 0.12, ZAP, 0, 0, -24)
-		-- Dark glasses, and a grin under the moustache
-		both(function(s)
-			b:box(s * 0.46, 3.85, -1.02, 0.78, 0.46, 0.26, BLACK, 0, s * -14)
-			b:box(s * 0.36, 3.95, -1.18, 0.2, 0.1, 0.05, WHITE, 0, s * -14, 20)
-			b:box(s * 0.34, 3.42, -1.14, 0.66, 0.2, 0.16, ZAP, 0, 0, s * 16)
-			b:box(s * 0.82, 3.44, -1.02, 0.55, 0.18, 0.16, ZAP, 0, s * -24, s * -30)
-		end)
-		b:box(0, 3.92, -1.12, 0.3, 0.12, 0.2, BLACK)
-		for i = -2, 2 do -- the hair
-			b:box(i * 0.42, 4.95 - math.abs(i) * 0.14, 0, 0.3, 1.3 - math.abs(i) * 0.18, 0.3, ZAP, 0, 0, i * -17)
+		local SKIN, PALE, SHADE = rgb(166, 202, 70), rgb(188, 220, 96), rgb(134, 172, 52)
+		local CAP, CAPLIT, CAPDARK = rgb(40, 104, 40), rgb(58, 132, 52), rgb(28, 78, 34)
+		local SUIT, SUITLIT, SUITDARK = rgb(36, 84, 42), rgb(50, 106, 54), rgb(24, 58, 32)
+		local BELT, SHOE, SOLE, COLLAR = rgb(104, 54, 36), rgb(112, 60, 40), rgb(74, 38, 28), rgb(226, 230, 224)
+		local PLAIN = "SmoothPlastic"
+		-- Square studs in rows on a flat side. way: 0 is the front, 1 and -1 the sides, 2 the back
+		local function studs(x: number, y: number, z: number, wide: number, tall: number, across: number, up: number, size: number, color: Color3, way: number)
+			for i = 1, across do
+				for k = 1, up do
+					local along, high = ((i - 0.5) / across - 0.5) * wide, y + ((k - 0.5) / up - 0.5) * tall
+					if way == 0 or way == 2 then
+						b:box(x + along, high, z, size, size, 0.1, color, 0, 0, 0, PLAIN)
+					else
+						b:box(x, high, z + along, 0.1, size, size, color, 0, 0, 0, PLAIN)
+					end
+				end
+			end
 		end
-		b:arms(3, 2.3, 0.28, 1.2, INK, SKIN, 26)
-		b.look.height = 5.6
+		both(function(s) -- legs, one a bit in front, and brown shoes
+			b:joint(if s < 0 then "legL" else "legR", s * 0.48, 2.4, 0)
+			b:box(s * 0.5, 1.45, 0, 0.86, 2.0, 1.0, SUIT, 0, 0, 0, PLAIN)
+			b:box(s * 0.52, 0.62, 0, 0.96, 0.4, 1.1, SUITDARK, 0, 0, 0, PLAIN)
+			studs(s * 0.5, 1.5, -0.52, 0.8, 1.5, 2, 3, 0.2, SUITLIT, 0)
+			studs(s * 0.95, 1.5, 0, 0.9, 1.5, 2, 3, 0.2, SUITLIT, s)
+			b:box(s * 0.54, 0.3, -0.2, 0.9, 0.4, 1.5, SHOE, 0, 0, 0, PLAIN)
+			b:box(s * 0.54, 0.24, -0.86, 0.78, 0.3, 0.36, SHOE, 0, 0, 0, PLAIN)
+			b:box(s * 0.54, 0.07, -0.26, 0.98, 0.14, 1.72, SOLE, 0, 0, 0, PLAIN)
+			b:box(s * 0.54, 0.53, -0.62, 0.36, 0.08, 0.34, SOLE, 0, 0, 0, PLAIN)
+		end)
+		b.group = "body"
+		b:box(0, 2.42, 0, 2.02, 0.5, 1.22, SUITDARK, 0, 0, 0, PLAIN)
+		b:box(0, 2.72, 0, 2.18, 0.3, 1.36, BELT, 0, 0, 0, PLAIN)
+		for _, edge in { { 0, 0.17, 0.52, 0.1 }, { 0, -0.17, 0.52, 0.1 }, { 0.21, 0, 0.1, 0.42 }, { -0.21, 0, 0.1, 0.42 } } do -- the buckle
+			b:box(edge[1], 2.72 + edge[2], -0.74, edge[3], edge[4], 0.12, rgb(218, 222, 226), 0, 0, 0, PLAIN)
+		end
+		b:box(0, 3.78, 0, 2.1, 1.86, 1.24, SUIT, 0, 0, 0, PLAIN)
+		b:box(0, 4.42, 0, 2.36, 0.66, 1.3, SUIT, 0, 0, 0, PLAIN) -- broad shoulders
+		studs(0, 3.42, -0.64, 2.0, 1.1, 5, 3, 0.2, SUITLIT, 0)
+		both(function(s)
+			studs(s * 0.86, 4.32, -0.67, 0.5, 0.5, 1, 1, 0.2, SUITLIT, 0)
+			studs(s * 1.07, 3.3, 0, 1.0, 0.8, 2, 2, 0.2, SUITLIT, s)
+			b:box(s * 0.42, 4.2, -0.68, 0.34, 0.98, 0.12, SUITDARK, 0, 0, s * -24, PLAIN) -- lapel
+			b:box(s * 0.29, 4.5, -0.74, 0.3, 0.56, 0.12, COLLAR, 0, 0, s * -30, PLAIN)
+		end)
+		studs(0, 3.7, 0.64, 2.0, 1.7, 5, 4, 0.2, SUITLIT, 2)
+		b:box(0, 4.44, -0.7, 0.44, 0.6, 0.06, COLLAR, 0, 0, 0, PLAIN)
+		b:box(0, 4.52, -0.79, 0.27, 0.24, 0.14, CAPDARK, 0, 0, 0, PLAIN) -- the tie
+		b:box(0, 4.12, -0.77, 0.23, 0.66, 0.1, CAP, 0, 0, 0, PLAIN)
+		b:box(0, 3.76, -0.77, 0.17, 0.17, 0.1, CAP, 0, 0, 45, PLAIN)
+		-- The head
+		b:box(0, 5.7, 0, 2.06, 1.94, 1.8, SKIN, 0, 0, 0, PLAIN)
+		b:box(0, 4.76, 0, 1.0, 0.24, 0.9, SHADE, 0, 0, 0, PLAIN)
+		for _, at in { { -0.8, 5.0 }, { -0.4, 4.9 }, { 0.4, 4.9 }, { 0.8, 5.0 }, { -0.82, 5.32 }, { 0.82, 5.32 }, { 0.82, 6.3 }, { -0.82, 6.3 } } do
+			b:box(at[1], at[2], -0.92, 0.2, 0.2, 0.1, PALE, 0, 0, 0, PLAIN)
+		end
+		both(function(s)
+			studs(s * 1.05, 5.35, 0.1, 1.4, 1.0, 3, 2, 0.22, PALE, s)
+			b:box(s * 1.1, 5.72, 0.1, 0.16, 0.6, 0.42, PALE, 0, 0, 0, PLAIN) -- the ear
+			b:box(s * 1.16, 5.72, 0.08, 0.1, 0.3, 0.2, SHADE, 0, 0, 0, PLAIN)
+		end)
+		studs(0, 5.4, 0.92, 1.9, 1.1, 4, 2, 0.22, PALE, 2)
+		b:box(0, 5.52, -1.04, 0.32, 0.72, 0.36, PALE, 0, 0, 0, PLAIN) -- the nose
+		b:box(0, 5.26, -1.1, 0.46, 0.26, 0.42, PALE, 0, 0, 0, PLAIN)
+		b:box(0, 5.06, -0.94, 0.94, 0.13, 0.12, SHADE, 0, 0, 0, PLAIN) -- the mouth
+		b:box(0, 4.95, -0.93, 0.7, 0.1, 0.1, PALE, 0, 0, 0, PLAIN)
+		-- Calm eyes in big square glasses
+		both(function(s)
+			local x, y = s * 0.55, 5.82
+			b:box(x, y, -0.93, 0.66, 0.52, 0.08, WHITE, 0, 0, 0, PLAIN)
+			b:box(x, y + 0.26, -0.96, 0.68, 0.08, 0.1, SHADE, 0, 0, 0, PLAIN)
+			b:box(x - s * 0.04, y - 0.03, -0.98, 0.36, 0.4, 0.06, rgb(96, 128, 52), 0, 0, 0, PLAIN)
+			b:box(x - s * 0.04, y - 0.03, -1.02, 0.22, 0.26, 0.06, BLACK, 0, 0, 0, PLAIN)
+			b:box(x + 0.05, y + 0.05, -1.06, 0.08, 0.08, 0.05, WHITE, 0, 0, 0, PLAIN)
+			b:box(x, y + 0.36, -1.16, 0.92, 0.16, 0.16, BLACK, 0, 0, 0, PLAIN)
+			b:box(x, y - 0.36, -1.16, 0.78, 0.14, 0.16, BLACK, 0, 0, 0, PLAIN)
+			b:box(x - 0.41, y, -1.16, 0.14, 0.64, 0.16, BLACK, 0, 0, 0, PLAIN)
+			b:box(x + 0.41, y, -1.16, 0.14, 0.64, 0.16, BLACK, 0, 0, 0, PLAIN)
+			b:box(s * 1.1, y + 0.3, -0.56, 0.12, 0.14, 1.24, BLACK, 0, 0, 0, PLAIN) -- the arm of the glasses
+			b:box(s * 1.02, y + 0.36, -1.26, 0.12, 0.08, 0.06, WHITE, 0, 0, 0, PLAIN)
+		end)
+		b:box(0, 5.98, -1.2, 0.26, 0.14, 0.14, BLACK, 0, 0, 0, PLAIN)
+		-- The puffy cap: a ring of pillows, a second one on top, and a knob
+		b:box(0, 6.72, 0, 2.44, 0.36, 2.24, CAPDARK, 0, 0, 0, PLAIN)
+		for i = 0, 11 do
+			local a = i / 12 * math.pi * 2
+			b:box(math.sin(a) * 1.28, 6.98, math.cos(a) * 1.18, 0.74, 0.68, 0.56, if i % 2 == 0 then CAP else CAPLIT, 0, math.deg(a), 0, PLAIN)
+		end
+		for i = 0, 7 do
+			local a = (i + 0.5) / 8 * math.pi * 2
+			b:box(math.sin(a) * 0.74, 7.32, math.cos(a) * 0.68, 0.7, 0.46, 0.78, if i % 2 == 0 then CAPLIT else CAP, 0, math.deg(a), 0, PLAIN)
+		end
+		b:box(0, 7.48, 0, 0.96, 0.3, 0.96, CAP, 0, 45, 0, PLAIN)
+		b:box(0, 7.68, 0, 0.34, 0.2, 0.34, CAPLIT, 0, 0, 0, PLAIN)
+		-- A lightning bolt on the front of it, with a dark edge
+		for _, one in { { rgb(120, 70, 10), 0.13, -1.5 }, { rgb(255, 214, 40), 0, -1.56 } } do
+			local color, more, z = one[1] :: Color3, one[2] :: number, one[3] :: number
+			b:box(0.11, 7.24, z, 0.26 + more, 0.62 + more, 0.1, color, 0, 0, 30, PLAIN)
+			b:box(0, 6.98, z, 0.68 + more, 0.18 + more, 0.1, color, 0, 0, 8, PLAIN)
+			b:box(-0.11, 6.72, z, 0.19 + more, 0.6 + more, 0.1, color, 0, 0, 30, PLAIN)
+		end
+		-- Hands on his hips
+		both(function(s)
+			b:joint(if s < 0 then "armL" else "armR", s * 1.2, 4.45, 0)
+			b:box(s * 1.36, 4.4, 0, 0.6, 0.62, 0.96, SUITLIT, 0, 0, s * -14, PLAIN)
+			b:box(s * 1.52, 3.86, 0.06, 0.56, 1.1, 0.84, SUIT, 0, 0, s * 16, PLAIN)
+			b:box(s * 1.52, 3.24, -0.06, 0.5, 0.84, 0.74, SUIT, 12, 0, s * -34, PLAIN)
+			studs(s * 1.62, 3.9, -0.42, 0.3, 0.7, 1, 2, 0.18, SUITLIT, 0)
+			studs(s * 1.86, 3.9, 0.06, 0.6, 0.6, 1, 2, 0.2, SUITLIT, s)
+			b:box(s * 1.28, 2.96, -0.2, 0.34, 0.46, 0.62, SKIN, 0, 0, s * -20, PLAIN)
+			b:box(s * 1.2, 2.9, -0.56, 0.24, 0.5, 0.2, PALE, 0, 0, 0, PLAIN)
+		end)
+		b.look.height = 7.7
 	end
 	-- For the week's top 10 in money: a fat stack of cash in a top hat
 	function MAKE.topcash(b)

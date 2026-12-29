@@ -50,6 +50,8 @@ export type Race = {
 	best: number, -- studs
 	bestAt: number,
 	caught: number, -- how many times
+	near: boolean, -- he almost had them, and they haven't got away yet
+	closes: number, closeAt: number, -- close calls so far, and when the last one was
 	flungUntil: number,
 	flungTo: number?, -- where they should be when they land
 	safeUntil: number,
@@ -169,7 +171,7 @@ function Race.begin(session: Sessions.Session): boolean
 	local seconds = if first then Config.First.seconds else Config.RaceSeconds
 	local race: Race = {
 		session = session, start = start, seconds = seconds, first = first, missed = false, slowAt = nil, glance = glance, jumpAt = if glance then start + Config.Glance.runs else nil, from = from, pickups = {}, coming = {}, nextPickup = 1, bots = {},
-		hus = Husatron.new(start, Sessions.running(session, true)), guard = Guard.new(from, 0), carry = {}, best = 0, bestAt = start, caught = 0,
+		hus = Husatron.new(start, Sessions.running(session, true)), guard = Guard.new(from, 0), carry = {}, best = 0, bestAt = start, caught = 0, near = false, closes = 0, closeAt = 0,
 		flungUntil = 0, safeUntil = 0, vipUntil = 0, vips = {}, vipTold = 0, swapAt = start, boostUntil = 0, husses = husses, hussSeconds = hussSeconds, hussUntil = 0, sprintUntil = 0, away = false, firstHome = nil, holdId = 0, holdAt = 0, random = random, over = false,
 	}
 	local roll = roller(race)
@@ -291,6 +293,7 @@ local function catch(race: Race, who: number, now: number)
 	if race.glance then
 		race.seconds = now + rules.FlingSeconds + 1 - race.start
 	end
+	race.near = false
 	Husatron.celebrate(race.hus, now)
 	-- The brainrots are gone for good. Nobody gets it.
 	-- Only a Bonk Helmet saves them.
@@ -333,6 +336,39 @@ local function away(race: Race, now: number)
 	Remotes.Race:FireClient(race.session.player, "missed", true, race.seconds)
 end
 
+local function gap(race: Race): number
+	return math.sqrt((race.hus.d - race.guard.d) ^ 2 + (race.hus.x - race.guard.x) ^ 2)
+end
+
+-- He almost had them, and they got away. Pays a little, and gives back how much.
+local function escaped(race: Race, now: number): number
+	local rules = Config.Husatron
+	race.near = false
+	if race.closes >= rules.CloseMost or now < race.closeAt + rules.CloseWait then
+		return 0
+	end
+	race.closes += 1
+	race.closeAt = now
+	local pay = math.max(5, math.floor(Economy.prize(math.max(0, race.guard.d) / Config.StudsPerMeter, 1, Sessions.bonus(race.session)) * rules.ClosePay))
+	Sessions.earn(race.session, pay)
+	return pay
+end
+
+-- A huss right next to him sends him flying the other way
+local function knock(race: Race, now: number)
+	local rules, hus, guard = Config.Husatron, race.hus, race.guard
+	if race.first or race.glance or hus.mode ~= "chase" or hus.target ~= 0 or now < race.vipUntil or gap(race) > rules.HussReach then
+		return
+	end
+	local _, index = Zones.at(math.max(0, guard.d) / Config.StudsPerMeter)
+	local missing = if index > 1 then math.max(0, 1 - Sessions.speed(race.session) / Zones.List[index].speed) else 0
+	local studs = math.max(rules.HussLeast, rules.HussFly * (1 - missing * 1.5))
+	local to = hus.d + (if hus.d > guard.d then studs else -studs)
+	to = math.clamp(to, -rules.StartBehind, Config.TrackMeters * Config.StudsPerMeter)
+	Husatron.fly(hus, now, to - hus.d, true)
+	Remotes.Race:FireClient(race.session.player, "hussed", if race.near then escaped(race, now) else 0)
+end
+
 -- Q: one of their husses
 function Race.huss(session: Sessions.Session)
 	local race = session.race :: Race?
@@ -346,6 +382,8 @@ function Race.huss(session: Sessions.Session)
 		Guard.huss(race.guard)
 		if race.slowAt then -- right in his face
 			away(race, now)
+		else
+			knock(race, now)
 		end
 	end
 end
@@ -732,6 +770,19 @@ local function step(race: Race, now: number, dt: number)
 	Husatron.step(hus, now, dt, runners, #race.bots, now < race.vipUntil and hus.target == 0, function(who)
 		catch(race, who, now)
 	end)
+	if not race.first and not race.glance and hus.mode == "chase" and hus.target == 0 then
+		local far = gap(race)
+		if now < race.vipUntil or now < race.safeUntil then
+			race.near = false
+		elseif far < Config.Husatron.CloseReach then
+			race.near = true
+		elseif race.near and far > Config.Husatron.CloseGone then
+			local pay = escaped(race, now)
+			if pay > 0 then
+				Remotes.Race:FireClient(session.player, "close", pay)
+			end
+		end
+	end
 	snapshot(race)
 end
 

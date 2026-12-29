@@ -23,7 +23,7 @@ local Ask = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Ask") :: Rem
 local PACE = 7 -- studs a second
 local STOPS = 15 -- studs from someone
 local WINDUP, CIRCLES, INTO = 0.5, 0.75, 0.2 -- seconds: before he throws, around you, and into you
-local ARM = 2.6 -- from his shoulder to his hand
+local ARM = 2.2 -- from his shoulder to his hand
 local FARTHEST = 70 -- studs a ball flies. From farther away it starts closer
 local WAY = { Vector3.new(-62, 0, 52), Vector3.new(-54, 0, 84), Vector3.new(-22, 0, 104), Vector3.new(22, 0, 104), Vector3.new(54, 0, 84), Vector3.new(62, 0, 52), Vector3.new(24, 0, 46), Vector3.new(-24, 0, 46) }
 

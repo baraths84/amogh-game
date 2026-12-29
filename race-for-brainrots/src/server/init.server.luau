@@ -240,7 +240,7 @@ local ACTIONS: { [string]: (Sessions.Session, any, any) -> () } = {
 		end
 	end,
 	tip = function(session, name)
-		if name == "race" or name == "far" or name == "heavy" or name == "level" or name == "index" or name == "rebirth" or table.find(Config.Opening, name) then
+		if name == "race" or name == "far" or name == "heavy" or name == "level" or name == "strength" or name == "backpack" or name == "index" or name == "rebirth" or table.find(Config.Opening, name) then
 			session.data.tips[name] = true
 			session.dirty = true
 		end

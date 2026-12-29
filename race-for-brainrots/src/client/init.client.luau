@@ -119,6 +119,56 @@ local function remind(state: State.State, which: string, words: string, goal: st
 	end
 	Hud.goal(goal, true)
 end
+-- After the opening: the rest of what there is, one thing at a time, each when they can use it.
+-- He says it, the arrow leads to the real spot, and it stays until they've done it.
+type Lesson = { id: string, words: string, now: (State.State) -> boolean, done: ((State.State) -> boolean)?, where: ((State.State) -> Vector3?)? }
+local function cheapest(state: State.State): (State.Item?, number)
+	local best: State.Item?, price = nil, math.huge
+	for _, item in state.items do
+		local costs = Economy.levelPrice(item.kind, item.level)
+		if item.slot and costs < price then
+			best, price = item, costs
+		end
+	end
+	return best, price
+end
+local function strengthShop(): Vector3
+	return (Workspace :: any).Map.StrengthShop.Zone.Position
+end
+local LESSONS: { Lesson } = {
+	{ id = "level", words = "Upgrade your brainrots! The orange button next to one levels it up, and it makes more money.", now = function(state)
+		local _, price = cheapest(state)
+		return state.money >= price
+	end, done = function(state)
+		for _, item in state.items do
+			if item.level > 1 then
+				return true
+			end
+		end
+		return false
+	end, where = function(state)
+		local item = cheapest(state)
+		return if item then (Plots.place(state.plot) * CFrame.new(Plots.spot(item.slot :: number).slot)).Position else nil
+	end },
+	{ id = "strength", words = "Now strength! It lets you carry more brainrots without getting slower. Follow the arrow and buy some!", now = function(state)
+		return state.money >= (Economy.upgradePrice("strength", state.strength) or math.huge)
+	end, done = function(state)
+		return state.strength > 0
+	end, where = strengthShop },
+	{ id = "backpack", words = "Get a bigger backpack! Then you can bring home more brainrots from one race.", now = function(state)
+		return state.money >= (Economy.upgradePrice("backpack", state.backpack) or math.huge)
+	end, done = function(state)
+		return state.backpack > 0
+	end, where = strengthShop },
+	{ id = "index", words = "The INDEX on the left shows every brainrot you found. Can you get all of them?", now = function(state)
+		return state.races >= 4
+	end },
+	{ id = "rebirth", words = "You can REBIRTH! You start over, but from now on you earn way more money.", now = function(state)
+		return state.rebirths == 0 and state.money >= Economy.rebirthPrice(0)
+	end },
+}
+local LESSON_SECONDS = 60 -- then he gives up on it
+local lesson: Lesson? = nil
 local function guide()
 	local state = State.now
 	if not state then
@@ -163,6 +213,10 @@ local function guide()
 		else
 			teach("Follow the arrow and walk into the race to get more!")
 		end
+	elseif lesson and lesson.where then
+		Arrow.to(lesson.where(state))
+		Talk.task(lesson.words)
+		Hud.goal(nil)
 	elseif upgrade(state) == "speed" then
 		Arrow.to((Workspace :: any).Map.SpeedShop.Zone.Position)
 		remind(state, "speed", "More speed helps you travel to harder zones and get their brainrots!", "Upgrade your speed!")
@@ -198,34 +252,48 @@ task.spawn(function() -- he walks, so the arrow has to follow him
 		end
 	end
 end)
--- After the opening: a few more things, each one once, when they can use it
-local LESSONS: { { id: string, words: string, now: (State.State) -> boolean } } = {
-	{ id = "level", words = "Got money left? The orange button at each brainrot levels it up, and it makes more!", now = function(state)
-		for _, item in state.items do
-			if state.money >= Economy.levelPrice(item.kind, item.level) then
-				return true
-			end
-		end
-		return false
-	end },
-	{ id = "index", words = "The INDEX on the left shows every brainrot you found. Can you get all of them?", now = function(state)
-		return state.races >= 4
-	end },
-	{ id = "rebirth", words = "You can REBIRTH! You start over, but from now on you earn way more money.", now = function(state)
-		return state.rebirths == 0 and state.money >= Economy.rebirthPrice(0)
-	end },
-}
 task.spawn(function()
+	local tip = Remotes:WaitForChild("Ask") :: RemoteEvent
+	local rest, shown = 6, 0 -- seconds until the next one, and how long this one has been there
 	while true do
-		task.wait(12)
+		task.wait(1)
 		local state = State.now
-		if state and state.tips.prizes and not Opening.busy and not Opening.after and not player:GetAttribute("Racing") and #state.holding == 0 and not Panels.opened() and not Talk.talking() then
-			for _, lesson in LESSONS do
-				if not state.tips[lesson.id] and lesson.now(state) then
-					Talk.say(lesson.words, 8);
-					(Remotes:WaitForChild("Ask") :: RemoteEvent):FireServer("tip", lesson.id)
-					break
+		local home = state ~= nil and state.tips.prizes == true and not Opening.busy and not Opening.after and not player:GetAttribute("Racing") and not player:GetAttribute("Trained") and #state.holding == 0 and not EggView.where and not (new(state) and VoltView.owes(state))
+		local now = lesson
+		if not state or not home then
+			continue
+		elseif now then
+			shown += 1
+			if (now.done and now.done(state)) or shown > LESSON_SECONDS then
+				tip:FireServer("tip", now.id)
+				state.tips[now.id] = true -- the server's own word for it comes a moment later
+				lesson, rest = nil, 6
+				Talk.task(nil)
+				guide()
+			end
+			continue
+		end
+		rest -= 1
+		if rest > 0 or Panels.opened() or Talk.talking() then
+			continue
+		end
+		for _, one in LESSONS do
+			if state.tips[one.id] then
+				continue
+			elseif one.done and one.done(state) then -- found it by themselves
+				tip:FireServer("tip", one.id)
+				state.tips[one.id] = true
+			elseif one.now(state) then
+				if one.where then
+					lesson, shown = one, 0
+					guide()
+				else
+					Talk.say(one.words, 8)
+					tip:FireServer("tip", one.id)
+					state.tips[one.id] = true
+					rest = 14
 				end
+				break
 			end
 		end
 	end

@@ -2,6 +2,7 @@
 -- The tutorial's speech box at the bottom of the screen: Don Voltino on the left, his name on a
 -- dark tag, and what he says in a light bubble. One short line at a time.
 -- task is what to do now and stays until it's done. say is on top of it for a few seconds.
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Hud = require(script.Parent.Hud)
@@ -10,8 +11,9 @@ local Rig = require(script.Parent.Rig)
 local Runner = require(script.Parent.Runner)
 local Ui = require(script.Parent.Ui)
 
+local player = Players.LocalPlayer
 local LETTERS = 45 -- a second
-local LOW, HIGH = -14, -158 -- from the bottom: normally, and in a race over what you carry
+local LOW, HIGH = -14, -158 -- from the bottom: normally, and over what you carry in a race or the buttons of the court
 local NAVY, STEEL, LIGHT = Color3.fromRGB(20, 26, 56), Color3.fromRGB(62, 82, 116), Color3.fromRGB(238, 241, 250)
 local DOTS = Color3.fromRGB(196, 205, 226)
 
@@ -81,7 +83,7 @@ local function build()
 	view.ZIndex = 8
 	local camera = view.CurrentCamera :: Camera
 	-- Closer, from the front: he is cut off at the box
-	camera.CFrame = CFrame.lookAt(Vector3.new(3.2, 4.4, -11.5), Vector3.new(0, 3.3, 0))
+	camera.CFrame = CFrame.lookAt(Vector3.new(-3.6, 6.3, -10), Vector3.new(0, 5.35, 0))
 end
 
 -- What to do now, or nil. It stays.
@@ -117,17 +119,19 @@ function Talk.start()
 			shown = words
 			box.Visible = words ~= nil
 		end
+		local high = Runner.racing or player:GetAttribute("Trained") ~= nil
+		Hud.lift(if not words then -170 elseif high then -352 else -208)
 		if not words then
 			return
 		end
-		box.Position = UDim2.new(0.5, 40, 1, if Runner.racing then HIGH else LOW)
+		box.Position = UDim2.new(0.5, 40, 1, if high then HIGH else LOW)
 		local letters = math.floor((now - since) * LETTERS)
 		local busy = letters < #words
 		label.MaxVisibleGraphemes = if busy then letters else -1
 		local wave = math.sin(now * (if busy then 13 else 2.5))
 		Rig.pose(rig, CFrame.new(), {
 			body = CFrame.new(0, if busy then math.abs(wave) * 0.12 else 0, 0) * CFrame.Angles(0, 0, wave * (if busy then 0.03 else 0.015)),
-			armL = CFrame.Angles(1.1, 0, -0.5 - wave * (if busy then 0.16 else 0.04)), -- the hand towards what he says
+			armL = if busy then CFrame.Angles(1 + wave * 0.12, 0, -0.35 - wave * 0.12) else nil, -- one hand talks along
 		})
 	end)
 end
