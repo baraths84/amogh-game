@@ -147,7 +147,7 @@ def _bake(P,M,px,fi,V3):
                 if u>-.03 and v>-.03 and w>-.03:
                     for k in range(3): P[y,x,k]=w*V3[t[0],k]+u*V3[t[1],k]+v*V3[t[2],k]
                     M[y,x]=True
-def build(name,parts,tris=6000,res=170,tex=1024,out='.'):
+def build(name,parts,tris=5000,res=170,tex=1024,out='.'):
     draft=bool(os.environ.get('DRAFT'))
     if draft: res,tex=110,400
     fs=[p[0] for p in parts]
@@ -197,4 +197,4 @@ def build(name,parts,tris=6000,res=170,tex=1024,out='.'):
     uv2=uv*(tex-1)/tex+.5/tex;uv2[:,1]=1-uv2[:,1]
     mat=trimesh.visual.material.PBRMaterial(baseColorTexture=im,metallicFactor=0,roughnessFactor=.55)
     m=trimesh.Trimesh(V3,fi,vertex_normals=N3,visual=trimesh.visual.TextureVisuals(uv=uv2,material=mat),process=False)
-    m.export(out+'/'+name+'.glb');print(name,len(fi),'triangles',flush=True)
+    im2=io.BytesIO();im.save(im2,'JPEG',quality=90);im2.seek(0);mat.baseColorTexture=Image.open(im2);m.export(out+'/'+name+'.glb');print(name,len(fi),'triangles',flush=True)

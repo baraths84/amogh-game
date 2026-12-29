@@ -41,9 +41,9 @@ def llamahead(F,face,c,glass=True,ban=True):
         for s in(-1,1): o+=eye(hit(hd,s*.12,.05,3,back=-.03),.06,(s*.5,.05,1),(40,24,16),1.)
     return place(o,c)
 def woolly(a,b,k=11.): 
-    B_=M(a,b,8);return lambda p,n:B_(p,n)*(.86+.2*step(.25,.6,noise(p*k)))[...,None]
+    B_=M(a,b,8);return lambda p,n:B_(p,n)*(.8+.3*step(.2,.75,fbm(p*k*1.6,2)))[...,None]
 def alpaca(): # popsicle
-    F=woolly((222,184,150),(255,236,214));o,b=quad(F,.42,(.4,.4,.52),[(0,.85,.3),(0,1.25,.4),(0,1.55,.42)],[.3,.24,.22],legr=.12,foot=HO,hoof=.09,lx=.2);cu=join(.04,b,*[ell((.4*sin(i*2.4)*sin(.6+(i%5)*.35),.72+.36*cos(.6+(i%5)*.35),-.05+.5*cos(i*2.4)*sin(.6+(i%5)*.35)),.13) for i in range(20)]);o[0]=(cu,F)
+    F=woolly((222,184,150),(255,236,214));o,b=quad(F,.42,(.4,.4,.52),[(0,.85,.3),(0,1.25,.4),(0,1.55,.42)],[.3,.24,.22],legr=.12,foot=HO,hoof=.09,lx=.2)
     return o+llamahead(F,M((236,206,178),(255,240,224)),(0,1.72,.46))+[(ell((0,.82,-.6),(.13,.13,.12)),F)]
 def llama(): # yeti: a snowy llama in a knitted scarf and pompom hat
     F=woolly((198,214,236),(255,255,255));o,b=quad(F,.55,(.42,.42,.58),[(0,1.0,.34),(0,1.4,.46),(0,1.66,.48)],[.3,.22,.2],legr=.13,foot=M((60,70,96),(130,144,176)),hoof=.12,lx=.23)
@@ -53,7 +53,7 @@ def llama(): # yeti: a snowy llama in a knitted scarf and pompom hat
     hat=join(.02,lathe([(0,0),(.25,0),(.22,.16),(.1,.29),(0,.3)],.04,(0,1.94,.48),rot(-8,0,0)));return o+h+[(sc,st),(hat,st),(join(.0,ring((0,1.97,.48),.23,.055,rot(-8,0,0)),ell((0,2.27,.44),.095)),woolly((210,220,240),(255,255,255),26))]
 def cactuspaint(a=(24,104,40),b=(110,206,86),cx=0,cz=0,n_=14):
     B_=M(a,b,5);return lambda p,n:B_(p,n)*(.72+.36*step(-.7,.7,cos(np.arctan2(X(p)-cx,Z(p)-cz)*n_)))[...,None]
-def spines(f,pts,L=.055,r=.009): 
+def spines(f,pts,L=.075,r=.015): 
     o=[]
     for q in pts:
         u=nor(f,q);o.append(cone(V(*q)-u*.01,V(*q)+u*L,r,.003))
@@ -90,7 +90,7 @@ def elephant(): # dodo
 def cactusphant(): # mammoth
     G=lambda p,n:M((22,96,36),(104,196,78),5)(p,n)*(.7+.38*step(-.7,.7,sin(np.arctan2(Y(p)-.95,X(p))*15)))[...,None];o,b=quad(G,.55,(.48,.48,.66),legr=.17,zz=(.32,-.46),lx=.28)
     F=lambda p,n:mix(rgb(128,92,60),rgb(206,166,122),step(-.6,.9,n[...,1])+.35*(fbm(p*6)-.4));o.append((join(0,*[ell((s*.29,.05,z+.06),(.19,.055,.21)) for s in(-1,1) for z in(.32,-.46)]),F));cz=join(.05,tube([(.2,1.2,-.3),(.26,1.55,-.3),(.24,1.75,-.3)],[.13,.13,.1]),tube([(-.22,1.2,-.1),(-.28,1.45,-.12)],[.11,.1]));o.append((cz,cactuspaint(cx=.0,n_=12)))
-    return o+[spines(b,scatter(b,120,(0,.9,-.05),1.7,-.35),.07,.011)]+place(elephanthead(F,M((214,150,130),(246,200,180))),(0,1.36,.52))+flower((.24,1.86,-.3),1.5)+flower((-.28,1.56,-.12),1.3)+flower((.02,1.42,-.05),1.3)
+    return o+[spines(b,scatter(b,120,(0,.9,-.05),1.7,-.35),.09,.018)]+place(elephanthead(F,M((214,150,130),(246,200,180))),(0,1.36,.52))+flower((.24,1.86,-.3),1.5)+flower((-.28,1.56,-.12),1.3)+flower((.02,1.42,-.05),1.3)
 def holo(a=(150,232,255),b=(16,84,226)): return lambda p,n:mix(mix(rgb(*a),rgb(*b),step(.05,.85,np.abs(n[...,2])*.8+np.abs(n[...,1])*.2)),rgb(*a),step(.86,.95,sin(Y(p)*64))*.45)
 def holophant(): # vacuum
     F=holo();o,b=quad(F,.5,(.46,.46,.62),legr=.16,zz=(.32,-.44),lx=.28);h=elephanthead(F,holo((190,244,255),(60,130,250)),up=1);h=[(f,(holo((230,250,255),(120,200,255)) if i==2 else c)) for i,(f,c) in enumerate(h)]
@@ -143,7 +143,7 @@ def crocplane(): # whale
     F=over(crocskin((52,72,66),(150,176,160)),lambda p,n:step(-.1,-.25,Z(p)),over(metal((86,96,104),(196,210,206)),lambda p,n:np.maximum(step(.012,.004,np.abs(((Z(p)*4)%1)-.5)/4),step(.012,.004,np.abs(Y(p)-1.0))),(44,54,60)));Be=M((196,200,160),(244,246,214));b=join(.12,tube([(0,1.0,-1.15),(0,1.0,-.6),(0,1.0,.2),(0,1.05,.5)],[.12,.27,.32,.27]))
     S=over(metal((86,96,104),(200,212,208)),lambda p,n:step(.014,.005,np.abs(np.abs(X(p))-.62)),(44,54,60));w=join(.03,*[poly([(0,.26),(s*1.18,-.06),(s*1.24,-.26),(s*1.1,-.28),(0,-.2)][::s],-.035,.035,.03,rot(-90,0,0),(0,.96,-.05)) for s in(-1,1)],*[poly([(0,.12),(s*.5,-.06),(s*.52,-.18),(0,-.14)][::s],-.028,.028,.024,rot(-90,0,0),(0,1.05,-1.0)) for s in(-1,1)]);tl=fin([(.16,0),(-.1,.5),(-.26,.5),(-.18,0)],(0,1.1,-.95),.03,None,.026)
     st=over(S,lambda p,n:np.maximum(step(.012,.004,np.abs(np.hypot(np.abs(X(p))-.84,Z(p)+.14)-.1)),step(.09,.08,np.hypot(np.abs(X(p))-.84,Z(p)+.14))*.9)*step(.3,.6,np.abs(n[...,1])),(230,120,30))
-    o=[(b,F),(w,st),(tl,over(S,lambda p,n:step(1.38,1.42,Y(p)),(230,120,30)))]+place(crochead(crocskin((52,72,66),(150,176,160)),Be,1.),(0,1.1,.55),None,1.)
+    o=[(b,F),(w,st),(tl,over(S,lambda p,n:step(1.38,1.42,Y(p)),(230,120,30)))]+place(crochead(crocskin((52,72,66),(150,176,160)),Be,.45),(0,1.1,.5),None,1.)
     P=[]
     for s in(-1,1):
         c=V(s*.62,.86,.12);o.append((lathe([(0,-.22),(.1,-.18),(.13,.0),(.12,.2),(0,.24)],.03,c,rot(90,0,0)),metal()));o.append((join(.01,ell(c+V(0,0,.27),(.05,.05,.07)),*[ell(c+rot(0,0,a)@V(0,.17,.27),(.035,.17,.012),rot(0,28,a)) for a in(20,140,260)]),M((130,60,20),(236,150,60))))
