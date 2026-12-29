@@ -17,6 +17,7 @@ local Zones = require(Shared:WaitForChild("Zones"))
 local Arrow = require(script.Parent.Arrow)
 local Displays = require(script.Parent.Displays)
 local Friends = require(script.Parent.Friends)
+local Hands = require(script.Parent.Hands)
 local Hud = require(script.Parent.Hud)
 local Panels = require(script.Parent.Panels)
 local Storms = require(Shared:WaitForChild("Storms"))
@@ -57,6 +58,8 @@ local kinds: { [number]: string } = {} -- what each pickup was, also after it's 
 local bots: { Bot } = {}
 local folder: Folder
 local mine: Stack.Stack
+local PALMS = 1.35 -- how far the hands are over the top of a head
+local grabbedAt: Vector3? = nil -- where the next one on the pile comes from
 local carry: { string } = {}
 local best = 0
 local hus: { rig: Rig.Rig, move: Mover, mode: string, since: number, speed: number, phase: number, beat: number, face: number, bubble: TextLabel, gui: BillboardGui, swingAt: number }? = nil
@@ -231,18 +234,23 @@ local function drawBot(bot: Bot, dt: number, time: number)
 		if bot.track then
 			bot.track:AdjustSpeed(if bot.state == 1 and not arc then math.clamp(speed / 16, 0, 2.6) else 0)
 		end
-		top = at * CFrame.new(0, bot.feet + 2.3, 0) * turn
+		Hands.hold(avatar, #bot.stack.rigs > 0)
+		top = at * CFrame.new(0, bot.feet + 2.1 + PALMS, 0) * turn
 	elseif rig then
-		Rig.pose(rig, at * CFrame.new(0, if arc then 3 else 0, 0) * turn, Rig.run(bot.phase, math.clamp(speed / 20, 0, 1)))
-		top = at * CFrame.new(0, 5.4, 0) * turn
+		local pose = Rig.run(bot.phase, math.clamp(speed / 20, 0, 1))
+		if #bot.stack.rigs > 0 then
+			pose.armL, pose.armR = CFrame.Angles(0, 0, -2.95), CFrame.Angles(0, 0, 2.95)
+		end
+		Rig.pose(rig, at * CFrame.new(0, if arc then 3 else 0, 0) * turn, pose)
+		top = at * CFrame.new(0, 5.4 + PALMS * 0.2, 0) * turn
 	else
 		top = at
 	end
-	Stack.place(bot.stack, top, time, 1)
+	Stack.place(bot.stack, top, time, dt)
 	if bot.tag then -- the name goes above the pile
-		local pile = 0
-		for _, one in bot.stack.rigs do
-			pile += one.height * 0.9
+		local pile = Stack.height(bot.stack)
+		if pile > 0 then
+			pile += PALMS
 		end
 		bot.tag.StudsOffsetWorldSpace = Vector3.new(0, (if bot.avatar then 2.6 else 7) + pile, 0)
 	end
@@ -489,7 +497,8 @@ end
 local function setCarry(list: { string })
 	carry = list
 	Runner.weigh(list)
-	Stack.set(mine, list)
+	Stack.set(mine, list, if #list > #mine.rigs then grabbedAt else nil)
+	grabbedAt = nil
 	local state = State.now
 	Hud.carry(list, if state then state.capacity else Config.StartBackpack)
 end
@@ -750,11 +759,12 @@ function EVENTS.took(by: number, id: number)
 		pop(Vector3.new(one.x, 3, -one.d), color, if by == 0 then 10 else 4)
 	end
 	if by == 0 then
+		grabbedAt = Vector3.new(one.x, 0.5, -one.d)
 		Sounds.play("Grab", 1, 1 + #carry * 0.08)
 		words(Vector3.new(one.x, 6, -one.d), Brainrots.ById[one.kind].name, color, 2.4)
 	elseif bots[by] then
 		table.insert(bots[by].carry, one.kind)
-		Stack.set(bots[by].stack, bots[by].carry)
+		Stack.set(bots[by].stack, bots[by].carry, Vector3.new(one.x, 0.5, -one.d))
 	end
 	hidePickup(one)
 	pickups[id] = nil
@@ -1082,7 +1092,18 @@ function RaceView.begin()
 	folder = Instance.new("Folder")
 	folder.Name = "Race"
 	folder.Parent = Workspace
-	mine = Stack.new(3, 10, "MyPile");
+	Hands.start()
+	mine = Stack.new(3, 10, "MyPile")
+	mine.landed = function() -- it's on the pile: the arms give, and there's a little burst of its color
+		local character = Players.LocalPlayer.Character
+		local top = mine.rigs[#mine.rigs]
+		if character and top then
+			Hands.push(character)
+			local one = Brainrots.ById[mine.kinds[#mine.kinds]]
+			pop(top.spot.Position + Vector3.new(0, 1, 0), Brainrots.RarityById[one.rarity].color, 12)
+			Sounds.play("Pop", 0.6, 0.9 + #mine.rigs * 0.1)
+		end
+	end;
 	(Remotes:WaitForChild("Race") :: RemoteEvent).OnClientEvent:Connect(function(what: string, ...: any)
 		local act = EVENTS[what]
 		if act then
@@ -1095,8 +1116,13 @@ function RaceView.begin()
 		slowFrame()
 		local character = Players.LocalPlayer.Character
 		local head = character and character:FindFirstChild("Head") :: BasePart?
-		if head and #mine.rigs > 0 then
-			Stack.place(mine, head.CFrame * CFrame.new(0, head.Size.Y / 2 + 0.35, 0), os.clock(), if Runner.racing then 1.6 else 1)
+		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if character then
+			Hands.hold(character, #mine.rigs > 0)
+		end
+		if head and root and #mine.rigs > 0 then -- turned like the body, because heads nod
+			local up = head.Position + root.CFrame.UpVector * (head.Size.Y / 2 + PALMS)
+			Stack.place(mine, CFrame.new(up) * root.CFrame.Rotation, os.clock(), dt)
 		end
 	end))
 	-- Someone who left during a race and came back still carries what they won

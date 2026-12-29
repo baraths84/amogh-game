@@ -110,6 +110,7 @@ cf.__index = function(self, key)
 	if key == "LookVector" then return Vector3.new(-self.r[3], -self.r[6], -self.r[9]) end
 	if key == "Rotation" then return cframe(Vector3.zero, self.r) end
 	if key == "VectorToWorldSpace" then return function(a, v) return rotate(a.r, v) end end
+	if key == "VectorToObjectSpace" then return function(a, v) return rotate(a:Inverse().r, v) end end
 	if key == "PointToObjectSpace" then return function(a, v) return (a:Inverse() * CFrame.new(v)).Position end end
 	if key == "PointToWorldSpace" then return function(a, v) return (a * CFrame.new(v)).Position end end
 	if key == "Inverse" then

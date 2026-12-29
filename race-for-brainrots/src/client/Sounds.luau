@@ -15,6 +15,7 @@ end
 local KITS: { [string]: { Layer } } = {
 	Click = { layer("switch", "action_footsteps_plastic", 0.35, 1.3, -6, 0) },
 	Grab = { layer("snap", "action_jump_land", 0.35, 1.25, 0, 0), layer("bass", "action_jump_land", 0.4, 1.3, 4, -12) },
+	Pop = { layer("snap", "action_jump_land", 0.4, 1.7, -4, 2), layer("switch", "action_footsteps_plastic", 0.3, 1.1, 2, 0) },
 	Cash = { layer("unsheath", "action_jump_land", 0.22, 1.9, -24, 2), layer("switch", "action_footsteps_plastic", 0.3, 1.8, -8, 2) },
 	Win = { layer("bass", "action_jump_land", 0.6, 0.9, 6, -10), layer("unsheath", "action_jump_land", 0.24, 1.4, -24, 0) },
 	Bad = { layer("bass", "action_jump_land", 0.5, 0.55, 6, -20) },
