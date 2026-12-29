@@ -114,6 +114,6 @@ def pizza():
             return mix(c,rgb(246,248,252),step(.022,.012,np.abs((q[...,2]+q[...,1]*.5+.02)))*step(.4,.7,np.abs(n@T)[...,0]))
         out+=[(up,shoe),(sole,flat((244,244,248),.02)),(lace,flat((250,250,252),.02))]
     return out
-B={'frog':(frog,{}),'octo':(octo,{'lo':(-1.35,-.05,-1.35),'hi':(1.35,2.2,1.35)}),'capy':(capy,{'lo':(-.75,-.05,-1.25),'hi':(.75,2.5,1.25)}),'pizza':(pizza,{'lo':(-1.2,-.05,-.5),'hi':(1.25,2.2,.6),'res':190})}
+B={'frog':(frog,{}),'octo':(octo,{}),'capy':(capy,{}),'pizza':(pizza,{})}
 if __name__=='__main__':
-    for k in sys.argv[1:] or B: f,o=B[k];build(k,f(),**o)
+    for k in sys.argv[1:] or B: f,o=B[k];build(k,f(),out='/tmp/sm',**o)
