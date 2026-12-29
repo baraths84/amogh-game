@@ -1328,6 +1328,116 @@ return function(MAKE: { [string]: (any) -> () })
 		end
 		b.look.height = 4.6
 	end
+	function MAKE.sign_sandy(b) -- a cactus in the sand
+		b:ball(0, 0.3, 0, 4.6, 1.4, 2.4, rgb(240, 204, 128))
+		b:post(0, 2.2, 0, 1.1, 3.4, rgb(94, 176, 84))
+		b:ball(0, 3.9, 0, 1.1, 1.1, 1.1, rgb(94, 176, 84))
+		for _, s in { -1, 1 } do
+			b:post(s * 0.95, 2 + s * 0.3, 0, 0.7, 1.1, rgb(94, 176, 84), 0, 90)
+			b:post(s * 1.4, 2.6 + s * 0.3, 0, 0.7, 1.3, rgb(94, 176, 84))
+			b:ball(s * 1.4, 3.25 + s * 0.3, 0, 0.7, 0.7, 0.7, rgb(94, 176, 84))
+		end
+		b.look.height = 4.6
+	end
+	function MAKE.sign_foggy(b) -- clouds on the ground
+		for i, at: any in { { -1, 1.2, 2.2 }, { 1, 1.2, 2.2 }, { 0, 2.2, 2.6 }, { 0.2, 0.9, 2 } } do
+			b:ball(at[1], at[2] + 0.4, 0, at[3], at[3] * 0.8, 1.8, if i % 2 == 0 then rgb(236, 241, 250) else rgb(206, 216, 232))
+		end
+		for i = 0, 1 do
+			b:box(if i == 0 then -0.3 else 0.4, 0.3 - i * 0.5 + 0.5, -1, 3.4, 0.3, 0.3, rgb(170, 184, 206))
+		end
+		b.look.height = 3.8
+	end
+	function MAKE.sign_slimy(b) -- a drop of slime with eyes
+		b:ball(0, 1.5, 0, 3.4, 3, 2.4, rgb(112, 220, 60))
+		for i = 0, 3 do
+			b:post(0, 2.5 + i * 0.5, 0, 2.3 - i * 0.6, 0.52, rgb(112, 220, 60))
+		end
+		b:eyes(1.8, -1.15, 1.3, 0.8)
+		b.look.height = 4.5
+	end
+	function MAKE.sign_bubbly(b) -- bubbles
+		for _, at: any in { { -0.6, 1.6, 2.8 }, { 1.4, 3, 1.6 }, { -1.4, 3.8, 1.1 }, { 1.3, 1, 1 } } do
+			b:ball(at[1], at[2], 0, at[3], at[3], at[3], rgb(150, 226, 255))
+			b:ball(at[1] - at[3] * 0.18, at[2] + at[3] * 0.2, -at[3] * 0.44, at[3] * 0.3, at[3] * 0.24, at[3] * 0.12, WHITE)
+		end
+		b.look.height = 4.5
+	end
+	function MAKE.sign_sugary(b) -- a wrapped candy
+		b:ball(0, 2.3, 0, 2.6, 2.6, 2.4, rgb(255, 92, 150))
+		b:box(0, 2.3, -0.2, 0.5, 2.55, 2.3, WHITE, 0, 0, 24)
+		for _, s in { -1, 1 } do
+			for i = -1, 1 do
+				b:box(s * 1.8, 2.3 + i * 0.5, 0, 1.3, 0.55, 0.4, if i == 0 then WHITE else rgb(255, 150, 190), 0, 0, s * i * 32)
+			end
+		end
+		b.look.height = 4.4
+	end
+	function MAKE.sign_blossom(b) -- a flower
+		for i = 0, 4 do
+			local a = i * math.pi * 0.4 + 0.3
+			b:ball(math.cos(a) * 1.25, 2.3 + math.sin(a) * 1.25, 0, 1.9, 1.9, 0.9, rgb(255, 150, 196))
+		end
+		b:ball(0, 2.3, -0.4, 1.4, 1.4, 0.8, rgb(255, 220, 90))
+		b.look.height = 4.6
+	end
+	function MAKE.sign_charged(b) -- a bolt under a cloud
+		for i, at: any in { { -1, 3.4, 2 }, { 1, 3.4, 2 }, { 0, 3.9, 2.4 } } do
+			b:ball(at[1], at[2], 0.2, at[3], at[3] * 0.8, 1.6, if i == 3 then rgb(120, 134, 164) else rgb(98, 112, 142))
+		end
+		b:box(0.35, 2.4, -0.6, 0.7, 1.7, 0.5, rgb(255, 226, 60), 0, 0, -24)
+		b:box(0, 1.6, -0.6, 1.5, 0.5, 0.5, rgb(255, 226, 60), 0, 0, 14)
+		b:box(-0.35, 0.8, -0.6, 0.55, 1.7, 0.5, rgb(255, 226, 60), 0, 0, -24)
+		b.look.height = 4.8
+	end
+	function MAKE.sign_prisma(b) -- a rainbow
+		for i, color in { rgb(255, 92, 92), rgb(255, 176, 62), rgb(255, 230, 84), rgb(110, 224, 100), rgb(90, 176, 255) } do
+			for k = 0, 10 do
+				local a, out = math.rad(k * 18), 2.6 - i * 0.36
+				b:box(math.cos(a) * out, 1 + math.sin(a) * out, 0, 0.38, out * 0.36, 0.7, color, 0, 0, k * 18)
+			end
+		end
+		for _, s in { -1, 1 } do
+			b:ball(s * 1.8, 0.9, -0.3, 1.8, 1.3, 1.3, WHITE)
+		end
+		b.look.height = 3.9
+	end
+	function MAKE.sign_golden(b) -- a pile of coins
+		for i, at: any in { { -1, 0.5 }, { 1, 0.5 }, { -1, 1.1 }, { 1, 1.1 }, { 1, 1.7 } } do
+			b:post(at[1], at[2], 0, 1.9, 0.5, if i % 2 == 0 then rgb(255, 224, 104) else rgb(246, 186, 40))
+		end
+		b:disc(-0.4, 3, -0.3, 2.5, 0.5, rgb(255, 206, 60))
+		b:disc(-0.4, 3, -0.45, 1.8, 0.4, rgb(255, 234, 140))
+		b.look.height = 4.4
+	end
+	function MAKE.sign_shadow(b) -- the moon in front of the sun
+		b:disc(0, 2.3, 0.3, 4.4, 0.4, rgb(255, 204, 110))
+		b:disc(0, 2.3, 0, 3.6, 0.6, rgb(48, 38, 74))
+		b.look.height = 4.6
+	end
+	function MAKE.sign_aurora(b) -- waves of light
+		for i = 0, 6 do
+			b:box((i - 3) * 0.66, 2.5 + math.sin(i * 0.95) * 0.5, 0, 0.7, 2.9, 0.4, rgb(90, 250, 190):Lerp(rgb(170, 110, 255), i / 6))
+		end
+		b.look.height = 4.6
+	end
+	function MAKE.sign_ghostly(b) -- a ghost
+		b:ball(0, 2.9, 0, 3, 3, 2.2, WHITE)
+		b:add("Cylinder", 0, 1.8, 0.35, 2.2, 2.95, 2.2, WHITE, 0, 0, 90)
+		for i = -1, 1 do
+			b:ball(i, 0.7, 0, 1, 1, 1.4, WHITE)
+		end
+		b:eyes(2.9, -1.05, 1.2, 0.7)
+		b.look.height = 4.5
+	end
+	function MAKE.sign_void(b) -- a black hole
+		b:ball(0, 2.3, 0, 2.6, 2.6, 2.6, rgb(20, 10, 36))
+		for i = 0, 17 do
+			local a = i * 0.349
+			b:ball(math.cos(a) * 2.2, 2.3 + math.sin(a) * 0.6 + math.cos(a) * 0.5, math.sin(a) * -2, 0.62, 0.36, 0.62, if i % 3 == 0 then rgb(255, 200, 250) else rgb(190, 90, 255))
+		end
+		b.look.height = 4.4
+	end
 	-- The pictures of the aura sparks: a bolt with pieces around it
 	for _, aura in Auras.List do
 		MAKE["aura_" .. aura.id] = function(b)

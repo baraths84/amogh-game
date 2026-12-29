@@ -15,6 +15,9 @@ local MODELS = {
 	soaked = "sign_soaked", windy = "sign_windy", frozen = "sign_frozen", lava = "sign_lava", cosmic = "sign_cosmic", huss = "bonkbat", lock = "sign_lock", check = "sign_check", skin_party = "gift", mystery = "gift",
 	g_bats = "rainbow", g_row = "husatron", g_snake = "rainbow", g_memory = "gift", g_whack = "husatron",
 } :: { [string]: string }
+for _, id in { "sandy", "foggy", "slimy", "bubbly", "sugary", "blossom", "charged", "prisma", "golden", "shadow", "aurora", "ghostly", "void" } do
+	MODELS[id] = "sign_" .. id -- not on a sheet yet
+end
 
 local places: { [string]: { sheet: number, at: Vector2 } } = {}
 for sheet, names in SHEETS do

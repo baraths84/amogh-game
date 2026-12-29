@@ -270,7 +270,7 @@ local function buildIndex()
 			for i, storm in Storms.List do
 				local state = State.now
 				local got = state ~= nil and state.found[`{one.id}+{storm.id}`] == true
-				local dot = Ui.box(`Dot_{storm.id}`, UDim2.fromOffset(10, 10 + (i - 1) * 20), UDim2.fromOffset(14, 14), Vector2.zero, if got then storm.color else Ui.Ink, box, 7)
+				local dot = Ui.box(`Dot_{storm.id}`, if i <= 10 then UDim2.fromOffset(9, 9 + (i - 1) * 16) else UDim2.new(1, -21, 0, 9 + (i - 11) * 16), UDim2.fromOffset(12, 12), Vector2.zero, if got then storm.color else Ui.Ink, box, 7)
 				dot.BackgroundTransparency = if got then 0 else 0.55
 			end
 		end

@@ -224,7 +224,7 @@ function Sessions.give(session: Session, kind: string, itsLevel: number?): Data.
 		Sessions.earn(session, (if swap and worst then Economy.earns(worst.kind, worst.level) else earns) * Config.SellSeconds)
 		Sessions.note(session.player, `Storage is full, so {Brainrots.ById[if swap and worst then worst.kind else kind].name} was sold`, "info")
 		if not swap then
-			data.found[kind], data.found[Storms.split(kind)] = true, true
+			data.found[Storms.bare(kind)], data.found[Storms.split(kind)] = true, true
 			return nil
 		end
 		Sessions.take(session, (worst :: Data.Item).id)
@@ -233,7 +233,7 @@ function Sessions.give(session: Session, kind: string, itsLevel: number?): Data.
 	data.nextId += 1
 	table.insert(data.items, item)
 	if not limited then
-		data.found[kind], data.found[Storms.split(kind)] = true, true
+		data.found[Storms.bare(kind)], data.found[Storms.split(kind)] = true, true
 	end
 	local slot = Sessions.freeSlot(session)
 	if not slot then

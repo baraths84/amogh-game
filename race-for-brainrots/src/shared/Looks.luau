@@ -1526,6 +1526,134 @@ local MUTATE: { [string]: (Builder, number, number, number) -> () } = {
 			b:box(math.cos(a) * w * 0.55, h * (0.2 + (i * 5 % 9) / 10), math.sin(a) * d * 0.6 - 0.2, 0.28, 0.28, 0.28, if i % 2 == 0 then YELLOW else rgb(150, 230, 255), 45, 0, 45, "Neon")
 		end
 	end,
+	sandy = function(b, w, h, d)
+		paint(b, rgb(226, 182, 104), 0.68)
+		for i, one in { { 0, 0, 1.25 }, { -0.42, -0.25, 0.7 }, { 0.44, 0.1, 0.8 } } do -- it stands in a heap of sand
+			b:ball(one[1] * w, 0.12, one[2] * d, w * one[3], 0.5 + i * 0.14, d * one[3] + 0.8, if i == 1 then rgb(238, 204, 136) else rgb(222, 180, 108))
+		end
+		b:ball(w * 0.14, h * 1.01, 0, w * 0.4, 0.4, d * 0.5, rgb(238, 204, 136))
+	end,
+	foggy = function(b, w, h, d)
+		paint(b, rgb(196, 206, 224), 0.62)
+		for i, one in { { -0.45, 0.16, -0.4 }, { 0.42, 0.24, -0.3 }, { -0.5, 0.62, 0.2 }, { 0.5, 0.7, 0.1 }, { 0, 0.08, 0.5 } } do
+			b:add("Ball", one[1] * w, one[2] * h, one[3] * d, w * 0.6, 0.7 + i % 2 * 0.3, d * 0.6 + 0.5, WHITE, 0, 0, 0, "SmoothPlastic", 0.45)
+		end
+	end,
+	slimy = function(b, w, h, d)
+		local GOO = rgb(112, 220, 60)
+		paint(b, GOO, 0.7)
+		b:ball(0, 0.12, 0, w * 1.25, 0.3, d * 1.4 + 0.8, GOO)
+		b:ball(0, h * 0.97, 0, w * 0.66, h * 0.13, d * 0.8 + 0.3, GOO)
+		for i, one in { { -0.27, 0.86, 0.3 }, { -0.08, 0.9, 0.2 }, { 0.14, 0.84, 0.36 }, { 0.3, 0.9, 0.2 } } do -- drips
+			b:ball(one[1] * w, h * one[2], -d * 0.42, 0.26, h * one[3], 0.26, if i % 2 == 0 then rgb(150, 244, 90) else GOO)
+		end
+	end,
+	bubbly = function(b, w, h, d)
+		paint(b, rgb(120, 220, 250), 0.6)
+		for i = 0, 7 do
+			local a, big = i * 2.4, 0.4 + i % 3 * 0.26
+			local x, y, z = math.cos(a) * w * 0.55, h * (0.1 + (i * 3 % 8) / 7.5), math.sin(a) * d * 0.55 - 0.2
+			b:add("Ball", x, y, z, big, big, big, rgb(206, 246, 255), 0, 0, 0, "SmoothPlastic", 0.35)
+			b:ball(x - big * 0.16, y + big * 0.2, z - big * 0.4, big * 0.22, big * 0.22, big * 0.12, WHITE)
+		end
+	end,
+	sugary = function(b, w, h, d)
+		paint(b, rgb(255, 150, 212), 0.62)
+		local colors = { rgb(255, 92, 130), rgb(255, 214, 80), rgb(110, 210, 255), rgb(140, 230, 110), WHITE }
+		for i = 0, 11 do -- sprinkles
+			local a = i * 2.4
+			b:box(math.cos(a) * w * 0.52, h * (0.12 + (i * 5 % 12) / 13), math.sin(a) * d * 0.5 - 0.15, 0.14, 0.42, 0.14, colors[1 + i % 5], i * 30, 0, i * 50)
+		end
+		b:post(w * 0.42, h * 0.98, 0, 0.1, 0.9, WHITE, 0, -16) -- a lollipop
+		b:disc(w * 0.46, h * 0.98 + 0.75, 0, 0.85, 0.2, rgb(255, 92, 130))
+		b:disc(w * 0.46, h * 0.98 + 0.75, -0.04, 0.5, 0.2, WHITE)
+	end,
+	blossom = function(b, w, h, d)
+		paint(b, rgb(255, 190, 214), 0.64)
+		for i, one in { { -0.36, 0.96, 0.8 }, { 0.38, 0.86, 0.66 }, { -0.5, 0.42, 0.56 }, { 0.5, 0.3, 0.6 }, { 0.04, 1.03, 0.9 } } do -- flowers
+			for k = 0, 4 do
+				local a = k * math.pi * 0.4
+				b:ball(one[1] * w + math.cos(a) * one[3] * 0.32, one[2] * h + math.sin(a) * one[3] * 0.32, -d * 0.34, one[3] * 0.42, one[3] * 0.42, 0.18, if i % 2 == 0 then WHITE else rgb(255, 138, 180))
+			end
+			b:ball(one[1] * w, one[2] * h, -d * 0.34 - 0.06, one[3] * 0.32, one[3] * 0.32, 0.22, YELLOW)
+		end
+	end,
+	charged = function(b, w, h, d)
+		paint(b, rgb(255, 226, 70), 0.66)
+		for i = 0, 4 do -- little bolts around it
+			local a = i * 1.257 + 0.4
+			local x, y, z = math.cos(a) * w * 0.62, h * (0.3 + i % 3 * 0.26), math.sin(a) * d * 0.6 - 0.2
+			b:box(x + 0.1, y + 0.26, z, 0.16, 0.56, 0.14, rgb(255, 250, 170), 0, 0, -26, "Neon")
+			b:box(x, y, z, 0.42, 0.14, 0.14, rgb(255, 250, 170), 0, 0, 12, "Neon")
+			b:box(x - 0.1, y - 0.26, z, 0.14, 0.56, 0.14, rgb(255, 250, 170), 0, 0, -26, "Neon")
+		end
+	end,
+	prisma = function(b, w, h, d)
+		local colors = { rgb(255, 92, 92), rgb(255, 166, 62), rgb(255, 230, 84), rgb(110, 224, 100), rgb(90, 176, 255), rgb(180, 120, 255) }
+		for _, piece in b.look.pieces do -- stripes from top to bottom
+			local c = piece.color
+			if math.max(c.R, c.G, c.B) > 0.2 then
+				local at = math.clamp(piece.place.Position.Y / h, 0, 0.99)
+				piece.color = c:Lerp(colors[6 - math.floor(at * 6)], if math.min(c.R, c.G, c.B) > 0.9 then 0.35 else 0.72)
+			end
+		end
+		for i, color in colors do -- and an arc behind it
+			for k = 0, 8 do
+				local a, out = math.rad(k * 22.5), (w * 0.62 + 0.75) - i * 0.16
+				b:box(math.cos(a) * out, h * 0.45 + math.sin(a) * out, d * 0.5 + 0.3, 0.17, out * 0.42, 0.16, color, 0, 0, k * 22.5)
+			end
+		end
+	end,
+	golden = function(b, w, h, d)
+		paint(b, rgb(255, 200, 44), 0.86)
+		for i = 0, 5 do -- sparkles
+			local a = i * 2.4
+			local x, y, z = math.cos(a) * w * 0.56, h * (0.2 + (i * 5 % 6) / 6.5), math.sin(a) * d * 0.55 - 0.3
+			b:box(x, y, z, 0.12, 0.6, 0.12, rgb(255, 250, 206), 0, 0, 0, "Neon")
+			b:box(x, y, z, 0.6, 0.12, 0.12, rgb(255, 250, 206), 0, 0, 0, "Neon")
+		end
+	end,
+	shadow = function(b, w, h, d)
+		paint(b, rgb(48, 36, 74), 0.84)
+		b:ball(0, 0.1, 0, w * 1.3, 0.22, d * 1.5 + 1, rgb(44, 32, 70))
+		for i = 0, 6 do -- dark smoke that rises from it
+			local a = i * 2.4
+			b:add("Ball", math.cos(a) * w * 0.5, h * (0.1 + i * 0.15), math.sin(a) * d * 0.5 + 0.2, 0.9 - i * 0.07, 1.2 - i * 0.08, 0.9 - i * 0.07, rgb(74, 54, 116), 0, 0, 0, "SmoothPlastic", 0.35)
+		end
+	end,
+	aurora = function(b, w, h, d)
+		paint(b, rgb(60, 170, 160), 0.6)
+		for band = 0, 1 do -- two ribbons of light around it
+			for i = 0, 11 do
+				local a = i * 0.524 + band * 0.26
+				local color = rgb(110, 255, 200):Lerp(rgb(170, 120, 255), (math.sin(a * 2) + 1) / 2)
+				b:add("Block", math.cos(a) * (w * 0.62 + 0.2), h * (0.34 + band * 0.36) + math.sin(a * 3) * 0.24, math.sin(a) * (d * 0.62 + 0.4), 0.12, 0.7, (w + d) * 0.2, color, 0, -math.deg(a), 0, "Neon", 0.3)
+			end
+		end
+	end,
+	ghostly = function(b, w, h, d)
+		paint(b, rgb(226, 240, 255), 0.86)
+		for _, piece in b.look.pieces do
+			piece.clear = math.max(piece.clear, 0.25)
+		end
+		for i, one in { { -0.62, 0.9 }, { 0.64, 0.62 } } do -- two little ghosts keep it company
+			local x, y = one[1] * w - (if i == 1 then 0.3 else -0.3), one[2] * h
+			b:ball(x, y, -0.2, 0.8, 0.9, 0.7, WHITE)
+			b:post(x, y - 0.34, -0.2, 0.74, 0.5, WHITE)
+			for _, side in { -1, 1 } do
+				b:ball(x + side * 0.16, y + 0.06, -0.55, 0.14, 0.2, 0.1, BLACK)
+			end
+		end
+	end,
+	void = function(b, w, h, d)
+		paint(b, rgb(30, 14, 52), 0.88)
+		for i = 0, 15 do -- a ring of stars that falls into it
+			local a = i * 0.393
+			b:ball(math.cos(a) * (w * 0.66 + 0.3), h * 0.5 + math.sin(a) * 0.5, math.sin(a) * (d * 0.66 + 0.5), 0.34, 0.34, 0.34, if i % 3 == 0 then WHITE else rgb(190, 90, 255), 0, 0, 0, "Neon")
+		end
+		b:ball(0, h + 0.75, 0, 1.1, 1.1, 1.1, rgb(10, 6, 20))
+		b:post(0, h + 0.75, 0, 1.9, 0.08, rgb(200, 110, 255), 14, 8, "Neon")
+	end,
 	huss = function(b, w, h, d)
 		paint(b, rgb(176, 116, 64), 0.74)
 		for i = 0, 6 do -- wood chips flying off
@@ -1537,6 +1665,104 @@ local MUTATE: { [string]: (Builder, number, number, number) -> () } = {
 		b:post(w * 0.34 - h * 0.24, h * 0.72 - h * 0.385, d * 0.5 + 0.3, 0.42, h * 0.32, BROWN, 0, -32)
 	end,
 }
+
+-- What a brainrot wears for its trait (see Traits.luau). Hats sit on top, so they fit any of them.
+local TRAIT: { [string]: (Builder, number, number, number) -> () } = {
+	cool = function(b, w, h, d)
+		local size, y, z = math.min(w * 0.36, h * 0.3), h * 0.72, -d * 0.5 - 0.22
+		for _, side in { -1, 1 } do
+			b:box(side * size * 0.58, y, z, size, size * 0.66, 0.16, rgb(20, 20, 26))
+			b:box(side * size * 0.58 - size * 0.12, y + size * 0.08, z - 0.09, size * 0.1, size * 0.4, 0.03, rgb(150, 170, 200), 0, 0, -28)
+			b:box(side * size * 1.1, y + size * 0.16, z + d * 0.25, 0.12, 0.14, d * 0.5, rgb(20, 20, 26))
+		end
+		b:box(0, y + size * 0.16, z, size * 0.4, size * 0.16, 0.14, rgb(20, 20, 26))
+	end,
+	party = function(b, w, h)
+		local big = math.min(w * 0.42, 1.5)
+		for i = 0, 5 do
+			b:post(0, h + big * 0.1 + i * big * 0.24, 0, big * (1 - i * 0.16), big * 0.25, if i % 2 == 0 then rgb(255, 92, 160) else rgb(255, 224, 80))
+		end
+		b:ball(0, h + big * 1.6, 0, big * 0.36, big * 0.36, big * 0.36, rgb(110, 214, 255))
+	end,
+	chef = function(b, w, h)
+		local big = math.min(w * 0.5, 1.7)
+		b:post(0, h + big * 0.2, 0, big * 0.86, big * 0.5, WHITE)
+		for i = 0, 4 do
+			local a = i * 1.257
+			b:ball(math.cos(a) * big * 0.28, h + big * 0.62, math.sin(a) * big * 0.28, big * 0.62, big * 0.56, big * 0.62, WHITE)
+		end
+		b:ball(0, h + big * 0.78, 0, big * 0.6, big * 0.5, big * 0.6, WHITE)
+	end,
+	cowboy = function(b, w, h)
+		local big = math.min(w * 0.6, 2)
+		b:ball(0, h + 0.06, 0, big * 1.7, big * 0.16, big * 1.2, rgb(150, 92, 46))
+		b:ball(0, h + big * 0.28, 0, big * 0.86, big * 0.74, big * 0.8, rgb(170, 106, 54))
+		b:post(0, h + big * 0.16, 0, big * 0.88, big * 0.12, rgb(70, 40, 24))
+		b:ball(0, h + big * 0.17, -big * 0.44, big * 0.2, big * 0.2, 0.1, GOLD)
+	end,
+	bonked = function(b, w, h, d)
+		b:ball(w * 0.1, h + 0.12, 0, 0.8, 0.95, 0.8, rgb(255, 140, 130))
+		b:box(w * 0.1, h + 0.42, -0.3, 0.62, 0.2, 0.12, rgb(246, 214, 170), -20, 0, 30)
+		b:box(w * 0.1, h + 0.42, -0.31, 0.62, 0.2, 0.12, rgb(246, 214, 170), -20, 0, -30)
+		for i = 0, 4 do -- it sees stars
+			local a = i * 1.257
+			local x, z = math.cos(a) * (w * 0.4 + 0.4), math.sin(a) * (d * 0.4 + 0.5)
+			b:box(x, h + 0.75, z, 0.32, 0.32, 0.14, YELLOW, 0, 0, 0, "Neon")
+			b:box(x, h + 0.75, z, 0.32, 0.32, 0.14, YELLOW, 0, 0, 45, "Neon")
+		end
+	end,
+	wizard = function(b, w, h)
+		local big = math.min(w * 0.52, 1.8)
+		b:ball(0, h + 0.06, 0, big * 1.5, big * 0.14, big * 1.5, rgb(74, 52, 160))
+		for i = 0, 6 do
+			b:post(i * i * big * 0.012, h + big * 0.14 + i * big * 0.22, 0, big * (0.86 - i * 0.12), big * 0.24, rgb(94, 68, 196))
+		end
+		b:post(0, h + big * 0.16, 0, big * 0.9, big * 0.12, GOLD)
+		b:ball(-big * 0.14, h + big * 0.62, -big * 0.34, big * 0.16, big * 0.16, 0.1, YELLOW)
+		b:ball(big * 0.16, h + big * 0.4, -big * 0.38, big * 0.14, big * 0.14, 0.1, WHITE)
+	end,
+	rich = function(b, w, h, d)
+		local big = math.min(w * 0.5, 1.6)
+		b:post(0, h + 0.06, 0, big * 1.4, 0.14, rgb(26, 26, 34))
+		b:post(0, h + big * 0.45, 0, big * 0.86, big * 0.84, rgb(34, 34, 44))
+		b:post(0, h + big * 0.17, 0, big * 0.9, big * 0.16, rgb(120, 230, 110))
+		for i = 0, 8 do -- a gold chain
+			local a = math.rad(200 + i * 17.5)
+			b:ball(math.cos(a) * w * 0.34, h * 0.42 + math.sin(a) * h * 0.14, -d * 0.5 - 0.16, 0.26, 0.26, 0.2, GOLD)
+		end
+		b:disc(0, h * 0.42 - h * 0.14 - 0.3, -d * 0.5 - 0.22, 0.62, 0.16, YELLOW)
+	end,
+	angel = function(b, w, h, d)
+		for i = 0, 11 do
+			local a = i * 0.524
+			b:ball(math.cos(a) * math.min(w * 0.3, 0.9), h + 0.62, math.sin(a) * math.min(w * 0.3, 0.9), 0.32, 0.2, 0.32, rgb(255, 236, 130), 0, 0, 0, "Neon")
+		end
+		for _, side in { -1, 1 } do
+			for i = 0, 3 do
+				b:ball(side * (w * 0.42 + i * 0.36), h * 0.62 + i * 0.16, d * 0.5 + 0.1, 0.66, 1.5 - i * 0.2, 0.24, WHITE, 0, 0, side * (-34 - i * 10))
+			end
+		end
+	end,
+	royal = function(b, w, h)
+		local big = math.min(w * 0.3, 0.95)
+		for i = 0, 7 do
+			local a = i * math.pi / 4
+			local x, z = math.cos(a) * big, math.sin(a) * big
+			b:box(x, h + 0.28, z, 0.12, 0.56, big * 0.84, GOLD, 0, -math.deg(a), 0)
+			b:box(x, h + 0.66, z, 0.12, big * 0.4, big * 0.4, GOLD, 45, -math.deg(a), 0)
+			b:ball(x * 1.1, h + 0.3, z * 1.1, 0.2, 0.24, 0.2, if i % 2 == 0 then rgb(255, 70, 90) else rgb(90, 170, 255))
+			b:ball(x, h + 0.68 + big * 0.3, z, 0.22, 0.22, 0.22, YELLOW)
+		end
+	end,
+	sahur = function(b, w, h, d) -- two of his bats crossed on its back, and his headband
+		for _, side in { -1, 1 } do
+			b:post(side * h * 0.2, h * 0.86, d * 0.5 + 0.35, 0.62, h * 0.62, rgb(232, 186, 122), 0, side * -36)
+			b:post(side * -h * 0.1, h * 0.46, d * 0.5 + 0.35, 0.3, h * 0.42, BROWN, 0, side * -36)
+		end
+		b:post(0, h * 0.9, 0, math.min(w, d + 0.6) * 0.9, 0.3, rgb(226, 60, 50))
+		b:ball(0, h * 0.9, -math.min(w, d + 0.6) * 0.45, 0.4, 0.4, 0.2, YELLOW)
+	end,
+}
 local function mutate(b: Builder, id: string, w: number, h: number, d: number)
 	MUTATE[id](b, w, h, d)
 end
@@ -1545,13 +1771,17 @@ local made: { [string]: Look } = {}
 function Looks.get(id: string): Look
 	local look = made[id]
 	if not look then
-		local plain, mutation = Storms.split(id)
+		local plain, mutation, trait = Storms.split(id)
 		local b = start()
 		MAKE[plain](b)
 		look = b.look
 		if mutation then
 			local before = Looks.get(plain)
 			mutate(b, mutation, before.wide, before.height, before.deep)
+		end
+		if trait then
+			local before = Looks.get(plain)
+			TRAIT[trait](b, before.wide, before.height, before.deep)
 		end
 		local reach, top, back = 0, 0, 0
 		for _, piece in look.pieces do
@@ -1562,7 +1792,7 @@ function Looks.get(id: string): Look
 			reach = math.max(reach, math.abs(at.Position.X) + half)
 		end
 		look.wide, look.tall, look.deep = reach * 2, top, back * 2
-		if mutation then -- just as big as without it
+		if mutation or trait then -- just as big as without it
 			look.wide = math.min(look.wide, Looks.get(plain).wide * 1.15)
 		end
 		made[id] = look

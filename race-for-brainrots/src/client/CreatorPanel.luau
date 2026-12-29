@@ -115,16 +115,23 @@ local function build()
 		Ui.say(where, if all then "ALL SERVERS" else "ONLY THIS SERVER")
 		where.BackgroundColor3 = if all then Ui.Red else Ui.Panel
 	end)
-	local list2: { { string | Color3 } } = {}
+	local list2: { { string | Color3 } } = {
+		{ "money", "", "2X MONEY, 10 MIN", Ui.Green },
+		{ "rare", "Secret", "SECRET SPAWN", Ui.Grey },
+		{ "rare", "Fantastic", "FANTASTIC SPAWN", Ui.Purple },
+	}
 	local storms: { [string]: TextButton }, on: { [string]: number } = {}, {}
 	for _, storm in Storms.List do
 		table.insert(list2, { "storm", storm.id, storm.storm, storm.color:Lerp(Ui.Ink, 0.3) })
 	end
-	table.insert(list2, { "money", "", "2X MONEY, 10 MIN", Ui.Green })
-	table.insert(list2, { "rare", "Secret", "SECRET SPAWN", Ui.Grey })
-	table.insert(list2, { "rare", "Fantastic", "FANTASTIC SPAWN", Ui.Purple })
+	local grid = Instance.new("ScrollingFrame") -- there are more than fit
+	grid.Name = "List"
+	grid.Position, grid.Size = UDim2.fromOffset(0, 58), UDim2.fromOffset(690, 246)
+	grid.BackgroundTransparency, grid.BorderSizePixel, grid.ScrollBarThickness = 1, 0, 8
+	grid.CanvasSize = UDim2.fromOffset(0, math.ceil(#list2 / 3) * 72 + 6)
+	grid.Parent = events
 	for i, one: any in list2 do
-		local button = Ui.button(one[1] .. one[2], one[3], UDim2.fromOffset((i - 1) % 3 * 231, 62 + (i - 1) // 3 * 82), UDim2.fromOffset(220, 68), ZERO, one[4], events, 20)
+		local button = Ui.button(one[1] .. one[2], one[3], UDim2.fromOffset(4 + (i - 1) % 3 * 226, 4 + (i - 1) // 3 * 72), UDim2.fromOffset(216, 60), ZERO, one[4], grid, 20)
 		if one[1] == "storm" then
 			storms[one[2]] = button
 		end

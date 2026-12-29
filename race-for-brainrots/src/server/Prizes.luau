@@ -137,7 +137,7 @@ function Prizes.meteor(session: Sessions.Session)
 	end
 	if best then
 		best.kind = Storms.turn(best.kind, Config.First.storm) :: string
-		session.data.found[best.kind] = true
+		session.data.found[Storms.bare(best.kind)] = true
 		session.dirty = true
 		Bases.show(session)
 		Remotes.Race:FireClient(session.player, "meteor", best.kind, at)

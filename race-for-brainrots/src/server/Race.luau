@@ -13,6 +13,7 @@ local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Storms = require(Shared:WaitForChild("Storms"))
+local Traits = require(Shared:WaitForChild("Traits"))
 local Trucks = require(Shared:WaitForChild("Trucks"))
 local Zones = require(Shared:WaitForChild("Zones"))
 local Bases = require(script.Parent.Bases)
@@ -491,9 +492,18 @@ function Race.grab(session: Sessions.Session, id: any)
 		Remotes.Race:FireClient(session.player, "full")
 		return
 	end
-	table.insert(race.carry, pickup.kind)
+	-- Now and then the Husatron gives it a trait. Not in the opening, where one thing comes at a time.
+	local kind, trait = pickup.kind, nil :: Traits.Trait?
+	if not pickup.mine and session.data.races >= 2 and race.random:NextNumber() < Traits.Chance then
+		trait = Traits.pick(race.random:NextNumber())
+		kind = `{kind}~{(trait :: Traits.Trait).id}`
+	end
+	table.insert(race.carry, kind)
 	taken(race, pickup, 0)
 	Remotes.Race:FireClient(session.player, "carry", race.carry)
+	if trait then
+		Remotes.Race:FireClient(session.player, "trait", trait.id, pickup.d, pickup.x)
+	end
 end
 
 -- Throws one away to run faster

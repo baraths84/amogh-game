@@ -24,6 +24,7 @@ local Hands = require(script.Parent.Hands)
 local Hud = require(script.Parent.Hud)
 local Panels = require(script.Parent.Panels)
 local Storms = require(Shared:WaitForChild("Storms"))
+local Traits = require(Shared:WaitForChild("Traits"))
 local Rig = require(script.Parent.Rig)
 local Runner = require(script.Parent.Runner)
 local Scene = require(script.Parent.Scene)
@@ -999,6 +1000,17 @@ end
 
 function EVENTS.carry(list: { string })
 	setCarry(list)
+end
+
+-- The one you just took got a trait from the Husatron
+function EVENTS.trait(id: string, d: number, x: number)
+	local trait = Traits.ById[id]
+	if trait then
+		pop(Vector3.new(x, 5, -d), trait.color, 12)
+		Sounds.play("Bonk", 0.6, 1.4)
+		Hud.shout(`{string.upper(trait.name)}!`, trait.color, 1.2)
+		Hud.toast(`The Husatron gave it a trait: {trait.name}! {trait.bonus}x money`, "good")
+	end
 end
 
 function EVENTS.full()

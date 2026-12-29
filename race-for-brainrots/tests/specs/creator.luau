@@ -137,17 +137,17 @@ local Storms = w.shared("Storms")
 local function now() local out = {} for _, one in Storms.read(W:GetAttribute("Storms")) do table.insert(out, one.storm.id) end return table.concat(out, " ") end
 w.ask(boss, "creator", "event", { event = "calm", id = "" }) w.run(1)
 check("stop all", now() == "" and W:GetAttribute("Storm") == nil and W:FindFirstChild("Storm") == nil and body.EVENTS.Calm.Visible == false)
-for i, id in { "soaked", "lava", "huss" } do body.EVENTS["storm" .. id].Activated:Fire() w.run(1.2) end
+for i, id in { "soaked", "lava", "huss" } do body.EVENTS.List["storm" .. id].Activated:Fire() w.run(1.2) end
 check("three at once from the panel", now() == "soaked lava huss")
 local tiles = 0
 for _, one in gui:GetChildren() do if one.Name == "Event" and one.Visible then tiles += 1 end end
 check("each has its own square with its own time", tiles == 3)
-check("the button says how to stop it", string.find(body.EVENTS.stormlava.Words.Text, "TAP TO STOP", 1, true) ~= nil and body.EVENTS.Calm.Visible)
-body.EVENTS.stormlava.Activated:Fire() w.run(1.2)
-check("press again and only that one stops", now() == "soaked huss" and body.EVENTS.stormlava.Words.Text == "VOLCANO")
-for _, one in Storms.List do if not string.find(now(), one.id, 1, true) then body.EVENTS["storm" .. one.id].Activated:Fire() w.run(0.6) end end
+check("the button says how to stop it", string.find(body.EVENTS.List.stormlava.Words.Text, "TAP TO STOP", 1, true) ~= nil and body.EVENTS.Calm.Visible)
+body.EVENTS.List.stormlava.Activated:Fire() w.run(1.2)
+check("press again and only that one stops", now() == "soaked huss" and body.EVENTS.List.stormlava.Words.Text == "VOLCANO")
+for _, one in Storms.List do if not string.find(now(), one.id, 1, true) then body.EVENTS.List["storm" .. one.id].Activated:Fire() w.run(0.6) end end
 check("all of them together", #Storms.read(W:GetAttribute("Storms")) == #Storms.List)
-check("not more parts than one or two", #W.Storm:GetChildren() < 330)
+check("not more parts than one or two", #W.Storm:GetChildren() < 700)
 for i = 1, 6 do S.give(t, "sock") end
 w.run(58)
 local kinds = {}

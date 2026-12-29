@@ -86,7 +86,7 @@ local function hit(session: Sessions.Session, storm: Storms.Storm)
 	local name = Brainrots.ById[Storms.split(item.kind)].name
 	item.kind = Storms.turn(item.kind, storm.id) :: string
 	if not Brainrots.ById[item.kind].limited then
-		session.data.found[item.kind] = true
+		session.data.found[Storms.bare(item.kind)] = true
 	end
 	session.dirty = true
 	Bases.show(session)

@@ -8,6 +8,7 @@ export type Rarity = { id: string, color: Color3, order: number }
 local Config = require(script.Parent:WaitForChild("Config"))
 local Storms = require(script.Parent:WaitForChild("Storms"))
 local Themes = require(script.Parent:WaitForChild("Themes"))
+local Traits = require(script.Parent:WaitForChild("Traits"))
 
 local Brainrots = {}
 
@@ -193,18 +194,26 @@ for _, theme in Themes.List do
 	end
 end
 
--- Mutated ones, such as "egg+lava", are worked out when something asks for them
+-- Mutated ones and ones with a trait, such as "egg+lava~cool", are worked out when something asks for them
 local mutated: { [string]: Kind } = {}
 setmetatable(Brainrots.ById, { __index = function(_, id: any): Kind?
 	if type(id) ~= "string" then
 		return nil
 	end
-	local plain, mutation = Storms.split(id)
-	local one, storm = rawget(Brainrots.ById, plain) :: Kind?, if mutation then Storms.ById[mutation] else nil
-	if not one or not storm then
+	local plain, mutation, wears = Storms.split(id)
+	local one = rawget(Brainrots.ById, plain) :: Kind?
+	local storm, trait = if mutation then Storms.ById[mutation] else nil, if wears then Traits.ById[wears] else nil
+	if not one or (mutation and not storm) or (wears and not trait) or not (storm or trait) then
 		return nil
 	end
-	mutated[id] = mutated[id] or { id = id, name = `{storm.name} {one.name}`, rarity = one.rarity, income = one.income * storm.bonus, weight = one.weight, home = one.home, limited = one.limited, bound = one.bound }
+	local name, times = one.name, 1
+	if storm then
+		name, times = `{storm.name} {name}`, storm.bonus
+	end
+	if trait then
+		name, times = `{trait.name} {name}`, times * trait.bonus
+	end
+	mutated[id] = mutated[id] or { id = id, name = name, rarity = one.rarity, income = one.income * times, weight = one.weight, home = one.home, limited = one.limited, bound = one.bound }
 	return mutated[id]
 end } :: any)
 

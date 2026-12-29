@@ -27,11 +27,24 @@ local FALLS: { [string]: Fall } = {
 	frozen = { count = 190, shape = "Block", size = Vector3.new(0.45, 0.45, 0.45), colors = { rgb(255, 255, 255), rgb(226, 242, 255) }, speed = 20, wind = Vector3.new(26, 0, 6), turns = true },
 	lava = { count = 34, shape = "Ball", size = Vector3.new(2, 2, 2), colors = { rgb(255, 130, 30), rgb(255, 180, 50), rgb(90, 64, 62) }, speed = 42, wind = Vector3.new(12, 0, 0), material = "Neon" },
 	cosmic = { count = 18, shape = "Ball", size = Vector3.new(3.2, 3.2, 3.2), colors = { rgb(150, 70, 240), rgb(236, 90, 220) }, speed = 75, wind = Vector3.new(48, 0, 20), material = "Neon", tail = true },
+	sandy = { count = 150, shape = "Block", size = Vector3.new(1.6, 0.16, 0.16), colors = { rgb(236, 200, 128), rgb(214, 172, 104) }, speed = 8, wind = Vector3.new(78, 0, 10), clear = 0.2 },
+	foggy = { count = 26, shape = "Ball", size = Vector3.new(26, 9, 26), colors = { rgb(236, 240, 248), rgb(216, 224, 238) }, speed = 0.4, wind = Vector3.new(5, 0, 2), clear = 0.86 },
+	slimy = { count = 80, shape = "Ball", size = Vector3.new(0.8, 1.5, 0.8), colors = { rgb(112, 220, 60), rgb(150, 244, 90) }, speed = 50, wind = Vector3.new(3, 0, 0) },
+	bubbly = { count = 60, shape = "Ball", size = Vector3.new(2, 2, 2), colors = { rgb(190, 240, 255), rgb(255, 214, 246), rgb(214, 255, 226) }, speed = -7, wind = Vector3.new(4, 0, 2), clear = 0.55 },
+	sugary = { count = 90, shape = "Cylinder", size = Vector3.new(1.3, 0.7, 0.7), colors = { rgb(255, 92, 130), rgb(255, 214, 80), rgb(110, 210, 255), rgb(140, 230, 110), rgb(255, 255, 255) }, speed = 26, wind = Vector3.new(6, 0, 0), turns = true },
+	blossom = { count = 130, shape = "Block", size = Vector3.new(0.9, 0.12, 0.7), colors = { rgb(255, 170, 204), rgb(255, 214, 230), rgb(255, 240, 246) }, speed = 9, wind = Vector3.new(22, 0, 8), turns = true },
+	charged = { count = 130, shape = "Block", size = Vector3.new(0.24, 4.4, 0.24), colors = { rgb(255, 240, 120), rgb(150, 190, 240), rgb(150, 190, 240) }, speed = 85, wind = Vector3.new(16, 0, 0), clear = 0.25 },
+	prisma = { count = 150, shape = "Block", size = Vector3.new(0.32, 4, 0.32), colors = { rgb(255, 92, 92), rgb(255, 166, 62), rgb(255, 230, 84), rgb(110, 224, 100), rgb(90, 176, 255), rgb(180, 120, 255) }, speed = 60, wind = Vector3.new(8, 0, 0), clear = 0.2 },
+	golden = { count = 70, shape = "Cylinder", size = Vector3.new(0.3, 1.7, 1.7), colors = { rgb(255, 206, 60), rgb(255, 232, 130) }, speed = 30, wind = Vector3.new(4, 0, 0), turns = true },
+	shadow = { count = 40, shape = "Ball", size = Vector3.new(2.4, 2.4, 2.4), colors = { rgb(60, 46, 92), rgb(86, 64, 128) }, speed = -5, wind = Vector3.new(5, 0, 3), clear = 0.45 },
+	aurora = { count = 60, shape = "Ball", size = Vector3.new(0.4, 0.4, 0.4), colors = { rgb(140, 255, 214), rgb(190, 150, 255) }, speed = 4, wind = Vector3.new(4, 0, 2), material = "Neon", clear = 0.2 },
+	ghostly = { count = 22, shape = "Ball", size = Vector3.new(2.6, 3.4, 2.6), colors = { rgb(244, 248, 255), rgb(222, 232, 250) }, speed = -2, wind = Vector3.new(12, 0, 5), clear = 0.4 },
+	void = { count = 50, shape = "Block", size = Vector3.new(0.7, 0.7, 0.7), colors = { rgb(190, 90, 255), rgb(240, 200, 255), rgb(90, 60, 140) }, speed = -26, wind = Vector3.new(-14, 0, -14), material = "Neon", turns = true },
 	huss = { count = 26, shape = "Cylinder", size = Vector3.new(5.4, 1.2, 1.2), colors = { rgb(214, 164, 104), rgb(168, 112, 62) }, speed = 34, wind = Vector3.zero, turns = true },
 }
 
 -- How grey the air gets
-local GREY: { [string]: number } = { soaked = 0.42, windy = 0.34, frozen = 0.42 }
+local GREY: { [string]: number } = { soaked = 0.42, windy = 0.34, frozen = 0.42, foggy = 0.4, charged = 0.36, shadow = 0.3, ghostly = 0.3 }
 
 local StormView = {}
 local roofs: { Vector3 } = {} -- the bases near the race have one
@@ -74,7 +87,7 @@ local function falling(rules: Fall, many: number): (number, number) -> ()
 		local from = (Workspace.CurrentCamera :: Camera).CFrame.Position
 		for i = 1, count do
 			local at = spots[i] + rules.wind * dt - Vector3.new(0, rules.speed * dt, 0)
-			local y = if at.Y < 0 then at.Y + HIGH else at.Y
+			local y = at.Y % HIGH
 			-- Around you wherever you go: whatever leaves on one side comes in on the other
 			spots[i] = Vector3.new(at.X, y, at.Z)
 			local x = (at.X - from.X) % (REACH * 2) - REACH + from.X
@@ -118,6 +131,7 @@ local function far(parts: { BasePart }, shape: (number) -> { CFrame }, x: number
 end
 
 local UP = CFrame.Angles(0, 0, math.pi / 2)
+local FRONT = CFrame.Angles(0, math.pi / 2, 0) -- a round thing that faces you
 local side = -1 -- the Husatron looks over the other hills if the volcano is on his
 local BIG: { [string]: () -> (number, number) -> () } = {
 	lava = function()
@@ -161,6 +175,43 @@ local BIG: { [string]: () -> (number, number) -> () } = {
 			end
 			return now
 		end, -135, 150)
+	end,
+	-- The moon in front of the sun, with a soft edge of light
+	shadow = function()
+		local parts = { part("Cylinder", Vector3.new(4, 128, 128), rgb(255, 214, 140), "Neon", 0.45), part("Cylinder", Vector3.new(5, 108, 108), rgb(36, 28, 56)) }
+		return far(parts, function()
+			return { CFrame.new(0, 190, -4) * FRONT, CFrame.new(0, 190, 0) * FRONT }
+		end, 120, 420)
+	end,
+	-- Slow curtains of light
+	aurora = function()
+		local parts: { BasePart } = {}
+		for i = 0, 27 do
+			parts[i + 1] = part("Block", Vector3.new(17, 62, 1), rgb(90, 250, 190):Lerp(rgb(170, 110, 255), (math.sin(i * 0.5) + 1) / 2), "Neon", 0.6)
+		end
+		return far(parts, function(time)
+			local now = {}
+			for i = 0, 27 do
+				local band = i // 14
+				now[i + 1] = CFrame.new((i % 14 - 6.5) * 16.5, 165 + band * 40 + math.sin(time * 0.3 + i * 0.5) * 12, band * -40 + math.sin(time * 0.24 + i * 0.7) * 16) * CFrame.Angles(0, math.cos(i * 0.7 + time * 0.24) * 0.5, 0)
+			end
+			return now
+		end, 0, 380)
+	end,
+	-- A dark ball in the sky with a slow bright ring
+	void = function()
+		local parts: { BasePart } = { part("Ball", Vector3.new(84, 84, 84), rgb(12, 6, 24)) }
+		for i = 1, 30 do
+			parts[i + 1] = part("Block", Vector3.new(26, 3, 9), if i % 3 == 0 then rgb(255, 190, 250) else rgb(180, 84, 255), "Neon", 0.15)
+		end
+		return far(parts, function(time)
+			local now = { CFrame.new(0, 190, 0) }
+			for i = 1, 30 do
+				local a, out = i * math.pi / 15 + time * 0.3, 74 + i % 3 * 12
+				now[i + 1] = CFrame.new(0, 190, 0) * CFrame.Angles(0.35, 0, 0.25) * CFrame.new(math.cos(a) * out, 0, math.sin(a) * out) * CFrame.Angles(0, math.pi / 2 - a, 0)
+			end
+			return now
+		end, 60, 380)
 	end,
 	huss = function()
 		local where = side

@@ -43,6 +43,7 @@ for try = 1, 60 do
 	if pile() > 0 then shown += 1 end
 	r.pickups[9000 + try] = nil
 	w.run(3, nil, root, hum)
+	w.run(3, function() if not w.screen("Runner").flying then return "stop" end end, root, hum) -- a truck may have hit them where they landed
 end
 check("60 hits took everything", kept == 0 and late == 0)
 check("and nothing stayed over their head", shown == 0)
