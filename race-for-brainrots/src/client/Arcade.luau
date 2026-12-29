@@ -266,7 +266,7 @@ local function row(field: Frame, score: (number) -> ()): Game
 end
 
 local GAMES: { Kind } = {
-	{ id = "bats", name = "BAT DODGE", about = "Fly between the bats", icon = "g_bats", color = Color3.fromRGB(30, 104, 206), best = "points", build = bats },
+	{ id = "bats", name = "BAT DODGE", about = "Dodge the bats", icon = "g_bats", color = Color3.fromRGB(30, 104, 206), best = "points", build = bats },
 	{ id = "row", name = "BRAINROT ROW", about = "Get three in a row", icon = "g_row", color = Color3.fromRGB(128, 48, 206), best = "wins in a row", build = row },
 	{ id = "snake", name = "HUNGRY LOG", about = "Eat them all", icon = "g_snake", color = Color3.fromRGB(38, 150, 70), best = "eaten", build = CourtGames.snake },
 	{ id = "memory", name = "FIND PAIRS", about = "Find two the same", icon = "g_memory", color = Color3.fromRGB(236, 120, 30), best = "pairs", build = CourtGames.memory },

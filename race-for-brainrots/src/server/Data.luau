@@ -124,7 +124,7 @@ function Data.clean(raw: any): Save
 	data.trainer = math.floor(number(raw.trainer, Config.Trainer.most))
 	data.huss = math.floor(number(raw.huss, Config.Huss.most))
 	data.hussTrained = number(raw.hussTrained, 1e9)
-	data.egg = if raw.egg == 1 then 1 elseif raw.egg == nil and data.seen == 0 then 1 else 2 -- one each, ever
+	data.egg = if raw.egg == 1 then 1 elseif raw.egg == nil and (data.seen == 0 or data.races == 0) then 1 else 2 -- one each, ever
 	data.found = flags(raw.found)
 	data.tips = flags(raw.tips)
 	if raw.egg == nil and data.egg == 2 then -- they played before there was an opening

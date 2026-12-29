@@ -84,7 +84,7 @@ local STEPS: { [string]: () -> () } = {
 
 local function left(state: State.State): string?
 	for _, name in Config.Opening do
-		if not did[name] and not state.tips[name] then
+		if (name == "egg" and state.egg == 1) or (not did[name] and not state.tips[name]) then -- the egg comes until it's hatched
 			return if name == "egg" or state.races > 0 then name else nil
 		end
 	end
@@ -94,7 +94,7 @@ end
 -- Has everything been shown?
 local function pending(state: State.State): boolean
 	for _, name in Config.Opening do
-		if not did[name] and not state.tips[name] then
+		if (name == "egg" and state.egg == 1) or (not did[name] and not state.tips[name]) then
 			return true
 		end
 	end

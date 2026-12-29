@@ -693,7 +693,7 @@ function Hud.start()
 		bigger.Scale = if touch then 88 / 66 else 1
 		-- In the corner, or as near as it gets to Roblox's jump button
 		event.Position = if touch then UDim2.new(1, -146, 1, -226) else UDim2.new(1, -11, 1, -12)
-		what.Position = UDim2.new(1, -190, 0, if touch then -134 else -26)
+		what.Position = UDim2.new(1, -190, 0, -26)
 		boosts.Position = UDim2.new(1, if touch then -336 else -270, 0, 8)
 		standings.Position = UDim2.new(0, 18, 0, if touch then 56 else 90)
 		tip.Position = UDim2.new(1, -14, 0.5, TIP_Y)

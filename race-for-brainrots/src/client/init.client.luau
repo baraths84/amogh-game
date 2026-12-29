@@ -78,7 +78,7 @@ local function guide()
 	elseif Opening.busy then
 		Arrow.to(EggView.where)
 		Hud.goal(if EggView.where then "Hatch your egg!" else nil, true)
-	elseif state.egg == 1 and state.races == 0 then -- not a word about the race before the egg
+	elseif state.egg == 1 and #state.holding == 0 then -- not a word about the race before the egg
 		Arrow.to(nil)
 		Hud.goal(nil)
 	elseif EggView.where then

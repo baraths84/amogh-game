@@ -327,8 +327,9 @@ local function fade(dt: number)
 	local tip = sign.Position + Vector3.new(0, 2.5 + math.sin(os.clock() * 3) * 0.3, 0)
 	local way = camera.CFrame.Position - tip
 	local facing = CFrame.lookAt(tip, tip + Vector3.new(way.X, 0, way.Z))
+	local ready = locked and state.money >= (Economy.trainerPrice(0) or 0) -- it only points at what you can buy
 	for _, one in arrow do
-		one.part.Transparency = if locked then 1 - shown else 1
+		one.part.Transparency = if ready then 1 - shown else 1
 		one.part.CFrame = facing * one.at
 	end
 end

@@ -30,7 +30,7 @@ w.run(95)
 check("a new week starts at zero", s.data.week.id == first + 1 and s.data.week.home == 0 and #s.data.waiting == 1)
 advance(400)
 w.run(95)
-local function has(id) local n = 0 for _, item in s.data.items do if item.kind == id then n += 1 end end return n end
+local function has(id) local n = 0 for _, item in s.data.items do if (string.split(item.kind, "+"))[1] == id then n += 1 end end return n end
 check("the top 10 wins its brainrot", has("topcup") == 1 and #s.data.waiting == 0)
 check("number 12 doesn't", has("topcash") == 0)
 w.run(200)
