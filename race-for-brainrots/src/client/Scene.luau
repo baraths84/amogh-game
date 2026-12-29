@@ -12,18 +12,19 @@ local Scene = {}
 local current = 0
 
 -- at says where the camera is, given the seconds since it began, or nil when it's done
-function Scene.play(at: (number) -> CFrame?)
+-- racing: it belongs to the race, so that one doesn't take the camera back
+function Scene.play(at: (number) -> CFrame?, inRace: boolean?)
 	current += 1
 	local mine, time = current, 0
 	local camera = Workspace.CurrentCamera
-	if not camera or player:GetAttribute("Racing") then
+	if not camera or (player:GetAttribute("Racing") and not inRace) then
 		return
 	end
 	local from = camera.CFrame
 	camera.CameraType = Enum.CameraType.Scriptable
 	local loop: RBXScriptConnection
 	loop = RunService.PreRender:Connect(function(dt)
-		local racing = player:GetAttribute("Racing") ~= nil
+		local racing = not inRace and player:GetAttribute("Racing") ~= nil
 		if current ~= mine or racing then
 			loop:Disconnect()
 			return

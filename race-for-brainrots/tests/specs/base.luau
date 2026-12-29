@@ -131,6 +131,21 @@ for _, zone in w.shared("Zones").List do
 end
 check("strength makes a pile lighter", E.weightShare({ 1, 1, 1, 1, 1 }, 10) > E.weightShare({ 1, 1, 1, 1, 1 }, 0))
 check("five without strength is very heavy", E.weightShare({ 1, 1, 1, 1, 1 }, 0) <= 0.55)
+-- Every upgrade can be felt, also the later ones
+do
+	local ids = { "sock", "star", "piggy" }
+	for _, one in w.shared("Brainrots").List do if one.home == 9 and #ids < 8 then table.insert(ids, one.id) end end
+	local pile = E.weights({ ids[4], ids[4], ids[5], ids[5], ids[4] })
+	for _, level in { 0, 1, 5, 10, 11, 15, 25, 30 } do
+		local now, after = E.weightShare(pile, level), E.weightShare(pile, level + 5)
+		check(`5 strength from level {level} on helps with five from valley 9`, after / now > 1.02)
+	end
+	for _, level in { 0, 1, 5, 10, 15, 25, 40, 60 } do
+		local now, after = E.running(E.speed(level, 0)), E.running(E.speed(level + 5, 0))
+		check(`5 speed from level {level} on helps`, after / now > 1.03)
+	end
+	check("the first speed upgrade can be felt", E.running(E.speed(1, 0)) / E.running(E.speed(0, 0)) > 1.025)
+end
 check("one is normal", E.weightShare({ 1 }, 0) == 1)
 
 -- The settings

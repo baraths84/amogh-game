@@ -671,7 +671,7 @@ local function slowFrame()
 			end
 		else
 			for _, one in pickups do
-				if one.mine then
+				if one.mine and (first or Workspace:GetServerTimeNow() >= start) then
 					goal, words = Vector3.new(one.x, 0, -one.d), if glance then "GET IT!" else "GRAB IT!"
 				end
 			end
@@ -788,7 +788,23 @@ function EVENTS.start(info: any)
 	if glance then
 		local root, camera = Runner.body(), Workspace.CurrentCamera
 		if root and camera then
-			camera.CFrame = CFrame.lookAt(Vector3.new(0, 13, -info.from + 18), Vector3.new(0, 5, -info.from - 40))
+			-- First right in front of the rare one, then back to where you stand
+			local behind = CFrame.lookAt(Vector3.new(0, 13, -info.from + 18), Vector3.new(0, 5, -info.from - 40))
+			local near = behind
+			for _, one in info.pickups do
+				if one.kind == Config.Glance.kind then
+					near = CFrame.lookAt(Vector3.new(one.x + 3, 9, -one.d + 27), Vector3.new(one.x, 12.5, -one.d))
+				end
+			end
+			camera.CFrame = near
+			local mineStart, stay = start, Config.Glance.wait - 0.7
+			Scene.play(function(time)
+				if not running or start ~= mineStart or time > stay + 0.7 then
+					return nil
+				end
+				local share = math.clamp((time - stay) / 0.6, 0, 1)
+				return near:Lerp(behind, share * share * (3 - 2 * share))
+			end, true)
 		end
 		local rarity = Brainrots.RarityById[Brainrots.ById[Config.Glance.kind].rarity]
 		Hud.alert(`A {string.upper(rarity.id)} SPAWNED\nIN THIS BIOME!`, rarity.color)

@@ -98,8 +98,11 @@ function Hud.press(on: boolean)
 	pressing = on
 	big.Visible = on
 	big.Text = if touch then "TAP HUSS!" else "PRESS  Q!"
-	dash.Size = if on and touch then UDim2.fromOffset(150, 150) else UDim2.fromOffset(110, 110)
-	Ui.round(dash, if on and touch then 75 else 55)
+	if not touch then
+		return
+	end
+	dash.Size = if on then UDim2.fromOffset(150, 150) else UDim2.fromOffset(110, 110)
+	Ui.round(dash, if on then 75 else 55)
 end
 
 -- One big green button, for the opening. Give nothing to take it away.

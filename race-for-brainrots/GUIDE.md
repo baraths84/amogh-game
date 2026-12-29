@@ -1,16 +1,16 @@
 # Huss for BrainRots: guide by stage
 
-Everything below is already in `huss-for-brainrots-11.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
+Everything below is already in `huss-for-brainrots-12.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
 
-**Before you start:** open the file in Roblox Studio and press **Play**. In Studio only, a purple **TEST** button at the top right gives money, levels, brainrots, a rebirth, +200 m in a race, "5 seconds left", the next disaster, a free Huss Pack, or the next huss sound. Under it stands which file you have open, such as FILE 11.
+**Before you start:** open the file in Roblox Studio and press **Play**. In Studio only, a purple **TEST** button at the top right gives money, levels, brainrots, a rebirth, +200 m in a race, "5 seconds left", the next disaster, a rare spawn in the next race, a free Huss Pack, or the next huss sound. Under it stands which file you have open, such as FILE 12.
 
 **Where the scripts are**
 
 | Place in Explorer | What's in it |
 | --- | --- |
-| ServerScriptService > Server (Script) | The rules. Everything that counts happens here. 23 ModuleScripts inside |
-| ReplicatedStorage > Shared (Folder) | Numbers, brainrots, valleys, looks. 16 ModuleScripts |
-| StarterPlayer > StarterPlayerScripts > Client (LocalScript) | What a player sees and hears. 26 ModuleScripts inside |
+| ServerScriptService > Server (Script) | The rules. Everything that counts happens here. 25 ModuleScripts inside |
+| ReplicatedStorage > Shared (Folder) | Numbers, brainrots, valleys, looks. 17 ModuleScripts |
+| StarterPlayer > StarterPlayerScripts > Client (LocalScript) | What a player sees and hears. 31 ModuleScripts inside |
 | ReplicatedFirst > Loading (LocalScript) | The loading screen |
 | ReplicatedStorage > Remotes (Folder) | Ask, State, Note, Race, Trade, Snap: how screens and server talk |
 | Workspace > Map | The plaza, entrance, shops, leaderboards and track |
@@ -20,7 +20,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 ## Stage 1: map and bases
 - **Scripts:** Server > Bases. Shared > Plots (where things stand), Zones (the 27 valleys, 100 m each).
 - **Objects:** Workspace > Map > Plaza (the safe zone), Gate, SpeedShop, StrengthShop, ItemShop, Wheel, Limited, Boards, Track.
-- **Test:** press Play. The very first time you start inside your own base, and the rainbow egg comes. After that you start on the green COLLECT ZONE of your own base. The race entrance is in the middle, the shops and the wheel stand beside it, and 8 bases stand in a half circle. Yours has your name on it.
+- **Test:** press Play. The very first time you start inside your own base, and the big egg comes. After that you start on the green COLLECT ZONE of your own base. The race entrance is in the middle, the shops and the wheel stand beside it, and 8 bases stand in a half circle. Yours has your name on it.
 
 - **Base skins:** go to the item shop and press BASE SKINS, to buy a look with game money or change it. Candy, Ice, Lava, Gold, Galaxy and Husatron also raise what your base earns, and the best one you own always counts, whichever you use. Husatron, the rarest, also needs a run to valley 27. Prices, colors and shapes are in Shared > Skins.
 - **The look:** every flat piece has studs, each valley has its own floor color, and tall orange walls run along the whole track. The colors are at the top of `scripts/build_map.py`.
@@ -35,14 +35,20 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **Test:** follow the arrow and walk in, or press JOIN RACE on the right. You line up with the other racers while the Husatron waits outside behind you. After 3, 2, 1 the clock runs from 4:00 to 0:00 and you're back at your base.
 - **Loading screen:** only shows when the game still has to load after 1.5 seconds. It has a bar with the real percentage and a SKIP button when it's full. The words "BRAINROT 5 GAMES" are `WORDS` at the top of ReplicatedFirst > Loading.
 - **Roads:** there is a road before every valley but the first, with two lanes. Trucks keep coming on both, with a gap now and then. Before one comes out, you see its lights in the tunnel and hear it honk. A hit throws you 9 to 20 meters back, but you keep your brainrots. How fast and how far is in Shared > Trucks.
-- **V.I.P rooms:** one inside the right wall of every valley, behind a solid V.I.P door. Without the pass nobody gets in, and walking up to the door says so at most every 30 seconds. With it the doors open for you, the Husatron goes after another racer, and he leaves you alone for 10 seconds (`VipSeconds` in Shared > Config). Each room works once a race. In Studio, TEST > "V.I.P on/off" lets you look inside.
-- **The first visit**, once per player: you start inside your base. You look up at the sky, where a tiny egg shows up. It gets bigger as it falls and crashes through your roof. Nothing says a word about racing before that. If the game loads slowly, the egg just comes a little later. Then you can move, and you hatch the LIMITED Arcobalino Nuvoletto ($5 a second, one per player, can't be traded or sold), the roof mends itself, and you go to the race. The first race lasts 30 seconds, and a Stellina Mappamonda waits close to the start. Grabbing it makes the Husatron jump in, and an arrow shows the way home. Nobody comes home with nothing. When it's in your base, the rarest brainrot floats over you with "TRY TO ACHIEVE THIS!", the 7-day prizes open, and an arrow shows the way back to the race for 10 seconds. After that the opening never comes back. The race is `First` in Shared > Config, the egg is `Egg`. To see it again in Studio, just press Play again, since Studio doesn't save before you publish.
+- **V.I.P rooms:** 41 of them, inside the walls of the valleys, with a gold door, a gold carpet and a big sign that sticks out over the track. The first is about 50 m after the start. Without the pass nobody gets in, and walking up to the door says so at most every 30 seconds. With it the doors open for you, the Husatron goes after another racer, and he leaves you alone for 10 seconds (`VipSeconds` in Shared > Config). Each room works once a race. In Studio, TEST > "V.I.P on/off" lets you look inside.
+- **The first 3 minutes**, once per player, one thing at a time (Client > Opening, numbers in Shared > Config > `First`, `Glance` and `Opening`):
+  1. You look up, and the big egg falls and crashes into your base. Hatch it, and Jinglini Monkini comes out ($30 a second, one per player, can't be traded or sold).
+  2. The first race, 30 seconds: the Husatron comes right away, everything goes into slow motion, and you press Q (or tap HUSS) to send him flying. The slow motion waits 8 seconds for you and then husses by itself, so nobody gets stuck. Grab a brainrot and run home.
+  3. Don Voltino gives you a free aura spark, and a small meteor shower mutates Jinglini.
+  4. Ten seconds in Secret Valley: "A FANTASTIC SPAWNED IN THIS BIOME!" You see it from close up and run for it, but the Husatron always gets there first. You lose nothing.
+  5. Back home a bar shows how much speed you need for it, with one button to buy your first speed. Then the 7-day prizes open.
 - **7-day prizes:** coins, Huss Juice, coins, the Bubblegum Trail, a Bonk Helmet, coins and the Party Base. Missing a day only pauses it. After day 7 it starts again, with coins instead of things you already have. A new day starts at midnight UTC. All of it is in Shared > Days. The gear also opens them.
 - **Leaving early:** walk back over the green BACK TO BASE mat at the start. You keep what you carry, but get no prize money. The first racer back with at least one brainrot gets $50, and the bots try for it too. The amount is `HomeBonus` in Shared > Config.
 - **Sprint:** hold Shift (or the SPRINT button) to run 1.25x faster for 2 seconds, then it recharges for 4. In the safe zone there is no limit. Numbers: `Sprint` in Shared > Config.
 - **Huss:** press Q (or the HUSS button) to shoot sideways and then run 1.7x faster for 2 seconds. Beginners have one per race. The button is gone when you have none left, and comes back in the next race.
+- **Rare spawns:** about 1 of 30 races has a Secret and 1 of 50 a Fantastic waiting for you, with a glowing message. They stand 2 or 3 valleys farther than your speed is good for, never before valley 7, so they are a goal and not a gift. Numbers: `Surprises` in Shared > Config.
 - **Huss trainer:** your own basketball court in front of your base (Server > Trainer, Client > TrainerView). Only you see it. Its arrow shows once you have the money, and what floats over it hides when you are more than 10 meters away. It costs $150 of game money. Just stand on it: you shoot hoops by yourself and your huss trains. Every huss level adds 0.2 seconds, and every fourth one adds a huss per race. Level 20 is the highest: 6 husses of 6 seconds. The court has 10 levels, each 1.8x faster with its own color. Numbers: `Huss` and `Trainer` in Shared > Config.
-- **PLAY GAMES** shows up while you stand on the court: BAT DODGE, BRAINROT ROW, HUNGRY LOG (a snake), FIND PAIRS (memory) and BONK HIM (hit the Husatron, not the cloud). They're only for fun and give no money. They are in Client > Arcade and CourtGames.
+- **PLAY GAMES** shows up while you stand on the court: BAT DODGE, BRAINROT ROW, HUNGRY LOG (a snake), FIND PAIRS (memory) and BONK HIM (hit the Husatron, not the cloud). They pay coins, more for a better score, and sometimes an extra huss for the next race. The first 10 games a day pay (`GamePay` in Shared > Config). They are in Client > Arcade and CourtGames.
 - **The huss sound** is the one you uploaded, and it stops after 1.9 seconds so it's over before the next huss. Its number is `HussSound`, near the top of Shared > Config. If Roblox can't load it, the game uses a free sound from Roblox's store. TEST > "Next huss sound" plays yours and 5 free ones, one by one.
 
 ## Stage 3: racers
@@ -51,12 +57,13 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 
 ## Stage 4: the Husatron
 - **Scripts:** Server > Husatron. Numbers in Shared > Config > `Husatron`.
-- **Test:** stand still in a race. He bonks you, everything on your head is gone, and you fly 22 to 60 meters back. He always chases you, except after a V.I.P room. A bot never draws him away, but a bot right in his way gets bonked too. Tapping a brainrot card tosses it, so you run lighter.
+- **Test:** stand still in a race (not your first one). He bonks you, everything on your head is gone, and you fly 22 to 60 meters back. He always chases you, except after a V.I.P room. A bot never draws him away. Tapping a brainrot card tosses it, so you run lighter.
+- **Too slow for a valley?** His speed fits the recommended speed of the valley you're in. With half of it he gets you within about 10 meters, with 80% after 20 to 30 meters, and with all of it you get through. The first valley is fair for everyone. Numbers: `Bands` and `TooSlow`.
 - **To change his look or name:** his model is `MAKE.husatron` in Shared > Looks, his sounds are `Tung` and `Bonk` in Client > Sounds, and what he shouts is `Calls` in Config. His name is in the texts of Client > Hud and RaceView.
 
 ## Stage 5: carrying
 - **Scripts:** Server > Race (checks each pick-up). Client > Stack. The sums are in Shared > Economy.
-- **Test:** hold E next to a brainrot (on a phone, hold the button on the screen). Rarer ones take longer, from 0.35 to 1 second, and you move slowly while holding. The times are `HoldSeconds` in Shared > Config. Pick up several: the pile grows, kilos go up, speed goes down right away. You start with room for 3.
+- **Test:** hold E next to a brainrot (on a phone, hold the button on the screen). Rarer ones take longer, from 0.35 to 1 second, and you move slowly while holding. The times are `HoldSeconds` in Shared > Config. You carry them over your head with both arms, and new ones fly onto the pile. Pick up several: the pile swings and grows, kilos go up, speed goes down right away. You start with room for 3.
 
 - **Timers:** the red clock over each brainrot on the track counts down 25 to 60 seconds. At zero it leaves and another one takes its place, but never while you're picking it up. The times are `PickupLasts` in Shared > Config.
 
@@ -68,6 +75,8 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 ## Stage 7: money and upgrades
 - **Scripts:** Server > Shop, Sessions. Prices in Shared > Config.
 - **Test:** after a race, walk into the green COLLECT ZONE. The brainrots stand in your base and money shows on the green pads. Step on a pad to take it. Press SPEED or STRENGTH on the right, or stand on the circle at a shop's counter and hold E (on a phone, hold the button on the screen), to buy +1, +5 or +10. Speed and strength have no maximum; the backpack stops at 5 brainrots. The speed number climbs into the thousands, while your real running speed grows much more slowly, so you can still steer. Later levels add more to the number than the first ones. `SpeedCurve` in Config sets how big the numbers get, and `RunPower` how much of it you feel. After changing them, change `speed` in Zones too.
+- **Speed and strength** stand side by side at the bottom left, each with a plus. Three races without buying one, with enough money for it, and an arrow leads to that shop. Brainrots from farther valleys are heavier, so strength keeps helping: 5 more levels are always felt.
+- **Aura sparks:** Don Voltino walks around the safe zone. The first spark is free, the others cost game money. They make you run faster and lightning jumps off you, softly, without flashing the screen. Names, prices and speeds are in Shared > Auras.
 - **Leveling up brainrots:** in your base, every brainrot has an orange button in front of it with the price and "Level 1 > Level 2". Click or tap it, or stand close and hold E. It is brown while you can't pay. Each level multiplies what the brainrot earns by 1.5, and costs 3x more than the last. There is no maximum. Levels stay through saving, rebirths and trades, and the trade menu shows them. The numbers are `Level` in Shared > Config.
 
 - **Item shop:** the stand next to the strength shop, and everything in it costs game money. New stock comes at midnight UTC for everyone, and each player can buy 1 or 2 of each a day. Prices follow the most money a second you ever made, so they stay expensive. Every fourth day there is a rare item: the Fire, Frost, Slime or Rainbow Trail, or the Rainbow Base. The BASE SKINS button there opens the looks for your base. Each of those comes back after 20 days. All of it is in Shared > Stock.
@@ -75,7 +84,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **The wheel**, left of the speed shop: one free spin a day, and more for Robux. The board beside it shows every chance, and each part of the wheel shows its picture and its chance. The eight parts are equally wide, so go by the numbers. 1% is a brainrot. Prizes are in Shared > Spins, the rules in Server > Wheel.
 - **Lucky blocks:** at the top of the SHOP, with the button and all five chances on one card. It falls into your base and you hold E to open it.
 - **Weekly themes:** Lava, Ice, Candy and Galaxy change the wheel and the lucky block together, every Monday at midnight UTC. A block keeps the theme of the week you bought it in. To add a theme, copy one in Shared > Themes and change it. What comes out of the wheel and the blocks can't be traded.
-- **Disasters:** one every 15 minutes (at :00, :15, :30 and :45), for 60 seconds, with a countdown on the big blue sign and on the square at the bottom right, which shows the picture and the name of the next one. It mutates some brainrots on the track and at least one in every base:
+- **Disasters:** one every 15 minutes (at :00, :15, :30 and :45), for 60 seconds, with a countdown on the big blue sign. The square at the bottom right only shows while one is on, with its picture and the time left. It mutates some brainrots on the track and at least one in every base:
 
 | Disaster | Mutation | Money | How often |
 | --- | --- | --- | --- |
@@ -96,6 +105,15 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **The drawn pictures** in the menus are two pictures you uploaded to Roblox. Their numbers are `Pictures.Ids` in Shared > Pictures, and the drawings are in `art/pictures`. If a number is 0, small 3D models show instead.
 - **Boosts:** Huss Juice is 1.5x speed and the Golden Bat 2x money, for 10 minutes each. They only count down while you play, and buying again adds time. A Bonk Helmet keeps your brainrots through 3 bonks, but you still get thrown back. Try them with TEST > "Huss Pack".
 
+## Your creator panel
+- **Scripts:** Server > Creator, Client > CreatorPanel.
+- **Who gets it:** only the account that owns the game on Roblox, or the owner of the group if a group owns it. The server checks that for every press, so cheaters can't use it. To let someone else in, put their user id in `Creators` in Shared > Config. In Studio everybody has it, so you can test it.
+- **GIVE:** pick a player or EVERYONE HERE, type a number (10, 5k and 2m work) and press what they get: speed, strength, money, husses, lucky blocks or a Huss Pack. For a brainrot, type its name or a rarity. Limited ones and prizes can't be given, and given money doesn't count on the boards.
+- **EVENTS:** any disaster, 2x money for 10 minutes, or a Secret or Fantastic in everyone's next race. The switch at the top sends it to this server or to all of them.
+- **MESSAGE:** shows on every screen in every server, up to 150 letters. It goes through Roblox's text filter first, as Roblox asks for.
+- **Badge:** [CREATOR] stands in gold before your name in the chat.
+- **Leaderboard:** Roblox's own list at the top right shows Speed first, then Money/s.
+
 ## Stage 9: saving, trading, rebirths
 - **Scripts:** Server > Saves, Data, Trades, Boards, Store.
 - **Test saving:** publish first, then turn on Game Settings > Security > **Enable Studio Access to API Services**. Play, stop, and play again.
@@ -104,7 +122,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **Test rebirths:** TEST > "Rebirth". Rebirth 1 opens floor 2 with 5 slots, and 2, 3 and 4 each add one on the door side. Rebirth 5 opens floor 3 the same way, and it goes on like that without an end. From rebirth 9 on they get very hard.
 
 ## Stage 10: testing
-- The code comes with 647 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
+- The code comes with 791 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
 - In Studio, open View > Output. Send any red text to Claude.
 
 # Publish
