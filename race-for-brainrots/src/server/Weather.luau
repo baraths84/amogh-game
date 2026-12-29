@@ -1,7 +1,7 @@
 --!strict
 -- Runs the disasters: picks one, counts down, and changes brainrots in bases and in races.
 -- Screens read it from attributes on the Workspace: Storm (the one that's here), StormSoon
--- (the one that's coming), and StormAt (when it starts, or when the one that's here ends).
+-- (the next one), and StormAt (when it starts, or when the one that's here ends).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -15,7 +15,7 @@ local Sessions = require(script.Parent.Sessions)
 local Weather = {}
 local here: Storms.Storm? = nil
 local coming: Storms.Storm? = nil
-local startsAt, endsAt = 0, 0
+local startsAt, endsAt, warned = 0, 0, false
 local left: { [Sessions.Session]: number } = {} -- how many in each base still get it
 
 local function tell(tone: string, words: string)
@@ -26,8 +26,8 @@ end
 
 local function plan(now: number)
 	startsAt = (now // Storms.Every + 1) * Storms.Every
-	coming = nil
-	Workspace:SetAttribute("StormSoon", nil)
+	coming, warned = Storms.pick(Random.new(startsAt):NextNumber()), false -- the same one on every server
+	Workspace:SetAttribute("StormSoon", (coming :: Storms.Storm).id)
 	Workspace:SetAttribute("StormAt", startsAt)
 end
 
@@ -94,11 +94,9 @@ function Weather.step(now: number)
 	if startsAt == 0 then
 		plan(now)
 	end
-	if not coming and now >= startsAt - Storms.Warning and startsAt - now > 5 then
-		local next = Storms.pick(math.random())
-		coming = next
-		Workspace:SetAttribute("StormSoon", next.id)
-		tell("info", next.soon)
+	if coming and not warned and now >= startsAt - Storms.Warning and startsAt - now > 5 then
+		warned = true
+		tell("info", coming.soon)
 	end
 	if now >= startsAt then
 		Weather.begin(coming or Storms.pick(math.random()))

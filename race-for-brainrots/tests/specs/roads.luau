@@ -9,16 +9,26 @@ local gui = p.PlayerGui.Game
 local now = function() return w.workspace:GetServerTimeNow() end
 
 -- Trucks
-local both, longest = {}, 0
+local fewest, longest, warned = math.huge, 0, true
 for n = 1, Trucks.Count do
-	local away = 0
+	local came, shut, was = 0, 0, {}
 	for t = 0, 60, 0.05 do
-		local x, way = Trucks.at(n, t)
-		if x then both[way] = true; away = 0 else away += 0.05 end
-		longest = math.max(longest, away)
+		for lane = 1, 2 do
+			local one = Trucks.on(n, lane, t)
+			if one and not was[lane] then
+				came += 1
+				if t > 0.1 and Trucks.warning(n, lane, t - 0.1) < 0.85 then warned = false end
+			end
+			was[lane] = one ~= nil
+		end
+		if Trucks.clear(n, 0, t, 1.2) then shut = 0 else shut += 0.05 end
+		longest = math.max(longest, shut)
 	end
+	fewest = math.min(fewest, came)
 end
-check("every road has trucks now and then, both ways", both[1] and both[-1] and longest > 4 and longest < 10)
+check("trucks keep coming on every road", fewest >= 18)
+check("always with a warning first", warned)
+check("and you never wait long for a gap", longest < 6)
 local inRoad = 0
 for _, block in Course.blocks do
 	if math.abs(block.d - Trucks.road(Trucks.nearest(block.d))) < 11 + block.deep / 2 then inRoad += 1 end
@@ -37,7 +47,7 @@ r.carry = { "egg" }
 local road = Trucks.road(3)
 put(road, 0)
 w.ask(p, "truck", 3)
-local quiet = Trucks.at(3, now()) == nil and Trucks.at(3, now() - 0.8) == nil
+local quiet = Trucks.clear(3, 0, now() - 0.8, 0.9)
 check("no truck, no hit", not quiet or r.flungUntil == 0)
 local hit = false
 w.run(14, function()
@@ -63,8 +73,12 @@ for _ = 1, 40 do
 	local t = now() + math.random() * 100
 	for k = 1, 300 do
 		Racers.step(bot, t + k / 15, 1 / 15, {}, false, math.random, function() end)
-		local x = Trucks.at(3, t + k / 15)
-		if x and math.abs(bot.d - road) < 4 and math.abs(bot.x - x) < 9 then crossed += 1 break end
+		local bonk = false
+		for lane = 1, 2 do
+			local one = Trucks.on(3, lane, t + k / 15)
+			if one and math.abs(bot.d - Trucks.lane(3, lane)) < 4 and math.abs(bot.x - one.x) < 9 then bonk = true end
+		end
+		if bonk then crossed += 1 break end
 	end
 end
 check("the others mostly wait for it", crossed < 12)

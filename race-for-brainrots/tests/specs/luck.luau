@@ -76,13 +76,13 @@ check("nobody can buy one where Roblox forbids it", asked == 1)
 s.maySpin = true
 
 -- Lucky blocks
-w.screen("Panels").show("Block")
+w.screen("Panels").show("Shop")
 w.run(0.2)
 local theme = Themes.at(w.workspace:GetServerTimeNow())
 local odds = 0
-for _, row in gui.Block:GetDescendants() do if row.Name == "Chance" then odds += tonumber(string.match(row.Text, "%d+")) end end
-check("the odds are shown before you buy", odds == 100 and gui.Block.Visible)
-gui.Block:FindFirstChild("Buy", true).Activated:Fire()
+for _, row in gui.Shop:GetDescendants() do if row.Name == "Chance" then odds += tonumber(string.match(row.Text, "%d+")) end end
+check("the odds are shown before you buy", odds == 100 and gui.Shop.Visible)
+gui.Shop.Field.List.block.Buy.Activated:Fire()
 check("one at a time", asked == 2)
 receipt("B1", 882) receipt("B1", 882)
 check("exactly one block", #s.data.blocks == 1 and s.data.blocks[1] == theme.id)
@@ -92,7 +92,7 @@ check("they're saved with their theme", w.server("Data").clean(s.data).blocks[1]
 s.dirty = true
 w.run(5)
 local block = w.workspace:FindFirstChild("LuckyBlock")
-check("it falls into your base", block ~= nil and not gui.Block.Visible)
+check("it falls into your base", block ~= nil and not gui.Shop.Visible)
 local had = #s.data.items
 block.Spot.Hatch.Triggered:Fire()
 w.run(0.5)

@@ -15,6 +15,7 @@ local Plots = require(Shared:WaitForChild("Plots"))
 local Hud = require(script.Parent.Hud)
 local Rig = require(script.Parent.Rig)
 local RoofView = require(script.Parent.RoofView)
+local Runner = require(script.Parent.Runner)
 local Scene = require(script.Parent.Scene)
 local Sounds = require(script.Parent.Sounds)
 local State = require(script.Parent.State)
@@ -24,6 +25,8 @@ local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Ask = Remotes:WaitForChild("Ask") :: RemoteEvent
 local player = Players.LocalPlayer
 local FALL, HIGH, ROOF = 1.5, 130, 14 -- seconds from the sky to the ground, how high that is, and the height of a roof
+-- The rainbow egg takes longer: first the sky, then a tiny egg far up that gets bigger and bigger
+local LONG, FAR, BEHIND, SKY = 3.2, 420, 190, 0.7
 local RAINBOW = Ui.Rainbow
 
 local EggView = {}
@@ -67,6 +70,22 @@ local function burst(at: Vector3)
 			loop:Disconnect()
 		end
 	end)
+end
+
+-- Only the scene on the screen, and nobody walks off. It always ends, whatever happens.
+local movie = 0
+local function watch(on: boolean)
+	movie += 1
+	Hud.movie(on)
+	Runner.still = on
+	if on then
+		local mine = movie
+		task.delay(LONG + 5, function()
+			if movie == mine then
+				watch(false)
+			end
+		end)
+	end
 end
 
 -- The rainbow egg comes through the roof and lands on the carpet. A lucky block lands in the front
@@ -113,21 +132,39 @@ function EggView.drop(plot: number, block: string?)
 			end)
 		end
 	end)
-	Sounds.play("Whoosh", 1, 0.6)
-	local time, landed, crashed = 0, false, false
-	if inside then -- look up at the roof, and then follow it down
-		local eye = Vector3.new(0, 6.5, -25)
-		local roof, floor = RoofView.Hole + Vector3.new(0, 13.5, 0), RoofView.Hole + Vector3.new(0, 4.5, 0)
-		local crash = FALL * math.sqrt(1 - ROOF / HIGH)
+	local fall, high = if inside then LONG else FALL, if inside then FAR else HIGH
+	local wait = if inside then SKY else 0 -- seconds of just looking up
+	-- How high it is, and how far behind the base: it comes in from far away
+	local function where(time: number): (number, number)
+		local share = math.clamp((time - wait) / fall, 0, 1)
+		local up = high * (1 - share * share)
+		return up, if inside then BEHIND * (up / high) ^ 1.3 else 0
+	end
+	if not inside then
+		Sounds.play("Whoosh", 1, 0.6)
+	end
+	local time, landed, crashed, whistled = 0, false, false, false
+	if inside then -- from outside: up at the sky, down with the egg, and after the crash into the base
+		watch(true)
+		local out, eye = Vector3.new(-18 * select(2, Plots.court(plot)), 27, -66), Vector3.new(0, 6.5, -25)
+		local hole, floor = RoofView.Hole + Vector3.new(0, 13.5, 0), RoofView.Hole + Vector3.new(0, 4.5, 0)
+		local crash = wait + fall * math.sqrt(1 - ROOF / high)
 		Scene.play(function(now)
-			if egg ~= mine or now > FALL + 1.1 then
+			if egg ~= mine or now > crash + 2.6 then
+				if egg == mine then
+					watch(false)
+				end
 				return nil
 			end
 			local since = now - crash
-			local share = math.clamp(since / 0.5, 0, 1)
-			local shake = if since > 0 then math.max(0, 1 - since / 0.6) * 0.22 else 0 -- a soft one
-			local look = roof:Lerp(floor, share * share * (3 - 2 * share))
-			return base * CFrame.lookAt(eye + Vector3.new(math.sin(now * 47) * shake, math.sin(now * 39) * shake, 0), look)
+			if since < 0 then
+				local up, back = where(now)
+				return base * CFrame.lookAt(out, RoofView.Hole + Vector3.new(0, math.max(up, 13.5), back))
+			end
+			local shake = math.max(0, 1 - since / 0.6) * 0.3 -- a soft one
+			local share = math.clamp((since - 0.7) / 0.8, 0, 1)
+			share = share * share * (3 - 2 * share)
+			return base * CFrame.lookAt(out:Lerp(eye, share) + Vector3.new(math.sin(now * 47) * shake, math.sin(now * 39) * shake, 0), hole:Lerp(floor, share))
 		end)
 	end
 	local loop: RBXScriptConnection
@@ -137,26 +174,32 @@ function EggView.drop(plot: number, block: string?)
 			return
 		end
 		time += dt
-		local share = math.min(1, time / FALL)
-		local height = HIGH * (1 - share * share)
+		if inside and Runner.still and player:GetAttribute("Racing") then
+			watch(false)
+		end
+		local height, back = where(time)
+		if inside and not whistled and time > wait + fall * 0.45 then
+			whistled = true
+			Sounds.play("Whoosh", 1, 0.6)
+		end
 		if inside and not crashed and height < ROOF then
 			crashed = true
 			RoofView.smash(plot)
 			Sounds.play("Bonk", 1, 0.6)
 		end
-		if share == 1 and not landed then
+		if height <= 0 and not landed then
 			landed = true
 			Sounds.play("Land")
 			prompt.Enabled = true
 			EggView.where = spot.Position
 			changed()
 		end
-		local since = time - FALL
+		local since = time - wait - fall
 		if landed and since < 0.7 then
 			height = math.abs(math.sin(since / 0.7 * math.pi * 2)) * 3 * (1 - since / 0.7) -- two little hops
 		end
 		local shake = if holding then math.sin(time * 42) * 0.13 elseif landed then math.max(0, math.sin(time * 2.2)) ^ 6 * math.sin(time * 26) * 0.12 else 0
-		Rig.pose(rig, spot * CFrame.new(0, height, 0) * CFrame.Angles(if landed then 0 else time * 1.5, 0, shake), {})
+		Rig.pose(rig, spot * CFrame.new(0, height, back) * CFrame.Angles(if landed then 0 else time * 1.5, 0, shake), {})
 	end)
 end
 
@@ -164,6 +207,7 @@ function EggView.clear()
 	local old = egg
 	if old then
 		egg = nil
+		watch(false)
 		EggView.where = nil
 		Hud.offer(nil)
 		Rig.remove(old.rig)

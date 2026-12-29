@@ -106,7 +106,7 @@ function Racers.step(racer: Racer, now: number, dt: number, pickups: { [number]:
 		racer.state, racer.busyUntil, racer.pace = "trip", now + 0.9, 0.2
 		return
 	end
-	if Trucks.wait(racer.d, way, now) then -- lets the truck pass
+	if Trucks.wait(racer.d, racer.x, way, racer.speed, now) then -- lets the truck pass
 		racer.pace = 0.4
 		return
 	end

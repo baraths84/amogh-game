@@ -303,8 +303,10 @@ function Race.truck(session: Sessions.Session, n: any)
 	end
 	local near = false
 	for ago = 0, 0.8, 0.1 do
-		local at = Trucks.at(n, now - ago)
-		near = near or (at ~= nil and math.abs(at - x) < Trucks.Long / 2 + 14)
+		for lane = 1, 2 do
+			local truck = Trucks.on(n, lane, now - ago)
+			near = near or (truck ~= nil and math.abs(truck.x - x) < Trucks.Long / 2 + 14)
+		end
 	end
 	if not near then
 		return

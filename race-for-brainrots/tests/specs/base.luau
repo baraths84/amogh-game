@@ -149,23 +149,21 @@ for _, name in { "Shop", "Rebirth", "Trade", "Index" } do
 end
 -- The Robux shop
 press("Side", "Shop")
-local field = gui.Shop.Field
-check("four things on the first page, with prices", field.Page1.Visible and not field.Page2.Visible and string.find(field.Page1.juice.Buy.Words.Text, "49") ~= nil)
-press("Shop", "Field", "More")
-check("MORE ITEMS shows the rest", field.Page2.Visible and not field.Page1.Visible and field.Page2:FindFirstChild("strength10") ~= nil)
-press("Shop", "Field", "More")
+local field = gui.Shop.Field.List
+check("everything on one page, with prices", field.vip.Buy ~= nil and field:FindFirstChild("strength10") ~= nil and string.find(field.juice.Buy.Words.Text, "49") ~= nil)
+check("the lucky block is on top, with its chances and one button", field.block.Position.Y.Offset < field.juice.Position.Y.Offset and #field.block.Odds:GetChildren() == 5 and string.find(field.block.Buy.Words.Text, "49") ~= nil)
 s.passes.money = true s.dirty = true
 w.run(1.2)
-check("a pass you have says YOURS", field.Page2.money.Buy.Words.Text == "YOURS")
+check("a pass you have says YOURS", field.money.Buy.Words.Text == "YOURS")
 s.passes.money = nil s.dirty = true
 press("Shop", "Close")
 -- Base skins
 local base = function() return w.workspace.Bases:FindFirstChild("Base1") end
 check("there's no yellow button", base():FindFirstChild("UpgradeButton") == nil)
 check("and no sign for the skins", base():FindFirstChild("SkinSign") == nil)
-press("Side", "Shop")
-press("Shop", "Field", "BaseSkins")
-check("the shop opens the skins", gui.Skins.Visible and not gui.Skins.Field.rainbow.Visible)
+w.screen("Panels").show("ItemShop")
+press("ItemShop", "Field", "BaseSkins")
+check("the item shop opens the skins", gui.Skins.Visible and not gui.Skins.Field.rainbow.Visible)
 check("the Husatron one needs valley 27", string.find(gui.Skins.Field.husatron.Buy.Words.Text, "27") ~= nil)
 s.data.money = 0
 press("Skins", "Field", "candy", "Buy")

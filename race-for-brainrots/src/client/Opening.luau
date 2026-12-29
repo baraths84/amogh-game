@@ -113,14 +113,15 @@ local function changed()
 end
 
 function Opening.start()
-	State.watch(function(state)
-		if Opening.busy or not left(state) or not free(state) then
+	local function try()
+		local state = State.now
+		if not state or Opening.busy or not left(state) or not free(state) then
 			return
 		end
 		Opening.busy = true
 		changed()
 		task.spawn(function()
-			task.wait(if state.races == 0 then 1.2 else Config.OpeningWait) -- to look around, or to see the first money come in
+			task.wait(if state.races == 0 then 0.6 else Config.OpeningWait) -- to look around, or to see the first money come in
 			while true do
 				local now = State.now :: State.State
 				local name = left(now)
@@ -139,6 +140,13 @@ function Opening.start()
 			end
 			changed()
 		end)
+	end
+	State.watch(try)
+	task.spawn(function() -- their character or the loading screen may have been slower than the news
+		while not State.now or pending(State.now :: State.State) do
+			task.wait(0.25)
+			try()
+		end
 	end)
 	task.spawn(function()
 		while true do

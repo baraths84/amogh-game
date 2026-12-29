@@ -3,6 +3,7 @@
 -- sides, speed and Friend Boost at the bottom left, the disaster at the bottom right, and during a race the clock, distance, weight, speed, standings and the Husatron.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SocialService = game:GetService("SocialService")
@@ -86,6 +87,19 @@ function Hud.quiet(on: boolean)
 	quiet = on
 	purse.Visible = not on and not race.Visible
 	goal.Visible = not on and not race.Visible and goal:GetAttribute("On") == true
+end
+
+-- Nothing on the screen but the world, for a scene
+function Hud.movie(on: boolean)
+	gui.Enabled = not on
+	local top = gui.Parent and gui.Parent:FindFirstChild("Top")
+	if top then
+		(top :: ScreenGui).Enabled = not on
+	end
+	pcall(function()
+		GuiService.TouchControlsEnabled = not on
+	end)
+	ProximityPromptService.Enabled = not on
 end
 
 -- Up to three big lines at the top of the screen, about something that is being shown. They're on
@@ -405,8 +419,7 @@ function Hud.start()
 		return if bounds and seen and bounds.X > 0 and seen.X > 0 then bounds.X * whole / seen.X else #label.Text * each
 	end
 	low = Ui.group("Low", UDim2.new(0, 14, 1, 0), UDim2.fromOffset(460, 92), Vector2.new(0, 1), gui)
-	Ui.model("shoe", UDim2.fromOffset(-3, -5), UDim2.fromOffset(58, 58), low, true)
-	Ui.model("shoe", UDim2.fromOffset(0, -2), UDim2.fromOffset(52, 52), low)
+	Ui.icon("shoe", UDim2.fromOffset(-3, -5), UDim2.fromOffset(60, 60), low)
 	pace = Ui.text("Speed", "", UDim2.fromOffset(60, 2), UDim2.fromOffset(200, 48), 44, low, Color3.fromRGB(255, 176, 44))
 	local more = Ui.plus("More", UDim2.fromOffset(100, 26), 42, Color3.fromRGB(255, 176, 44), low)
 	more.Activated:Connect(function()
@@ -467,24 +480,30 @@ function Hud.start()
 
 	gear()
 
-	-- The disaster: a small square with a countdown. Its color and crystal show the mutation.
+	-- The next disaster: a square with its picture and a countdown
 	local event = Instance.new("TextButton")
 	event.Name = "Event"
 	event.Text = ""
 	event.AutoButtonColor = false
 	event.AnchorPoint = Vector2.new(1, 1)
-	event.Size = UDim2.fromOffset(54, 54)
+	event.Size = UDim2.fromOffset(76, 76)
 	event.BackgroundColor3 = CALM
 	event.BorderSizePixel = 0
-	Ui.edge(event, 2.5, Color3.new(0, 0, 0)).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	Ui.round(event, 10)
+	Ui.edge(event, 3.5, Color3.new(0, 0, 0)).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	event.Parent = gui
-	Ui.model("crystal", UDim2.fromScale(0.08, 0.02), UDim2.fromScale(0.84, 0.84), event)
-	local when = Ui.text("When", "", UDim2.new(-0.3, 0, 0.72, 0), UDim2.new(1.6, 0, 0.4, 0), 17, event)
-	local what = Ui.text("What", "", UDim2.new(1, -190, 0, -24), UDim2.fromOffset(190, 22), 16, event)
+	local signsOf: { [string]: GuiObject } = {}
+	for _, storm in Storms.List do
+		local one = Ui.icon(storm.id, UDim2.fromScale(0.11, 0.02), UDim2.fromScale(0.78, 0.78), event)
+		one.Visible = false
+		signsOf[storm.id] = one
+	end
+	local when = Ui.text("When", "", UDim2.new(-0.3, 0, 0.7, 0), UDim2.new(1.6, 0, 0.32, 0), 20, event)
+	local what = Ui.text("What", "", UDim2.new(1, -190, 0, -26), UDim2.fromOffset(190, 24), 18, event)
 	what.TextXAlignment, what.TextWrapped = Enum.TextXAlignment.Right, false
 	event.Activated:Connect(function()
 		local storm = Storms.ById[tostring(Workspace:GetAttribute("Storm") or Workspace:GetAttribute("StormSoon"))]
-		Hud.toast(if storm then `{storm.name} brainrots earn {storm.bonus}x money!` else "Disasters mutate brainrots, and those earn more!", "info")
+		Hud.toast(if storm then `{storm.name} brainrots earn {storm.bonus}x money!` else "Disasters make brainrots earn more!", "info")
 	end)
 	-- The blue board over the safe zone says the same
 	local signs: { TextLabel } = {}
@@ -516,8 +535,11 @@ function Hud.start()
 				when.Text = left
 				local on = Workspace:GetAttribute("Storm")
 				local storm = Storms.ById[tostring(on or Workspace:GetAttribute("StormSoon"))]
-				event.BackgroundColor3 = if storm then storm.color:Lerp(Color3.new(0, 0, 0), 0.12) else CALM
-				what.Text = if storm then storm.name else ""
+				event.BackgroundColor3 = if storm then storm.color:Lerp(Color3.new(0, 0, 0), 0.25) else CALM
+				for id, one in signsOf do
+					one.Visible = storm ~= nil and storm.id == id
+				end
+				what.Text = if storm then storm.storm else ""
 				what.TextColor3 = if storm then storm.color else Ui.White
 				local title = if not storm then "Disaster Starts in" elseif on then `{storm.storm} Ends in` else `{storm.storm} Starts in`
 				for _, label in signs do
@@ -626,6 +648,7 @@ function Hud.start()
 	pile.Parent = toasts
 
 	tip = Ui.box("Tip", UDim2.new(1, -14, 0.5, TIP_Y), UDim2.fromOffset(310, 104), Vector2.new(1, 0.5), Ui.Blue, gui, 16)
+	Ui.solid(tip, 5, 104)
 	Ui.fit(Ui.text("Words", "", UDim2.fromOffset(12, 8), UDim2.new(1, -24, 1, -16), 24, tip), 24)
 	tip.Visible = false
 
@@ -670,7 +693,7 @@ function Hud.start()
 		bigger.Scale = if touch then 88 / 66 else 1
 		-- In the corner, or as near as it gets to Roblox's jump button
 		event.Position = if touch then UDim2.new(1, -146, 1, -226) else UDim2.new(1, -11, 1, -12)
-		what.Position = UDim2.new(1, -190, 0, if touch then -112 else -24)
+		what.Position = UDim2.new(1, -190, 0, if touch then -134 else -26)
 		boosts.Position = UDim2.new(1, if touch then -336 else -270, 0, 8)
 		standings.Position = UDim2.new(0, 18, 0, if touch then 56 else 90)
 		tip.Position = UDim2.new(1, -14, 0.5, TIP_Y)
@@ -679,8 +702,8 @@ function Hud.start()
 			Ui.round(one, if touch then 55 else 10);
 			(one:FindFirstChild("Words") :: TextLabel).TextSize = if touch then 23 else 18
 		end
-		dash.Position = if touch then UDim2.new(1, -20, 1, -226) else UDim2.new(1, -11, 1, -82)
-		sprint.Position = if touch then UDim2.new(1, -224, 1, -50) else UDim2.new(1, -11, 1, -124)
+		dash.Position = if touch then UDim2.new(1, -20, 1, -226) else UDim2.new(1, -11, 1, -122)
+		sprint.Position = if touch then UDim2.new(1, -224, 1, -50) else UDim2.new(1, -11, 1, -164)
 		Ui.say(sprint, if touch then "SPRINT" else "[Shift] SPRINT")
 		sprint.Visible = race.Visible or touch
 		hold.Visible = offered ~= nil and touch
@@ -708,6 +731,7 @@ function Hud.tests()
 		open = not open
 		list.Visible = open
 	end)
+	Ui.text("Version", Config.Version, UDim2.fromOffset(0, -26), UDim2.new(1, 0, 0, 24), 18, box, Ui.Yellow)
 	for i, one in { { "10x money", "money" }, { "+5 levels", "levels" }, { "6 brainrots", "brainrots" }, { "Rebirth", "rebirth" }, { "Race +200m", "ahead" }, { "5 seconds left", "hurry" }, { "Next disaster", "storm" }, { "Huss Pack", "boosts" }, { "V.I.P on/off", "vip" }, { "Next huss sound", "huss" } } do
 		Ui.button(one[2], one[1], UDim2.fromOffset(0, (i - 1) * 40), UDim2.new(1, 0, 0, 34), Vector2.zero, Ui.Panel, list, 18).Activated:Connect(function()
 			if one[2] == "huss" then

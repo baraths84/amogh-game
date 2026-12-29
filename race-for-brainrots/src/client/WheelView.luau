@@ -58,11 +58,11 @@ function WheelView.start()
 		local count = #Spins.List
 		for i, prize in Spins.List do
 			local middle = around((i - 0.5) / count)
-			for k = 1, 4 do -- a slice is a few wedges with their tips in the middle
-				local half = math.pi / count / 4
+			for k = 1, 2 do -- a slice is a few wedges with their tips in the middle
+				local half = math.pi / count / 2
 				local tall, side = RADIUS * math.cos(half), RADIUS * math.sin(half)
 				for _, s in { -1, 1 } do
-					add("WedgePart", theme.colors[(i - 1) % #theme.colors + 1], Vector3.new(0.8, tall, side + 0.02), around((i - 1 + (k - 0.5) / 4) / count) * CFrame.new(s * side / 2, tall / 2, 0) * CFrame.Angles(math.pi, s * -math.pi / 2, 0))
+					add("WedgePart", theme.colors[(i - 1) % #theme.colors + 1], Vector3.new(0.8, tall, side + 0.02), around((i - 1 + (k - 0.5) / 2) / count) * CFrame.new(s * side / 2, tall / 2, 0) * CFrame.Angles(math.pi, s * -math.pi / 2, 0))
 				end
 			end
 			-- A dark line between two slices, and lamps on the golden edge

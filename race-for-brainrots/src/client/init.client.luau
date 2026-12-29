@@ -76,6 +76,9 @@ local function guide()
 	elseif Opening.busy then
 		Arrow.to(EggView.where)
 		Hud.goal(if EggView.where then "Hatch your egg!" else nil, true)
+	elseif state.egg == 1 and state.races == 0 then -- not a word about the race before the egg
+		Arrow.to(nil)
+		Hud.goal(nil)
 	elseif EggView.where then
 		Arrow.to(EggView.where)
 		Hud.goal("Open your Lucky Block!", true)
@@ -83,11 +86,11 @@ local function guide()
 		Arrow.to(nil)
 		Hud.goal(nil)
 	elseif #state.holding > 0 then
-		Hud.goal("Put your brainrots in your base!", true)
+		Hud.goal("Take them to your base!", true)
 		Arrow.to((Plots.place(state.plot) * CFrame.new(Plots.CollectZone)).Position)
 	elseif (state.races == 0 and not state.tips.prizes) or Opening.after then
 		Arrow.to(entry.Position)
-		Hud.goal(if state.egg == 1 and state.races == 0 then "Race for your first brainrot!" else "Race to get more of these!")
+		Hud.goal("Race to get more of these!")
 	else
 		Arrow.to(nil)
 		local _, reached = Zones.at(state.best)

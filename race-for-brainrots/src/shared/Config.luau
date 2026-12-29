@@ -10,6 +10,7 @@ local Config = {
 	Lanes = { 10, -10, 20, -20, 30 }, -- where the bots stand. You get the middle.
 	-- What a new player sees, once. The rainbow egg falls first, at their base. After the first race,
 	-- once their brainrot is in the base: the rarest brainrot over their head, and the 7-day prizes.
+	Version = "FILE 11", -- shown in the TEST menu
 	Opening = { "egg", "dream", "prizes" },
 	OpeningWait = 2.5, -- seconds before it begins
 	-- Look: seconds to look at what came out of the egg

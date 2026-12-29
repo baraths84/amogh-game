@@ -72,7 +72,8 @@ local function onCharacter(player: Player, character: Model)
 	character.DescendantAdded:Connect(ghost)
 	character:WaitForChild("HumanoidRootPart", 10)
 	local session = Sessions.all[player]
-	if session then
+	if session and not character:GetAttribute("Placed") then -- only once, even if they were slow to load
+		character:SetAttribute("Placed", true)
 		Shop.wear(session)
 		task.wait() -- after Roblox has put them at the spawn
 		if session.race then

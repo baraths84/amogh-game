@@ -19,6 +19,7 @@ type Patch = { x: number, z: number, wide: number, deep: number }
 local Runner = {}
 Runner.racing = false
 Runner.held = false -- can't move yet, during 3, 2, 1
+Runner.still = false -- watching a scene
 Runner.share = 1 -- what's left of your speed after the weight
 Runner.speed = 0 -- right now, for the screen
 Runner.husses = 0 -- left in this race
@@ -211,6 +212,10 @@ function Runner.start()
 		end
 		local now = os.clock()
 		if not Runner.racing then
+			if Runner.still then
+				humanoid.WalkSpeed, Runner.speed = 0, 0
+				return
+			end
 			humanoid.WalkSpeed = if Runner.slow then 16 else math.clamp(state.runSpeed, 24, 44) -- the plaza is no place to go too fast
 			if sprinting then -- as long as you like
 				humanoid.WalkSpeed *= Config.Sprint.home
