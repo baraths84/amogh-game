@@ -12,6 +12,7 @@ local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Looks = require(Shared:WaitForChild("Looks"))
+local Plots = require(Shared:WaitForChild("Plots"))
 local Zones = require(Shared:WaitForChild("Zones"))
 local Arrow = require(script.Parent.Arrow)
 local Displays = require(script.Parent.Displays)
@@ -21,6 +22,7 @@ local Panels = require(script.Parent.Panels)
 local Storms = require(Shared:WaitForChild("Storms"))
 local Rig = require(script.Parent.Rig)
 local Runner = require(script.Parent.Runner)
+local Scene = require(script.Parent.Scene)
 local Valleys = require(script.Parent.Valleys)
 local Sounds = require(script.Parent.Sounds)
 local Stack = require(script.Parent.Stack)
@@ -803,7 +805,7 @@ function EVENTS.vipOnly()
 	Hud.toast("V.I.P only! You can get the pass in the SHOP", "info")
 end
 
--- A calamity changed one
+-- A disaster changed one
 function EVENTS.mutated(id: number, kind: string)
 	local one = pickups[id]
 	if not one then
@@ -931,6 +933,12 @@ end
 
 -- After their first race: the rarest brainrot there is to find floats over them for a moment
 local DREAM_SECONDS = 7
+function RaceView.closeResults()
+	if card then
+		card:Destroy()
+	end
+end
+
 function RaceView.dream()
 	RaceView.dreaming = true
 	Hud.quiet(true)
@@ -941,27 +949,22 @@ function RaceView.dream()
 			kind = one
 		end
 	end
-	local rig = Rig.new(Looks.get(kind.id), Workspace, Looks.fit(kind.id, 7.5, 9))
+	local rig = Rig.new(Looks.get(kind.id), Workspace, Looks.fit(kind.id, 7, 7.5))
 	rig.folder.Name = "Dream"
-	local gui = Instance.new("BillboardGui")
-	gui.Name = "Words"
-	gui.Size = UDim2.fromScale(19, 5.6)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, rig.height + 3.4, 0)
-	gui.LightInfluence = 0
-	gui.AlwaysOnTop = true
 	local rarity = Brainrots.RarityById[kind.rarity]
-	local function line(words: string, y: number, tall: number, color: Color3)
-		local label = Ui.text("Line", words, UDim2.fromScale(0, y), UDim2.fromScale(1, tall), 50, gui, color)
-		label.TextScaled = true
-	end
-	line("TRY TO ACHIEVE THIS!", 0, 0.44, Ui.Yellow)
-	line(kind.name, 0.44, 0.28, rarity.color)
-	line(`${Economy.short(kind.income)}/s`, 0.72, 0.28, Ui.Money)
-	gui.Parent = rig.spot
+	Hud.caption({ { words = "TRY TO ACHIEVE THIS!", color = Ui.Yellow }, { words = kind.name, color = rarity.color }, { words = `${Economy.short(kind.income)}/s`, color = Ui.Money } })
 	local shine = Instance.new("PointLight")
 	shine.Color, shine.Range, shine.Brightness = rarity.color, 26, 1.4
 	shine.Parent = rig.spot
 	Sounds.play("Win", 1, 0.8)
+	-- From the side of the COLLECT ZONE without the court, so they and the whole brainrot are in view
+	local plot = (State.now :: State.State).plot
+	local _, court = Plots.court(plot)
+	local way = Plots.place(plot):VectorToWorldSpace(Vector3.new(-court, 0, 0.05))
+	Scene.play(function()
+		local root = Runner.body()
+		return if RaceView.dreaming and root then CFrame.lookAt(root.Position + way * 21 + Vector3.new(0, 4, 0), root.Position + Vector3.new(0, 6.5, 0)) else nil
+	end)
 	local began = os.clock()
 	local loop: RBXScriptConnection
 	loop = RunService.PreRender:Connect(function()
@@ -971,16 +974,13 @@ function RaceView.dream()
 			loop:Disconnect()
 			Rig.remove(rig)
 			RaceView.dreaming = false
+			Hud.caption(nil)
 			Hud.quiet(false)
 			return
 		end
 		local grow = math.min(1, time / 0.5, (DREAM_SECONDS - time) / 0.5) -- comes down, and goes up again
-		local camera = Workspace.CurrentCamera
-		local away = if camera then camera.CFrame.LookVector else root.CFrame.LookVector
-		away = Vector3.new(away.X, 0, away.Z)
-		away = if away.Magnitude > 0.05 then away.Unit else Vector3.zAxis
-		local at = root.Position + away * 8 + Vector3.new(0, 1.6 + (1 - grow) * 16 + math.sin(time * 2) * 0.35, 0)
-		Rig.pose(rig, CFrame.lookAt(at, at - away) * CFrame.Angles(0, math.sin(time * 1.3) * 0.5, 0), Rig.idle(time))
+		local at = root.Position + Vector3.new(0, 4 + (1 - grow) * 16 + math.sin(time * 2) * 0.3, 0)
+		Rig.pose(rig, CFrame.lookAt(at, at + way) * CFrame.Angles(0, math.sin(time * 1.3) * 0.5, 0), Rig.idle(time))
 	end)
 end
 

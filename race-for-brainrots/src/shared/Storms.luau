@@ -1,5 +1,5 @@
 --!strict
--- The calamities that come over the whole server, and what each one turns some brainrots into.
+-- The disasters that come over the whole server, and what each one turns some brainrots into.
 -- A mutated brainrot is written as its own id, a plus, and the mutation: "egg+lava".
 -- To add one: a line here, its look in Looks.luau (MUTATE), and what falls in StormView.luau.
 export type Storm = {
@@ -7,7 +7,7 @@ export type Storm = {
 	bonus: number, -- how much more money it makes
 	chance: number, -- how often it comes, compared to the others
 	color: Color3, -- of its name, and of what falls
-	storm: string, soon: string, now: string, -- the calamity and its announcements
+	storm: string, soon: string, now: string, -- the disaster and its announcements
 	tint: Color3, -- what the light looks like while it's here
 }
 

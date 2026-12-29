@@ -108,7 +108,7 @@ function WheelView.start()
 	above.Size = UDim2.fromScale(22, 6.4)
 	above.StudsOffsetWorldSpace = Vector3.new(0, RADIUS + 7, 0)
 	above.LightInfluence = 0
-	above.MaxDistance = 300
+	above.MaxDistance = 110
 	local title = Ui.text("Title", "", UDim2.new(), UDim2.fromScale(1, 0.42), 50, above)
 	local cost = Ui.text("Cost", "", UDim2.fromScale(0, 0.42), UDim2.fromScale(1, 0.32), 40, above, Ui.Money)
 	local time = Ui.text("Time", "", UDim2.fromScale(0, 0.75), UDim2.fromScale(1, 0.23), 30, above)

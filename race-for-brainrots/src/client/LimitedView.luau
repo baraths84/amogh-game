@@ -28,7 +28,7 @@ function LimitedView.start()
 	gui.Size = UDim2.fromScale(12, 5.2)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, rig.height + 3.4, 0)
 	gui.LightInfluence = 0
-	gui.MaxDistance = 120
+	gui.MaxDistance = 60
 	local function line(name: string, words: string, y: number, tall: number, color: Color3): TextLabel
 		local label = Ui.text(name, words, UDim2.fromScale(0, y), UDim2.fromScale(1, tall), 40, gui, color)
 		label.TextScaled = true
@@ -63,6 +63,7 @@ function LimitedView.start()
 	end
 	Workspace:GetAttributeChangedSignal("LimitedLeft"):Connect(show)
 	show()
+	Rig.pose(rig, at, {}) -- also while nobody is near, or it would wait in the middle of the map
 	RunService.PreRender:Connect(function()
 		local camera = Workspace.CurrentCamera
 		if camera and (camera.CFrame.Position - stand.Position).Magnitude < 200 then

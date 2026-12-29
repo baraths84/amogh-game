@@ -85,7 +85,7 @@ def plaza():
     for x, y, w, h in ((-1.9, 16.4, 1, 3), (1.9, 16.4, 1, 3), (0, 18, 4.8, 1)):
         out.append(part("World2Shackle", (x, y, 334.2), (w, h, 1), "D8DCE8", shadow=False))
     out.append(part("World2Sign", (0, 31, 335.4), (60, 8, 1.4), "2A2350", shadow=False, children=[text_face("WORLD 2 COMING SOON", "Front", color="FFE03A", scale=20)]))
-    # The countdown to the next calamity. The screen writes the words.
+    # The countdown to the next disaster. The screen writes the words.
     out.extend(banner("EventBoard", "", 66, 44, 350, 92, 13))
     return folder("Plaza", out)
 

@@ -48,6 +48,8 @@ Trades.save = function(session)
 end
 Wheel.save = Trades.save
 
+local RACE = CFrame.new(0, 4, 40) -- right in front of the race, looking in
+
 -- Puts someone somewhere, and turns their camera the same way
 local function send(player: Player, to: CFrame)
 	local character = player.Character
@@ -77,7 +79,11 @@ local function onCharacter(player: Player, character: Model)
 			Race.returned(session)
 		elseif session.fresh then
 			session.fresh = false
-			send(player, CFrame.new(0, 4, 40)) -- right in front of the race, looking in
+			if session.data.egg == 1 then -- first the rainbow egg, which comes through the roof of their base
+				send(player, Bases.inside(session.plot))
+			else
+				send(player, RACE)
+			end
 		else
 			send(player, Bases.home(session.plot))
 		end
@@ -178,13 +184,20 @@ local ACTIONS: { [string]: (Sessions.Session, any, any) -> () } = {
 		end
 	end,
 	trainer = Trainer.buy,
-	hatch = function(session) -- the rainbow egg, after the first race. Everyone has one, once.
-		if session.data.egg == 1 and session.data.races > 0 and not session.race then
+	hatch = function(session) -- the rainbow egg of the first visit. Everyone has one, once.
+		if session.data.egg == 1 and not session.race then
 			session.data.egg = 2
 			Sessions.give(session, Config.Egg.Kind)
 			Bases.show(session)
 			Remotes.Race:FireClient(session.player, "hatched", Config.Egg.Kind)
 			task.spawn(save, session, false)
+			if session.data.races == 0 then -- a look at it, and then off to the race
+				task.delay(Config.Egg.Look + 0.5, function()
+					if session.data.races == 0 and not session.race and Sessions.all[session.player] == session then
+						send(session.player, RACE)
+					end
+				end)
+			end
 		end
 	end,
 	open = Wheel.open,

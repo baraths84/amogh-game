@@ -15,16 +15,20 @@ check("the sign has their name", w.workspace.Bases.Base1.Sign.SurfaceGui.Words.T
 local home = w.workspace.Bases.Base1.CollectMat.Position
 check("the very first time they stand in front of the race", math.abs(root.Position.X) < 2 and root.Position.Z > 25 and root.Position.Z < 50)
 check("and look into it", w.workspace.CurrentCamera.CFrame.LookVector.Z < -0.8)
+s.data.races, s.data.tips.prizes, s.dirty = 0, nil, true
+w.run(0.4)
 local arrow = w.workspace:FindFirstChild("Arrow")
 check("an arrow shows the way to the race", arrow ~= nil)
 local side = {}
 for _, one in gui.Side:GetChildren() do if one:IsA("TextButton") then table.insert(side, one.Name) end end
 check("on the left are Shop, Index, Rebirth, and Trade", table.concat(side, ",") == "Shop,Index,Rebirth,Trade")
 
+s.data.races, s.data.tips.prizes = 1, true
 root.Position = Vector3.new(0, 3, 6)
 w.run(0.3)
 check("walking in starts a race", s.race ~= nil and p:GetAttribute("Racing"))
 check("five bots race along", #s.race.bots == 5)
+check("nothing covers the countdown", gui.RaceInfo.Visible and not gui.RaceInfo.Plate.Visible and not gui.RaceInfo.Standings.Visible)
 check("the arrow is gone", not w.workspace:FindFirstChild("Arrow"))
 local start = s.race.start
 local tipFar, tipHeavy, lastEnd, minRoot, sawMoving = 0, 0, nil, 0, 0

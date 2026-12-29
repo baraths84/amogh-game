@@ -1201,7 +1201,7 @@ function MAKE.rebirth(b)
 	end
 	b.look.height = 3
 end
--- The picture on the calamity button
+-- The picture on the disaster button
 function MAKE.crystal(b)
 	for _, one in { { 0, 1.5, 0.8, 2.8, 0 }, { -0.75, 1.1, 0.6, 1.9, 20 }, { 0.75, 1.15, 0.6, 2, -20 } } do
 		b:box(one[1], one[2], 0, one[3], one[4], one[3], rgb(120, 255, 170), 0, 45, one[5])

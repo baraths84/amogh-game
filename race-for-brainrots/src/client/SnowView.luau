@@ -1,5 +1,5 @@
 --!strict
--- Snow that falls gently wherever you look, but not indoors and not on top of a calamity.
+-- Snow that falls gently wherever you look, but not indoors and not on top of a disaster.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")

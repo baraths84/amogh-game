@@ -39,7 +39,7 @@ function TestMenu.start(actions: { [string]: (Sessions.Session, any, any) -> () 
 			if race then
 				Race.jump(session, math.min(2690, race.guard.d / Config.StudsPerMeter + 200))
 			end
-		elseif what == "storm" then -- the next calamity, one after the other
+		elseif what == "storm" then -- the next disaster, one after the other
 			tried = tried % #Storms.List + 1
 			Weather.begin(Storms.List[tried])
 		elseif what == "boosts" then -- everything in a Huss Pack

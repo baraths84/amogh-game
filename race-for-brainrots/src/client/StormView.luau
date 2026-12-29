@@ -1,5 +1,5 @@
 --!strict
--- Draws a calamity around you: what falls from the sky, the volcano, the tornado, and softer light.
+-- Draws a disaster around you: what falls from the sky, the volcano, the tornado, and softer light.
 -- Only parts near you, moved together, and fewer on a phone. Nothing flashes and nothing touches you.
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

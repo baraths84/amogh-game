@@ -1,6 +1,6 @@
 --!strict
 -- What's always on screen, laid out like Barath's design: money at the top, square buttons on both
--- sides, speed and Friend Boost at the bottom left, the calamity at the bottom right, and during a race the clock, distance, weight, speed, standings and the Husatron.
+-- sides, speed and Friend Boost at the bottom left, the disaster at the bottom right, and during a race the clock, distance, weight, speed, standings and the Husatron.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -34,6 +34,8 @@ local CALM = Color3.fromRGB(38, 170, 92)
 local TOP, LEFT = Vector2.new(0.5, 0), Vector2.new(0, 0.5)
 local gui: ScreenGui
 local goal: Frame
+local caption: Frame
+local live: { GuiObject } = {}
 local purse: Frame, pace: TextLabel, money: TextLabel, income: TextLabel
 local side: Frame, go: Frame, low: Frame
 local race: Frame, clock: TextLabel, place: TextLabel
@@ -79,10 +81,42 @@ function Hud.quiet(on: boolean)
 	goal.Visible = not on and not race.Visible and goal:GetAttribute("On") == true
 end
 
-function Hud.goal(words: string?)
+-- Up to three big lines at the top of the screen, about something that is being shown. They're on
+-- the screen itself, so they always fit. Give nothing to take them away.
+export type Line = { words: string, color: Color3, rainbow: boolean? }
+function Hud.caption(lines: { Line }?)
+	caption.Visible = lines ~= nil
+	for i = 1, 3 do
+		local label = caption:FindFirstChild(`Line{i}`) :: TextLabel
+		local one = lines and lines[i]
+		label.Text = if one then one.words else ""
+		label.TextColor3 = if one then one.color else Ui.White;
+		(label:FindFirstChild("Rainbow") :: UIGradient).Enabled = one ~= nil and one.rainbow == true
+	end
+end
+
+-- It goes away by itself after a while, unless it has to stay until they've done it
+local GOAL_SECONDS = 8
+local goalSet = 0
+function Hud.goal(words: string?, stays: boolean?)
+	local label = goal:FindFirstChild("Words") :: TextLabel
+	if words and words == label.Text then
+		goal.Visible = goal:GetAttribute("On") == true and not race.Visible and not quiet
+		return -- it's there, or it has been
+	end
+	goalSet += 1
+	local mine = goalSet
+	if words and not stays then
+		task.delay(GOAL_SECONDS, function()
+			if goalSet == mine then
+				goal.Visible = false
+				goal:SetAttribute("On", false)
+			end
+		end)
+	end
 	goal.Visible = words ~= nil and not race.Visible and not quiet
-	goal:SetAttribute("On", words ~= nil);
-	(goal:FindFirstChild("Words") :: TextLabel).Text = words or ""
+	goal:SetAttribute("On", words ~= nil)
+	label.Text = words or ""
 end
 
 -- News sits lower while a window is open, so it doesn't cover the prices
@@ -191,8 +225,10 @@ end
 
 local lastTick = 0
 function Hud.clock(seconds: number, total: number)
-	local going = seconds <= total
-	clock.Visible, place.Visible, danger.Visible = going, going, going -- not during 3, 2, 1, where it would cover the sign
+	-- Until 3, 2, 1 is over there is nothing to tell, and it would only be in the way
+	for _, one in live do
+		one.Visible = seconds <= total
+	end
 	local words = time(math.min(seconds, total))
 	if clock.Text ~= words then
 		clock.Text = words
@@ -326,16 +362,34 @@ function Hud.start()
 	RunService.Heartbeat:Connect(fit)
 
 	-- Money, at the very top in the middle, beside Roblox's own buttons
-	purse = Ui.group("Purse", UDim2.new(0.5, 0, 0, -44), UDim2.fromOffset(420, 90), TOP, gui)
-	money = Ui.text("Money", "$0", UDim2.new(), UDim2.new(1, 0, 0, 56), 56, purse, Ui.White)
+	purse = Ui.group("Purse", UDim2.new(0.5, 0, 0, -44), UDim2.fromOffset(360, 68), TOP, gui)
+	purse.BackgroundTransparency, purse.BackgroundColor3, purse.BorderSizePixel = 0, Color3.new(0, 0, 0), 0 -- signs behind it don't mix with the numbers
+	fade(purse)
+	money = Ui.text("Money", "$0", UDim2.new(), UDim2.new(1, 0, 0, 44), 44, purse, Ui.White)
 	green(money)
-	income = Ui.text("Income", "", UDim2.fromOffset(0, 54), UDim2.new(1, 0, 0, 28), 23, purse, Ui.Money)
+	income = Ui.text("Income", "", UDim2.fromOffset(0, 42), UDim2.new(1, 0, 0, 24), 20, purse, Ui.Money)
 
 	-- What to do next
-	goal = Ui.group("Goal", UDim2.new(0.5, 0, 0, 46), UDim2.fromOffset(820, 60), TOP, gui)
+	goal = Ui.group("Goal", UDim2.new(0.5, 0, 0, 27), UDim2.fromOffset(600, 40), TOP, gui)
 	goal.BackgroundTransparency, goal.BackgroundColor3, goal.BorderSizePixel = 0, Color3.new(0, 0, 0), 0
 	fade(goal)
-	Ui.text("Words", "", UDim2.new(), UDim2.fromScale(1, 1), 36, goal)
+	Ui.text("Words", "", UDim2.new(), UDim2.fromScale(1, 1), 26, goal)
+
+	-- What is being shown right now
+	caption = Ui.group("Caption", UDim2.new(0.5, 0, 0, -34), UDim2.fromOffset(860, 176), TOP, gui)
+	caption.BackgroundTransparency, caption.BackgroundColor3, caption.BorderSizePixel = 0, Color3.new(0, 0, 0), 0
+	caption.Visible = false
+	fade(caption)
+	for i, row in { { 4, 76, 66 }, { 82, 46, 38 }, { 126, 46, 38 } } do
+		local label = Ui.text(`Line{i}`, "", UDim2.fromOffset(0, row[1]), UDim2.new(1, 0, 0, row[2]), row[3], caption)
+		Ui.fit(label, row[3])
+		local colors, keys = Instance.new("UIGradient"), {}
+		for k, color in Ui.Rainbow do
+			keys[k] = ColorSequenceKeypoint.new((k - 1) / (#Ui.Rainbow - 1), color)
+		end
+		colors.Name, colors.Color, colors.Enabled = "Rainbow", ColorSequence.new(keys), false
+		colors.Parent = label
+	end
 
 	-- Your speed, bottom left, and under it what friends in your server give you
 	-- How wide the words are, in our own size. Roblox measures them in pixels on the screen.
@@ -404,7 +458,7 @@ function Hud.start()
 
 	gear()
 
-	-- The calamity: a small square with a countdown. Its color and crystal show the mutation.
+	-- The disaster: a small square with a countdown. Its color and crystal show the mutation.
 	-- On a phone it's at the top, because the jump button is in the corner.
 	local event = Instance.new("TextButton")
 	event.Name = "Event"
@@ -423,7 +477,7 @@ function Hud.start()
 	what.TextXAlignment, what.TextWrapped = Enum.TextXAlignment.Right, false
 	event.Activated:Connect(function()
 		local storm = Storms.ById[tostring(Workspace:GetAttribute("Storm") or Workspace:GetAttribute("StormSoon"))]
-		Hud.toast(if storm then `{storm.name} brainrots earn {storm.bonus}x money!` else "Calamities mutate brainrots, and those earn more!", "info")
+		Hud.toast(if storm then `{storm.name} brainrots earn {storm.bonus}x money!` else "Disasters mutate brainrots, and those earn more!", "info")
 	end)
 	-- The blue board over the safe zone says the same
 	local signs: { TextLabel } = {}
@@ -458,7 +512,7 @@ function Hud.start()
 				event.BackgroundColor3 = if storm then storm.color:Lerp(Color3.new(0, 0, 0), 0.12) else CALM
 				what.Text = if storm then storm.name else ""
 				what.TextColor3 = if storm then storm.color else Ui.White
-				local title = if not storm then "Calamity Starts in" elseif on then `{storm.storm} Ends in` else `{storm.storm} Starts in`
+				local title = if not storm then "Disaster Starts in" elseif on then `{storm.storm} Ends in` else `{storm.storm} Starts in`
 				for _, label in signs do
 					label.Text = `<font color="#F03E5C">{title}</font> {left}`
 				end
@@ -484,12 +538,12 @@ function Hud.start()
 	race = Ui.group("RaceInfo", UDim2.new(), UDim2.fromScale(1, 1), Vector2.zero, gui)
 	race.Visible = false
 	-- Small and at the very top, so it never covers what's ahead
-	local plate = Ui.group("Plate", UDim2.new(0.5, 0, 0, -6), UDim2.fromOffset(210, 74), TOP, race) -- so signs behind it don't mix with the words
+	local plate = Ui.group("Plate", UDim2.new(0.5, 0, 0, -44), UDim2.fromOffset(210, 74), TOP, race) -- so signs behind it don't mix with the words
 	plate.BackgroundTransparency, plate.BackgroundColor3 = 0.12, Color3.fromRGB(14, 16, 24)
 	Ui.round(plate, 12)
-	clock = Ui.text("Clock", "3:00", UDim2.new(0.5, -60, 0, 0), UDim2.fromOffset(120, 32), 30, race)
-	place = Ui.text("Place", "", UDim2.new(0.5, -160, 0, 31), UDim2.fromOffset(320, 20), 17, race)
-	danger = Ui.box("Husatron", UDim2.new(0.5, 0, 0, 55), UDim2.fromOffset(150, 8), TOP, Ui.Panel, race, 4)
+	clock = Ui.text("Clock", "3:00", UDim2.new(0.5, -60, 0, -38), UDim2.fromOffset(120, 32), 30, race)
+	place = Ui.text("Place", "", UDim2.new(0.5, -160, 0, -7), UDim2.fromOffset(320, 20), 17, race)
+	danger = Ui.box("Husatron", UDim2.new(0.5, 0, 0, 17), UDim2.fromOffset(150, 8), TOP, Ui.Panel, race, 4)
 	dangerFill = Instance.new("Frame")
 	dangerFill.Size = UDim2.fromScale(0.04, 1)
 	dangerFill.BorderSizePixel = 0
@@ -514,6 +568,7 @@ function Hud.start()
 	flow.Parent = cards
 	weight = Ui.text("Weight", "0 kg", UDim2.new(0.5, -170, 1, -126), UDim2.fromOffset(160, 30), 26, race)
 	speed = Ui.text("Speed", "", UDim2.new(0.5, 10, 1, -126), UDim2.fromOffset(160, 30), 26, race, Color3.fromRGB(130, 220, 255))
+	live = { plate, clock, place, danger, standings, cards, weight, speed }
 	-- Q and Shift. On a phone they stay clear of Roblox's jump button in the corner.
 	dash = Ui.button("Dash", "HUSS", if touch then UDim2.new(1, -20, 1, -226) else UDim2.new(1, -24, 1, -84), UDim2.fromOffset(110, 110), Vector2.new(1, 1), Ui.Blue, gui, 24)
 	Ui.round(dash, 55)
@@ -616,7 +671,7 @@ function Hud.tests()
 		open = not open
 		list.Visible = open
 	end)
-	for i, one in { { "10x money", "money" }, { "+5 levels", "levels" }, { "6 brainrots", "brainrots" }, { "Rebirth", "rebirth" }, { "Race +200m", "ahead" }, { "5 seconds left", "hurry" }, { "Next calamity", "storm" }, { "Huss Pack", "boosts" }, { "V.I.P on/off", "vip" }, { "Next huss sound", "huss" } } do
+	for i, one in { { "10x money", "money" }, { "+5 levels", "levels" }, { "6 brainrots", "brainrots" }, { "Rebirth", "rebirth" }, { "Race +200m", "ahead" }, { "5 seconds left", "hurry" }, { "Next disaster", "storm" }, { "Huss Pack", "boosts" }, { "V.I.P on/off", "vip" }, { "Next huss sound", "huss" } } do
 		Ui.button(one[2], one[1], UDim2.fromOffset(0, (i - 1) * 40), UDim2.new(1, 0, 0, 34), Vector2.zero, Ui.Panel, list, 18).Activated:Connect(function()
 			if one[2] == "huss" then
 				Hud.toast(Sounds.nextHuss(), "info")

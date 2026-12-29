@@ -74,20 +74,20 @@ local function guide()
 		end
 		Hud.goal(nil)
 	elseif Opening.busy then
-		Arrow.to(EggView.where, "HATCH IT!")
-		Hud.goal(if EggView.where then "Hatch your egg!" else nil)
+		Arrow.to(EggView.where)
+		Hud.goal(if EggView.where then "Hatch your egg!" else nil, true)
 	elseif EggView.where then
-		Arrow.to(EggView.where, "OPEN IT!")
-		Hud.goal("Open your Lucky Block!")
+		Arrow.to(EggView.where)
+		Hud.goal("Open your Lucky Block!", true)
 	elseif player:GetAttribute("Trained") then -- the words over the treadmill are enough
 		Arrow.to(nil)
 		Hud.goal(nil)
 	elseif #state.holding > 0 then
-		Hud.goal("Put your brainrots in your base!")
-		Arrow.to((Plots.place(state.plot) * CFrame.new(Plots.CollectZone)).Position, "COLLECT ZONE")
-	elseif not state.tips.race or state.races < 2 then
-		Arrow.to(entry.Position, "WALK IN TO RACE!")
-		Hud.goal(if state.races == 0 then "Race for your first brainrot!" else "Race to get more of these!")
+		Hud.goal("Put your brainrots in your base!", true)
+		Arrow.to((Plots.place(state.plot) * CFrame.new(Plots.CollectZone)).Position)
+	elseif (state.races == 0 and not state.tips.prizes) or Opening.after then
+		Arrow.to(entry.Position)
+		Hud.goal(if state.egg == 1 and state.races == 0 then "Race for your first brainrot!" else "Race to get more of these!")
 	else
 		Arrow.to(nil)
 		local _, reached = Zones.at(state.best)
@@ -98,7 +98,10 @@ end
 State.watch(guide)
 EggView.changed = guide
 Opening.changed = guide
-player:GetAttributeChangedSignal("Racing"):Connect(guide)
+player:GetAttributeChangedSignal("Racing"):Connect(function()
+	Opening.after = false
+	guide()
+end)
 
 task.spawn(function()
 	for _ = 1, 10 do -- Roblox may not be ready for this right away

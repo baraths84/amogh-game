@@ -15,13 +15,13 @@ local Arrow = {}
 local target: Vector3? = nil
 local folder: Folder
 local marks: { { BasePart } } = {}
-local big: { BasePart } = {}
+local big: { { part: BasePart, at: CFrame } } = {}
 local chevrons: { any } = {}
 local sign: TextLabel
 local gui: BillboardGui
 
-local function bar(size: Vector3): BasePart
-	local part = Instance.new("Part")
+local function bar(size: Vector3, class: string?): BasePart
+	local part = Instance.new((class or "Part") :: any) :: BasePart
 	part.Anchored = true
 	part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = false, false, false, false
 	part.Material = Enum.Material.Neon
@@ -46,12 +46,9 @@ function Arrow.to(where: Vector3?, words: string?)
 		one.LocalTransparencyModifier = if where then 1 else 0
 	end
 	local color = if where and where.Z > 0 and Config.Winter then ON_SNOW else COLOR
-	if big[1].Color ~= color then
+	if marks[1][1].Color ~= color then
 		for _, mark in marks do
 			mark[1].Color, mark[2].Color = color, color
-		end
-		for _, part in big do
-			part.Color = color
 		end
 	end
 	folder.Parent = if where then Workspace else nil
@@ -64,10 +61,31 @@ function Arrow.start(font: Font)
 	for i = 1, COUNT do
 		marks[i] = { bar(Vector3.new(1.5, 0.1, 0.5)), bar(Vector3.new(1.5, 0.1, 0.5)) }
 	end
-	big = { bar(Vector3.new(1.8, 5, 1.8)), bar(Vector3.new(4.4, 1.6, 1.8)), bar(Vector3.new(4.4, 1.6, 1.8)) }
+	-- The big one: white, with a thick black edge and a blue rim at the tip. It always faces you.
+	-- The black one is the same shape, bigger and behind it.
+	local function shape(color: Color3, grow: number, back: number)
+		local half, tall, stem = 3 + grow * 1.5, 3.6 + grow * 2.1, 1.5 + grow
+		local top = 3.6 + grow * 0.55 -- where the tip begins, over the point
+		local function put(class: string, size: Vector3, at: CFrame)
+			local part = bar(size, class)
+			part.Material, part.Color = Enum.Material.SmoothPlastic, color
+			table.insert(big, { part = part, at = at })
+		end
+		for _, s in { -1, 1 } do -- two wedges, standing on their heads
+			put("WedgePart", Vector3.new(0.4, tall, half), CFrame.new(s * half / 2, top - tall / 2, back) * CFrame.Angles(0, s * math.pi / 2, 0) * CFrame.Angles(math.pi, 0, 0))
+		end
+		put("Part", Vector3.new(stem * 2, 2.8 + grow * 2, 0.4), CFrame.new(0, top + 1.4 - grow * 0.1, back))
+	end
+	shape(Color3.fromRGB(18, 20, 24), 0.55, 0)
+	shape(Color3.fromRGB(116, 180, 220), 0, -0.45)
+	local rim = #big
+	shape(Color3.new(1, 1, 1), 0, -0.9)
+	for i = rim + 1, #big do -- a little higher, so the blue shows at the tip
+		big[i].at = CFrame.new(0, 0.6, 0) * big[i].at
+	end
 	gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromScale(26, 3.6)
-	gui.StudsOffset = Vector3.new(0, 4.6, 0)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, 7.6, 0)
 	gui.LightInfluence = 0
 	gui.AlwaysOnTop = true
 	sign = Instance.new("TextLabel")
@@ -80,7 +98,7 @@ function Arrow.start(font: Font)
 	line.Thickness = 3
 	line.Parent = sign
 	sign.Parent = gui
-	gui.Parent = big[1]
+	gui.Parent = big[1].part
 	RunService.PreRender:Connect(function()
 		local to = target
 		local root = Runner.body()
@@ -102,10 +120,17 @@ function Arrow.start(font: Font)
 				part.CFrame = at * CFrame.new(side * 0.48, 0, 0) * CFrame.Angles(0, side * -0.7, 0)
 			end
 		end
-		local top = CFrame.new(to.X, to.Y + 9 + math.sin(time * 4) * 1.2, to.Z) * CFrame.Angles(0, time, 0)
-		big[1].CFrame = top * CFrame.new(0, 2.6, 0)
-		big[2].CFrame = top * CFrame.new(-1.25, 0, 0) * CFrame.Angles(0, 0, -0.8)
-		big[3].CFrame = top * CFrame.new(1.25, 0, 0) * CFrame.Angles(0, 0, 0.8)
+		local tip = Vector3.new(to.X, to.Y + 6.5 + math.sin(time * 4) * 0.8, to.Z)
+		local camera = Workspace.CurrentCamera
+		local eye = if camera then camera.CFrame.Position else from
+		local size = Vector3.new(eye.X - tip.X, 0, eye.Z - tip.Z)
+		local facing = if size.Magnitude > 0.5 then CFrame.lookAt(tip, tip + size) else CFrame.new(tip)
+		local near = far < 17 -- they see it themselves by now
+		gui.Enabled = not near
+		for _, one in big do
+			one.part.CFrame = facing * one.at
+			one.part.Transparency = if near then 1 else 0
+		end
 	end)
 end
 

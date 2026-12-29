@@ -2,7 +2,7 @@
 
 Everything below is already in `huss-for-brainrots-10.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
 
-**Before you start:** open the file in Roblox Studio and press **Play**. In Studio only, a purple **TEST** button at the top right gives money, levels, brainrots, a rebirth, +200 m in a race, "5 seconds left", the next calamity, a free Huss Pack, or the next huss sound.
+**Before you start:** open the file in Roblox Studio and press **Play**. In Studio only, a purple **TEST** button at the top right gives money, levels, brainrots, a rebirth, +200 m in a race, "5 seconds left", the next disaster, a free Huss Pack, or the next huss sound.
 
 **Where the scripts are**
 
@@ -36,7 +36,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **Loading screen:** only shows when the game still has to load after 1.5 seconds. It has a bar with the real percentage and a SKIP button when it's full. The words "BRAINROT 5 GAMES" are `WORDS` at the top of ReplicatedFirst > Loading.
 - **Roads:** there is a road before every valley but the first, and now and then a truck drives across it. It honks first. A hit throws you 9 to 20 meters back, but you keep your brainrots. How fast and how far is in Shared > Trucks.
 - **V.I.P rooms:** one inside the right wall of every valley, behind a solid V.I.P door. Without the pass nobody gets in, and walking up to the door says so at most every 30 seconds. With it the doors open for you, the Husatron goes after another racer, and he leaves you alone for 10 seconds (`VipSeconds` in Shared > Config). Each room works once a race. In Studio, TEST > "V.I.P on/off" lets you look inside.
-- **The first visit**, once per player: you start in front of the race. The first race lasts 30 seconds, and a Stellina Mappamonda waits close to the start. Grabbing it makes the Husatron jump in, and an arrow shows the way home. Nobody comes home with nothing. When it's in your base, a rainbow egg falls from the sky. You hatch the LIMITED Arcobalino Nuvoletto ($5 a second, one per player, can't be traded or sold). Then the rarest brainrot floats over you with "TRY TO ACHIEVE THIS!", the 7-day prizes open, and the arrow leads back to the race. The order is `Opening` in Shared > Config, the race is `First`. To see it again in Studio, just press Play again, since Studio doesn't save before you publish.
+- **The first visit**, once per player: you start inside your base. A rainbow egg falls from the sky and crashes through your roof. You hatch the LIMITED Arcobalino Nuvoletto ($5 a second, one per player, can't be traded or sold), the roof mends itself, and you go to the race. The first race lasts 30 seconds, and a Stellina Mappamonda waits close to the start. Grabbing it makes the Husatron jump in, and an arrow shows the way home. Nobody comes home with nothing. When it's in your base, the rarest brainrot floats over you with "TRY TO ACHIEVE THIS!", the 7-day prizes open, and an arrow shows the way back to the race for 10 seconds. After that the opening never comes back. The race is `First` in Shared > Config, the egg is `Egg`. To see it again in Studio, just press Play again, since Studio doesn't save before you publish.
 - **7-day prizes:** coins, Huss Juice, coins, the Bubblegum Trail, a Bonk Helmet, coins and the Party Base. Missing a day only pauses it. After day 7 it starts again, with coins instead of things you already have. A new day starts at midnight UTC. All of it is in Shared > Days. The gear also opens them.
 - **Leaving early:** walk back over the green BACK TO BASE mat at the start. You keep what you carry, but get no prize money. The first racer back with at least one brainrot gets $50, and the bots try for it too. The amount is `HomeBonus` in Shared > Config.
 - **Sprint:** hold Shift (or the SPRINT button) to run 1.25x faster for 2 seconds, then it recharges for 4. In the safe zone there is no limit. Numbers: `Sprint` in Shared > Config.
@@ -75,9 +75,9 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **The wheel**, left of the speed shop: one free spin a day, and more for Robux. The board beside it shows every chance, and each part of the wheel is as wide as its chance. 1% is a brainrot. Prizes are in Shared > Spins, the rules in Server > Wheel.
 - **Lucky blocks:** SHOP > MORE ITEMS twice > Lucky Block. The window shows all five brainrots with their chances before you can buy one. It falls into your base and you hold E to open it.
 - **Weekly themes:** Lava, Ice, Candy and Galaxy change the wheel and the lucky block together, every Monday at midnight UTC. A block keeps the theme of the week you bought it in. To add a theme, copy one in Shared > Themes and change it. What comes out of the wheel and the blocks can't be traded.
-- **Calamities:** one every 15 minutes (at :00, :15, :30 and :45), for 60 seconds, with a countdown on the big blue sign and on the green square (bottom right, or top right on a phone), which also names the mutation. It mutates some brainrots on the track and at least one in every base:
+- **Disasters:** one every 15 minutes (at :00, :15, :30 and :45), for 60 seconds, with a countdown on the big blue sign and on the green square (bottom right, or top right on a phone), which also names the mutation. It mutates some brainrots on the track and at least one in every base:
 
-| Calamity | Mutation | Money | How often |
+| Disaster | Mutation | Money | How often |
 | --- | --- | --- | --- |
 | Rain | Soaked | 1.5x | 26% |
 | Tornado | Windy | 1.75x | 22% |
@@ -86,7 +86,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 | Meteor shower | Cosmic | 3x | 12% |
 | Husatron storm | Huss | 5x | 4% |
 
-  A better mutation can replace a worse one, never the other way. They stay through carrying, saving, levels, rebirths and trades, and the dots on a card in the INDEX show which ones you had. TEST > "Next calamity" plays them one by one. Numbers are in Shared > Storms, the rules in Server > Weather, and what falls from the sky in Client > StormView.
+  A better mutation can replace a worse one, never the other way. They stay through carrying, saving, levels, rebirths and trades, and the dots on a card in the INDEX show which ones you had. TEST > "Next disaster" plays them one by one. Numbers are in Shared > Storms, the rules in Server > Weather, and what falls from the sky in Client > StormView.
 
 ## Stage 8: screen and animations
 - **Scripts:** Client > Hud, Panels, Ui, Rig, Displays, Sounds.
@@ -102,7 +102,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **Test rebirths:** TEST > "Rebirth". Rebirth 1 opens floor 2 with 5 slots, and 2, 3 and 4 each add one on the door side. Rebirth 5 opens floor 3 the same way, and it goes on like that without an end. From rebirth 9 on they get very hard.
 
 ## Stage 10: testing
-- The code comes with 597 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
+- The code comes with 615 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
 - In Studio, open View > Output. Send any red text to Claude.
 
 # Publish

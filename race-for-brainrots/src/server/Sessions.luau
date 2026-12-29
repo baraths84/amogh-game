@@ -24,7 +24,7 @@ export type Session = {
 	built: string, -- what their base looked like last time it was built
 	nextGate: number, -- when they may walk into the race again
 	friends: number, -- how many bots race them, one for each Roblox friend
-	fresh: boolean, -- never raced yet, until they have been put in front of the race
+	fresh: boolean, -- never raced yet, until they have been put where the opening starts
 	blockWeek: string?, -- the theme they saw when they last asked for a lucky block
 	maySpin: boolean?, -- Roblox lets them buy random items
 	friendBoost: number, -- 0.1 is 10% more money

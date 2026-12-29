@@ -1,4 +1,4 @@
--- Calamities and mutations, from the sky to the save.
+-- Disasters and mutations, from the sky to the save.
 local w = newWorld({}, { friends = 2 })
 local p, root, hum = w.join(7)
 w.client(p)

@@ -173,6 +173,8 @@ function Ui.plus(name: string, position: UDim2, size: number, color: Color3, par
 	return new
 end
 
+Ui.Rainbow = { Color3.fromRGB(255, 84, 84), Color3.fromRGB(255, 160, 50), Color3.fromRGB(255, 224, 70), Color3.fromRGB(96, 214, 96), Color3.fromRGB(80, 170, 255), Color3.fromRGB(176, 100, 240) }
+
 -- A quick squash and stretch
 function Ui.bounce(what: GuiObject)
 	local scale = what:FindFirstChildOfClass("UIScale")

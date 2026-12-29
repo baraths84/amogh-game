@@ -148,6 +148,13 @@ check("with nobody else out he just stands there", r.hus.d == stood)
 Race.cancel(s)
 
 -- The limited brainrot
+check("nothing waits in the middle of the map", (function()
+	for _, one in w.workspace:GetChildren() do
+		local spot = one.Name == "Rig" and one:FindFirstChild("Spot")
+		if spot and spot.Position.Magnitude < 5 then return false end
+	end
+	return true
+end)())
 local Items, Limited, Sessions, Brainrots = w.shared("Items"), w.server("Limited"), w.server("Sessions"), w.shared("Brainrots")
 local market = w.service("MarketplaceService")
 local kind = Brainrots.ById.supremo

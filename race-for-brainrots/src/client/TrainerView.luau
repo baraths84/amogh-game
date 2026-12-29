@@ -59,7 +59,7 @@ local function yours(model: Model, gui: SurfaceGui, title: TextLabel, under: Tex
 	board.Size = UDim2.fromScale(12, 3.5)
 	board.StudsOffsetWorldSpace = Vector3.new(0, 14.5, 0)
 	board.LightInfluence = 0
-	board.MaxDistance = 130
+	board.MaxDistance = 70
 	local level = Ui.text("Level", "", UDim2.new(), UDim2.fromScale(1, 0.36), 40, board)
 	local what = Ui.text("What", "", UDim2.fromScale(0, 0.36), UDim2.fromScale(1, 0.28), 30, board, Color3.fromRGB(130, 220, 255))
 	level.TextScaled, what.TextScaled = true, true

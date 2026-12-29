@@ -22,6 +22,8 @@ function Winter.start()
 	for _, one in map:GetDescendants() do
 		if one:IsA("BasePart") and COLORS[one.Name] then
 			one.Color = COLORS[one.Name]
+		elseif one.Name == "Ground" and one:IsA("BasePart") and one.Color.G > one.Color.R * 1.1 and one.Color.G > one.Color.B * 1.25 then
+			one.Color = SNOW -- the green valleys too
 		end
 	end
 	-- Little heaps of fresh snow on the ground of the safe zone, always in the same places

@@ -311,6 +311,12 @@ function Bases.home(plot: number): CFrame
 	return CFrame.lookAt(at.Position, (frame * CFrame.new(0, 3.8, 0)).Position)
 end
 
+-- Just inside, looking at where the rainbow egg comes down
+function Bases.inside(plot: number): CFrame
+	local frame = Plots.place(plot)
+	return CFrame.lookAt((frame * CFrame.new(0, 4.8, -12)).Position, (frame * CFrame.new(0, 4.8, 0)).Position)
+end
+
 -- Just outside someone's COLLECT ZONE, looking at their base
 function Bases.front(plot: number): CFrame
 	local frame = Plots.place(plot)

@@ -1,5 +1,5 @@
 --!strict
--- Runs the calamities: picks one, counts down, and changes brainrots in bases and in races.
+-- Runs the disasters: picks one, counts down, and changes brainrots in bases and in races.
 -- Screens read it from attributes on the Workspace: Storm (the one that's here), StormSoon
 -- (the one that's coming), and StormAt (when it starts, or when the one that's here ends).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

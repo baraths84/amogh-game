@@ -34,6 +34,7 @@ function Rig.new(look: Looks.Look, parent: Instance, scale: number): Rig
 	spot.Anchored, spot.CanCollide, spot.CanTouch, spot.CanQuery, spot.CastShadow = true, false, false, false, false
 	spot.Transparency = 1
 	spot.Size = Vector3.new(0.2, 0.2, 0.2)
+	spot.CFrame = CFrame.new(0, 2000, 0) -- out of sight until it has a place
 	local rig: Rig = { folder = folder, parts = {}, places = {}, groups = {}, joints = {}, height = look.height * scale, out = {}, spot = spot }
 	for name, joint in look.joints do
 		rig.joints[name] = joint * scale
@@ -50,6 +51,7 @@ function Rig.new(look: Looks.Look, parent: Instance, scale: number): Rig
 		part.Anchored = true
 		part.CanCollide = false
 		part.CanTouch = false
+		part.CFrame = spot.CFrame
 		part.CanQuery = false
 		part.CastShadow = false
 		part.Size = piece.size * scale

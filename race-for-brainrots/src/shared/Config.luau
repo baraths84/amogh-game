@@ -8,8 +8,8 @@ local Config = {
 	CountdownSeconds = 3, -- ...then 3, 2, 1. The clock starts after both
 	StartD = 18, -- studs past the entrance where everyone lines up
 	Lanes = { 10, -10, 20, -20, 30 }, -- where the bots stand. You get the middle.
-	-- What happens after someone's very first race, once their brainrot is in the base. Change the order
-	-- here: the rainbow egg, the rarest brainrot over your head, and the 7-day prizes.
+	-- What a new player sees, once. The rainbow egg falls first, at their base. After the first race,
+	-- once their brainrot is in the base: the rarest brainrot over their head, and the 7-day prizes.
 	Opening = { "egg", "dream", "prizes" },
 	OpeningWait = 2.5, -- seconds before it begins
 	-- Look: seconds to look at what came out of the egg

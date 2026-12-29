@@ -1,6 +1,6 @@
 --!strict
--- After the very first race: a rainbow egg falls from the sky next to your base, you hatch
--- it, and out comes a brainrot that nobody can get any other way. Lucky blocks fall the same way.
+-- On the very first visit: a rainbow egg falls from the sky, right through the roof of your base.
+-- You hatch it, and out comes a brainrot that nobody can get any other way. Lucky blocks fall the same way.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -14,14 +14,17 @@ local Looks = require(Shared:WaitForChild("Looks"))
 local Plots = require(Shared:WaitForChild("Plots"))
 local Hud = require(script.Parent.Hud)
 local Rig = require(script.Parent.Rig)
+local RoofView = require(script.Parent.RoofView)
+local Scene = require(script.Parent.Scene)
 local Sounds = require(script.Parent.Sounds)
+local State = require(script.Parent.State)
 local Ui = require(script.Parent.Ui)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Ask = Remotes:WaitForChild("Ask") :: RemoteEvent
 local player = Players.LocalPlayer
-local FALL = 1.5 -- seconds from the sky to the ground
-local RAINBOW = { Color3.fromRGB(255, 84, 84), Color3.fromRGB(255, 160, 50), Color3.fromRGB(255, 224, 70), Color3.fromRGB(96, 214, 96), Color3.fromRGB(80, 170, 255), Color3.fromRGB(176, 100, 240) }
+local FALL, HIGH, ROOF = 1.5, 130, 14 -- seconds from the sky to the ground, how high that is, and the height of a roof
+local RAINBOW = Ui.Rainbow
 
 local EggView = {}
 EggView.where = nil :: Vector3? -- where the arrow points
@@ -66,13 +69,15 @@ local function burst(at: Vector3)
 	end)
 end
 
--- Lands in the front corner of the COLLECT ZONE, on the side where they aren't standing, so they see it
+-- The rainbow egg comes through the roof and lands on the carpet. A lucky block lands in the front
+-- corner of the COLLECT ZONE, on the side where they aren't standing, so they see it.
 function EggView.drop(plot: number, block: string?)
 	local base = Plots.place(plot)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local inside = not block and RoofView.has(plot)
 	local side = if root and base:PointToObjectSpace(root.Position).X > 4 then -1 else 1
-	local spot = base * CFrame.new(side * 6, 0.3, Plots.CollectZone.Z + 2)
+	local spot = base * (if inside then CFrame.new(RoofView.Hole + Vector3.new(0, Plots.FloorTop + 0.16, 0)) else CFrame.new(side * 6, 0.3, Plots.CollectZone.Z + 2))
 	local rig = Rig.new(Looks.get(if block then "block_" .. block else "rainbowegg"), Workspace, if block then 1.3 else 1.7)
 	rig.folder.Name = if block then "LuckyBlock" else "RainbowEgg"
 	local prompt = Instance.new("ProximityPrompt")
@@ -80,7 +85,7 @@ function EggView.drop(plot: number, block: string?)
 	prompt.ActionText, prompt.ObjectText = if block then "Open" else "Hatch", if block then "Lucky Block" else "Rainbow Egg"
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.HoldDuration = 0.8
-	prompt.MaxActivationDistance = 14
+	prompt.MaxActivationDistance = if inside then 18 else 14
 	prompt.RequiresLineOfSight = false
 	prompt.Enabled = false
 	prompt.Parent = rig.spot
@@ -109,7 +114,22 @@ function EggView.drop(plot: number, block: string?)
 		end
 	end)
 	Sounds.play("Whoosh", 1, 0.6)
-	local time, landed = 0, false
+	local time, landed, crashed = 0, false, false
+	if inside then -- look up at the roof, and then follow it down
+		local eye = Vector3.new(0, 6.5, -25)
+		local roof, floor = RoofView.Hole + Vector3.new(0, 13.5, 0), RoofView.Hole + Vector3.new(0, 4.5, 0)
+		local crash = FALL * math.sqrt(1 - ROOF / HIGH)
+		Scene.play(function(now)
+			if egg ~= mine or now > FALL + 1.1 then
+				return nil
+			end
+			local since = now - crash
+			local share = math.clamp(since / 0.5, 0, 1)
+			local shake = if since > 0 then math.max(0, 1 - since / 0.6) * 0.22 else 0 -- a soft one
+			local look = roof:Lerp(floor, share * share * (3 - 2 * share))
+			return base * CFrame.lookAt(eye + Vector3.new(math.sin(now * 47) * shake, math.sin(now * 39) * shake, 0), look)
+		end)
+	end
 	local loop: RBXScriptConnection
 	loop = RunService.PreRender:Connect(function(dt)
 		if egg ~= mine then
@@ -118,7 +138,12 @@ function EggView.drop(plot: number, block: string?)
 		end
 		time += dt
 		local share = math.min(1, time / FALL)
-		local height = 130 * (1 - share * share)
+		local height = HIGH * (1 - share * share)
+		if inside and not crashed and height < ROOF then
+			crashed = true
+			RoofView.smash(plot)
+			Sounds.play("Bonk", 1, 0.6)
+		end
 		if share == 1 and not landed then
 			landed = true
 			Sounds.play("Land")
@@ -161,28 +186,19 @@ local function hatched(kindId: string)
 	Hud.quiet(true)
 	local rig = Rig.new(Looks.get(kindId), Workspace, Looks.fit(kindId, 7, 9))
 	rig.folder.Name = "Hatched"
-	local gui = Instance.new("BillboardGui")
-	gui.Name = "Words"
-	gui.Size = UDim2.fromScale(17, 5.4)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, rig.height + 3.6, 0)
-	gui.LightInfluence = 0
-	gui.AlwaysOnTop = true
-	local function line(name: string, words: string, y: number, tall: number, color: Color3): TextLabel
-		local label = Ui.text(name, words, UDim2.fromScale(0, y), UDim2.fromScale(1, tall), 50, gui, color)
-		label.TextScaled = true
-		return label
-	end
-	local limited = line("Limited", if kind.limited then "LIMITED!" else string.upper(kind.rarity) .. "!", 0, 0.42, Ui.White)
-	local colors = Instance.new("UIGradient")
-	local keys = {}
-	for i, color in RAINBOW do
-		keys[i] = ColorSequenceKeypoint.new((i - 1) / (#RAINBOW - 1), color)
-	end
-	colors.Color = ColorSequence.new(keys)
-	colors.Parent = limited
-	line("Name", kind.name, 0.43, 0.29, Ui.White)
-	line("Income", `${Economy.rate(kind.income)}/s`, 0.72, 0.28, Ui.Money)
-	gui.Parent = rig.spot
+	Hud.caption({
+		{ words = if kind.limited then "LIMITED!" else string.upper(kind.rarity) .. "!", color = Ui.White, rainbow = true },
+		{ words = kind.name, color = Ui.White }, { words = `${Economy.rate(kind.income)}/s`, color = Ui.Money },
+	})
+	-- From the front, beside the player, so that they aren't in the way
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local base = Plots.place((State.now :: State.State).plot)
+	local beside = if root and base:PointToObjectSpace(root.Position).X > base:PointToObjectSpace(at).X then -1 else 1
+	local eye = at + base:VectorToWorldSpace(Vector3.new(beside * 9, 0, -15)) + Vector3.new(0, 6.5, 0)
+	Scene.play(function(now)
+		return if now > Config.Egg.Look - 0.1 then nil else CFrame.lookAt(eye, at + Vector3.new(0, 7.5, 0))
+	end)
 	local time = 0
 	local loop: RBXScriptConnection
 	loop = RunService.PreRender:Connect(function(dt)
@@ -190,6 +206,7 @@ local function hatched(kindId: string)
 		if time > Config.Egg.Look or player:GetAttribute("Racing") then
 			loop:Disconnect()
 			Rig.remove(rig)
+			Hud.caption(nil)
 			Hud.quiet(false)
 			EggView.busy = false
 			changed()

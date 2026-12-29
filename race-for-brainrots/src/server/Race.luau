@@ -78,7 +78,7 @@ local function put(player: Player, d: number, x: number)
 	end
 end
 
-Race.storm = nil :: string? -- the mutation that a calamity brings right now
+Race.storm = nil :: string? -- the mutation that a disaster brings right now
 
 function Race.carrySpeed(race: Race): number
 	return Sessions.running(race.session) * Economy.weightShare(Economy.weights(race.carry), race.session.data.strength)
@@ -556,7 +556,7 @@ local function step(race: Race, now: number, dt: number)
 			Remotes.Race:FireClient(session.player, "swap", gone, new)
 		end
 	end
-	-- A calamity changes some of the brainrots around the runner
+	-- A disaster changes some of the brainrots around the runner
 	local storm = Race.storm
 	if storm and roll() < Storms.OnTrack * dt then
 		local able: { Racers.Pickup } = {}

@@ -1,6 +1,6 @@
 --!strict
--- What happens once after someone's very first race, in the order of Config.Opening. A race
--- in between stops it, and it goes on from there afterwards. Also opens the 7-day prizes
+-- What happens once for a new player, in the order of Config.Opening. The egg comes right at the
+-- start, and the rest after the first race. A race in between stops it, and it goes on afterwards. Also opens the 7-day prizes
 -- once a day.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,13 +12,16 @@ local Days = require(Shared:WaitForChild("Days"))
 local EggView = require(script.Parent.EggView)
 local Panels = require(script.Parent.Panels)
 local RaceView = require(script.Parent.RaceView)
+local RoofView = require(script.Parent.RoofView)
 local State = require(script.Parent.State)
 
 local Ask = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Ask") :: RemoteEvent
 local player = Players.LocalPlayer
+local AFTER = 10 -- seconds
 
 local Opening = {}
 Opening.busy = false
+Opening.after = false -- just finished
 Opening.changed = nil :: (() -> ())?
 local did: { [string]: boolean } = {}
 local shownDay = 0
@@ -47,6 +50,11 @@ local STEPS: { [string]: () -> () } = {
 				task.wait(0.1)
 			end
 			EggView.clear()
+			if racing() then
+				RoofView.reset()
+			else
+				RoofView.mend()
+			end
 			if (State.now :: State.State).egg == 1 then
 				return -- it comes back after the race
 			end
@@ -55,6 +63,7 @@ local STEPS: { [string]: () -> () } = {
 	end,
 	dream = function()
 		mark("dream")
+		RaceView.closeResults()
 		RaceView.dream()
 		while RaceView.dreaming do
 			task.wait(0.1)
@@ -76,14 +85,25 @@ local STEPS: { [string]: () -> () } = {
 local function left(state: State.State): string?
 	for _, name in Config.Opening do
 		if not did[name] and not state.tips[name] then
-			return name
+			return if name == "egg" or state.races > 0 then name else nil
 		end
 	end
 	return nil
 end
 
+-- Has everything been shown?
+local function pending(state: State.State): boolean
+	for _, name in Config.Opening do
+		if not did[name] and not state.tips[name] then
+			return true
+		end
+	end
+	return false
+end
+
 local function free(state: State.State): boolean
-	return state.races > 0 and #state.holding == 0 and not racing() and not player.PlayerGui:FindFirstChild("Loading")
+	local character = player.Character
+	return character ~= nil and character:FindFirstChild("HumanoidRootPart") ~= nil and #state.holding == 0 and not racing() and not player.PlayerGui:FindFirstChild("Loading")
 end
 
 local function changed()
@@ -100,7 +120,7 @@ function Opening.start()
 		Opening.busy = true
 		changed()
 		task.spawn(function()
-			task.wait(Config.OpeningWait) -- to see the first money come in
+			task.wait(if state.races == 0 then 1.2 else Config.OpeningWait) -- to look around, or to see the first money come in
 			while true do
 				local now = State.now :: State.State
 				local name = left(now)
@@ -110,6 +130,13 @@ function Opening.start()
 				STEPS[name]()
 			end
 			Opening.busy = false
+			if not pending(State.now :: State.State) then -- the arrow shows the way back to the race for a moment, and never again
+				Opening.after = true
+				task.delay(AFTER, function()
+					Opening.after = false
+					changed()
+				end)
+			end
 			changed()
 		end)
 	end)
@@ -117,7 +144,7 @@ function Opening.start()
 		while true do
 			task.wait(1.5)
 			local state = State.now
-			if state and not left(state) and not Opening.busy and not EggView.busy and free(state) and state.blocks[1] and Panels.opened() ~= "Trade" then
+			if state and not pending(state) and not Opening.busy and not EggView.busy and free(state) and state.blocks[1] and Panels.opened() ~= "Trade" then
 				Panels.close()
 				local many = #state.blocks
 				EggView.drop(state.plot, state.blocks[1])
@@ -130,7 +157,7 @@ function Opening.start()
 				EggView.clear()
 				continue
 			end
-			if state and not left(state) and not Opening.busy and free(state) and not Panels.opened() and ready(state) then
+			if state and not pending(state) and not Opening.busy and free(state) and not Panels.opened() and ready(state) then
 				local today = Days.today(Workspace:GetServerTimeNow())
 				if shownDay ~= today then
 					shownDay = today
