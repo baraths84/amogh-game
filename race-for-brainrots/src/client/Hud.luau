@@ -468,11 +468,11 @@ function Hud.start()
 	gear()
 
 	-- The disaster: a small square with a countdown. Its color and crystal show the mutation.
-	-- On a phone it's at the top, because the jump button is in the corner.
 	local event = Instance.new("TextButton")
 	event.Name = "Event"
 	event.Text = ""
 	event.AutoButtonColor = false
+	event.AnchorPoint = Vector2.new(1, 1)
 	event.Size = UDim2.fromOffset(54, 54)
 	event.BackgroundColor3 = CALM
 	event.BorderSizePixel = 0
@@ -668,8 +668,9 @@ function Hud.start()
 		side.Position = UDim2.new(0, 9, 0.5, if touch then -44 else 5)
 		go.Position = UDim2.new(1, -12, 0.5, if touch then -72 else 28)
 		bigger.Scale = if touch then 88 / 66 else 1
-		event.AnchorPoint = if touch then Vector2.new(1, 0) else Vector2.new(1, 1) -- the jump button is in the corner
-		event.Position = if touch then UDim2.new(1, -11, 0, 8) else UDim2.new(1, -11, 1, -12)
+		-- In the corner, or as near as it gets to Roblox's jump button
+		event.Position = if touch then UDim2.new(1, -146, 1, -226) else UDim2.new(1, -11, 1, -12)
+		what.Position = UDim2.new(1, -190, 0, if touch then -112 else -24)
 		boosts.Position = UDim2.new(1, if touch then -336 else -270, 0, 8)
 		standings.Position = UDim2.new(0, 18, 0, if touch then 56 else 90)
 		tip.Position = UDim2.new(1, -14, 0.5, TIP_Y)

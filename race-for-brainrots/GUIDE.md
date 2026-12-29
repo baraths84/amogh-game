@@ -75,7 +75,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **The wheel**, left of the speed shop: one free spin a day, and more for Robux. The board beside it shows every chance, and each part of the wheel is as wide as its chance. 1% is a brainrot. Prizes are in Shared > Spins, the rules in Server > Wheel.
 - **Lucky blocks:** SHOP > MORE ITEMS twice > Lucky Block. The window shows all five brainrots with their chances before you can buy one. It falls into your base and you hold E to open it.
 - **Weekly themes:** Lava, Ice, Candy and Galaxy change the wheel and the lucky block together, every Monday at midnight UTC. A block keeps the theme of the week you bought it in. To add a theme, copy one in Shared > Themes and change it. What comes out of the wheel and the blocks can't be traded.
-- **Disasters:** one every 15 minutes (at :00, :15, :30 and :45), for 60 seconds, with a countdown on the big blue sign and on the green square (bottom right, or top right on a phone), which also names the mutation. It mutates some brainrots on the track and at least one in every base:
+- **Disasters:** one every 15 minutes (at :00, :15, :30 and :45), for 60 seconds, with a countdown on the big blue sign and on the green square (bottom right), which also names the mutation. It mutates some brainrots on the track and at least one in every base:
 
 | Disaster | Mutation | Money | How often |
 | --- | --- | --- | --- |
