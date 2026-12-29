@@ -80,6 +80,7 @@ local function newWorld(records, options)
 		return Instance.new("Tween")
 	end
 	local storage, workspace, players = game:GetService("ReplicatedStorage"), game:GetService("Workspace"), game:GetService("Players")
+	workspace.Gravity = 196.2
 	local steps = game:GetService("RunService")
 	game:GetService("Lighting").ClockTime = 14
 	workspace.CurrentCamera = Instance.new("Camera")
@@ -96,6 +97,7 @@ local function newWorld(records, options)
 		new.Parent = parent
 	end
 	place(MAP, workspace)
+	if options.before then options.before(workspace, game) end -- such as models that were imported
 	local remotes = Instance.new("Folder", "Remotes")
 	remotes.Parent = storage
 	for _, name in { "Ask", "State", "Note", "Race", "Trade", "Snap" } do Instance.new("RemoteEvent", name).Parent = remotes end

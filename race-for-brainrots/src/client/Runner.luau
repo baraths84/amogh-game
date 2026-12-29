@@ -29,11 +29,15 @@ Runner.flying = false -- being flung
 Runner.slow = false -- Slow Mode: a normal walk around the bases, however fast you are
 Runner.times = 1 -- slow motion
 Runner.saving = false -- the only huss waits for the right moment
+Runner.turboUntil = 0 -- a power-up
+Runner.moon = false -- a race with little gravity
+Runner.onJump = nil :: (() -> ())?
 Runner.grabbing = false -- holding E at a brainrot, which slows you down
 
 local EDGE = Config.TrackHalfWidth - 3 -- a huss stops going sideways here, just before the wall
-local slow: { Patch }, boosts: { Patch } = {}, {}
+local slow: { Patch }, boosts: { Patch }, jumps: { Patch } = {}, {}, {}
 local pace, boostUntil, dashUntil, hussSeconds = 0, 0, 0, Config.Huss.seconds
+local jumpAt = 0
 local sprinting = false -- Shift or the SPRINT button is held
 local lastWay = Vector3.zero
 local push: LinearVelocity? = nil -- what shoves you during a huss
@@ -167,6 +171,7 @@ end
 function Runner.reset(husses: number, seconds: number)
 	pace, boostUntil, dashUntil, Runner.hussUntil, Runner.sprintUntil, Runner.sprintAt = 0, 0, 0, 0, 0, 0
 	Runner.husses, hussSeconds = husses, seconds
+	Runner.turboUntil, jumpAt = 0, 0
 	Runner.grabbing, Runner.saving, Runner.times = false, false, 1
 end
 
@@ -178,7 +183,7 @@ function Runner.start()
 	end
 	for _, pad in track:WaitForChild("Boost"):GetChildren() do
 		local part = pad :: BasePart
-		table.insert(boosts, { x = part.Position.X, z = part.Position.Z, wide = part.Size.X * 0.7, deep = part.Size.Z * 0.6 })
+		table.insert(if part.Name == "Jump" then jumps else boosts, { x = part.Position.X, z = part.Position.Z, wide = part.Size.X * 0.7, deep = part.Size.Z * 0.6 })
 	end
 	UserInputService.InputBegan:Connect(function(input, used)
 		if used then
@@ -251,8 +256,20 @@ function Runner.start()
 			boostUntil = now + Config.BoostSeconds
 			pace = 1
 		end
+		-- Over the road. Slow runners fly higher, so everyone gets across.
+		if grounded and now > jumpAt and way.Z < -0.4 and over(jumps, root.Position) then
+			jumpAt, boostUntil, pace = now + 0.6, math.max(boostUntil, now + Config.BoostSeconds), 1
+			local quick = state.runSpeed * Runner.share * Config.BoostTimes
+			local air = math.clamp(62 / quick, Config.JumpSeconds[1], Config.JumpSeconds[2])
+			humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+			root.AssemblyLinearVelocity = Vector3.new(root.AssemblyLinearVelocity.X, Workspace.Gravity * air / 2, -quick)
+			Sounds.play("Boost", 1, 1.25)
+			if Runner.onJump then
+				Runner.onJump()
+			end
+		end
 		local speed = state.runSpeed * Runner.share * (0.55 + 0.45 * pace)
-		if now < boostUntil then
+		if now < boostUntil or now < Runner.turboUntil then
 			speed *= Config.BoostTimes
 		elseif grounded and over(slow, root.Position) then
 			speed *= Config.SlowTimes

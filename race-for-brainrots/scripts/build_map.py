@@ -432,6 +432,12 @@ def track():
             ground.append(part("Road", (0, 0.06, road), (wide * 2, 0.12, 22), "4A4E5C", shadow=False))
             for k in range(-7, 8):
                 ground.append(part("Dash", (k * 10, 0.14, road), (5, 0.1, 0.9), "FFFFFF", shadow=False))
+            for x in (-32, 0, 32):  # ramps that throw you over it
+                boost.append(part("Jump", (x, 0.12, road + 22), (15, 0.24, 13), "FF9A2E", shadow=False))
+                scenery.append(part("Ramp", (x, 1.15, road + 21.4), (14, 0.5, 12), "FFB347", (11, 0, 0), shadow=False))
+                for k in range(2):
+                    for s in (-1, 1):
+                        scenery.append(part("Arrow", (x + s * 1.9, 1.05 + k * 0.97, road + 24 - k * 5), (5.4, 0.2, 1.5), "FFFFFF", (11, s * -45, 0), shadow=False))
             for side in (-1, 1):
                 ground.append(part("Kerb", (0, 0.16, road + side * 11), (wide * 2, 0.3, 1), "FFD84A", shadow=False))
                 arches.append(part("TunnelRim", (side * (wide - 0.1), 9, road), (1, 18, 19), "C6CAD6", shadow=False))
@@ -459,7 +465,7 @@ everything = {"className": "Folder", "children": [
     boards(), wheel(-118, 16), limited(-322, 314), track(), spawn]}
 
 
-SMOOTH = ("Shield", "Star", "Chevron", "Line", "Arrow", "LaneSide", "LaneFront", "StartLine", "Boost", "Pad", "Dash", "Tunnel", "Kerb")
+SMOOTH = ("Shield", "Star", "Chevron", "Line", "Arrow", "LaneSide", "LaneFront", "StartLine", "Boost", "Jump", "Ramp", "Pad", "Dash", "Tunnel", "Kerb")
 SIDES = ("TopSurface", "BottomSurface", "LeftSurface", "RightSurface", "FrontSurface", "BackSurface")
 
 

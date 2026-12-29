@@ -15,7 +15,7 @@ local Shop = require(script.Parent.Shop)
 local Weather = require(script.Parent.Weather)
 
 local TestMenu = {}
-local tried = 0
+local tried, raced = 0, 0
 
 function TestMenu.start(actions: { [string]: (Sessions.Session, any, any) -> () })
 	actions.test = function(session: Sessions.Session, what: any)
@@ -51,6 +51,10 @@ function TestMenu.start(actions: { [string]: (Sessions.Session, any, any) -> () 
 		elseif what == "surprise" then -- something really rare in the next race
 			session.sure = Config.Surprises[1 + math.random(0, 1)].rarity
 			Sessions.note(session.player, `TEST: a {session.sure} in your next race`, "info")
+		elseif what == "special" then -- the next race is a special one
+			raced = raced % #Config.Special.List + 1
+			session.special = Config.Special.List[raced].id
+			Sessions.note(session.player, `TEST: your next race is a {Config.Special.List[raced].name}`, "info")
 		elseif what == "hurry" then -- only 5 seconds left
 			local race = session.race :: Race.Race?
 			if race then

@@ -469,8 +469,16 @@ local function buildAuras()
 	local says = Ui.text("Says", "", UDim2.fromOffset(12, 0), UDim2.new(1, -24, 0, 34), 23, field, Ui.Yellow)
 	Ui.fit(says, 23)
 	local draws: { (State.State) -> () } = {}
+	local list = Instance.new("ScrollingFrame")
+	list.Name = "List"
+	list.Position, list.Size = UDim2.fromOffset(0, 42), UDim2.new(1, 0, 1, -42)
+	list.BackgroundTransparency = 1
+	list.BorderSizePixel = 0
+	list.ScrollBarThickness = 8
+	list.CanvasSize = UDim2.fromOffset(0, math.ceil(#Auras.List / 3) * 244)
+	list.Parent = field
 	for i, aura in Auras.List do
-		local box = card(aura.id, string.upper(aura.name), aura.main:Lerp(Ui.Ink, 0.45), UDim2.fromOffset(12 + (i - 1) % 3 * 199, 42 + (i - 1) // 3 * 244), UDim2.fromOffset(188, 232), field)
+		local box = card(aura.id, string.upper(aura.name), aura.main:Lerp(Ui.Ink, 0.45), UDim2.fromOffset(10 + (i - 1) % 3 * 197, (i - 1) // 3 * 244), UDim2.fromOffset(186, 232), list)
 		Ui.icon("aura_" .. aura.id, UDim2.new(0.5, -56, 0, 36), UDim2.fromOffset(112, 112), box)
 		Ui.text("Times", `{aura.times}x SPEED`, UDim2.fromOffset(6, 148), UDim2.new(1, -12, 0, 28), 23, box, Ui.Yellow)
 		local buy = Ui.button("Buy", "", UDim2.new(0.5, 0, 1, -8), UDim2.new(1, -22, 0, 42), BOTMID, Ui.Green, box, 25)

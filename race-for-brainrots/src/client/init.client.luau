@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Economy = require(Shared:WaitForChild("Economy"))
 local Plots = require(Shared:WaitForChild("Plots"))
 local Zones = require(Shared:WaitForChild("Zones"))
+require(Shared:WaitForChild("Smooth")).start() -- before anything draws a brainrot
 local Arcade = require(script.Arcade)
 local Arrow = require(script.Arrow)
 local AuraView = require(script.AuraView)

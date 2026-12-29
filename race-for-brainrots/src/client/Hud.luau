@@ -54,7 +54,9 @@ local live: { GuiObject } = {}
 local purse: Frame, pace: TextLabel, muscle: TextLabel, money: TextLabel, income: TextLabel
 local side: Frame, go: Frame, low: Frame
 local race: Frame, clock: TextLabel, place: TextLabel
-local cards: Frame, weight: TextLabel, speed: TextLabel, dash: TextButton, sprint: TextButton, hold: TextButton
+local cards: Frame, weight: TextLabel, speed: TextLabel, dash: TextButton, sprint: TextButton, hold: TextButton, bat: TextButton
+local batOn = false
+local pills: Frame
 local offered: ProximityPrompt? = nil
 local danger: Frame, dangerFill: Frame
 local standings: Frame
@@ -404,11 +406,40 @@ end
 function Hud.racing(on: boolean)
 	race.Visible, side.Visible, go.Visible = on, not on, not on
 	dash.Visible = on and Runner.husses > 0
+	bat.Visible = on and batOn
 	sprint.Visible = on or touch -- phones can also hold it in the safe zone
 	hold.Visible = false
 	purse.Visible, low.Visible = not on, not on
 	goal.Visible = not on and goal:GetAttribute("On") == true
 	center.Visible = false
+end
+
+-- The bat button is only there in races where you have one
+function Hud.bat(on: boolean)
+	batOn = on
+	bat.Visible = on and race.Visible
+end
+
+-- The power-ups that work right now, each with a bar that runs out
+local shownPills: { Frame } = {}
+function Hud.powers(list: { { name: string, color: Color3, left: number } })
+	for i = 1, math.max(#list, #shownPills) do
+		local one, pill = list[i], shownPills[i]
+		if one and not pill then
+			local new = Ui.box("Power", UDim2.new(), UDim2.fromOffset(148, 30), Vector2.zero, one.color, pills, 10)
+			new.LayoutOrder = i
+			Ui.text("Words", "", UDim2.new(), UDim2.fromScale(1, 1), 19, new)
+			shownPills[i], pill = new, new
+		end
+		if pill then
+			pill.Visible = one ~= nil
+			if one then
+				pill.BackgroundColor3 = one.color
+				local words = pill:FindFirstChild("Words") :: TextLabel
+				words.Text = `{one.name}  {math.ceil(one.left)}`
+			end
+		end
+	end
 end
 
 -- Something you can hold E at, or nil. Phones get a big button for it.
@@ -785,6 +816,22 @@ function Hud.start()
 			Runner.sprint(false)
 		end
 	end)
+	bat = Ui.button("Bat", "BAT", UDim2.new(), UDim2.fromOffset(110, 110), Vector2.new(1, 1), Ui.Red, gui, 24)
+	Ui.round(bat, 55)
+	bat.Visible = false
+	bat.Activated:Connect(function()
+		local act = Hud.onButton.Bat
+		if act then
+			act()
+		end
+	end)
+	pills = Ui.group("Powers", UDim2.new(0.5, 0, 0, 40), UDim2.fromOffset(640, 32), TOP, race)
+	local rowOf = Instance.new("UIListLayout")
+	rowOf.FillDirection = Enum.FillDirection.Horizontal
+	rowOf.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	rowOf.SortOrder = Enum.SortOrder.LayoutOrder
+	rowOf.Padding = UDim.new(0, 8)
+	rowOf.Parent = pills
 	big = Ui.text("Press", "", UDim2.fromScale(0.5, 0.36), UDim2.fromOffset(420, 96), 60, gui, Ui.Yellow)
 	big.AnchorPoint, big.Visible = Vector2.new(0.5, 0.5), false
 	local news = Ui.text("Alert", "", UDim2.fromScale(0.5, 0.4), UDim2.fromOffset(860, 150), 58, gui)
@@ -877,13 +924,15 @@ function Hud.start()
 		corner = if touch then UDim2.new(1, -146, 1, -226) else UDim2.new(1, -11, 1, -12)
 		boosts.Position = UDim2.new(1, if touch then -336 else -270, 0, 8)
 		standings.Position = UDim2.new(0, 18, 0, if touch then 56 else 90)
-		for _, one in { dash, sprint } do -- big and round for a thumb, or just a small reminder of the key
+		for _, one in { dash, sprint, bat } do -- big and round for a thumb, or just a small reminder of the key
 			one.Size = if touch then UDim2.fromOffset(110, 110) else UDim2.fromOffset(172, 36)
 			Ui.round(one, if touch then 55 else 10);
 			(one:FindFirstChild("Words") :: TextLabel).TextSize = if touch then 23 else 18
 		end
 		dash.Position = if touch then UDim2.new(1, -20, 1, -226) else UDim2.new(1, -11, 1, -122)
 		sprint.Position = if touch then UDim2.new(1, -224, 1, -50) else UDim2.new(1, -11, 1, -164)
+		bat.Position = if touch then UDim2.new(1, -20, 1, -350) else UDim2.new(1, -11, 1, -206)
+		Ui.say(bat, if touch then "BAT" else "[Click] BAT")
 		Ui.say(sprint, if touch then "SPRINT" else "[Shift] SPRINT")
 		sprint.Visible = race.Visible or touch
 		hold.Visible = offered ~= nil and touch
@@ -912,7 +961,7 @@ function Hud.tests()
 		list.Visible = open
 	end)
 	Ui.text("Version", Config.Version, UDim2.fromOffset(0, -26), UDim2.new(1, 0, 0, 24), 18, box, Ui.Yellow)
-	for i, one in { { "10x money", "money" }, { "+5 levels", "levels" }, { "6 brainrots", "brainrots" }, { "Rebirth", "rebirth" }, { "Race +200m", "ahead" }, { "5 seconds left", "hurry" }, { "Next disaster", "storm" }, { "Rare spawn", "surprise" }, { "Huss Pack", "boosts" }, { "V.I.P on/off", "vip" }, { "Next huss sound", "huss" } } do
+	for i, one in { { "10x money", "money" }, { "+5 levels", "levels" }, { "6 brainrots", "brainrots" }, { "Rebirth", "rebirth" }, { "Race +200m", "ahead" }, { "5 seconds left", "hurry" }, { "Next disaster", "storm" }, { "Rare spawn", "surprise" }, { "Special race", "special" }, { "Huss Pack", "boosts" }, { "V.I.P on/off", "vip" }, { "Next huss sound", "huss" } } do
 		Ui.button(one[2], one[1], UDim2.fromOffset(0, (i - 1) * 40), UDim2.new(1, 0, 0, 34), Vector2.zero, Ui.Panel, list, 18).Activated:Connect(function()
 			if one[2] == "huss" then
 				Hud.toast(Sounds.nextHuss(), "info")

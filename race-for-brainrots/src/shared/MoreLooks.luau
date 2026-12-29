@@ -1438,9 +1438,107 @@ return function(MAKE: { [string]: (any) -> () })
 		end
 		b.look.height = 4.4
 	end
-	-- The pictures of the aura sparks: a bolt with pieces around it
+	-- The pictures of the aura sparks: a bolt with pieces around it, or something of its own
+	local DRAWN = {}
+	local function done(b: any, height: number, wide: number)
+		b.look.height, b.look.wide = height, wide
+	end
+	function DRAWN.frost(b: any, aura) -- a snowflake
+		for i = 0, 2 do
+			b:box(0, 2.6, 0, 0.5, 5, 0.4, aura.light, 0, 0, i * 60, "Neon")
+		end
+		for i = 0, 5 do
+			local a = i * math.pi / 3
+			for side = -1, 1, 2 do
+				b:box(-math.sin(a) * 1.75 + math.cos(a) * side * 0.4, 2.6 + math.cos(a) * 1.75 + math.sin(a) * side * 0.4, 0, 0.34, 1.2, 0.36, aura.main, 0, 0, i * 60 - side * 45, "Neon")
+			end
+		end
+		done(b, 5.2, 5)
+	end
+	function DRAWN.wave(b: any, aura) -- a wave that rolls over
+		for i = 0, 12 do
+			local a = -0.5 + i * 0.3
+			local size = 1.9 - i * 0.11
+			b:ball(1.1 - math.cos(a) * 1.9 + (if i < 3 then 0.5 else 0), 2.3 + math.sin(a) * 1.9, 0, size, size, 1.3, if i % 2 == 0 then aura.main else aura.main:Lerp(aura.dark, 0.3))
+		end
+		for i = 0, 5 do
+			b:ball(1.4 + i * 0.28, 4.35 - i * i * 0.075, -0.4, 0.8, 0.8, 0.8, aura.light)
+		end
+		b:box(0.5, 0.8, 0, 4.8, 1.2, 1.3, aura.dark)
+		done(b, 5, 5)
+	end
+	function DRAWN.petals(b: any, aura) -- a blossom
+		for i = 0, 4 do
+			local a = i * math.pi * 2 / 5
+			b:add("Ball", math.sin(a) * 1.35, 2.6 + math.cos(a) * 1.35, 0, 1.75, 2.3, 0.6, if i % 2 == 0 then aura.main else aura.main:Lerp(aura.light, 0.4), 0, 0, -math.deg(a))
+			b:add("Ball", math.sin(a) * 0.75, 2.6 + math.cos(a) * 0.75, -0.3, 0.4, 1.1, 0.2, aura.dark, 0, 0, -math.deg(a))
+		end
+		b:ball(0, 2.6, -0.35, 1.1, 1.1, 0.6, rgb(255, 226, 90))
+		done(b, 5.2, 5)
+	end
+	function DRAWN.coins(b: any, aura) -- three coins
+		for i, one in { { -1.15, 1.7, 0.4 }, { 1.2, 2.1, 0.2 }, { 0, 3.5, -0.3 } } do
+			b:add("Cylinder", one[1], one[2], one[3], 0.4, 2.5, 2.5, aura.main, 0, 90, 0)
+			b:add("Cylinder", one[1], one[2], one[3] - 0.08, 0.4, 1.9, 1.9, aura.dark, 0, 90, 0)
+			b:box(one[1], one[2], one[3] - 0.3, 0.36, 1.1, 0.1, aura.light, 0, 0, i * 10 - 20)
+		end
+		done(b, 5, 5)
+	end
+	function DRAWN.comet(b: any)
+		for n, color in { rgb(255, 70, 80), rgb(255, 210, 50), rgb(70, 220, 100), rgb(60, 160, 255), rgb(180, 90, 255) } do
+			local y = 4.5 - (n - 1) * 0.92
+			for i = 0, 5 do
+				local size = 0.95 - i * 0.14
+				b:ball(1.8 - i * 0.62 - math.abs(n - 3) * 0.35, y, 0, size, size, size, color:Lerp(rgb(255, 255, 255), if i == 0 then 0.6 else 0))
+			end
+		end
+		done(b, 5, 5)
+	end
+	function DRAWN.dragon(b: any, aura) -- it curls up
+		for i = 0, 15 do
+			local a = 0.4 + i * 0.36
+			local far, size = 1.9 - i * 0.035, 1.15 - i * 0.055
+			b:box(math.cos(a) * far, 2.3 + math.sin(a) * far, i * 0.05, size, size, size, if i % 2 == 0 then aura.main else aura.main:Lerp(aura.dark, 0.45), 0, 0, math.deg(a))
+		end
+		b:box(1.5, 3.4, -0.6, 1.9, 1.4, 1.5, aura.main)
+		b:box(1.5, 3.1, -1.5, 1.3, 0.7, 0.7, aura.main:Lerp(aura.light, 0.3))
+		for side = -1, 1, 2 do
+			b:ball(1.5 + side * 0.55, 3.65, -1.35, 0.42, 0.42, 0.3, rgb(255, 60, 40))
+			b:box(1.5 + side * 0.6, 4.5, -0.4, 0.3, 1.2, 0.3, aura.light, 0, 0, side * -20)
+		end
+		done(b, 5, 5)
+	end
+	function DRAWN.galaxy(b: any, aura) -- a planet with a ring
+		b:ball(0, 2.6, 0, 3, 3, 3, rgb(255, 176, 70))
+		b:add("Ball", 0, 2.9, -0.06, 2.96, 0.5, 2.96, rgb(255, 214, 140), 0, 0, 14)
+		for i = 0, 21 do
+			local a = i * math.pi / 11
+			b:ball(math.cos(a) * 2.35, 2.6 + math.cos(a) * 0.6 + math.sin(a) * 0.35, -math.sin(a) * 2.2, 0.7, 0.28, 0.7, if i % 2 == 0 then aura.main else aura.light)
+		end
+		for _, star in { { -1.9, 4.6 }, { 1.9, 0.7 }, { 2, 4.4 } } do
+			b:ball(star[1], star[2], 0, 0.4, 0.4, 0.4, aura.light)
+		end
+		done(b, 5, 5)
+	end
+	function DRAWN.wings(b: any, aura) -- half angel, half devil
+		for i = 1, 5 do
+			local turn = 20 + i * 18
+			local a = math.rad(turn)
+			b:box(-0.3 - math.sin(a) * 1.35, 2 + math.cos(a) * 1.35, i * 0.04, 0.8, 3 - i * 0.22, 0.25, if i % 2 == 0 then rgb(228, 224, 246) else aura.light, 0, 0, turn)
+			b:box(0.3 + math.sin(a) * 1.3, 2 + math.cos(a) * 1.3, i * 0.04, 0.95, 2.7 - i * 0.22, 0.2, if i % 2 == 0 then aura.dark else aura.dark:Lerp(rgb(40, 0, 10), 0.4), 0, 0, -turn)
+		end
+		for i = 0, 11 do
+			local a = i * math.pi / 6
+			b:ball(math.cos(a) * 0.9, 4.4 + math.sin(a) * 0.25, math.sin(a) * -0.6, 0.38, 0.24, 0.38, aura.main)
+		end
+		done(b, 5, 5)
+	end
 	for _, aura in Auras.List do
 		MAKE["aura_" .. aura.id] = function(b)
+			if aura.style then
+				DRAWN[aura.style](b, aura)
+				return
+			end
 			local function bolt(z: number, grow: number, color: Color3)
 				b:box(0.35, 3.75, z, 1.1 + grow, 2.3 + grow, 0.5, color, 0, 0, -24, "Neon")
 				b:box(0, 2.6, z, 2.3 + grow, 0.75 + grow, 0.5, color, 0, 0, 14, "Neon")
@@ -1637,5 +1735,84 @@ return function(MAKE: { [string]: (any) -> () })
 		b:box(0, 5.9, -0.2, 0.9, 0.9, 0.5, RED, 0, 0, 45)
 		b:arms(3.1, 4.4, 0.28, 1, RED, GOLD, 50)
 		b.look.height = 6.2
+	end
+	-- THE BAT: along Y, held at the bottom
+	local function bat(b: any, light: Color3, dark: Color3, grip: Color3, shine: Color3)
+		b:ball(0, 0.1, 0, 0.62, 0.5, 0.62, dark)
+		b:post(0, 0.75, 0, 0.36, 1.3, grip)
+		for i = 0, 2 do -- tape around the grip
+			b:post(0, 0.4 + i * 0.36, 0, 0.42, 0.12, dark)
+		end
+		for i = 0, 6 do
+			b:post(0, 1.6 + i * 0.44, 0, 0.42 + i * 0.1, 0.48, light)
+		end
+		b:ball(0, 4.5, 0, 1.04, 0.9, 1.04, light)
+		b:post(0, 3.3, 0, 0.96, 0.2, dark)
+		b:post(0, 3.65, 0, 1.02, 0.12, shine)
+		b.look.height = 5
+	end
+	function MAKE.woodbat(b)
+		bat(b, rgb(236, 184, 116), rgb(140, 84, 42), rgb(52, 46, 58), RED)
+	end
+	function MAKE.goldenbat(b)
+		bat(b, rgb(255, 208, 52), rgb(206, 138, 18), rgb(150, 36, 40), WHITE)
+	end
+
+	-- POWER-UPS: a thing in a soft bubble over a ring, so they look like nothing else on the track
+	local function bubble(b: any, color: Color3)
+		b:add("Ball", 0, 3, 0, 4.7, 4.7, 4.7, color, 0, 0, 0, "SmoothPlastic", 0.72)
+		b:post(0, 0.1, 0, 4.2, 0.16, color, 0, 0, "Neon")
+		b:post(0, 0.2, 0, 3.2, 0.12, WHITE)
+		b.look.height = 5.4
+	end
+	function MAKE.pow_turbo(b) -- a rocket shoe
+		b:box(0, 2.6, 0.1, 1.1, 1, 2.1, ORANGE)
+		b:ball(0, 2.4, -0.85, 1.1, 0.95, 1.3, ORANGE)
+		b:box(0, 3.2, 0.7, 1, 1, 0.9, ORANGE)
+		b:box(0, 1.95, -0.15, 1.24, 0.32, 2.9, WHITE)
+		for i = 0, 2 do
+			b:box(0, 2.98 + i * 0.12, -0.5 + i * 0.34, 0.9, 0.12, 0.16, WHITE, 24)
+		end
+		for _, side in { -1, 1 } do
+			b:box(side * 0.6, 3, 0.75, 0.1, 0.5, 1.3, YELLOW, 24)
+		end
+		b:ball(0, 2.5, 1.7, 0.7, 0.7, 1.3, YELLOW, 0, 0, 0, "Neon")
+		bubble(b, rgb(255, 146, 44))
+	end
+	function MAKE.pow_shield(b)
+		for i, one in { { 2.5, 2.9, BLUE }, { 2.1, 2.5, WHITE }, { 1.75, 2.1, rgb(70, 175, 255) } } do
+			local w, h, z = one[1] :: number, one[2] :: number, -i * 0.12
+			b:box(0, 3.35, z, w, h * 0.5, 0.4, one[3] :: Color3)
+			b:ball(0, 2.75, z, w, h * 0.78, 0.4, one[3] :: Color3)
+		end
+		b:box(0, 3, -0.62, 0.32, 1.4, 0.14, WHITE)
+		b:box(0, 3.2, -0.62, 1.1, 0.32, 0.14, WHITE)
+		bubble(b, rgb(70, 175, 255))
+	end
+	function MAKE.pow_magnet(b)
+		for i = 0, 8 do -- a horseshoe, open at the top
+			local a = math.rad(180 + i * 22.5)
+			b:box(math.cos(a) * 1, 2.7 + math.sin(a) * 1, 0, 0.75, 0.62, 0.8, RED, 0, 0, i * 22.5)
+		end
+		for _, side in { -1, 1 } do
+			b:box(side, 3.2, 0, 0.75, 1, 0.8, RED)
+			b:box(side, 3.95, 0, 0.78, 0.6, 0.83, rgb(226, 232, 240))
+			b:box(side * 1.02, 4.7, 0, 0.14, 0.5, 0.14, YELLOW, 0, 0, side * 24, "Neon")
+			b:box(side * 0.55, 4.75, 0, 0.14, 0.5, 0.14, YELLOW, 0, 0, side * -10, "Neon")
+		end
+		bubble(b, rgb(236, 62, 86))
+	end
+	function MAKE.pow_giant(b)
+		for i = 0, 6 do
+			b:post(-1.15 + i * 0.36, 1.9 + i * 0.36, 0, 0.4 + i * 0.15, 0.56, if i < 2 then rgb(92, 58, 34) else rgb(236, 184, 116), 0, -45)
+		end
+		b:ball(1.1, 4.12, 0, 1.36, 1.36, 1.36, rgb(236, 184, 116))
+		b:ball(-1.4, 1.64, 0, 0.62, 0.62, 0.62, rgb(92, 58, 34))
+		b:post(0.62, 3.67, 0, 1.22, 0.18, rgb(82, 190, 84), 0, -45)
+		for i = 0, 2 do
+			local a = i * 2.1
+			b:box(-0.9 + math.cos(a) * 0.4, 4.1 + math.sin(a) * 0.4, -0.3, 0.34, 0.34, 0.16, YELLOW, 0, 0, i * 30, "Neon")
+		end
+		bubble(b, rgb(150, 220, 70))
 	end
 end

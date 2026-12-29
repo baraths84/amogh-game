@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Days = require(Shared:WaitForChild("Days"))
+local Smooth = require(Shared:WaitForChild("Smooth"))
 local Bases = require(script.Bases)
 local Boards = require(script.Boards)
 local Creator = require(script.Creator)
@@ -34,6 +35,12 @@ local Entry = Workspace:WaitForChild("Map"):WaitForChild("Gate"):WaitForChild("E
 
 local SAVE_EVERY = 90
 local MOST_ASKS = 25 -- messages a second from one player
+
+local found = Smooth.gather({ Workspace, game:GetService("ServerStorage") })
+Smooth.start()
+if RunService:IsStudio() then
+	print(`Smooth brainrots: {found} of 100 are in this file`)
+end
 
 Course.read()
 PhysicsService:RegisterCollisionGroup("Players")
@@ -216,6 +223,7 @@ local ACTIONS: { [string]: (Sessions.Session, any, any) -> () } = {
 	score = Prizes.game,
 	huss = Race.huss,
 	sprint = Race.sprint,
+	bat = Race.bat,
 	touched = Race.touched,
 	truck = Race.truck,
 	best = Shop.best,

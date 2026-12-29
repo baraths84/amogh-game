@@ -20,6 +20,7 @@ local Zones = require(Shared:WaitForChild("Zones"))
 local Arrow = require(script.Parent.Arrow)
 local Displays = require(script.Parent.Displays)
 local Friends = require(script.Parent.Friends)
+local FunView = require(script.Parent.FunView)
 local Hands = require(script.Parent.Hands)
 local Hud = require(script.Parent.Hud)
 local Panels = require(script.Parent.Panels)
@@ -43,13 +44,14 @@ local MODES = { "sleep", "chase", "leap", "dance", "trip", "fly" }
 local HUSATRON_SIZE = 2.2
 local RUN = "rbxassetid://913376220" -- Roblox's own running animation
 
-type Pickup = { id: number, d: number, x: number, kind: string, gone: number, mine: boolean?, rig: Rig.Rig?, clock: TextLabel?, shown: number? }
+type Pickup = { id: number, d: number, x: number, kind: string, gone: number, mine: boolean?, dropped: boolean?, rig: Rig.Rig?, clock: TextLabel?, shown: number? }
 type Mover = { d: number, x: number, vd: number, vx: number, at: number, seenD: number, seenX: number } -- where something is, guessed between updates
 type Bot = {
 	index: number, friend: Friends.Friend, move: Mover, state: number, best: number,
 	rig: Rig.Rig?, avatar: Model?, feet: number, track: AnimationTrack?,
 	carry: { string }, stack: Stack.Stack, phase: number, arc: { from: Vector3, to: Vector3, at: number }?, tag: BillboardGui?,
 	face: number, home: boolean,
+	bat: { rig: Rig.Rig, at: number }?, -- when they want to hit you
 }
 
 local RaceView = {}
@@ -273,6 +275,19 @@ local function drawBot(bot: Bot, dt: number, time: number)
 		top = at
 	end
 	Stack.place(bot.stack, top, time, dt)
+	local bat = bot.bat
+	if bat then -- up over the head first, and then it comes round
+		local since = time - bat.at - Config.Bat.Warns
+		local body = at * CFrame.new(0, 3, 0)
+		if since > 0.35 or bot.state ~= 1 or arc then
+			Rig.remove(bat.rig)
+			bot.bat = nil
+		elseif since < 0 then
+			Rig.pose(bat.rig, body * CFrame.new(1.4, 1.4 + math.sin(time * 26) * 0.12, 0) * CFrame.Angles(0.35, 0, -0.3), {})
+		else
+			Rig.pose(bat.rig, FunView.sweep(body, since / 0.35, 1.6), {})
+		end
+	end
 	if bot.tag then -- the name goes above the pile
 		local pile = Stack.height(bot.stack)
 		if pile > 0 then
@@ -510,7 +525,7 @@ local function showPickup(one: Pickup)
 	one.rig = rig
 	local tag = Displays.tag(one.kind, kind.income * (if State.now then State.now.bonus else 1), rig.height, rig.spot)
 	tag.MaxDistance = 130
-	if not one.mine then
+	if not one.mine then -- also how long a dropped one lies there
 		one.clock, one.shown = Displays.clock(rig.height, rig.spot), nil
 	end
 	if not tour then
@@ -656,6 +671,7 @@ local function frame(dt: number)
 		drawBot(bot, dt, time)
 	end
 	drawHusatron(dt, time, root.Position)
+	FunView.draw(root, time)
 	if left < seconds then
 		best = math.max(best, Economy.meters(root.Position.Z))
 	end
@@ -741,6 +757,7 @@ local function stop()
 	table.clear(kinds)
 	table.clear(bots)
 	hus = nil
+	FunView.stop()
 	folder:ClearAllChildren()
 	Runner.racing, Runner.held = false, false
 	hideOthers(false)
@@ -768,11 +785,12 @@ local function openDoors()
 	end
 end
 
+local BONKS = { "BONK!", "POW!", "WHAM!", "HUSS OFF!", "TIMBER!" }
 local EVENTS: { [string]: (...any) -> () } = {}
 local card: Frame? = nil -- the results of the last race
 
 local function addPickup(one: any)
-	pickups[one.id] = { id = one.id, d = one.d, x = one.x, kind = one.kind, gone = one.gone, mine = one.mine, rig = nil }
+	pickups[one.id] = { id = one.id, d = one.d, x = one.x, kind = one.kind, gone = one.gone, mine = one.mine, dropped = one.dropped, rig = nil }
 	kinds[one.id] = one.kind
 end
 
@@ -809,6 +827,7 @@ function EVENTS.start(info: any)
 	openDoors()
 	setCarry({})
 	Hud.racing(true)
+	FunView.begin(info, folder)
 	lining = true
 	if not portal then
 		portal = Workspace:WaitForChild("Map"):WaitForChild("Gate"):WaitForChild("Portal") :: BasePart
@@ -1181,6 +1200,90 @@ function EVENTS.botHome(who: number, first: boolean)
 	Hud.toast(if first then `{bot.friend.name} was first back to base and got ${Config.HomeBonus}!` else `{bot.friend.name} is back at base`, if first then "bad" else "info")
 end
 
+-- Your bat hit one of them: off they go, and what they carried is yours to take
+function EVENTS.batted(who: number, toD: number, toX: number, dropped: { any })
+	local bot = bots[who]
+	if not bot then
+		return
+	end
+	local at = Vector3.new(bot.move.seenX, 4, -bot.move.seenD)
+	bot.arc = { from = at, to = Vector3.new(toX, 0, -toD), at = os.clock() }
+	table.clear(bot.carry)
+	Stack.set(bot.stack, bot.carry)
+	for _, one in dropped do
+		addPickup(one)
+		pop(Vector3.new(one.x, 2, -one.d), Brainrots.RarityById[Brainrots.ById[one.kind].rarity].color, 6)
+	end
+	pop(at, Ui.Yellow, 16)
+	words(at + Vector3.new(0, 5, 0), BONKS[math.random(#BONKS)], Ui.Yellow, 4.4)
+	shake(0.7)
+	Sounds.play("Bonk", 1, 1.05 + math.random() * 0.2)
+	Sounds.play("Land", 0.5, 1.3)
+	if #dropped > 0 then
+		Hud.toast(`{bot.friend.name} dropped {#dropped} brainrot{if #dropped > 1 then "s" else ""}! Grab {if #dropped > 1 then "them" else "it"}!`, "good")
+	end
+end
+
+-- One of them wants yours: the bat goes up, so there's a moment to get away
+function EVENTS.lift(who: number)
+	local bot = bots[who]
+	if bot and not bot.bat and not bot.home then
+		bot.bat = { rig = FunView.makeBat(false, 1.25), at = os.clock() }
+		words(Vector3.new(bot.move.seenX, 9, -bot.move.seenD), "!", Ui.Red, 5)
+		Sounds.play("Tick", 1, 1.5)
+	end
+end
+
+function EVENTS.whiff(who: number)
+	local bot = bots[who]
+	if bot then
+		words(Vector3.new(bot.move.seenX, 8, -bot.move.seenD), "MISSED!", Ui.White, 3)
+		Sounds.play("Whoosh", 0.6, 1.4)
+	end
+end
+
+function EVENTS.struck(who: number, toD: number, toX: number, left: { string }, lost: any)
+	local root, bot = Runner.body(), bots[who]
+	if root then
+		pop(root.Position, Ui.Yellow, 14)
+		words(root.Position + Vector3.new(0, 5, 0), "BONK!", Ui.Red, 4)
+	end
+	Sounds.play("Bonk", 1, 1.15)
+	setCarry(left)
+	addPickup(lost)
+	Runner.fling(toD, toX, function()
+		Sounds.play("Land", 0.6, 1.3)
+	end)
+	Hud.toast(`{if bot then bot.friend.name else "A racer"} bonked you! Grab your brainrot back!`, "bad")
+end
+
+-- The shield took it. who is 0 if it was the Husatron.
+function EVENTS.shielded(who: number)
+	FunView.shieldGone()
+	local root = Runner.body()
+	if root then
+		pop(root.Position, Config.Powers.ById.shield.color, 22)
+	end
+	local h = hus
+	if who == 0 and h then
+		h.swingAt = os.clock()
+	end
+	shake(0.7)
+	Sounds.play("Bonk", 1, 1.5)
+	Hud.shout("BLOCKED!", Config.Powers.ById.shield.color, 1.2)
+end
+
+function EVENTS.power(id: number, kind: string)
+	local at, rules = FunView.take(id, kind)
+	if at then
+		pop(at, rules.color, 14)
+	end
+	Hud.shout(`{rules.name}!`, rules.color, 1)
+	Hud.toast(rules.about, "good")
+end
+
+EVENTS.powers = FunView.add
+
 function EVENTS.tossed(kind: string, d: number, x: number)
 	tumble(kind, Vector3.new(x, 4, -d))
 	Sounds.play("Whoosh", 0.6, 1.2)
@@ -1400,6 +1503,14 @@ function RaceView.begin()
 	folder.Name = "Race"
 	folder.Parent = Workspace
 	Hands.start()
+	FunView.start()
+	Runner.onJump = function()
+		local root = Runner.body()
+		if root then
+			pop(root.Position - Vector3.new(0, 2.4, 0), Color3.fromRGB(255, 180, 70), 12)
+			words(root.Position + Vector3.new(0, 5, 0), "WHEEE!", Ui.White, 3)
+		end
+	end
 	mine = Stack.new(3, 10, "MyPile")
 	mine.landed = function() -- it's on the pile: the arms give, and there's a little burst of its color
 		local character = Players.LocalPlayer.Character

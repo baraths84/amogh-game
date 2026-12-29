@@ -189,7 +189,7 @@ local EVENTS = { "Activated", "MouseClick", "InputBegan", "InputEnded", "Attribu
 	"PromptGamePassPurchaseFinished", "PromptProductPurchaseFinished", "JumpRequest", "Triggered", "PromptShown", "PromptHidden", "PromptButtonHoldBegan", "PromptButtonHoldEnded", "MouseEnter", "MouseLeave", "Idled", "MenuClosed", "Destroying", "DescendantAdded", "ChildAdded", "ChildRemoved", "Heartbeat" }
 local function typeof(value) return if getmetatable(value) == v3 then "Vector3" else type(value) end
 local RaycastParams = { new = function() return {} end }
-local PARTS = { Part = true, SpawnLocation = true, WedgePart = true }
+local PARTS = { Part = true, SpawnLocation = true, WedgePart = true, MeshPart = true }
 local methods = {}
 local meta = {}
 local Instance = {}
@@ -326,6 +326,7 @@ function methods:BulkMoveTo(parts, places)
 	for i, part in parts do part.CFrame = places[i] end
 end
 function methods:Raycast() return nil end
+function methods:GetPivot() return self.zero or self.CFrame end
 function methods:PivotTo(where)
 	self.HumanoidRootPart.CFrame = where
 end

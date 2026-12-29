@@ -5,16 +5,19 @@
 -- so Rig.luau can move that group around its joint.
 export type Piece = {
 	group: string,
-	shape: string, -- "Block", "Ball" (any oval), "Cylinder" (lies along X), "Wedge"
+	shape: string, -- "Block", "Ball" (any oval), "Cylinder" (lies along X), "Wedge", or "Mesh": a smooth one, see Smooth.luau
 	size: Vector3,
 	place: CFrame,
 	color: Color3,
 	material: string,
 	clear: number,
+	mesh: string?,
 }
-export type Look = { pieces: { Piece }, joints: { [string]: Vector3 }, height: number, wide: number, tall: number, deep: number, glow: Color3? }
+export type Look = { pieces: { Piece }, joints: { [string]: Vector3 }, height: number, wide: number, tall: number, deep: number, glow: Color3?, smooth: boolean? }
 
+local Shapes = require(script.Parent:WaitForChild("Shapes"))
 local Skins = require(script.Parent:WaitForChild("Skins"))
+local Smooth = require(script.Parent:WaitForChild("Smooth"))
 local Stock = require(script.Parent:WaitForChild("Stock"))
 local Storms = require(script.Parent:WaitForChild("Storms"))
 local Themes = require(script.Parent:WaitForChild("Themes"))
@@ -1423,11 +1426,32 @@ end
 
 -- MUTATIONS: the same brainrot in other colors, with something of the storm on it.
 -- Eyes and mouths stay as they are.
+-- One brainrot as it is: its smooth model if that was imported, or else the drawing made of parts
+local function draw(b: Builder, id: string)
+	local model = Smooth.get(id)
+	if not model then
+		MAKE[id](b)
+		return
+	end
+	local shape = Shapes[id]
+	local big = math.min(5 / shape.size.Y, 7 / shape.size.X, 8.5 / shape.size.Z)
+	local middle = Vector3.new(-shape.middle.X, shape.size.Y / 2, -shape.middle.Z) * big
+	table.insert(b.look.pieces, {
+		group = "body", shape = "Mesh", mesh = id, size = shape.size * big, color = WHITE, material = "SmoothPlastic", clear = 0,
+		place = CFrame.new(middle) * CFrame.Angles(0, if model:GetAttribute("Backwards") then 0 else math.pi, 0),
+	})
+	b.look.height, b.look.smooth = shape.size.Y * big, true
+end
+
 local function paint(b: Builder, color: Color3, much: number)
 	for _, piece in b.look.pieces do
 		local c = piece.color
 		local most, least = math.max(c.R, c.G, c.B), math.min(c.R, c.G, c.B)
 		if most > 0.2 then
+			if piece.shape == "Mesh" then -- this colors its whole picture, so the light parts take the color
+				piece.color = c:Lerp(color:Lerp(WHITE, 0.12), math.min(1, much * 1.15))
+				continue
+			end
 			local shade = color:Lerp(if most < 0.55 then BLACK else WHITE, if most < 0.55 then 0.3 else most * 0.25)
 			piece.color = c:Lerp(shade, if least > 0.9 then much * 0.3 else much)
 		end
@@ -1439,8 +1463,7 @@ for _, theme in Themes.List do
 	local material = if theme.neon then "Neon" else "SmoothPlastic"
 	local function themed(id: string, like: string, much: number)
 		(MAKE :: any)[id] = function(b: Builder)
-			local make: any = (MAKE :: any)[like]
-			make(b)
+			draw(b, like)
 			paint(b, theme.paint, much)
 			local w, h, d = 0 :: number, 0 :: number, 0 :: number
 			for _, piece in b.look.pieces do
@@ -1773,7 +1796,7 @@ function Looks.get(id: string): Look
 	if not look then
 		local plain, mutation, trait = Storms.split(id)
 		local b = start()
-		MAKE[plain](b)
+		draw(b, plain)
 		look = b.look
 		if mutation then
 			local before = Looks.get(plain)
@@ -1803,7 +1826,7 @@ end
 -- How much to scale one so it stands this tall, and never wider than this
 function Looks.fit(id: string, tall: number, wide: number): number
 	local look = Looks.get(id)
-	return math.min(tall / look.height, wide / look.wide)
+	return math.min(tall / look.height, wide / look.wide, if look.smooth then wide * 1.25 / look.deep else math.huge)
 end
 
 return Looks

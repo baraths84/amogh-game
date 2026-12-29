@@ -67,6 +67,8 @@ w.ask(p, "aura", "magma") w.run(0.4, nil, root)
 w.ask(p, "aura", "magma") w.run(0.4, nil, root)
 local _, again = balls()
 check("one they have goes on right away", on() ~= nil and again == nil)
+for _, aura in Auras.List do if aura.style then s.data.auras[aura.id] = true end end
+s.dirty = true
 for _, id in { "toxic", "void", "thunder" } do w.ask(p, "aura", id) w.run(0.2, nil, root) end
 w.run(4, nil, root)
 check("many at once, and none is left over", balls() == 0 and on() ~= nil)
@@ -109,3 +111,18 @@ check("and comes once", s.data.gift == 0 and #s.data.blocks + (#s.data.items) >=
 local many = #s.data.blocks
 w.run(5)
 check("only once", #s.data.blocks <= many)
+
+-- Every one of them has something of its own, and it stays with you
+local looks = {}
+for _, aura in Auras.List do
+	s.data.auras[aura.id], s.data.aura = true, aura.id
+	p.Character:SetAttribute("Aura", aura.id)
+	w.run(3, nil, root)
+	local one, near, kinds = on(), 0, {}
+	for _, part in one:GetChildren() do
+		if (part.Position - root.Position).Magnitude < 13 then near += 1 end
+	end
+	local key = `{#one:GetChildren()} {aura.style or aura.bolts} {aura.main}`
+	check(`{aura.name}: {#one:GetChildren()} pieces`, near >= 10 and #one:GetChildren() <= 110 and not looks[key])
+	looks[key] = true
+end

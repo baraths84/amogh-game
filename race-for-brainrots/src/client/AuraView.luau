@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Auras = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Auras"))
+local AuraStyles = require(script.Parent.AuraStyles)
 local Panels = require(script.Parent.Panels)
 local Sounds = require(script.Parent.Sounds)
 local State = require(script.Parent.State)
@@ -26,6 +27,7 @@ type Bolt = { parts: { BasePart }, points: { Vector3 }, age: number, wait: numbe
 type Glow = {
 	id: string, aura: Auras.Aura, folder: Model, extras: { Instance }, sparks: ParticleEmitter?,
 	bolts: { Bolt }, shards: { BasePart }, ring: { BasePart }, burst: number, parts: { BasePart }, frames: { CFrame },
+	own: AuraStyles.Draw?, -- draws what only this one has
 }
 
 local AuraView = {}
@@ -104,6 +106,18 @@ local function add(character: Model, root: BasePart, id: string): Glow
 	for _ = 1, RING do
 		table.insert(glow.ring, keep(piece(folder, Vector3.new(1, 0.12, 0.3), aura.main)))
 	end
+	if aura.style then
+		glow.own = AuraStyles.List[aura.style](aura, phone, function(size, color, neon, shape)
+			local new = keep(piece(folder, size, color))
+			if not neon then
+				new.Material = Enum.Material.SmoothPlastic
+			end
+			if shape then
+				(new :: Part).Shape = shape
+			end
+			return new
+		end)
+	end
 	glow.sparks = emitter(root, aura, false)
 	table.insert(glow.extras, glow.sparks :: Instance)
 	if aura.flames then
@@ -146,7 +160,8 @@ local function strike(bolt: Bolt, wide: number)
 	bolt.age = 0
 end
 
-local function draw(glow: Glow, at: Vector3, time: number, dt: number)
+local function draw(glow: Glow, root: CFrame, time: number, dt: number)
+	local at = root.Position
 	local n = 0
 	local function put(frame: CFrame)
 		n += 1
@@ -195,6 +210,9 @@ local function draw(glow: Glow, at: Vector3, time: number, dt: number)
 		part.Size = Vector3.new(far * 0.4, 0.12, 0.26)
 		part.Transparency = clear
 		put(CFrame.new(at + Vector3.new(math.cos(turn) * far, -FEET + 0.18, math.sin(turn) * far)) * CFrame.Angles(0, math.pi / 2 - turn, 0))
+	end
+	if glow.own then
+		glow.own(put, root, time, math.max(0, 1 - glow.burst / 0.9))
 	end
 	Workspace:BulkMoveTo(glow.parts, glow.frames, Enum.BulkMoveMode.FireCFrameChanged)
 end
@@ -256,7 +274,7 @@ function AuraView.start()
 						Sounds.play("Boost", 0.9, 0.8)
 					end
 				end
-				draw(glow, root.Position, time, math.min(dt, 0.1))
+				draw(glow, root.CFrame, time, math.min(dt, 0.1))
 				seen[character] = true
 			end
 			if mine and character then

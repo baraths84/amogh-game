@@ -10,7 +10,7 @@ local Config = {
 	Lanes = { 10, -10, 20, -20, 30 }, -- where the bots stand. You get the middle.
 	-- What a new player sees, once. The big egg falls first, at their base. After the first race,
 	-- once their brainrot is in the base: the rarest brainrot over their head, and the 7-day prizes.
-	Version = "FILE 14", -- shown in the TEST menu
+	Version = "FILE 15", -- shown in the TEST menu
 	-- egg, and then their first race. Back home: money and a first speed level, meteors that make
 	-- their new brainrot better, Don Voltino's free aura, a short look at a far valley (that's
 	-- the second race), the best brainrot there is, their basketball court, and the 7-day prizes.
@@ -111,6 +111,42 @@ local Config = {
 		{ id = 9119304514, name = "funny ah-choo" },
 		{ id = 9116405618, name = "breathy poof" },
 	},
+	-- THE BAT, on a click or F: from the third race on, everyone can hit the other racers. They
+	-- tumble away and drop what they carry. Now and then one of them swings back: you see the bat go
+	-- up first, and if it hits you drop one brainrot, right there.
+	Bat = {
+		Reach = 13, Wait = 1.1, GoldReach = 18, GoldWait = 0.7, GiantReach = 30, -- studs, and seconds between swings
+		Drops = 4, DropLasts = 14, -- the most that one hit leaves on the ground, and for how long
+		Meters = { 5, 9 }, -- how far they fly
+		SafeSeconds = 4, -- before the same one can be hit again
+		BackFirst = 20, BackWait = 22, BackMost = 4, BackReach = 11, BackChance = 0.45, -- chance in each second that one is next to you
+		Warns = 0.75,
+	},
+	-- POWER-UPS: glowing things to run through
+	Powers = {
+		ById = {} :: { [string]: { id: string, name: string, about: string, seconds: number, color: Color3 } },
+		Every = 40, EveryParty = 14, Reach = 8, Returns = 25,
+		Pull = 20, PullEach = 0.3, -- the magnet: studs, and seconds between two brainrots
+		List = {
+			{ id = "turbo", name = "TURBO", about = "Run super fast!", seconds = 5, color = Color3.fromRGB(255, 146, 44) },
+			{ id = "shield", name = "SHIELD", about = "Blocks one hit!", seconds = 20, color = Color3.fromRGB(70, 175, 255) },
+			{ id = "magnet", name = "MAGNET", about = "Brainrots fly to you!", seconds = 7, color = Color3.fromRGB(236, 62, 86) },
+			{ id = "giant", name = "GIANT BAT", about = "Bonk everyone!", seconds = 12, color = Color3.fromRGB(150, 220, 70) },
+		},
+	},
+	-- SPECIAL RACES, from the fifth race on
+	Special = {
+		ById = {} :: { [string]: { id: string, name: string, about: string, color: Color3 } },
+		chance = 0.2, from = 4,
+		Golden = 0.25, GoldenPrize = 2, -- how many brainrots are golden, and the prizes
+		MoonGravity = 62, MoonJump = 20,
+		List = {
+			{ id = "golden", name = "GOLDEN RACE", about = "Golden brainrots everywhere, and 2x prizes!", color = Color3.fromRGB(255, 205, 50) },
+			{ id = "moon", name = "MOON RACE", about = "Everyone jumps super high!", color = Color3.fromRGB(170, 160, 255) },
+			{ id = "power", name = "POWER PARTY", about = "Power-ups everywhere!", color = Color3.fromRGB(255, 130, 200) },
+		},
+	},
+	JumpSeconds = { 0.8, 1.35 }, -- how long the pads before a road keep you in the air
 	BoostTimes = 1.5, -- speed on a boost pad
 	BoostSeconds = 1.6,
 	SlowTimes = 0.6, -- speed in mud, sand and lava
@@ -205,5 +241,14 @@ local Config = {
 	Music = { 14145627857, 14145625743, 14145620056, 14145620741, 14145622615, 14145623221 },
 	MusicVolume = 0.22,
 }
+
+Config.Powers.ById = {}
+Config.Special.ById = {}
+for _, one in Config.Powers.List do
+	Config.Powers.ById[one.id] = one
+end
+for _, one in Config.Special.List do
+	Config.Special.ById[one.id] = one
+end
 
 return Config

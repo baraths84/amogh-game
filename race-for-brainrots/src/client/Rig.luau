@@ -5,7 +5,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
-local Looks = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Looks"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Smooth = require(Shared:WaitForChild("Smooth"))
+local Looks = require(Shared:WaitForChild("Looks"))
 
 export type Rig = {
 	folder: Model,
@@ -17,6 +19,7 @@ export type Rig = {
 	out: { CFrame },
 	shade: Part?,
 	line: Highlight?,
+	tint: Color3?, -- for a smooth one whose picture can't take a color itself
 	spot: Part, -- invisible and upright, at its feet. Name tags hang from it.
 }
 export type Pose = { [string]: CFrame }
@@ -40,7 +43,16 @@ function Rig.new(look: Looks.Look, parent: Instance, scale: number): Rig
 		rig.joints[name] = joint * scale
 	end
 	for _, piece in look.pieces do
-		local part = Instance.new(if piece.shape == "Wedge" then "WedgePart" else "Part") :: BasePart
+		local model = if piece.mesh then Smooth.get(piece.mesh) else nil
+		local part = if model then model:Clone() :: BasePart else Instance.new(if piece.shape == "Wedge" then "WedgePart" else "Part") :: BasePart
+		if model and piece.color ~= Color3.new(1, 1, 1) then
+			local skin = part:FindFirstChildOfClass("SurfaceAppearance")
+			if skin then
+				skin.Color = piece.color
+			else
+				rig.tint = piece.color
+			end
+		end
 		if piece.shape == "Cylinder" then
 			(part :: Part).Shape = Enum.PartType.Cylinder
 		elseif piece.shape == "Ball" then
@@ -58,8 +70,10 @@ function Rig.new(look: Looks.Look, parent: Instance, scale: number): Rig
 		part.Color = piece.color
 		part.Material = (Enum.Material :: any)[piece.material]
 		part.Transparency = piece.clear
-		part.TopSurface = Enum.SurfaceType.Smooth
-		part.BottomSurface = Enum.SurfaceType.Smooth
+		if not model then
+			part.TopSurface = Enum.SurfaceType.Smooth
+			part.BottomSurface = Enum.SurfaceType.Smooth
+		end
 		part.Parent = folder
 		table.insert(rig.parts, part)
 		table.insert(rig.places, CFrame.new(piece.place.Position * scale) * piece.place.Rotation)
@@ -162,7 +176,8 @@ end
 function Rig.ground(rig: Rig, at: CFrame, wide: number, always: boolean?)
 	if always or not phone then -- many big outlines are a lot of work for a phone
 		local line = Instance.new("Highlight")
-		line.FillTransparency = 1
+		line.FillTransparency = if rig.tint then 0.55 else 1
+		line.FillColor = rig.tint or Color3.new(1, 1, 1)
 		line.OutlineColor = Color3.fromRGB(22, 20, 32)
 		line.DepthMode = Enum.HighlightDepthMode.Occluded
 		line.Adornee = rig.folder
