@@ -106,7 +106,7 @@ end
 
 -- The opening: everything the base has made so far flies to them
 function Prizes.collect(session: Sessions.Session)
-	if session.data.races ~= 1 or session.data.tips.speed then
+	if (session.data.races ~= 1 and session.data.races ~= 2) or session.data.tips.speed then
 		return
 	end
 	local all = 0
@@ -115,7 +115,7 @@ function Prizes.collect(session: Sessions.Session)
 	end
 	-- Always enough for the first level
 	local short = (Economy.upgradePrice("speed", 0) or 0) - session.data.money
-	if short > 0 and session.data.speed == 0 then
+	if short > 0 and session.data.speed == 0 and session.data.races == 2 then
 		Sessions.earn(session, short)
 		all += short
 	end

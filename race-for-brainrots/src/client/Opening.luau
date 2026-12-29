@@ -13,6 +13,7 @@ local Economy = require(Shared:WaitForChild("Economy"))
 local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Plots = require(Shared:WaitForChild("Plots"))
 local Storms = require(Shared:WaitForChild("Storms"))
+local Zones = require(Shared:WaitForChild("Zones"))
 local EggView = require(script.Parent.EggView)
 local Hud = require(script.Parent.Hud)
 local Panels = require(script.Parent.Panels)
@@ -82,35 +83,6 @@ local STEPS: { [string]: () -> () } = {
 		end
 		mark("egg")
 	end,
-	-- The money flies in, and one button turns it into speed
-	speed = function()
-		RaceView.closeResults()
-		Ask:FireServer("collect")
-		mark("speed")
-		wait(1.2, never)
-		local price = Economy.upgradePrice("speed", 0) or 0
-		wait(2, function()
-			return (State.now :: State.State).money >= price
-		end)
-		if (State.now :: State.State).speed == 0 and not racing() then
-			local pressed = false
-			Hud.deal(`+1 SPEED  ${Economy.short(price)}`, function()
-				if not pressed then
-					pressed = true
-					Ask:FireServer("upgrade", "speed", 1)
-				end
-			end)
-			wait(12, function()
-				return (State.now :: State.State).speed > 0
-			end)
-			Hud.deal(nil)
-			if (State.now :: State.State).speed > 0 and not racing() then
-				Sounds.play("Win", 0.8, 1.2)
-				Hud.shout("FASTER!", Ui.Money, 1.2)
-			end
-		end
-		wait(3.5, never)
-	end,
 	-- Meteors fall, and the brainrot from their first race is worth a lot more
 	storm = function()
 		local id = Config.First.storm
@@ -149,6 +121,9 @@ local STEPS: { [string]: () -> () } = {
 	end,
 	-- Don Voltino runs over with a free aura
 	aura = function()
+		RaceView.closeResults()
+		Ask:FireServer("collect") -- the money flies in
+		wait(3, never)
 		if VoltView.owes(State.now :: State.State) then
 			VoltView.visit(true, "WAIT UP!")
 			wait(5, function()
@@ -194,6 +169,48 @@ local STEPS: { [string]: () -> () } = {
 			task.wait(0.1)
 		end
 	end,
+	-- Now they know what they need, and there's money for the first bit of it
+	speed = function()
+		RaceView.closeResults()
+		Ask:FireServer("collect")
+		mark("speed")
+		local zone = Zones.at(Config.Glance.meters)
+		local before = (State.now :: State.State).speed
+		local function show()
+			local now = (State.now :: State.State).speedShown
+			Hud.caption({ { words = "GET FASTER!", color = Ui.Yellow }, { words = `SPEED {Economy.short(now)} / {Economy.short(zone.speed)}`, color = Ui.White } }, now / zone.speed)
+		end
+		Hud.quiet(true)
+		show()
+		wait(1, never)
+		local five, one = Economy.upgradesPrice("speed", before, 5) or 0, Economy.upgradePrice("speed", before) or 0
+		wait(2, function()
+			return (State.now :: State.State).money >= five
+		end)
+		if not racing() then
+			local many = if (State.now :: State.State).money >= five then 5 else 1
+			local pressed = false
+			Hud.deal(`+{many} SPEED  ${Economy.short(if many == 5 then five else one)}`, function()
+				if not pressed then
+					pressed = true
+					Ask:FireServer("upgrade", "speed", many)
+				end
+			end)
+			wait(12, function()
+				return (State.now :: State.State).speed > before
+			end)
+			Hud.deal(nil)
+			if (State.now :: State.State).speed > before and not racing() then
+				show()
+				Sounds.play("Win", 0.8, 1.2)
+				Hud.shout("FASTER!", Ui.Money, 1.4)
+			end
+			wait(2.5, never)
+		end
+		Hud.caption(nil)
+		Hud.quiet(false)
+		wait(1.5, never)
+	end,
 	prizes = function()
 		mark("prizes")
 		local state = State.now
@@ -208,7 +225,7 @@ local STEPS: { [string]: () -> () } = {
 }
 
 -- How many races they need to have behind them
-local NEEDS: { [string]: number } = { egg = 0, speed = 1, storm = 1, aura = 1, glance = 1, dream = 2, prizes = 2 }
+local NEEDS: { [string]: number } = { egg = 0, aura = 1, storm = 1, glance = 1, dream = 2, speed = 2, prizes = 2 }
 local function left(state: State.State): string?
 	for _, name in Config.Opening do
 		if (name == "egg" and state.egg == 1) or (not did[name] and not state.tips[name]) then -- the egg comes until it's hatched

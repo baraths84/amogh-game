@@ -5,6 +5,7 @@
 export type Kind = { id: string, name: string, rarity: string, income: number, weight: number, home: number, limited: boolean?, bound: boolean? } -- bound: can't be traded
 export type Rarity = { id: string, color: Color3, order: number }
 
+local Config = require(script.Parent:WaitForChild("Config"))
 local Storms = require(script.Parent:WaitForChild("Storms"))
 local Themes = require(script.Parent:WaitForChild("Themes"))
 
@@ -24,7 +25,7 @@ Brainrots.Rarities = {
 } :: { Rarity }
 
 local function kind(id: string, name: string, rarity: string, income: number, weight: number, home: number): Kind
-	return { id = id, name = name, rarity = rarity, income = income, weight = weight, home = home }
+	return { id = id, name = name, rarity = rarity, income = income, weight = math.floor(weight * (1 + Config.HeavierEach * (home - 1)) * 10 + 0.5) / 10, home = home }
 end
 
 Brainrots.List = {
@@ -175,7 +176,7 @@ end
 -- The one on the pedestal in the safe zone. Only for sale, so it isn't on the track or in the index.
 Brainrots.ById.supremo = { id = "supremo", name = "Cristallino Supremo", rarity = "Fantastic", income = 1.5e6, weight = 1, home = 27, limited = true }
 -- From the egg on the very first visit. One for each player, and there is no other way to get it.
-Brainrots.ById.jester = { id = "jester", name = "Jinglini Monkini", rarity = "Legendary", income = 5, weight = 1, home = 1, limited = true, bound = true }
+Brainrots.ById.jester = { id = "jester", name = "Jinglini Monkini", rarity = "Legendary", income = 30, weight = 1, home = 1, limited = true, bound = true }
 -- What came out of that egg before file 12. Saves can still have it.
 Brainrots.ById.rainbow = { id = "rainbow", name = "Arcobalino Nuvoletto", rarity = "Legendary", income = 5, weight = 1, home = 1, limited = true, bound = true }
 -- For the top 10 of the week. No other way to get them, and they can't be traded.

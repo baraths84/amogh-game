@@ -21,7 +21,8 @@ for _, slowness in { 1, 2.2 } do -- seconds before they do anything
 		if s.data.aura ~= "" then saw("free aura") end
 		if s.data.races == 1 and not r then saw("home from race 1") end
 		if r and r.glance then saw("far valley") elseif r then saw("race 1") end
-		if r and r.missed then saw("near miss") end
+		if r and r.slowAt then saw("slow motion") end
+		if r and r.missed then saw("hussed him") end
 		if w.workspace:FindFirstChild("Dream") then saw("goal") end
 		if gui.Prizes.Visible then saw("7-day prizes") return "stop" end
 		if gui.Caption.Visible and gui.Prizes.Visible then lines += 1 end
@@ -33,6 +34,8 @@ for _, slowness in { 1, 2.2 } do -- seconds before they do anything
 			if ready("hatch") then egg.Spot.Hatch.Triggered:Fire() end
 		elseif gui:FindFirstChild("Deal") then
 			if ready("deal") then gui.Deal.Activated:Fire() end
+		elseif r and r.slowAt then
+			if ready("huss") then w.screen("Runner").dash() end
 		elseif r then
 			local one
 			for _, pickup in r.pickups do if pickup.mine then one = pickup end end
@@ -50,6 +53,7 @@ for _, slowness in { 1, 2.2 } do -- seconds before they do anything
 		local gap = if to then Vector3.new(to.X - root.Position.X, 0, to.Z - root.Position.Z) else Vector3.zero
 		hum.MoveDirection = if gap.Magnitude > 1 then gap.Unit else Vector3.zero
 	end, root, hum)
+	print(`ok  speed {s.data.speed}, money {s.data.money}`)
 	print(`ok  TIMES waiting {slowness} s each time: ` .. table.concat(order, ", "))
 	check("the opening is over within 3 minutes", times["7-day prizes"] and times["7-day prizes"] < 180)
 	check("never more than two races", s.data.races == 2)

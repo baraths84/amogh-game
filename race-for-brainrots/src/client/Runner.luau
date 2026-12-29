@@ -27,6 +27,8 @@ Runner.hussUntil = 0 -- while a huss lasts
 Runner.sprintUntil, Runner.sprintAt = 0, 0 -- how long this sprint lasts, and when the next one can start
 Runner.flying = false -- being flung
 Runner.slow = false -- Slow Mode: a normal walk around the bases, however fast you are
+Runner.times = 1 -- slow motion
+Runner.saving = false -- the only huss waits for the right moment
 Runner.grabbing = false -- holding E at a brainrot, which slows you down
 
 local EDGE = Config.TrackHalfWidth - 3 -- a huss stops going sideways here, just before the wall
@@ -71,6 +73,9 @@ function Runner.dash()
 	local root, humanoid = body()
 	local now = os.clock()
 	if not root or not humanoid or not Runner.racing or Runner.held or Runner.flying or now < Runner.hussUntil then
+		return
+	end
+	if Runner.saving then
 		return
 	end
 	if Runner.husses < 1 then
@@ -162,7 +167,7 @@ end
 function Runner.reset(husses: number, seconds: number)
 	pace, boostUntil, dashUntil, Runner.hussUntil, Runner.sprintUntil, Runner.sprintAt = 0, 0, 0, 0, 0, 0
 	Runner.husses, hussSeconds = husses, seconds
-	Runner.grabbing = false
+	Runner.grabbing, Runner.saving, Runner.times = false, false, 1
 end
 
 function Runner.start()
@@ -265,6 +270,7 @@ function Runner.start()
 		if Runner.grabbing then
 			speed *= Config.HoldSlows
 		end
+		speed *= Runner.times
 		humanoid.WalkSpeed = speed
 		Runner.speed = if way.Magnitude > 0.1 then speed else 0
 	end)

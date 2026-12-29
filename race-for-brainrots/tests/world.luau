@@ -18,6 +18,18 @@ local function newWorld(records, options)
 		return services[name]
 	end
 	function methods:IsStudio() return options.studio or false end
+	-- Messages between servers. options.offline: Roblox can't be reached. options.unfiltered: the filter fails.
+	local topics = {}
+	function methods:SubscribeAsync(topic, f) topics[topic] = f end
+	function methods:PublishAsync(topic, data)
+		if options.offline then error("no connection") end
+		task.defer(function() if topics[topic] then topics[topic]({ Data = data }) end end)
+	end
+	function methods:FilterStringAsync(words)
+		if options.unfiltered then error("filter down") end
+		return { GetNonChatStringForBroadcastAsync = function() return (string.gsub(words, "badword", "#######")) end }
+	end
+	game.CreatorId, game.CreatorType = options.creator or 0, "User"
 	function methods:GetPlayers() return self:GetChildren() end
 	function methods:GetOrderedDataStore(key)
 		records[key] = records[key] or {}

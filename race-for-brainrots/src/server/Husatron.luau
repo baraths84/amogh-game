@@ -78,9 +78,9 @@ function Husatron.trip(hus: Husatron, now: number)
 end
 
 -- Someone hussed him: away he goes
-function Husatron.fly(hus: Husatron, now: number)
+function Husatron.fly(hus: Husatron, now: number, studs: number)
 	hus.mode, hus.busyUntil, hus.speed, hus.rush = "fly", now + RULES.FlySeconds, 0, nil
-	hus.fromD, hus.fromX, hus.toD, hus.toX = hus.d, hus.x, hus.d + RULES.FlyStuds, hus.x
+	hus.fromD, hus.fromX, hus.toD, hus.toX = hus.d, hus.x, hus.d + studs, hus.x
 end
 
 -- Moves him by dt. runners[0] is the player. caught is called with who he got.
@@ -102,7 +102,7 @@ function Husatron.step(hus: Husatron, now: number, dt: number, runners: { [numbe
 		local share = 1 - math.clamp((hus.busyUntil - now) / RULES.FlySeconds, 0, 1)
 		hus.d = hus.fromD + (hus.toD - hus.fromD) * share
 		if now >= hus.busyUntil then
-			Husatron.trip(hus, now)
+			hus.mode, hus.busyUntil = "sleep", math.huge -- far away, and he has had enough
 		end
 		return
 	elseif hus.mode == "trip" then

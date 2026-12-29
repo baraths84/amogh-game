@@ -34,7 +34,7 @@ local pet
 for _, item in s.data.items do if item.kind == "jester" then pet = item end end
 w.ask(p, "sell", pet.id)
 check("and it can't be sold", count("jester") == 1)
-check("it earns $5 a second", pet.slot ~= nil and w.shared("Economy").earns(pet.kind, pet.level) == 5)
+check("it earns $30 a second", pet.slot ~= nil and w.shared("Economy").earns(pet.kind, pet.level) == 30)
 check("its name is on the screen", gui.Caption.Visible and gui.Caption.Line1.Text == "LIMITED!")
 w.run(C.Egg.Look + 1.2)
 check("the roof is whole again", roof.Transparency == 0 and w.workspace:FindFirstChild("BrokenRoof") == nil and not gui.Caption.Visible)
@@ -60,11 +60,28 @@ check("the first race lasts 30 seconds", r.first and r.seconds == 30)
 local mine
 for _, one in r.pickups do if one.mine then mine = one end end
 check("a rarer brainrot waits near the start", mine and mine.kind == C.First.kind and mine.d < 200 and w.shared("Brainrots").ById[mine.kind].rarity ~= "Common")
-w.run(C.LineUpSeconds + C.CountdownSeconds + 3)
+local R = w.screen("Runner")
+w.run(C.LineUpSeconds + C.CountdownSeconds + 0.4)
 check("the arrow points at it", w.screen("RaceView").pointing == "GRAB IT!")
-check("the Husatron still waits", r.hus.mode == "sleep")
+check("the clock counts from 30 seconds", string.match(gui.RaceInfo.Clock.Text, "^0:[23]%d$") ~= nil)
+R.dash()
+check("their only huss can't be wasted", r.husses == 1 and R.husses == 1)
+local home = walk(Vector3.new(mine.x, 0, -mine.d), 6)
+local t2 = clock
+w.run(8, function(t) if r.slowAt then return "stop" end return home(t) end, root, hum)
+check(`right after GO he jumps in, and it all goes slow ({math.floor((clock - t2) * 10) / 10} s)`, r.slowAt ~= nil and clock - t2 < 5 and r.hus.d > r.guard.d and r.hus.mode == "chase")
+w.run(0.5)
+check("they're told to huss", gui.Press.Visible and R.times == C.First.slow and w.workspace.Gravity < 20)
+local gap, left = r.hus.d - r.guard.d, gui.RaceInfo.Clock.Text
+w.run(4)
+check("it waits for them", r.slowAt ~= nil and r.hus.d - r.guard.d > 20 and gap - (r.hus.d - r.guard.d) < 9 and gui.RaceInfo.Clock.Text == left and r.caught == 0)
+R.dash()
+w.run(0.3)
+check("HUSS, and away he goes", r.missed and r.hus.mode == "fly" and r.husses == 0 and r.seconds > 34 and not gui.Press.Visible)
+check("at full speed again", R.times == 1 and w.workspace.Gravity > 190)
+w.run(3)
+check("he doesn't come back", r.hus.mode == "sleep" and r.hus.d > r.guard.d + 200)
 check("nobody else takes it", r.pickups[mine.id] ~= nil)
-check("the clock counts from 30 seconds", string.match(gui.RaceInfo.Clock.Text, "^0:2%d$") ~= nil)
 local function put(d, x)
 	root.Position = Vector3.new(x, 3, -d)
 	w.server("Guard").moved(r.guard, d, x, now() + 1)
@@ -73,17 +90,9 @@ put(mine.d - 3, mine.x)
 w.ask(p, "hold", mine.id)
 w.run(1)
 w.ask(p, "grab", mine.id)
-check("grabbing it brings the Husatron", #r.carry == 1 and r.hus.mode == "leap")
-local home, closest, told = walk(Vector3.new(0, 0, 0), 1), 999, false
-w.run(12, function(t)
-	if not s.race or r.missed then return "stop" end
-	if r.hus.mode == "chase" then closest = math.min(closest, r.hus.d - r.guard.d) end
-	if gui.Press.Visible then told = true end
-	return home(t)
-end, root, hum)
-check(`he gets really close ({math.floor(closest)} studs) and misses`, r.missed and closest < 14 and r.hus.mode == "trip" and r.caught == 0 and #r.carry == 1)
-check("they were told to huss", told)
-w.run(12, function(t) if not s.race then return "stop" end return home(t) end, root, hum)
+check("they have it", #r.carry == 1)
+home = walk(Vector3.new(0, 0, 0), 1)
+w.run(14, function(t) if not s.race then return "stop" end return home(t) end, root, hum)
 check("and they get home with it", s.race == nil and #s.data.holding == 1 and s.data.holding[1] == C.First.kind and s.data.races == 1)
 local arrow = function() return w.workspace:FindFirstChild("Arrow") end
 check("then the arrow leads to your base", arrow() ~= nil and w.workspace:FindFirstChild("BigEgg") == nil and not gui.Press.Visible)
@@ -96,10 +105,12 @@ local poor = false
 local seen, order, t0 = {}, {}, clock
 local function saw(what) if not seen[what] then seen[what] = clock - t0 table.insert(order, what) end end
 local income = w.server("Sessions").income(s)
-w.run(70, function()
+local news
+w.run(90, function()
+	if gui.Alert.Visible and s.race then news = gui.Alert.Text end
 	if gui:FindFirstChild("Deal") then
 		saw("speed")
-		if s.data.money < 15 and s.data.speed == 0 then poor = true end
+		if s.data.money < 60 and s.data.speed == 0 then poor = true end
 		if clock - t0 - seen.speed > 1.5 then gui.Deal.Activated:Fire() end
 	end
 	if w.workspace:FindFirstChild("Storm") then saw("storm") end
@@ -108,10 +119,11 @@ w.run(70, function()
 	if w.workspace:FindFirstChild("Dream") then saw("dream") end
 	if gui.Prizes.Visible then saw("prizes") return "stop" end
 end)
-check("one thing after the other: " .. table.concat(order, " "), table.concat(order, " ") == "speed storm aura glance dream prizes")
+check("one thing after the other: " .. table.concat(order, " "), table.concat(order, " ") == "aura storm glance dream speed prizes")
 for i = 2, #order do check(`{order[i]} comes {math.floor(seen[order[i]] - seen[order[i - 1]])} s after {order[i - 1]}`, seen[order[i]] - seen[order[i - 1]] > 3 and seen[order[i]] - seen[order[i - 1]] < 25) end
-check("there was enough money for the first speed level", not poor and s.data.speed == 1)
+check("there was enough money for five levels", not poor and s.data.speed == 5)
 check("the meteors made the brainrot better", s.data.items[2].kind == C.First.kind .. "+cosmic" and w.server("Sessions").income(s) > income)
+check("the big news in the far valley", news == "A FANTASTIC SPAWNED\nIN THIS BIOME!")
 check("the aura is on", s.data.auras.spark and p.Character:GetAttribute("Aura") == "spark")
 check("the far valley left nothing behind", s.data.races == 2 and #s.data.holding == 0 and #s.data.items == 2 and s.data.best < 100)
 check("no real disaster was needed", w.workspace:GetAttribute("Storm") == nil and w.workspace:FindFirstChild("Storm") == nil)
@@ -176,19 +188,48 @@ w.run(0.5)
 local z = w.session(slow)
 z.data.egg = 2
 w.server("Race").begin(z)
-w.run(C.LineUpSeconds + C.CountdownSeconds + 32, function() if not z.race then return "stop" end end)
+w.run(C.LineUpSeconds + C.CountdownSeconds + 48, function() if not z.race then return "stop" end end)
 check("standing still in the first race is fine", z.race == nil and #z.data.holding == 1)
 w.server("Sessions").deposit(z)
 z.data.tips.aura = true
-w.ask(slow, "glance")
-local g = z.race
-check("a far valley", g.glance and g.guard.d > 4000)
-for _, one in g.pickups do if one.mine then mine = one end end
-w.run(C.Glance.wait + 0.2)
-feet.Position = Vector3.new(mine.x, 3, -mine.d + 3)
-w.server("Guard").moved(g.guard, mine.d - 3, mine.x, now() + 1)
-w.ask(slow, "hold", mine.id) w.run(0.7) w.ask(slow, "grab", mine.id)
-check("they can grab it", #g.carry == 1)
-local t1 = clock
-w.run(14, function() if not z.race then return "stop" end end)
-check(`but the Husatron takes it ({math.floor((clock - t1) * 10) / 10} s)`, g.caught == 1 and #z.data.holding == 0 and z.race == nil)
+
+-- The far valley: they run straight at it, and never get there
+for _, trying in { true, false } do
+	z.data.races, z.data.tips.glance = 1, nil
+	w.run(2.5)
+	w.ask(slow, "glance")
+	local g = z.race
+	check("a far valley with something Fantastic", g.glance and g.guard.d > 4000 and g.husses == 0)
+	for _, one in g.pickups do if one.mine then mine = one end end
+	check("and it is Fantastic", w.shared("Brainrots").ById[mine.kind].rarity == "Fantastic")
+	local t1, closest = clock, 999
+	local legs = slow.Character.Humanoid
+	w.run(16, function()
+		if not z.race then return "stop" end
+		closest = math.min(closest, mine.d - g.guard.d)
+		if clock + 1000000 > g.flungUntil then w.ask(slow, "hold", mine.id) w.ask(slow, "grab", mine.id) end
+		w.server("Race").sprint(z)
+		legs.WalkSpeed = if clock + 1000000 < g.start then 0 else w.server("Race").carrySpeed(g) * 1.3
+		legs.MoveDirection = if trying then Vector3.new(0, 0, -1) else Vector3.zero
+	end, feet, legs)
+	check(`nobody gets it ({math.floor(closest)} studs short, back after {math.floor((clock - t1) * 10) / 10} s)`, z.race == nil and closest > 20 and #z.data.holding == 0 and clock - t1 < 14)
+end
+
+-- Really rare ones, now and then
+z.data.races, z.data.tips.glance = 9, true
+local found, where = { Secret = 0, Fantastic = 0 }, 99
+for _ = 1, 3000 do
+	z.nextGate = 0
+	w.server("Race").begin(z)
+	for _, one in z.race.pickups do
+		if one.mine then
+			local rarity = w.shared("Brainrots").ById[one.kind].rarity
+			found[rarity] += 1
+			where = math.min(where, select(2, w.shared("Zones").at(one.d / 8)))
+		end
+	end
+	w.server("Race").cancel(z)
+	clock += 0.37
+end
+check(`a Secret in 1 of {math.floor(3000 / found.Secret)} races, a Fantastic in 1 of {math.floor(3000 / found.Fantastic)}`, found.Secret > 70 and found.Secret < 135 and found.Fantastic > 38 and found.Fantastic < 85)
+check("too far for someone new", where >= 7)

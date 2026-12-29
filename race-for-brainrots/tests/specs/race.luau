@@ -66,7 +66,7 @@ local zone = (w.shared("Plots").place(1) * CFrame.new(w.shared("Plots").CollectZ
 root.Position = Vector3.new(zone.X, 3, zone.Z)
 w.run(1.5)
 check("walking into the COLLECT ZONE puts them in the base", #s.data.items == won and #s.data.holding == 0)
-check("the arrow is gone again", not w.workspace:FindFirstChild("Arrow"))
+check("the arrow is gone again, or leads to the free aura", not w.workspace:FindFirstChild("Arrow") or string.find(p.PlayerGui.Game.Goal.Words.Text, "aura") ~= nil)
 local slab = w.workspace.Bases.Base1.Slots.Slot1
 check("a brainrot stands on slot 1 with its name tag", slab:FindFirstChild("Rig") ~= nil and slab:FindFirstChild("Tag") ~= nil)
 w.run(5)

@@ -4,6 +4,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
@@ -272,6 +273,33 @@ local function makeHusatron()
 	hus = { rig = rig, move = mover(-Config.Husatron.StartBehind, 0), mode = "sleep", since = os.clock(), speed = 0, phase = 0, beat = 0, face = 0, bubble = bubble, gui = gui, swingAt = -10 }
 end
 
+-- Everything slow, just before he hits someone in their first race. Calm colors, no flashing.
+local slowSince: number? = nil
+local function slowMotion(on: boolean)
+	if on == (slowSince ~= nil) then
+		return
+	end
+	slowSince = if on then os.clock() else nil
+	Runner.times = if on then Config.First.slow else 1
+	Workspace.Gravity = if on then 6 else 196.2
+	local camera = Workspace.CurrentCamera
+	if camera then
+		TweenService:Create(camera, TweenInfo.new(if on then 0.5 else 0.25), { FieldOfView = if on then 52 else 70 }):Play()
+	end
+	local tint = Lighting:FindFirstChild("SlowMotion") :: ColorCorrectionEffect?
+	if on and not tint then
+		local new = Instance.new("ColorCorrectionEffect")
+		new.Name = "SlowMotion"
+		new.Parent = Lighting
+		tint = new
+	end
+	if tint then
+		TweenService:Create(tint, TweenInfo.new(0.4), { Saturation = if on then -0.45 else 0, Contrast = if on then 0.08 else 0 }):Play()
+	end
+	Sounds.play("Whoosh", 1, if on then 0.35 else 1.2)
+	Hud.press(on)
+end
+
 local touchedAt = 0
 local function drawHusatron(dt: number, time: number, you: Vector3)
 	local h = hus
@@ -279,6 +307,9 @@ local function drawHusatron(dt: number, time: number, you: Vector3)
 		return
 	end
 	local d, x = follow(h.move, dt)
+	if slowSince then
+		dt *= Config.First.slow
+	end
 	local since = time - h.since
 	local y, pose = 0, {} :: Rig.Pose
 	local far = math.sqrt((d + you.Z) ^ 2 + (x - you.X) ^ 2)
@@ -300,6 +331,11 @@ local function drawHusatron(dt: number, time: number, you: Vector3)
 		pose.body = CFrame.new(0, math.abs(math.cos(h.phase)) * 1.1, 0) * CFrame.Angles(-0.16, 0, math.sin(h.phase) * 0.13)
 		pose.armR = CFrame.Angles(1.2 + math.sin(h.phase * 2) * 0.55, 0, 0.2) -- drums the air with his bat
 		pose.armL = CFrame.Angles(0.8, 0, -0.5 - math.sin(h.phase) * 0.2)
+		if slowSince then -- the bat goes up, very slowly
+			local up = math.min(1, (time - slowSince) / 2.5)
+			pose.armR = CFrame.Angles(1.2 + up * 1.7, 0, 0.2)
+			pose.armL = CFrame.Angles(0.8 + up * 1.6, 0, -0.4)
+		end
 		local beat = math.floor(h.phase / math.pi)
 		if beat ~= h.beat then
 			h.beat = beat
@@ -345,7 +381,7 @@ local function drawHusatron(dt: number, time: number, you: Vector3)
 	end
 	Rig.pose(h.rig, CFrame.new(x, y, -d) * CFrame.Angles(0, h.face + spin, 0) * CFrame.Angles(tilt, 0, 0), pose)
 	-- He touches you on your screen, so he hits you, however slow the connection is
-	if h.mode == "chase" and far < Config.Husatron.CatchReach and not Runner.flying and time > touchedAt + 0.3 then
+	if h.mode == "chase" and not slowSince and far < Config.Husatron.CatchReach and not Runner.flying and time > touchedAt + 0.3 then
 		touchedAt = time
 		Ask:FireServer("touched")
 	end
@@ -449,7 +485,9 @@ local function showPickup(one: Pickup)
 	if not one.mine then
 		one.clock, one.shown = Displays.clock(rig.height, rig.spot), nil
 	end
-	addPrompt(one, rig, order)
+	if not glance then
+		addPrompt(one, rig, order)
+	end
 	if order >= 3 or one.mine then -- a ring of light under the good ones
 		local ring = Instance.new("Part")
 		ring.Shape = Enum.PartType.Cylinder
@@ -578,7 +616,11 @@ local function frame(dt: number)
 		return
 	end
 	local time = os.clock()
-	local left = start + seconds - Workspace:GetServerTimeNow()
+	local since = slowSince
+	local left = start + seconds - Workspace:GetServerTimeNow() + (if since then time - since else 0)
+	if since and time - since > Config.First.waits then
+		Runner.dash() -- didn't find the button
+	end
 	Hud.clock(left, seconds)
 	lineUp()
 	drawPickups(root, time)
@@ -630,7 +672,7 @@ local function slowFrame()
 		else
 			for _, one in pickups do
 				if one.mine then
-					goal, words = Vector3.new(one.x, 0, -one.d), "GRAB IT!"
+					goal, words = Vector3.new(one.x, 0, -one.d), if glance then "GET IT!" else "GRAB IT!"
 				end
 			end
 		end
@@ -639,15 +681,14 @@ local function slowFrame()
 			Arrow.to(goal, words)
 		end
 	end
-	-- He is right behind them: time for their first huss
-	Hud.press(first and #carry > 0 and h.mode == "chase" and Runner.husses > 0)
 	hideOthers(true)
 end
 
 local function stop()
 	running, first, glance = false, false, false
 	RaceView.pointing = nil
-	Hud.press(false)
+	slowMotion(false)
+	Hud.alert(nil)
 	if lining then
 		lining = false
 		local camera = Workspace.CurrentCamera
@@ -729,6 +770,7 @@ function EVENTS.start(info: any)
 	makeHusatron()
 	Runner.reset(info.husses, info.hussSeconds)
 	Runner.racing, Runner.held = true, true
+	Runner.saving = first
 	table.clear(visited)
 	openDoors()
 	setCarry({})
@@ -748,16 +790,10 @@ function EVENTS.start(info: any)
 		if root and camera then
 			camera.CFrame = CFrame.lookAt(Vector3.new(0, 13, -info.from + 18), Vector3.new(0, 5, -info.from - 40))
 		end
-		local zone = Zones.at(Economy.meters(-info.from))
-		Hud.caption({ { words = string.upper(zone.name), color = zone.color }, { words = `{math.floor(info.from / Config.StudsPerMeter)} m away!`, color = Ui.White } })
+		local rarity = Brainrots.RarityById[Brainrots.ById[Config.Glance.kind].rarity]
+		Hud.alert(`A {string.upper(rarity.id)} SPAWNED\nIN THIS BIOME!`, rarity.color)
 		Sounds.play("Win", 1, 0.7)
-		local mine = start
-		task.delay(3.4, function()
-			if start == mine then
-				Hud.caption(nil)
-			end
-		end)
-	elseif State.now then
+	elseif State.now and not first then
 		tips(State.now)
 	end
 	Ask:FireServer("tip", "race")
@@ -781,8 +817,20 @@ function EVENTS.start(info: any)
 		end
 		if running and start == mineStart then
 			Runner.held = false
-			Hud.shout(if glance then "GRAB IT!" else "GO!", Ui.Money, 1)
 			Sounds.play("Go")
+			if not glance then
+				Hud.shout("GO!", Ui.Money, 1)
+			end
+			local rare = info.surprise
+			if rare then
+				task.wait(1.6)
+				if running and start == mineStart then
+					local rarity = Brainrots.RarityById[Brainrots.ById[rare.kind].rarity]
+					local far = Economy.meters(-rare.d)
+					Hud.alert(`A {string.upper(rarity.id)} SPAWNED\nIN {string.upper((Zones.at(far)).name)}!`, rarity.color)
+					Sounds.play("Win", 1, 0.7)
+				end
+			end
 		end
 	end)
 end
@@ -931,7 +979,16 @@ local function lookAhead()
 end
 
 -- In their first race he never gets them, only almost
-function EVENTS.missed(hussed: boolean?)
+function EVENTS.slow()
+	Runner.saving = false
+	Runner.grabbing = false
+	slowMotion(true)
+end
+
+function EVENTS.missed(hussed: boolean?, lasts: number?)
+	slowMotion(false)
+	Runner.saving = false
+	seconds = lasts or seconds
 	local h = hus
 	if h then
 		h.swingAt = os.clock()
@@ -942,7 +999,6 @@ function EVENTS.missed(hussed: boolean?)
 	if hussed then
 		Sounds.play("Bonk", 1, 0.7)
 	end
-	Hud.press(false)
 	Hud.shout(if hussed then "HUSSED HIM!" else "THAT WAS CLOSE!", Ui.Yellow, 1.6)
 end
 

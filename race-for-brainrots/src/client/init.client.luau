@@ -12,6 +12,7 @@ local Zones = require(Shared:WaitForChild("Zones"))
 local Arcade = require(script.Arcade)
 local Arrow = require(script.Arrow)
 local AuraView = require(script.AuraView)
+local CreatorPanel = require(script.CreatorPanel)
 local Displays = require(script.Displays)
 local EggView = require(script.EggView)
 local Friends = require(script.Friends)
@@ -42,6 +43,7 @@ Ui.click = function()
 end
 Hud.start()
 Panels.start()
+CreatorPanel.start()
 Runner.start()
 Arrow.start(Ui.Font)
 Displays.start()
@@ -75,6 +77,24 @@ local entry = Workspace:WaitForChild("Map"):WaitForChild("Gate"):WaitForChild("E
 local function new(state: State.State): boolean
 	return state.races > 0 and state.races < 5 and state.rebirths == 0
 end
+-- What they could upgrade now and haven't for a while. One at a time: the one that waited longest.
+local bought: { [string]: { level: number, races: number } } = {}
+local function upgrade(state: State.State): string?
+	local choice: string?, longest = nil, 2 -- races
+	for _, which in { "speed", "strength" } do
+		local level = (state :: any)[which] :: number
+		local last = bought[which]
+		if not last or last.level ~= level then
+			last = { level = level, races = if level == 0 then 0 else state.races }
+			bought[which] = last
+		end
+		local waited = state.races - last.races
+		if waited > longest and state.money >= (Economy.upgradePrice(which, level) or math.huge) then
+			choice, longest = which, waited
+		end
+	end
+	return if state.tips.prizes then choice else nil
+end
 local function guide()
 	local state = State.now
 	if not state then
@@ -105,9 +125,12 @@ local function guide()
 	elseif (state.races < 2 and not state.tips.prizes) or Opening.after then
 		Arrow.to(entry.Position)
 		Hud.goal(if state.races > 0 and state.aura ~= "" then "Race again! You're faster now!" else "Race to get more of these!", state.races > 0)
-	elseif new(state) and state.races > 1 and state.speed == 0 and state.money >= (Economy.upgradePrice("speed", 0) or 0) then
+	elseif upgrade(state) == "speed" then
 		Arrow.to((Workspace :: any).Map.SpeedShop.Zone.Position)
-		Hud.goal("Buy more speed!", true)
+		Hud.goal("Upgrade speed: reach harder zones!", true)
+	elseif upgrade(state) == "strength" then
+		Arrow.to((Workspace :: any).Map.StrengthShop.Zone.Position)
+		Hud.goal("Upgrade strength: carry more, stay fast!", true)
 	else
 		Arrow.to(nil)
 		local _, reached = Zones.at(state.best)

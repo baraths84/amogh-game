@@ -12,6 +12,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Days = require(Shared:WaitForChild("Days"))
 local Bases = require(script.Bases)
 local Boards = require(script.Boards)
+local Creator = require(script.Creator)
 local Sheets = require(script.Sheets)
 local Course = require(script.Course)
 local Limited = require(script.Limited)
@@ -110,10 +111,10 @@ local function onJoin(player: Player)
 	end
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
-	local money = Instance.new("StringValue")
-	money.Name, money.Value, money.Parent = "Money", "0", stats
-	local rebirths = Instance.new("IntValue")
-	rebirths.Name, rebirths.Parent = "Rebirths", stats
+	local speed = Instance.new("IntValue") -- the first one is what Roblox's list is sorted by
+	speed.Name, speed.Parent = "Speed", stats
+	local earns = Instance.new("StringValue")
+	earns.Name, earns.Value, earns.Parent = "Money/s", "$0", stats
 	stats.Parent = player
 	local session: Sessions.Session = {
 		player = player, data = data, plot = Bases.claim(player), race = nil, passes = {},
@@ -121,6 +122,7 @@ local function onJoin(player: Player)
 	}
 	Sessions.all[player] = session
 	Store.check(session)
+	task.spawn(Creator.check, player)
 	task.spawn(Wheel.check, session)
 	-- What the base made while they were away
 	local away = if data.seen > 0 then math.clamp(os.time() - data.seen, 0, Config.OfflineHours * 3600) else 0
@@ -231,6 +233,7 @@ local ACTIONS: { [string]: (Sessions.Session, any, any) -> () } = {
 	tradeAsk = Trades.ask,
 	trade = Trades.act,
 	buy = Store.ask,
+	creator = Creator.act,
 	spin = function(session)
 		if not session.race and not Wheel.spin(session) and session.data.spins == 0 and Days.today(os.time()) <= session.data.wheelDay then
 			Store.ask(session, "spin")
@@ -266,6 +269,7 @@ if RunService:IsStudio() then
 end
 
 Winter.start()
+Creator.start()
 Bases.start()
 Store.start()
 Limited.start()

@@ -14,15 +14,30 @@ local Config = {
 	-- egg, and then their first race. Back home: money and a first speed level, meteors that make
 	-- their new brainrot better, Don Voltino's free aura, a short look at a far valley (that's
 	-- the second race), the best brainrot there is, and the 7-day prizes.
-	Opening = { "egg", "speed", "storm", "aura", "glance", "dream", "prizes" },
+	Opening = { "egg", "aura", "storm", "glance", "dream", "speed", "prizes" },
+	Creators = {} :: { number }, -- user ids that may use the creator panel, besides whoever owns the game on Roblox
+	MostGiven = 500, -- the panel never lifts a speed or strength level over this
 	OpeningWait = 2.5, -- seconds before it begins
 	-- Look: seconds to look at what came out of the egg
 	Egg = { Kind = "jester", Look = 4.5 },
 	-- A player's very first race: short, with a nice brainrot close to the start that only they can
-	-- take. The Husatron jumps in when they grab it, and they always get home with one.
-	First = { seconds = 30, kind = "star", at = 185, storm = "cosmic", near = 100 }, -- near: how far from the entrance the Husatron is right behind them
+	-- take. The Husatron jumps in right after GO. Just before he hits, everything is in slow motion
+	-- until they huss him away. They always get home with a brainrot.
+	First = {
+		seconds = 30, kind = "star", at = 185, storm = "cosmic",
+		comes = 0.8, lands = 95, rush = 34, -- seconds after GO, studs in front of them, studs a second
+		slowAt = 30, -- studs between them when the slow motion starts
+		slow = 0.1, waits = 8, -- how slow, and after how many seconds they huss by themselves
+		fly = 330, -- studs he flies
+	},
 	-- Then one time to a valley far away. Nothing from there can be kept.
-	Glance = { seconds = 10, wait = 1.8, meters = 620, kind = "fox", ahead = 70 }, -- ahead: studs to the brainrot
+	Glance = { seconds = 10, wait = 2.2, meters = 620, kind = "king", ahead = 230, comes = 1.2, hits = 5 }, -- ahead: studs to the brainrot. Seconds until the Husatron comes, and until he hits
+	-- Now and then one that is really rare turns up in a valley that is still too hard for them,
+	-- and the whole screen says so. least: the first valley for it. beyond: how many past the last one they're fast enough for.
+	Surprises = {
+		{ rarity = "Fantastic", chance = 1 / 50, beyond = 3, least = 7 },
+		{ rarity = "Secret", chance = 1 / 30, beyond = 2, least = 7 },
+	},
 	StudsPerMeter = 8,
 	TrackMeters = 2700,
 	PickupLasts = { 25, 60 }, -- seconds until one on the track leaves and another takes its place
@@ -49,6 +64,8 @@ local Config = {
 	-- BaseSpeed * (number / BaseSpeed) ^ RunPower studs a second. From EasySpeed on it adds less,
 	-- never quite reaching TopSpeed, because nobody could steer around a fence any faster.
 	RunPower = 0.3,
+	EarlyLegs = 0.15, -- the first upgrades give this much on top, so each one can be felt
+	EarlyOver = 10, -- how many speed numbers that takes
 	EasySpeed = 80,
 	TopSpeed = 130,
 	MinSpeedShare = 0.35, -- never slower than this, however much you carry
@@ -101,22 +118,22 @@ local Config = {
 	Husatron = {
 		Bands = {
 			{ from = 0, speed = 14, name = "SLOW" },
-			{ from = 100, speed = 15.1, name = "SLOW" },
-			{ from = 200, speed = 16.8, name = "NORMAL" },
-			{ from = 300, speed = 18.2, name = "NORMAL" },
-			{ from = 400, speed = 20.4, name = "NORMAL" },
-			{ from = 500, speed = 22.6, name = "FAST" },
-			{ from = 600, speed = 24.8, name = "FAST" },
-			{ from = 800, speed = 28.4, name = "FAST" },
-			{ from = 1000, speed = 32.8, name = "VERY FAST" },
-			{ from = 1200, speed = 37.7, name = "VERY FAST" },
-			{ from = 1400, speed = 42.5, name = "EXTREMELY FAST" },
-			{ from = 1600, speed = 47.8, name = "EXTREMELY FAST" },
-			{ from = 1800, speed = 53.7, name = "EXTREMELY FAST" },
-			{ from = 2000, speed = 60, name = "NIGHTMARE" },
-			{ from = 2200, speed = 66.4, name = "NIGHTMARE" },
-			{ from = 2400, speed = 72.2, name = "NIGHTMARE" },
-			{ from = 2600, speed = 77.3, name = "NIGHTMARE" },
+			{ from = 100, speed = 16, name = "SLOW" },
+			{ from = 200, speed = 18.8, name = "NORMAL" },
+			{ from = 300, speed = 20.7, name = "NORMAL" },
+			{ from = 400, speed = 23.4, name = "NORMAL" },
+			{ from = 500, speed = 26, name = "FAST" },
+			{ from = 600, speed = 28.5, name = "FAST" },
+			{ from = 800, speed = 32.7, name = "FAST" },
+			{ from = 1000, speed = 37.7, name = "VERY FAST" },
+			{ from = 1200, speed = 43.4, name = "VERY FAST" },
+			{ from = 1400, speed = 48.9, name = "EXTREMELY FAST" },
+			{ from = 1600, speed = 55, name = "EXTREMELY FAST" },
+			{ from = 1800, speed = 61.8, name = "EXTREMELY FAST" },
+			{ from = 2000, speed = 68.1, name = "NIGHTMARE" },
+			{ from = 2200, speed = 73.3, name = "NIGHTMARE" },
+			{ from = 2400, speed = 78, name = "NIGHTMARE" },
+			{ from = 2600, speed = 82.2, name = "NIGHTMARE" },
 		},
 		-- Too slow for a valley (from the second on)? Then he is faster than you: 0.97 times your
 		-- legs, and TooSlow more for every part of the recommended speed that you're missing.
@@ -130,8 +147,7 @@ local Config = {
 		LeapGap = 420, -- ...and farther than this, it jumps
 		LandBehind = 90,
 		LeapSeconds = 1.3,
-		FlySeconds = 1.4, -- how long he flies when someone husses him in their first race
-		FlyStuds = 75,
+		FlySeconds = 1.8, -- how long he flies when someone husses him in their first race
 		TripSeconds = 2.8, -- how long he lies there when he misses in someone's first race
 		DanceSeconds = 2.6, -- how long it celebrates a catch
 		SafeSeconds = 3.9, -- how long after a catch you can't be caught: until he has landed behind you
@@ -159,11 +175,12 @@ local Config = {
 
 	-- Upgrades: price = first * growth ^ level. Without a max they go on forever.
 	Upgrades = {
-		speed = { first = 15, growth = 1.37 },
+		speed = { first = 60, growth = 1.37 },
 		strength = { first = 60, growth = 2.45 },
 		backpack = { max = 2, first = 500, growth = 13 },
 	},
 	StartBackpack = 3,
+	HeavierEach = 0.07, -- brainrots weigh this much more for every valley, so strength never stops helping
 
 	Rebirth = {
 		first = 2e5,

@@ -44,7 +44,7 @@ local gui: ScreenGui
 local goal: Frame
 local caption: Frame, bar: Frame, big: TextLabel
 local live: { GuiObject } = {}
-local purse: Frame, pace: TextLabel, money: TextLabel, income: TextLabel
+local purse: Frame, pace: TextLabel, muscle: TextLabel, money: TextLabel, income: TextLabel
 local side: Frame, go: Frame, low: Frame
 local race: Frame, clock: TextLabel, place: TextLabel
 local cards: Frame, weight: TextLabel, speed: TextLabel, dash: TextButton, sprint: TextButton, hold: TextButton
@@ -185,9 +185,36 @@ local function fade(strip: Frame)
 	shade.Parent = strip
 end
 
+-- What the creator writes to everyone: a gold box at the top, for a while
+local heralds = 0
+local function herald(words: string)
+	heralds += 1
+	local mine = heralds
+	local old = gui:FindFirstChild("Herald")
+	if old then
+		old:Destroy()
+	end
+	local box = Ui.box("Herald", UDim2.new(0.5, 0, 0, 96), UDim2.fromOffset(600, 104), Vector2.new(0.5, 0), Color3.fromRGB(206, 142, 22), gui, 16)
+	box.ZIndex = 10
+	Ui.solid(box, 6, 104)
+	Ui.text("From", "CREATOR", UDim2.fromOffset(10, 4), UDim2.new(1, -20, 0, 28), 22, box, Ui.Yellow)
+	Ui.fit(Ui.text("Words", words, UDim2.fromOffset(14, 32), UDim2.new(1, -28, 1, -42), 27, box), 27)
+	Ui.bounce(box)
+	Sounds.play("Win", 0.8)
+	task.delay(5 + #words * 0.05, function()
+		if heralds == mine then
+			box:Destroy()
+		end
+	end)
+end
+
 local TONES = { info = Ui.White, good = Ui.Money, bad = Color3.fromRGB(255, 120, 110), big = Ui.Yellow }
 -- A line of news that floats up and fades
 function Hud.toast(words: string, tone: string?)
+	if tone == "creator" then
+		herald(words)
+		return
+	end
 	local strip = Instance.new("Frame") -- dark behind the words, so they can be read over anything
 	strip.Name = "Strip"
 	strip.Size = UDim2.new(1, 0, 0, if tone == "big" then 40 else 30)
@@ -227,6 +254,33 @@ function Hud.shout(words: string, color: Color3, seconds: number)
 	task.delay(seconds, function()
 		if center:GetAttribute("Now") == mine then
 			center.Visible = false
+		end
+	end)
+end
+
+-- Really big news in the middle, softly glowing. After two seconds it moves up out of the way.
+local alerted = 0
+function Hud.alert(words: string?, color: Color3?)
+	alerted += 1
+	local mine = alerted
+	local label = gui:FindFirstChild("Alert") :: TextLabel
+	label.Visible = words ~= nil
+	if not words then
+		return
+	end
+	local size = label:FindFirstChildOfClass("UIScale") :: UIScale
+	label.Text, label.TextColor3, label.Position, size.Scale = words, Ui.White, UDim2.fromScale(0.5, 0.4), 0.6;
+	(label:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = color or Ui.Yellow
+	TweenService:Create(size, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	task.delay(2, function()
+		if alerted == mine then
+			TweenService:Create(label, TweenInfo.new(0.5), { Position = UDim2.fromScale(0.5, 0.2) }):Play()
+			TweenService:Create(size, TweenInfo.new(0.5), { Scale = 0.5 }):Play()
+		end
+	end)
+	task.delay(6, function()
+		if alerted == mine then
+			label.Visible = false
 		end
 	end)
 end
@@ -393,6 +447,25 @@ local function gear()
 	new.Parent = top
 end
 
+-- The creator's own button, next to the gear
+function Hud.creator(press: () -> ())
+	local top = gui.Parent and gui.Parent:FindFirstChild("Top")
+	local gearButton = top and top:FindFirstChild("Settings") :: TextButton?
+	if not top or not gearButton then
+		return
+	end
+	local new = Ui.button("Creator", "CREATOR", UDim2.new(), UDim2.fromOffset(112, 40), Vector2.zero, Color3.fromRGB(206, 142, 22), top, 19)
+	local function place()
+		local at = gearButton.Position
+		new.Position = UDim2.fromOffset(at.X.Offset + 56, at.Y.Offset)
+	end
+	place()
+	gearButton:GetPropertyChangedSignal("Position"):Connect(place)
+	new.Activated:Connect(function()
+		press()
+	end)
+end
+
 function Hud.start()
 	gui = Instance.new("ScreenGui")
 	gui.Name = "Game"
@@ -454,13 +527,21 @@ function Hud.start()
 		local bounds, seen = label.TextBounds, label.AbsoluteSize
 		return if bounds and seen and bounds.X > 0 and seen.X > 0 then bounds.X * whole / seen.X else #label.Text * each
 	end
-	low = Ui.group("Low", UDim2.new(0, 14, 1, 0), UDim2.fromOffset(460, 92), Vector2.new(0, 1), gui)
+	low = Ui.group("Low", UDim2.new(0, 14, 1, 0), UDim2.fromOffset(620, 92), Vector2.new(0, 1), gui)
 	Ui.icon("shoe", UDim2.fromOffset(-3, -5), UDim2.fromOffset(60, 60), low)
 	pace = Ui.text("Speed", "", UDim2.fromOffset(60, 2), UDim2.fromOffset(200, 48), 44, low, Color3.fromRGB(255, 176, 44))
 	local more = Ui.plus("More", UDim2.fromOffset(100, 26), 42, Color3.fromRGB(255, 176, 44), low)
 	more.Activated:Connect(function()
 		if Hud.onButton.Speed then
 			Hud.onButton.Speed()
+		end
+	end)
+	local bell = Ui.icon("dumbbell", UDim2.fromOffset(200, -3), UDim2.fromOffset(56, 56), low)
+	muscle = Ui.text("Strength", "", UDim2.fromOffset(260, 2), UDim2.fromOffset(200, 48), 44, low, Color3.fromRGB(255, 176, 44))
+	local stronger = Ui.plus("MoreStrength", UDim2.fromOffset(300, 26), 42, Color3.fromRGB(255, 176, 44), low)
+	stronger.Activated:Connect(function()
+		if Hud.onButton.Strength then
+			Hud.onButton.Strength()
 		end
 	end)
 	local friends = Ui.text("Friends", "Friend Boost: +0%", UDim2.fromOffset(2, 56), UDim2.fromOffset(300, 32), 23, low)
@@ -478,14 +559,20 @@ function Hud.start()
 			Hud.toast(`Every friend in your server gives you +{math.floor(Config.FriendBoost * 100 + 0.5)}% money!`, "info")
 		end
 	end)
-	for _, label in { pace, friends } do
+	for _, label in { pace, muscle, friends } do
 		label.TextXAlignment, label.TextWrapped = Enum.TextXAlignment.Left, false
 	end
 	local function line() -- the plus buttons stand right behind the words
-		more.Position = UDim2.fromOffset(60 + wide(pace, 200, 27) + 12, 26)
+		local x = 60 + wide(pace, 200, 27) + 12
+		more.Position = UDim2.fromOffset(x, 26)
+		x += 42 + 16
+		bell.Position, muscle.Position = UDim2.fromOffset(x, -3), UDim2.fromOffset(x + 61, 2)
+		stronger.Position = UDim2.fromOffset(x + 61 + wide(muscle, 200, 27) + 12, 26)
 		invite.Position = UDim2.fromOffset(2 + wide(friends, 300, 14) + 10, 72)
 	end
 	pace:GetPropertyChangedSignal("TextBounds"):Connect(line)
+	muscle:GetPropertyChangedSignal("TextBounds"):Connect(line)
+	muscle:GetPropertyChangedSignal("Text"):Connect(line)
 	friends:GetPropertyChangedSignal("TextBounds"):Connect(line)
 	pace:GetPropertyChangedSignal("Text"):Connect(line)
 	friends:GetPropertyChangedSignal("Text"):Connect(line)
@@ -656,6 +743,11 @@ function Hud.start()
 	end)
 	big = Ui.text("Press", "", UDim2.fromScale(0.5, 0.36), UDim2.fromOffset(420, 96), 60, gui, Ui.Yellow)
 	big.AnchorPoint, big.Visible = Vector2.new(0.5, 0.5), false
+	local news = Ui.text("Alert", "", UDim2.fromScale(0.5, 0.4), UDim2.fromOffset(860, 150), 58, gui)
+	news.AnchorPoint, news.Visible = Vector2.new(0.5, 0.5), false
+	local glow = news:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke")
+	glow.Thickness, glow.Parent = 6, news
+	Instance.new("UIScale").Parent = news
 	-- Phones get a big button to hold. It shows up next to a brainrot or a shop.
 	hold = Ui.button("Hold", "HOLD TO\nPICK UP", UDim2.new(1, -230, 1, -176), UDim2.fromOffset(130, 130), Vector2.new(1, 1), Ui.Green, gui, 25)
 	Ui.round(hold, 65)
@@ -703,6 +795,7 @@ function Hud.start()
 
 	State.watch(function(state)
 		pace.Text = Hud.number(state.speedShown)
+		muscle.Text = Hud.number(state.strength)
 		friends.Text = `Friend Boost: +{math.floor(state.friendBoost * 100 + 0.5)}%`
 		income.Text = `+${Economy.rate(state.income)}/s`
 	end)
@@ -783,7 +876,7 @@ function Hud.tests()
 		list.Visible = open
 	end)
 	Ui.text("Version", Config.Version, UDim2.fromOffset(0, -26), UDim2.new(1, 0, 0, 24), 18, box, Ui.Yellow)
-	for i, one in { { "10x money", "money" }, { "+5 levels", "levels" }, { "6 brainrots", "brainrots" }, { "Rebirth", "rebirth" }, { "Race +200m", "ahead" }, { "5 seconds left", "hurry" }, { "Next disaster", "storm" }, { "Huss Pack", "boosts" }, { "V.I.P on/off", "vip" }, { "Next huss sound", "huss" } } do
+	for i, one in { { "10x money", "money" }, { "+5 levels", "levels" }, { "6 brainrots", "brainrots" }, { "Rebirth", "rebirth" }, { "Race +200m", "ahead" }, { "5 seconds left", "hurry" }, { "Next disaster", "storm" }, { "Rare spawn", "surprise" }, { "Huss Pack", "boosts" }, { "V.I.P on/off", "vip" }, { "Next huss sound", "huss" } } do
 		Ui.button(one[2], one[1], UDim2.fromOffset(0, (i - 1) * 40), UDim2.new(1, 0, 0, 34), Vector2.zero, Ui.Panel, list, 18).Activated:Connect(function()
 			if one[2] == "huss" then
 				Hud.toast(Sounds.nextHuss(), "info")

@@ -127,7 +127,7 @@ check("later rebirths get very hard", E.rebirthPrice(4) == 2e9 and E.rebirthPric
 for _, zone in w.shared("Zones").List do
 	local you = E.running(zone.speed) * E.weightShare({ 1, 1 }, 0) * 0.92 -- a bit is lost on turns
 	local him = w.server("Husatron").speedAt(zone.from * 8 + 1) * w.server("Husatron").new(0, E.running(zone.speed)).keenness
-	check(`speed {zone.speed} outruns him in {zone.name}, and not by much`, you > him and you - him < 7)
+	check(`speed {zone.speed} outruns him in {zone.name}, and not by much`, you > him and you - him < 8.5)
 end
 check("strength makes a pile lighter", E.weightShare({ 1, 1, 1, 1, 1 }, 10) > E.weightShare({ 1, 1, 1, 1, 1 }, 0))
 check("five without strength is very heavy", E.weightShare({ 1, 1, 1, 1, 1 }, 0) <= 0.55)

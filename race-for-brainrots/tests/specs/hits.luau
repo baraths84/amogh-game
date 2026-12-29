@@ -9,7 +9,7 @@ s.data.races = 5
 Race.begin(s)
 w.run(7)
 local r = s.race
-r.endsAt = math.huge
+r.seconds = math.huge
 local function now() return clock + 1000000 end
 local function pile() local n = 0 for _, one in w.workspace:GetChildren() do if one.Name == "MyPile" then n += 1 end end return n end
 local kinds = { "egg", "king", "cube" }
@@ -20,7 +20,7 @@ for try = 1, 60 do
 	r.safeUntil, r.flungUntil, r.flungTo = 0, 0, nil
 	w.screen("Runner").flying = false
 	hum.PlatformStand = false
-	local d = 1200 + try * 20
+	local d = 1200 + (try % 12) * 20
 	root.Position = Vector3.new(0, 3, -d)
 	w.server("Guard").moved(r.guard, d, 0, now() + 0.3)
 	w.remotes.Race:FireClient(p, "carry", r.carry)

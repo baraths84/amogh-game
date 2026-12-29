@@ -18,7 +18,8 @@ end
 
 -- How many studs a second that really is, with empty hands
 function Economy.running(speed: number): number
-	local legs = Config.BaseSpeed * (speed / Config.BaseSpeed) ^ Config.RunPower
+	local early = 1 - math.exp(-math.max(0, speed - Config.BaseSpeed) / Config.EarlyOver)
+	local legs = Config.BaseSpeed * (speed / Config.BaseSpeed) ^ Config.RunPower * (1 + Config.EarlyLegs * early)
 	local extra = legs - Config.EasySpeed
 	if extra <= 0 then
 		return legs
@@ -191,6 +192,17 @@ function Economy.find(meters: number, luck: number, roll: () -> number): string
 	return kinds[math.min(#kinds, 1 + math.floor(roll() * #kinds))].id
 end
 
+-- The best one of a rarity that lives in this valley or before it
+function Economy.rare(rarity: string, index: number): string
+	local best = Brainrots.ByRarity[rarity][1]
+	for _, one in Brainrots.ByRarity[rarity] do
+		if one.home <= index and one.income > best.income then
+			best = one
+		end
+	end
+	return best.id
+end
+
 local ENDINGS = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc" }
 function Economy.short(amount: number): string
 	local step = 1
@@ -207,6 +219,18 @@ function Economy.short(amount: number): string
 	end
 	local text = string.format(if amount >= 100 then "%d" else "%.1f", math.floor(amount * 10) / 10)
 	return (string.gsub(text, "%.0$", "")) .. ENDINGS[step]
+end
+
+-- And back: "5k" is 5000. Nil if it isn't a number.
+function Economy.long(words: string): number?
+	local number, ending = string.match(string.lower(words), "^%s*%$?([%d%.]+)%s*(%a*)%s*$")
+	local value = tonumber(number or "")
+	for i, one in ENDINGS do
+		if value and string.lower(one) == ending then
+			return value * 1000 ^ (i - 1)
+		end
+	end
+	return nil
 end
 
 -- The same for money a second, where 1.2 is not 1

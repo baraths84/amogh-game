@@ -32,6 +32,7 @@ export type Session = {
 	maySpin: boolean?, -- Roblox lets them buy random items
 	friendBoost: number, -- 0.1 is 10% more money
 	nextGame: number?, -- when a game on the court may pay again
+	sure: string?, -- a rarity that will spawn in their next race
 	asked: number, -- for slowing down anyone who sends too much
 }
 
@@ -90,12 +91,13 @@ end
 
 -- How many studs a second they really run with empty hands
 function Sessions.running(session: Session, plain: boolean?): number
-	local legs = Economy.running(Sessions.speed(session, plain))
+	local number = Sessions.speed(session, plain)
+	local legs = Economy.running(number)
 	if plain then
 		return legs
 	end
 	-- Legs grow much slower than the number does. An aura spark should be felt, so it does the rest.
-	return math.max(legs, math.min(Config.TopSpeed, legs * Auras.times(session.data.aura) ^ (1 - Config.RunPower)))
+	return math.max(legs, math.min(Config.TopSpeed, Economy.running(number / Auras.times(session.data.aura)) * Auras.times(session.data.aura)))
 end
 
 -- What the whole base makes in a second
@@ -295,8 +297,8 @@ function Sessions.push(session: Session)
 	})
 	local stats = session.player:FindFirstChild("leaderstats")
 	if stats then
-		(stats:FindFirstChild("Money") :: StringValue).Value = Economy.short(data.money);
-		(stats:FindFirstChild("Rebirths") :: IntValue).Value = data.rebirths
+		(stats:FindFirstChild("Speed") :: IntValue).Value = math.floor(math.min(Sessions.speed(session), 9e15));
+		(stats:FindFirstChild("Money/s") :: StringValue).Value = "$" .. Economy.rate(Sessions.income(session))
 	end
 end
 

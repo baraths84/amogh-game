@@ -1019,7 +1019,7 @@ return function(MAKE: { [string]: (any) -> () })
 		end
 	end
 	-- A crack that zigzags: points are { across, up }
-	local function crack(b, points, z, thick, color)
+	local function crack(b, points: { { number } }, z: number, thick: number, color: Color3)
 		for i = 2, #points do
 			local a, c = points[i - 1], points[i]
 			local dx, dy = c[1] - a[1], c[2] - a[2]
@@ -1049,7 +1049,7 @@ return function(MAKE: { [string]: (any) -> () })
 			end
 		end
 		-- Bricks that stick out a bit
-		for _, one in { { -1.5, 1.6, -2.32, 1, 0.6 }, { 1.45, 3.2, -2.36, 0.9, 0.7 }, { -1.2, 4.25, -2.15, 0.8, 0.5 }, { 0.9, 0.95, -2, 0.8, 0.5 } } do
+		for _, one: any in { { -1.5, 1.6, -2.32, 1, 0.6 }, { 1.45, 3.2, -2.36, 0.9, 0.7 }, { -1.2, 4.25, -2.15, 0.8, 0.5 }, { 0.9, 0.95, -2, 0.8, 0.5 } } do
 			b:add("Block", one[1], one[2], one[3], one[4], one[5], 0.4, ROCK2:Lerp(WHITE, 0.07))
 		end
 		-- Always there: one big crack in front, and one on every other side
@@ -1057,7 +1057,7 @@ return function(MAKE: { [string]: (any) -> () })
 		crack(b, { { 0.35, 4.3 }, { 1.05, 4.6 } }, -2.44, 0.22, ICE)
 		crack(b, { { -0.35, 3.5 }, { -1.1, 3.1 }, { -1.3, 2.4 } }, -2.44, 0.22, ICE)
 		for side = -1, 1, 2 do
-			for i, one in { { 3.9, 0.5, 50 }, { 3.1, -0.3, -48 }, { 2.3, 0.3, 52 } } do
+			for i, one: any in { { 3.9, 0.5, 50 }, { 3.1, -0.3, -48 }, { 2.3, 0.3, 52 } } do
 				b:add("Block", side * 2.46, one[1], one[2], 0.16, 1.15, 0.24, if i == 2 then ICE else GLOW, one[3], 0, 0, "Neon")
 			end
 		end
@@ -1072,7 +1072,7 @@ return function(MAKE: { [string]: (any) -> () })
 		-- Little wings that flap
 		for side = -1, 1, 2 do
 			b:joint(if side < 0 then "armL" else "armR", side * 2.2, 3.7, 0.3)
-			for k, feather in { { 0.55, 1.1, 1.3 }, { 1.15, 1.5, 1.9 }, { 1.75, 1.75, 1.7 }, { 2.35, 1.85, 1.2 } } do
+			for k, feather: any in { { 0.55, 1.1, 1.3 }, { 1.15, 1.5, 1.9 }, { 1.75, 1.75, 1.7 }, { 2.35, 1.85, 1.2 } } do
 				local x, top, long = side * (2.2 + feather[1]), 3.2 + feather[2], feather[3]
 				b:add("Block", x, top - 0.25, 0.3, 0.62, 0.5, 0.5, SAND)
 				b:add("Block", x, top - 0.5 - long / 2, 0.3, 0.56, long, 0.4, if k % 2 == 0 then CREAM else CREAM:Lerp(SAND, 0.25))
@@ -1097,9 +1097,9 @@ return function(MAKE: { [string]: (any) -> () })
 	-- Who comes out of it: Jinglini Monkini, after Barath's own picture. He glows, and he juggles.
 	function MAKE.jester(b)
 		local FUR, FUR2 = rgb(206, 198, 196), rgb(232, 226, 222)
-		local SKIN, TEAL, CORAL, IVORY = rgb(66, 62, 112), rgb(122, 50, 222), rgb(240, 190, 40), rgb(240, 190, 40)
+		local SKIN, TEAL, CORAL = rgb(66, 62, 112), rgb(122, 50, 222), rgb(240, 190, 40)
 		local DEEP, RUBY, EYE, EYE2 = rgb(86, 32, 170), rgb(226, 34, 52), rgb(255, 150, 20), rgb(255, 214, 70)
-		local function bell(x, y, z, size)
+		local function bell(x: number, y: number, z: number, size: number)
 			b:ball(x, y, z, size, size, size, GOLD)
 			b:post(x, y, z, size * 1.07, size * 0.14, rgb(226, 160, 30))
 			b:ball(x, y - size * 0.3, z - size * 0.33, size * 0.24, size * 0.24, size * 0.2, BLACK)
@@ -1314,7 +1314,7 @@ return function(MAKE: { [string]: (any) -> () })
 		end
 		b:post(0, 3.3, 0, 1.5, 0.3, rgb(255, 120, 30))
 		b:box(-0.5, 2.6, -0.95, 0.4, 1.4, 0.3, rgb(255, 120, 30), -24)
-		for i, at in { { 0, 4.2, 0.9 }, { -0.8, 3.9, 0.6 }, { 0.8, 4, 0.7 } } do
+		for i, at: any in { { 0, 4.2, 0.9 }, { -0.8, 3.9, 0.6 }, { 0.8, 4, 0.7 } } do
 			b:ball(at[1], at[2], 0, at[3], at[3], at[3], if i == 1 then rgb(255, 205, 56) else rgb(255, 90, 40))
 		end
 		b.look.height = 4.7

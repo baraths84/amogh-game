@@ -48,6 +48,9 @@ function TestMenu.start(actions: { [string]: (Sessions.Session, any, any) -> () 
 			session.passes.vip = if session.passes.vip then nil else true :: any
 			session.dirty = true
 			Sessions.note(session.player, if session.passes.vip then "TEST: V.I.P is ON" else "TEST: V.I.P is OFF", "info")
+		elseif what == "surprise" then -- something really rare in the next race
+			session.sure = Config.Surprises[1 + math.random(0, 1)].rarity
+			Sessions.note(session.player, `TEST: a {session.sure} in your next race`, "info")
 		elseif what == "hurry" then -- only 5 seconds left
 			local race = session.race :: Race.Race?
 			if race then
