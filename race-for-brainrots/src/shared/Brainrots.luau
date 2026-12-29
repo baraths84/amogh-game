@@ -176,6 +176,10 @@ end
 Brainrots.ById.supremo = { id = "supremo", name = "Cristallino Supremo", rarity = "Fantastic", income = 1.5e6, weight = 1, home = 27, limited = true }
 -- From the egg on the very first visit. One for each player, and there is no other way to get it.
 Brainrots.ById.rainbow = { id = "rainbow", name = "Arcobalino Nuvoletto", rarity = "Legendary", income = 5, weight = 1, home = 1, limited = true, bound = true }
+-- For the top 10 of the week. No other way to get them, and they can't be traded.
+Brainrots.Top = { money = "topcash", home = "topcup" } :: { [string]: string }
+Brainrots.ById.topcash = { id = "topcash", name = "Banconotto Milionario", rarity = "Secret", income = 3e4, weight = 1.2, home = 1, bound = true }
+Brainrots.ById.topcup = { id = "topcup", name = "Trofeone Campionino", rarity = "Secret", income = 3e4, weight = 1.2, home = 1, bound = true }
 -- From the wheel and the lucky blocks. Those can cost Robux, so none of these can be traded.
 for _, theme in Themes.List do
 	local id = Themes.wheelKind(theme)

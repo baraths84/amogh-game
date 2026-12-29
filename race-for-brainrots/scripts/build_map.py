@@ -176,11 +176,18 @@ def shop(name, words, above, x, z, main, light, icon):
 def boards():
     """The leaderboards, up on the wall over the shops."""
     out = []
-    for name, words, x in (("Distance", "FARTHEST RUN", -100), ("Money", "RICHEST", -62), ("Rebirths", "MOST REBIRTHS", 62), ("Found", "MOST BRAINROTS FOUND", 100)):
+    for name, words, x in (("Distance", "FARTHEST RUN", -152), ("Money", "RICHEST", -115), ("Rebirths", "MOST REBIRTHS", 115), ("Found", "MOST BRAINROTS FOUND", 152)):
         out.append(part("Frame", (x, 43, 4), (33, 25, 1.6), BLUE, shadow=False))
         rows = {"name": "Rows", "className": "SurfaceGui", "properties": {"Face": "Back", "SizingMode": "PixelsPerStud", "PixelsPerStud": 23, "LightInfluence": 0}}
         out.append(part(name, (x, 41.3, 5), (30, 19, 0.4), "1B2140", children=[rows], shadow=False))
         out.append(part("Title", (x, 53, 5), (30, 3.6, 0.4), "FFC930", children=[text_face(words, "Back", scale=40)], shadow=False))
+    # The top 10 of the week, bigger, with the brainrot you can win beside it (WeekView.luau)
+    for name, words, x in (("WeekMoney", "MOST MONEY THIS WEEK", -65), ("WeekHome", "MOST BRAINROTS THIS WEEK", 65)):
+        rows = {"name": "Rows", "className": "SurfaceGui", "properties": {"Face": "Back", "SizingMode": "PixelsPerStud", "PixelsPerStud": 23, "LightInfluence": 0}}
+        out.append(part("Frame", (x, 46, 4), (56, 33, 1.6), "FFC930", shadow=False))
+        out.append(part("Title", (x, 58.6, 5), (53, 5, 0.4), "E23C46", children=[text_face(words, "Back", scale=40)], shadow=False))
+        out.append(part(name, (x - 8.5, 43.2, 5), (36, 24.4, 0.4), "1B2140", children=[rows], shadow=False))
+        out.append(part(name + "Prize", (x + 18.4, 43.2, 5), (16.2, 24.4, 0.4), "7A3CE0", shadow=False))
     return folder("Boards", out)
 
 

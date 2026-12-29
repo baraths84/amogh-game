@@ -75,6 +75,14 @@ function Themes.at(now: number): Theme
 	return Themes.List[(now - MONDAY) // WEEK % #Themes.List + 1]
 end
 
+-- Which week it is, and when a week is over
+function Themes.week(now: number): number
+	return (now - MONDAY) // WEEK
+end
+function Themes.ends(week: number): number
+	return (week + 1) * WEEK + MONDAY
+end
+
 -- Seconds until the next theme
 function Themes.left(now: number): number
 	return WEEK - (now - MONDAY) % WEEK

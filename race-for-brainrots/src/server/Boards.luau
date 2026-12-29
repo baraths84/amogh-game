@@ -1,26 +1,31 @@
 --!strict
--- The four leaderboards on the plaza, shared by every server.
+-- The leaderboards over the shops, shared by every server: the two big ones start over every week
+-- and have prizes (Weekly.luau), the four smaller ones are forever.
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Brainrots = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Brainrots"))
+local Themes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Themes"))
 local Economy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Economy"))
 local Sessions = require(script.Parent.Sessions)
+local Weekly = require(script.Parent.Weekly)
 
 local ROWS = 10
 local EVERY = 90
 local DIGITS = 1e12
 
-type Board = { name: string, store: OrderedDataStore?, score: (Sessions.Session) -> number, show: (number) -> string }
+type Board = { name: string, store: () -> OrderedDataStore?, score: (Sessions.Session) -> number, show: (number) -> string }
 
 local function board(name: string, score: (Sessions.Session) -> number, show: (number) -> string): Board
 	local store: OrderedDataStore? = nil
 	pcall(function()
 		store = DataStoreService:GetOrderedDataStore(`Board2_{name}`)
 	end)
-	return { name = name, store = store, score = score, show = show }
+	return { name = name, store = function()
+		return store
+	end, score = score, show = show }
 end
 
 local function count(found: { [string]: boolean }): number
@@ -34,12 +39,13 @@ local function count(found: { [string]: boolean }): number
 	return total
 end
 
-local BOARDS = {
+local money: (number) -> string
+local BOARDS: { Board } = {
 	-- Roblox can't store numbers this big in a list, so it keeps how many digits they have
 	board("Money", function(s)
 		return math.log10(1 + s.data.earned) * DIGITS
 	end, function(n)
-		return "$" .. Economy.short(10 ^ (n / DIGITS) - 0.5)
+		return money(n)
 	end),
 	board("Distance", function(s)
 		return s.data.best
@@ -58,7 +64,25 @@ local BOARDS = {
 	end),
 }
 
+function money(n: number): string
+	return "$" .. Economy.short(10 ^ (n / DIGITS) - 0.5)
+end
+local WEEKLY: { Board } = {}
+for key, name in { money = "WeekMoney", home = "WeekHome" } :: { [string]: string } do
+	table.insert(WEEKLY, {
+		name = name,
+		store = function()
+			return Weekly.store(key, Themes.week(os.time()))
+		end,
+		score = function(session)
+			return Weekly.score(key, (Sessions.week(session) :: any)[key])
+		end,
+		show = if key == "money" then money else tostring,
+	})
+end
+
 local Boards = {}
+local sent: { [string]: number } = {}
 local names: { [number]: string } = {}
 
 local function nameOf(userId: number): string
@@ -108,20 +132,24 @@ end
 function Boards.submit(session: Sessions.Session)
 	for _, one in BOARDS do
 		local value = math.floor(math.min(one.score(session), 9e15))
-		local store = one.store
-		if store and value > 0 and session.player.UserId > 0 then
-			pcall(function()
+		local store = one.store()
+		local name = `{one.name}{session.player.UserId}`
+		if store and value > 0 and session.player.UserId > 0 and sent[name] ~= value then
+			if pcall(function()
 				store:SetAsync(tostring(session.player.UserId), value)
-			end)
+			end) then
+				sent[name] = value
+			end
 		end
 	end
+	Weekly.submit(session)
 end
 
-function Boards.refresh()
-	for _, one in BOARDS do
+local function refresh(boards: { Board })
+	for _, one in boards do
 		local rows = {}
 		local best: { [number]: number } = {}
-		local store = one.store
+		local store = one.store()
 		if store then
 			pcall(function()
 				for _, entry in store:GetSortedAsync(false, ROWS):GetCurrentPage() do
@@ -149,11 +177,17 @@ function Boards.refresh()
 	end
 end
 
+function Boards.refresh()
+	refresh(WEEKLY)
+	refresh(BOARDS)
+end
+
 function Boards.start()
 	task.spawn(function()
 		while true do
 			for _, session in table.clone(Sessions.all) do
 				Boards.submit(session)
+				Weekly.settle(session, os.time())
 			end
 			Boards.refresh()
 			task.wait(EVERY)

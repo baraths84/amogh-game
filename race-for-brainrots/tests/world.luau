@@ -9,7 +9,7 @@ local function near(a, b, tolerance) return math.abs(a - b) <= tolerance end
 local function newWorld(records, options)
 	options = options or {}
 	stopEverything()
-	local services, closers = {}, {}
+	local services, closers, keys = {}, {}, {}
 	local game = Instance.new("DataModel")
 	game.JobId = options.job or "job1"
 	function methods:BindToClose(f) table.insert(closers, f) end
@@ -58,6 +58,8 @@ local function newWorld(records, options)
 	function methods:RegisterCollisionGroup() end
 	function methods:CollisionGroupSetCollidable() end
 	function methods:SetCoreGuiEnabled() end
+	function methods:BindActionAtPriority(name, f) keys[name] = f end
+	function methods:UnbindAction(name) keys[name] = nil end
 	function methods:ChangeState() end
 	function methods:AdjustSpeed() end
 	-- Animations jump to their end
@@ -108,7 +110,7 @@ local function newWorld(records, options)
 	local server = load("server", "Server", game)
 	task.spawn(function() require(server) end)
 
-	local world = { workspace = workspace, players = players, remotes = remotes, notes = {}, events = {}, service = function(name) return game:GetService(name) end }
+	local world = { keys = keys, workspace = workspace, players = players, remotes = remotes, notes = {}, events = {}, service = function(name) return game:GetService(name) end }
 	function world.shared(name) return require(storage.Shared:FindFirstChild(name)) end
 	function world.server(name) return require(server:FindFirstChild(name)) end
 	function world.screen(name) return require(game:FindFirstChild("Client"):FindFirstChild(name)) end

@@ -1040,6 +1040,56 @@ return function(MAKE: { [string]: (any) -> () })
 		b:arms(2.2, 3.6, 0.24, 0.9, WHITE, WHITE, 50)
 		b.look.height = 5.5
 	end
+	-- For the week's top 10 in money: a fat stack of cash in a top hat
+	function MAKE.topcash(b)
+		local CASH, PALE, DARK, GOLD = rgb(70, 178, 92), rgb(196, 240, 190), rgb(36, 110, 60), rgb(255, 205, 56)
+		b:legs(1, 1.4, 0.36, DARK, BLACK)
+		for i = 0, 2 do -- three bundles, not quite straight
+			local x, y, turn = (i - 1) * 0.12, 1.7 + i * 1.12, (i - 1) * -5
+			b:box(x, y, 0, 3.4, 1.04, 1.9, CASH, 0, turn, 0, "SmoothPlastic")
+			b:box(x, y, 0, 3.46, 0.16, 1.96, PALE, 0, turn, 0)
+			b:box(x + 1.15, y, 0, 0.5, 1.1, 1.98, GOLD, 0, turn, 0)
+		end
+		b:post(0, 4.62, 0, 2.5, 0.2, BLACK) -- the hat
+		b:post(0, 5.35, 0, 1.7, 1.4, BLACK)
+		b:post(0, 4.92, 0, 1.76, 0.34, GOLD)
+		b:eyes(3.35, -1.08, 1.05, 0.92)
+		b:disc(0.55, 3.35, -1.42, 1.24, 0.06, GOLD) -- a monocle
+		b:disc(0.55, 3.35, -1.45, 1.0, 0.06, rgb(214, 244, 255))
+		b:ball(0.6, 3.32, -1.5, 0.42, 0.48, 0.12, BLACK)
+		b:grin(2.3, -1.04, 1)
+		b:arms(2.9, 3.6, 0.34, 1.2, CASH, WHITE, 42)
+		b.look.height = 6.1
+	end
+	-- For bringing home the most brainrots: a trophy that is very proud of itself
+	function MAKE.topcup(b)
+		local GOLD, DEEP, SHINE = rgb(255, 200, 48), rgb(222, 150, 30), rgb(255, 238, 150)
+		b:legs(0.9, 1.3, 0.36, DEEP, RED)
+		b:box(0, 1.35, 0, 2.3, 0.8, 1.7, rgb(110, 64, 40)) -- the foot
+		b:box(0, 1.35, -0.88, 1.3, 0.46, 0.1, SHINE)
+		b:post(0, 1.95, 0, 0.9, 0.5, DEEP)
+		for i, wide in { 1.5, 2.3, 2.8, 3.05, 3.2 } do
+			b:post(0, 1.95 + i * 0.5, 0, wide, 0.52, GOLD)
+		end
+		b:post(0, 4.76, 0, 3.5, 0.24, SHINE)
+		b:post(0, 4.84, 0, 2.9, 0.16, DEEP)
+		both(function(s) -- the handles
+			for k = 0, 4 do
+				local a = math.rad(-70 + k * 35)
+				b:box(s * (1.55 + math.cos(a) * 0.85), 3.6 + math.sin(a) * 0.95, 0, 0.3, 0.72, 0.34, DEEP, 0, 0, s * (-70 + k * 35))
+			end
+			b:ball(s * 1.05, 3.1, -1.2, 0.5, 0.3, 0.2, PINK)
+		end)
+		for k = 0, 4 do -- a star on top
+			local a = math.rad(90 + k * 72)
+			b:box(math.cos(a) * 0.4, 5.75 + math.sin(a) * 0.4, 0, 0.5, 0.85, 0.36, rgb(255, 92, 92), 0, 0, k * 72)
+		end
+		b:ball(0, 5.75, 0, 0.8, 0.8, 0.44, rgb(255, 92, 92))
+		b:eyes(3.85, -1.42, 1.1, 0.95)
+		b:grin(2.95, -1.28, 1)
+		b:arms(2.7, 2.5, 0.32, 1.3, DEEP, WHITE, 38)
+		b.look.height = 6.3
+	end
 	-- The one on the wheel: a little fairground wheel on legs
 	function MAKE.wheely(b)
 		local GOLD, RED = rgb(255, 205, 56), rgb(236, 60, 70)

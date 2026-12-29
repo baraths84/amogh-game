@@ -2,11 +2,12 @@
 -- PLAY GAMES, on your basketball court: small games for while your huss trains. They're only
 -- for fun and give nothing but a best score. To add one, put it in GAMES here and its id in
 -- Config.Games.
+local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 
+local CourtGames = require(script.Parent.CourtGames)
 local Hud = require(script.Parent.Hud)
 local Panels = require(script.Parent.Panels)
 local Sounds = require(script.Parent.Sounds)
@@ -19,8 +20,8 @@ local MIDDLE, ZERO = Vector2.new(0.5, 0.5), Vector2.zero
 local WIDE, TALL = 560, 380 -- the size of the field a game is played on
 
 -- build makes the game on its field. go starts it from the beginning, tap is a click, a touch
--- or the space bar, and step runs every frame.
-type Game = { go: () -> (), tap: (() -> ())?, step: ((number) -> ())? }
+-- or the space bar, turn is the arrow keys, and step runs every frame.
+type Game = CourtGames.Game
 type Kind = { id: string, name: string, about: string, icon: string, color: Color3, best: string, build: (Frame, (number) -> ()) -> Game }
 
 local Arcade = {}
@@ -265,8 +266,11 @@ local function row(field: Frame, score: (number) -> ()): Game
 end
 
 local GAMES: { Kind } = {
-	{ id = "bats", name = "BAT DODGE", about = "Fly between the bats", icon = "rainbow", color = Color3.fromRGB(30, 104, 206), best = "points", build = bats },
-	{ id = "row", name = "BRAINROT ROW", about = "Get three in a row", icon = "husatron", color = Color3.fromRGB(128, 48, 206), best = "wins in a row", build = row },
+	{ id = "bats", name = "BAT DODGE", about = "Fly between the bats", icon = "g_bats", color = Color3.fromRGB(30, 104, 206), best = "points", build = bats },
+	{ id = "row", name = "BRAINROT ROW", about = "Get three in a row", icon = "g_row", color = Color3.fromRGB(128, 48, 206), best = "wins in a row", build = row },
+	{ id = "snake", name = "HUNGRY LOG", about = "Eat them all", icon = "g_snake", color = Color3.fromRGB(38, 150, 70), best = "eaten", build = CourtGames.snake },
+	{ id = "memory", name = "FIND PAIRS", about = "Find two the same", icon = "g_memory", color = Color3.fromRGB(236, 120, 30), best = "pairs", build = CourtGames.memory },
+	{ id = "whack", name = "BONK HIM", about = "Hit the Husatron", icon = "g_whack", color = Color3.fromRGB(220, 52, 62), best = "bonks", build = CourtGames.whack },
 }
 
 function Arcade.start()
@@ -281,6 +285,7 @@ function Arcade.start()
 		end
 		playing = nil
 		menu.Visible = true
+		ContextActionService:UnbindAction("Arcade")
 	end
 	local panel = Panels.window("Games", "PLAY GAMES", WIDE + 36, TALL + 112, Ui.Purple, leave)
 	local body = panel.body
@@ -304,12 +309,31 @@ function Arcade.start()
 			shown[kind.id].Text = `Best: {top(kind)}`
 		end
 	end
+	-- While a game is on, its keys don't also move you off the court
+	local WAYS: { [Enum.KeyCode]: { number } } = {
+		[Enum.KeyCode.W] = { 0, -1 }, [Enum.KeyCode.Up] = { 0, -1 }, [Enum.KeyCode.S] = { 0, 1 }, [Enum.KeyCode.Down] = { 0, 1 },
+		[Enum.KeyCode.A] = { -1, 0 }, [Enum.KeyCode.Left] = { -1, 0 }, [Enum.KeyCode.D] = { 1, 0 }, [Enum.KeyCode.Right] = { 1, 0 },
+	}
+	local function hold()
+		ContextActionService:BindActionAtPriority("Arcade", function(_, state: Enum.UserInputState, input: InputObject): Enum.ContextActionResult?
+			local one = if playing then games[playing.id].game else nil
+			if one and state == Enum.UserInputState.Begin then
+				local way = WAYS[input.KeyCode]
+				if way and one.turn then
+					one.turn(way[1], way[2])
+				elseif input.KeyCode == Enum.KeyCode.Space and one.tap then
+					one.tap()
+				end
+			end
+			return Enum.ContextActionResult.Sink
+		end, false, 3000, Enum.KeyCode.Space, Enum.KeyCode.W, Enum.KeyCode.A, Enum.KeyCode.S, Enum.KeyCode.D, Enum.KeyCode.Up, Enum.KeyCode.Down, Enum.KeyCode.Left, Enum.KeyCode.Right)
+	end
 	for i, kind in GAMES do
-		local card = Ui.button(kind.id, "", UDim2.fromOffset(8 + (i - 1) * 280, 40), UDim2.fromOffset(264, 300), ZERO, kind.color, menu)
-		Ui.model(kind.icon, UDim2.fromOffset(52, 12), UDim2.fromOffset(160, 160), card)
-		Ui.fit(Ui.text("Name", kind.name, UDim2.fromOffset(8, 178), UDim2.new(1, -16, 0, 40), 32, card), 32)
-		Ui.text("About", kind.about, UDim2.fromOffset(8, 220), UDim2.new(1, -16, 0, 28), 19, card)
-		shown[kind.id] = Ui.text("Best", "", UDim2.fromOffset(8, 256), UDim2.new(1, -16, 0, 30), 22, card, Ui.Yellow)
+		local card = Ui.button(kind.id, "", if i <= 3 then UDim2.fromOffset((i - 1) * 189, 6) else UDim2.fromOffset(94 + (i - 4) * 189, 214), UDim2.fromOffset(180, 196), ZERO, kind.color, menu)
+		Ui.icon(kind.icon, UDim2.fromOffset(42, 6), UDim2.fromOffset(96, 96), card)
+		Ui.fit(Ui.text("Name", kind.name, UDim2.fromOffset(6, 102), UDim2.new(1, -12, 0, 30), 25, card), 25)
+		Ui.text("About", kind.about, UDim2.fromOffset(6, 131), UDim2.new(1, -12, 0, 24), 16, card)
+		shown[kind.id] = Ui.text("Best", "", UDim2.fromOffset(6, 156), UDim2.new(1, -12, 0, 26), 18, card, Ui.Yellow)
 		card.Activated:Connect(function()
 			local one = games[kind.id]
 			if not one then
@@ -332,6 +356,7 @@ function Arcade.start()
 				end
 			end
 			playing = kind
+			hold()
 			menu.Visible, one.field.Visible = false, true
 			one.game.go()
 			draw()
@@ -341,14 +366,6 @@ function Arcade.start()
 	button.Activated:Connect(function()
 		leave()
 		Panels.show("Games")
-	end)
-	UserInputService.InputBegan:Connect(function(input)
-		if input.KeyCode == Enum.KeyCode.Space and playing and Panels.opened() == "Games" then
-			local tap = games[playing.id].game.tap
-			if tap then
-				tap()
-			end
-		end
 	end)
 	RunService.Heartbeat:Connect(function(dt)
 		local on = player:GetAttribute("Trained") ~= nil

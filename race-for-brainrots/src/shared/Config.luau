@@ -65,7 +65,7 @@ local Config = {
 	-- faster and look cooler.
 	Trainer = { first = 150, growth = 12, most = 10, faster = 1.8 },
 	Winter = true, -- snow on the whole map. false brings the green grass back
-	Games = { "bats", "row" }, -- what you can play on it, see Client > Arcade
+	Games = { "bats", "row", "snake", "memory", "whack" }, -- what you can play on it, see Client > Arcade
 	-- Leveling up a brainrot: each level multiplies what it earns. The first one costs this
 	-- many seconds of its income, and the price climbs faster than what it earns.
 	Level = { times = 1.5, first = 120, growth = 3 },

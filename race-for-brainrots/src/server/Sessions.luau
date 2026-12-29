@@ -1,6 +1,7 @@
 --!strict
 -- Everyone who is playing right now, and the only place where money and
 -- brainrots change hands. Screens are told what changed; they never decide it.
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -8,6 +9,7 @@ local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Items = require(Shared:WaitForChild("Items"))
+local Themes = require(Shared:WaitForChild("Themes"))
 local Storms = require(Shared:WaitForChild("Storms"))
 local Skins = require(Shared:WaitForChild("Skins"))
 local Data = require(script.Parent.Data)
@@ -119,10 +121,25 @@ function Sessions.climb(session: Session)
 	end
 end
 
+-- This week's numbers for the top 10. A new week starts at zero, and the old one waits for its prize.
+-- Weeks in Studio are below zero, so nothing that was only a test ever counts.
+function Sessions.week(session: Session): Data.Week
+	local data = session.data
+	local id = Themes.week(os.time()) * (if RunService:IsStudio() then -1 else 1)
+	if data.week.id ~= id then
+		if data.week.id > 0 and (data.week.money > 0 or data.week.home > 0) then
+			table.insert(data.waiting, data.week)
+		end
+		data.week = { id = id, money = 0, home = 0 }
+	end
+	return data.week
+end
+
 function Sessions.earn(session: Session, amount: number)
 	amount = math.max(0, amount)
 	session.data.money += amount
 	session.data.earned += amount
+	Sessions.week(session).money += amount
 	session.dirty = true
 end
 
@@ -242,6 +259,7 @@ function Sessions.deposit(session: Session): number
 		Sessions.give(session, kind)
 	end
 	if #holding > 0 then
+		Sessions.week(session).home += #holding
 		session.dirty = true
 	end
 	return #holding

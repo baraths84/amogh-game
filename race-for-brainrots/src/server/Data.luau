@@ -11,6 +11,7 @@ local Stock = require(Shared:WaitForChild("Stock"))
 local Themes = require(Shared:WaitForChild("Themes"))
 
 export type Item = { id: number, kind: string, level: number, slot: number?, cash: number }
+export type Week = { id: number, money: number, home: number }
 export type Save = {
 	money: number,
 	earned: number, -- all money ever made, for the leaderboard
@@ -45,6 +46,8 @@ export type Save = {
 	wheelDay: number, -- the day of their last free spin
 	spins: number, -- paid for and not used yet
 	blocks: { string }, -- lucky blocks they still have to open, each with its theme
+	week: Week, -- this week, for the top 10
+	waiting: { Week }, -- weeks that are over, but not looked at yet
 	helmets: number, -- bonks that won't take their brainrots
 	paid: { speed: number, strength: number }, -- levels bought with Robux, which a rebirth keeps
 }
@@ -57,7 +60,7 @@ function Data.new(): Save
 		skins = { classic = true }, skin = "classic", trails = {}, trail = "", peak = 0, stock = { day = 0, bought = {} },
 		best = 0, races = 0, wins = 0, nextId = 1, items = {}, holding = {}, found = {}, tips = {}, seen = 0, receipts = {},
 		paid = { speed = 0, strength = 0 }, boosts = { juice = 0, bat = 0 }, helmets = 0,
-		trainer = 0, huss = 0, hussTrained = 0, egg = 1, prizeDay = 0, prizes = 0, games = {}, wheelDay = 0, spins = 0, blocks = {},
+		trainer = 0, huss = 0, hussTrained = 0, egg = 1, prizeDay = 0, prizes = 0, games = {}, wheelDay = 0, spins = 0, blocks = {}, week = { id = 0, money = 0, home = 0 }, waiting = {},
 	}
 end
 
@@ -145,6 +148,21 @@ function Data.clean(raw: any): Save
 		end
 	end
 	data.prizes = math.floor(number(raw.prizes, 1e9))
+	local function week(one: any): Week?
+		if type(one) ~= "table" or type(one.id) ~= "number" or one.id % 1 ~= 0 then
+			return nil
+		end
+		return { id = one.id, money = number(one.money, MOST_MONEY), home = number(one.home, 1e9) }
+	end
+	data.week = week(raw.week) or data.week
+	if type(raw.waiting) == "table" then
+		for _, one in raw.waiting do
+			local old = week(one)
+			if old and old.id > 0 and #data.waiting < 8 then
+				table.insert(data.waiting, old)
+			end
+		end
+	end
 	local slots, taken, highest = Economy.slots(data.rebirths), {}, 0
 	if type(raw.items) == "table" then
 		for _, item in raw.items do
