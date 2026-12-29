@@ -13,6 +13,7 @@ check("the first one is free and on", s.data.auras.spark and s.data.aura == "spa
 check("it makes you that much faster", math.abs(Sessions.speed(s) / number - 1.15) < 1e-6 and math.abs(Sessions.running(s) / before - 1.15) < 0.01)
 check("and the Husatron doesn't get faster with you", Sessions.running(s, true) == before)
 local function glow() for _, one in w.workspace:GetChildren() do if one.Name == "Aura" then return one end end end
+w.run(4, nil, root)
 check("you see it", glow() ~= nil and #glow():GetChildren() >= 20)
 w.ask(p, "aura", "volt") w.run(0.2)
 check("the others cost money", not s.data.auras.volt and s.data.aura == "spark")
@@ -43,6 +44,32 @@ w.run(0.5, nil, root) from = volt.Spot.Position w.run(2, nil, root)
 check("and stops for you", (volt.Spot.Position - from).Magnitude < 1)
 volt.Spot.Talk.Triggered:Fire() w.run(0.3)
 check("he shows what he has", gui.Auras.Visible)
+-- Buying one: a real ball flies to them, and then it's on
+local function balls() local n, thrown = 0, nil for _, one in w.workspace:GetChildren() do if one.Name == "AuraBall" then n += 1 if one.Core.Trail.Enabled then thrown = one end end end return n, thrown end
+check("he holds one", balls() == 1)
+root.Position = volt.Spot.Position + Vector3.new(14, 3, 0) w.run(0.3, nil, root)
+for _, id in { "magma", "toxic", "void", "thunder" } do
+	s.data.auras[id], s.data.money = nil, 1e18
+end
+local on = function() for _, one in w.workspace:GetChildren() do if one.Name == "Aura" then return one end end end
+w.ask(p, "aura", "magma")
+local closest, seen, early, landed = 99, false, false, nil
+w.run(5, function(t)
+	local _, ball = balls()
+	if ball then seen = true closest = math.min(closest, (ball.Core.Position - root.Position).Magnitude) if on() then early = true end
+	elseif seen and not landed then landed = t end
+end, root, p.Character.Humanoid)
+check(`the ball flies over and goes into them ({landed} s)`, seen and closest < 1 and landed ~= nil)
+check("the aura only comes on then", not early and on() ~= nil)
+check("the shop closed, to see it", not gui.Auras.Visible)
+check("and he holds the next one", balls() == 1)
+w.ask(p, "aura", "magma") w.run(0.4, nil, root)
+w.ask(p, "aura", "magma") w.run(0.4, nil, root)
+local _, again = balls()
+check("one they have goes on right away", on() ~= nil and again == nil)
+for _, id in { "toxic", "void", "thunder" } do w.ask(p, "aura", id) w.run(0.2, nil, root) end
+w.run(4, nil, root)
+check("many at once, and none is left over", balls() == 0 and on() ~= nil)
 
 -- The court pays
 s.data.peak = 100

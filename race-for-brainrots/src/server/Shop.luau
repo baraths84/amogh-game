@@ -125,7 +125,6 @@ function Shop.aura(session: Sessions.Session, id: any)
 		data.auras[Auras.First], data.aura = true, Auras.First
 		session.dirty = true
 		Shop.wear(session)
-		Sessions.note(session.player, `{Auras.ById[Auras.First].name} is yours! {Auras.times(Auras.First)}x speed`, "big")
 	end
 	local aura = if type(id) == "string" then Auras.ById[id] else nil
 	if not aura then
@@ -134,8 +133,7 @@ function Shop.aura(session: Sessions.Session, id: any)
 	if data.auras[id] then
 		data.aura = if data.aura == id then "" else id
 	elseif Sessions.pay(session, aura.price) then
-		data.auras[id], data.aura = true, id
-		Sessions.note(session.player, `{aura.name} is yours! {aura.times}x speed`, "big")
+		data.auras[id], data.aura = true, id -- AuraView.luau says so once it has landed
 	else
 		poor(session, aura.price)
 		return

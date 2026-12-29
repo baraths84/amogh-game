@@ -207,12 +207,6 @@ local ACTIONS: { [string]: (Sessions.Session, any, any) -> () } = {
 	end,
 	collect = Prizes.collect,
 	meteor = Prizes.meteor,
-	glance = function(session) -- once, after the aura
-		local data = session.data
-		if data.races == 1 and data.tips.aura and not session.race and not Trades.busy(session.player) then
-			Race.begin(session, true)
-		end
-	end,
 	open = Wheel.open,
 	prize = function(session)
 		if Prizes.claim(session) then

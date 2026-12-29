@@ -10,7 +10,7 @@ local Config = {
 	Lanes = { 10, -10, 20, -20, 30 }, -- where the bots stand. You get the middle.
 	-- What a new player sees, once. The big egg falls first, at their base. After the first race,
 	-- once their brainrot is in the base: the rarest brainrot over their head, and the 7-day prizes.
-	Version = "FILE 12", -- shown in the TEST menu
+	Version = "FILE 13", -- shown in the TEST menu
 	-- egg, and then their first race. Back home: money and a first speed level, meteors that make
 	-- their new brainrot better, Don Voltino's free aura, a short look at a far valley (that's
 	-- the second race), the best brainrot there is, and the 7-day prizes.
@@ -30,8 +30,9 @@ local Config = {
 		slow = 0.1, waits = 8, -- how slow, and after how many seconds they huss by themselves
 		fly = 330, -- studs he flies
 	},
-	-- Then one time to a valley far away. Nothing from there can be kept.
-	Glance = { seconds = 10, wait = 2.2, meters = 620, kind = "king", ahead = 230, comes = 1.2, hits = 5 }, -- ahead: studs to the brainrot. Seconds until the Husatron comes, and until he hits
+	-- Their second race starts like any other. After `runs` seconds everyone in it is teleported
+	-- to a valley far away, for `seconds`. Nothing from there can be kept.
+	Glance = { runs = 3.5, seconds = 10, wait = 2.2, meters = 620, kind = "king", ahead = 230, comes = 1.2, hits = 5 }, -- ahead: studs to the brainrot. Seconds until the Husatron comes, and until he hits
 	-- Now and then one that is really rare turns up in a valley that is still too hard for them,
 	-- and the whole screen says so. least: the first valley for it. beyond: how many past the last one they're fast enough for.
 	Surprises = {

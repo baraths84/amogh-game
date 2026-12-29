@@ -55,7 +55,7 @@ RaceView.meteor = nil :: { kind: string, slot: number }?
 RaceView.pointing = nil :: string? -- what the arrow says in their first race
 local start, seconds = 0, Config.RaceSeconds
 local first = false -- their very first race
-local glance = false -- the short look at a far valley
+local tour, glance = false, false -- a race that goes to a far valley, and being there
 local pickups: { [number]: Pickup } = {}
 local kinds: { [number]: string } = {} -- what each pickup was, also after it's gone
 local bots: { Bot } = {}
@@ -485,7 +485,7 @@ local function showPickup(one: Pickup)
 	if not one.mine then
 		one.clock, one.shown = Displays.clock(rig.height, rig.spot), nil
 	end
-	if not glance then
+	if not tour then
 		addPrompt(one, rig, order)
 	end
 	if order >= 3 or one.mine then -- a ring of light under the good ones
@@ -685,7 +685,7 @@ local function slowFrame()
 end
 
 local function stop()
-	running, first, glance = false, false, false
+	running, first, tour, glance = false, false, false, false
 	RaceView.pointing = nil
 	slowMotion(false)
 	Hud.alert(nil)
@@ -752,7 +752,7 @@ function EVENTS.start(info: any)
 		card = nil
 	end
 	running = true
-	start, seconds, first, glance = info.start, info.seconds, info.first, info.glance == true
+	start, seconds, first, tour, glance = info.start, info.seconds, info.first, info.jumps ~= nil, false
 	best = 0
 	for _, one in info.pickups do
 		addPickup(one)
@@ -775,23 +775,83 @@ function EVENTS.start(info: any)
 	openDoors()
 	setCarry({})
 	Hud.racing(true)
-	lining = not glance
-	if glance and hus then
-		hus.move = mover(info.from - Config.Husatron.LandBehind, 0)
-	end
+	lining = true
 	if not portal then
 		portal = Workspace:WaitForChild("Map"):WaitForChild("Gate"):WaitForChild("Portal") :: BasePart
 	end
 	if portal then
 		portal.LocalTransparencyModifier = 1 -- so you can see him through the entrance
 	end
-	if glance then
+	if State.now and not first and not tour then
+		tips(State.now)
+	end
+	Ask:FireServer("tip", "race")
+	task.spawn(function()
+		local mineStart = start
+		local last = 0
+		while running and start == mineStart do
+			local wait = math.ceil(start - Workspace:GetServerTimeNow())
+			if wait <= 0 then
+				break
+			end
+			if wait ~= last and wait <= Config.CountdownSeconds then
+				last = wait
+				Hud.shout(tostring(wait), Ui.Yellow, 0.95)
+				Sounds.play("Tick", 1, 1.2)
+				if hus then
+					Sounds.play("Tung", 0.7, 0.9 + (3 - wait) * 0.12)
+				end
+			end
+			task.wait()
+		end
+		if running and start == mineStart then
+			Runner.held = false
+			Sounds.play("Go")
+			Hud.shout("GO!", Ui.Money, 1)
+			if info.jumps then
+				task.wait(info.jumps - 0.35)
+				if running and start == mineStart then
+					Hud.cover(0.3)
+					Sounds.play("Whoosh", 1, 0.6)
+				end
+			end
+			local rare = info.surprise
+			if rare then
+				task.wait(1.6)
+				if running and start == mineStart then
+					local rarity = Brainrots.RarityById[Brainrots.ById[rare.kind].rarity]
+					local far = Economy.meters(-rare.d)
+					Hud.alert(`A {string.upper(rarity.id)} SPAWNED\nIN {string.upper((Zones.at(far)).name)}!`, rarity.color)
+					Sounds.play("Win", 1, 0.7)
+				end
+			end
+		end
+	end)
+end
+
+-- In the middle of the race: everyone is suddenly in a valley far away
+function EVENTS.jump(info: any)
+	if not running then
+		return
+	end
+	glance, start, seconds, best = true, info.start, info.seconds, 0
+	for i, one in info.bots do
+		if bots[i] then
+			bots[i].move = mover(one.d, one.x)
+		end
+	end
+	if hus then
+		hus.move = mover(info.from - Config.Husatron.LandBehind, 0)
+	end
+	Runner.held = true
+	Hud.uncover(0.45)
+	do
 		local root, camera = Runner.body(), Workspace.CurrentCamera
 		if root and camera then
 			-- First right in front of the rare one, then back to where you stand
 			local behind = CFrame.lookAt(Vector3.new(0, 13, -info.from + 18), Vector3.new(0, 5, -info.from - 40))
 			local near = behind
-			for _, one in info.pickups do
+			for _, one in pickups do
 				if one.kind == Config.Glance.kind then
 					near = CFrame.lookAt(Vector3.new(one.x + 3, 9, -one.d + 27), Vector3.new(one.x, 12.5, -one.d))
 				end
@@ -809,44 +869,13 @@ function EVENTS.start(info: any)
 		local rarity = Brainrots.RarityById[Brainrots.ById[Config.Glance.kind].rarity]
 		Hud.alert(`A {string.upper(rarity.id)} SPAWNED\nIN THIS BIOME!`, rarity.color)
 		Sounds.play("Win", 1, 0.7)
-	elseif State.now and not first then
-		tips(State.now)
 	end
-	Ask:FireServer("tip", "race")
-	task.spawn(function()
-		local mineStart = start
-		local last = 0
-		while running and start == mineStart do
-			local wait = math.ceil(start - Workspace:GetServerTimeNow())
-			if wait <= 0 then
-				break
-			end
-			if wait ~= last and wait <= Config.CountdownSeconds and not glance then
-				last = wait
-				Hud.shout(tostring(wait), Ui.Yellow, 0.95)
-				Sounds.play("Tick", 1, 1.2)
-				if hus then
-					Sounds.play("Tung", 0.7, 0.9 + (3 - wait) * 0.12)
-				end
-			end
-			task.wait()
-		end
+	local mineStart = start
+	task.delay(start - Workspace:GetServerTimeNow(), function()
 		if running and start == mineStart then
 			Runner.held = false
 			Sounds.play("Go")
-			if not glance then
-				Hud.shout("GO!", Ui.Money, 1)
-			end
-			local rare = info.surprise
-			if rare then
-				task.wait(1.6)
-				if running and start == mineStart then
-					local rarity = Brainrots.RarityById[Brainrots.ById[rare.kind].rarity]
-					local far = Economy.meters(-rare.d)
-					Hud.alert(`A {string.upper(rarity.id)} SPAWNED\nIN {string.upper((Zones.at(far)).name)}!`, rarity.color)
-					Sounds.play("Win", 1, 0.7)
-				end
-			end
+			Hud.shout("GET IT!", Ui.Money, 1)
 		end
 	end)
 end

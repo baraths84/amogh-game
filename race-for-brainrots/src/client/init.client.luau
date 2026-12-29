@@ -104,6 +104,9 @@ local function guide()
 			Arrow.to(nil)
 		end
 		Hud.goal(nil)
+	elseif Opening.race then
+		Arrow.to(entry.Position)
+		Hud.goal("Race again! You're faster now!", true)
 	elseif Opening.busy then
 		Arrow.to(EggView.where)
 		Hud.goal(if EggView.where then "Hatch your egg!" else nil, true)

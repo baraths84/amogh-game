@@ -9,7 +9,11 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Auras = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Auras"))
+local Panels = require(script.Parent.Panels)
 local Sounds = require(script.Parent.Sounds)
+local State = require(script.Parent.State)
+local VoltView = require(script.Parent.VoltView)
+local Hud = require(script.Parent.Hud)
 
 local FAR = 140 -- studs from the camera
 local FEET = 2.9 -- how far the middle of a character is above the ground
@@ -197,6 +201,32 @@ end
 
 function AuraView.start()
 	local worn: string? = nil
+	-- A spark they never had before is thrown to them first, and only shows once it's in them
+	local had: { [string]: boolean }? = nil
+	local coming: string? = nil
+	State.watch(function(state)
+		if not had then
+			had = table.clone(state.auras)
+		end
+	end)
+	local function get(id: string)
+		if had then
+			had[id] = true
+		end
+		coming = id
+		if Panels.opened() == "Auras" then
+			Panels.close() -- to see it
+		end
+		local aura = Auras.ById[id]
+		VoltView.toss(aura, function()
+			if coming == id then
+				coming = nil
+			end
+			if not Players.LocalPlayer:GetAttribute("Racing") then
+				Hud.toast(`{aura.name} is yours! {aura.times}x speed`, "big")
+			end
+		end)
+	end
 	RunService.PreRender:Connect(function(dt)
 		local camera = Workspace.CurrentCamera
 		local time = os.clock()
@@ -206,6 +236,13 @@ function AuraView.start()
 			local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			local id = character and character:GetAttribute("Aura")
 			local mine = player == Players.LocalPlayer
+			local owned = had
+			if mine and owned and root and type(id) == "string" and Auras.ById[id] and not owned[id] then
+				get(id)
+			end
+			if mine and coming ~= nil and coming == id then
+				id = nil
+			end
 			if character and root and type(id) == "string" and Auras.ById[id] and camera and (mine or (root.Position - camera.CFrame.Position).Magnitude < FAR) then
 				local glow = glows[character]
 				if glow and glow.id ~= id then

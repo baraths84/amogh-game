@@ -115,6 +115,7 @@ w.run(90, function()
 	end
 	if w.workspace:FindFirstChild("Storm") then saw("storm") end
 	if s.data.aura ~= "" then saw("aura") end
+	if w.screen("Opening").race and not s.race then root.CFrame = CFrame.new(w.workspace.Map.Gate.Entry.Position) end
 	if s.race then saw("glance") end
 	if w.workspace:FindFirstChild("Dream") then saw("dream") end
 	if gui.Prizes.Visible then saw("prizes") return "stop" end
@@ -157,7 +158,7 @@ w.ask(p, "race")
 r = s.race
 check("after that races are normal", not r.first and r.seconds == 240)
 w.server("Race").cancel(s)
-w.ask(p, "glance") w.ask(p, "collect") w.ask(p, "meteor")
+w.ask(p, "collect") w.ask(p, "meteor")
 check("the far valley comes only once", s.race == nil)
 
 -- Someone who walks right back out
@@ -195,15 +196,20 @@ z.data.tips.aura = true
 
 -- The far valley: they run straight at it, and never get there
 for _, trying in { true, false } do
-	z.data.races, z.data.tips.glance = 1, nil
+	local legs
+	z.data.races, z.data.tips.prizes, z.data.tips.glance = 1, nil, nil
 	w.run(2.5)
-	w.ask(slow, "glance")
+	feet.Position = Vector3.new(0, 3, 84) w.run(1)
+	w.server("Race").begin(z)
 	local g = z.race
+	check("it starts like any race", g.glance and g.guard.d < 100 and #g.bots > 0 and g.seconds == 240)
+	w.run(C.LineUpSeconds + C.CountdownSeconds + 5, function() if not g.jumpAt then return "stop" end legs = slow.Character.Humanoid legs.WalkSpeed = 20 legs.MoveDirection = if clock + 1000000 > g.start then Vector3.new(0, 0, -1) else Vector3.zero end, feet, slow.Character.Humanoid)
+	check("after a few seconds of running everyone is far away", g.jumpAt == nil and -feet.Position.Z > 4900 and g.bots[1].d > 4900)
 	check("a far valley with something Fantastic", g.glance and g.guard.d > 4000 and g.husses == 0)
 	for _, one in g.pickups do if one.mine then mine = one end end
 	check("and it is Fantastic", w.shared("Brainrots").ById[mine.kind].rarity == "Fantastic")
 	local t1, closest = clock, 999
-	local legs = slow.Character.Humanoid
+	legs = slow.Character.Humanoid
 	w.run(16, function()
 		if not z.race then return "stop" end
 		closest = math.min(closest, mine.d - g.guard.d)

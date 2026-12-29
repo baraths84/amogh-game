@@ -20,7 +20,7 @@ for _, slowness in { 1, 2.2 } do -- seconds before they do anything
 		if w.workspace:FindFirstChild("Storm") then saw("meteors") end
 		if s.data.aura ~= "" then saw("free aura") end
 		if s.data.races == 1 and not r then saw("home from race 1") end
-		if r and r.glance then saw("far valley") elseif r then saw("race 1") end
+		if r and r.glance then saw("race 2") if not r.jumpAt then saw("far valley") end elseif r then saw("race 1") end
 		if r and r.slowAt then saw("slow motion") end
 		if r and r.missed then saw("hussed him") end
 		if w.workspace:FindFirstChild("Dream") then saw("goal") end
@@ -49,6 +49,7 @@ for _, slowness in { 1, 2.2 } do -- seconds before they do anything
 				end
 			end
 		elseif #s.data.holding > 0 then to = zone
+		elseif s.data.races == 1 and w.screen("Opening").race and ready("race2") then to = entry - Vector3.new(0, 0, 6)
 		elseif s.data.races == 0 and s.data.egg == 2 and w.workspace:FindFirstChild("Arrow") and ready("race") then to = entry - Vector3.new(0, 0, 6) end
 		local gap = if to then Vector3.new(to.X - root.Position.X, 0, to.Z - root.Position.Z) else Vector3.zero
 		hum.MoveDirection = if gap.Magnitude > 1 then gap.Unit else Vector3.zero

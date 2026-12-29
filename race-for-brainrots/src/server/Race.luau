@@ -37,7 +37,8 @@ export type Race = {
 	first: boolean, -- their very first race
 	missed: boolean, -- the Husatron has had his turn in it
 	slowAt: number?, -- since when everything is in slow motion
-	glance: boolean, -- the short look at a far valley
+	glance: boolean, -- the one that goes to a far valley
+	jumpAt: number?, -- when it goes there. nil once it has
 	from: number, -- where they start, in studs
 	pickups: { [number]: Racers.Pickup },
 	coming: { { at: number, d: number } },
@@ -140,8 +141,8 @@ local function taken(race: Race, pickup: Racers.Pickup, by: number)
 	Remotes.Race:FireClient(race.session.player, "took", by, pickup.id)
 end
 
--- Starts a race for someone who walked in, or (glance) shows them a valley far away. False if they can't right now.
-function Race.begin(session: Sessions.Session, glance: boolean?): boolean
+-- Starts a race for someone who walked in. False if they can't right now.
+function Race.begin(session: Sessions.Session): boolean
 	local player = session.player
 	if session.race or not rootOf(player) then
 		return false
@@ -152,7 +153,9 @@ function Race.begin(session: Sessions.Session, glance: boolean?): boolean
 	end
 	local now = Workspace:GetServerTimeNow()
 	local random = Random.new(math.floor(now * 1000) % 2 ^ 31 + player.UserId % 1000)
-	local start = now + (if glance then Config.Glance.wait else Config.LineUpSeconds + Config.CountdownSeconds)
+	-- The second one of someone new goes to a far valley, see jump()
+	local glance = session.data.races == 1 and not session.data.tips.glance and not session.data.tips.prizes
+	local start = now + Config.LineUpSeconds + Config.CountdownSeconds
 	local hussSeconds, husses = Economy.huss(session.data.huss)
 	if not glance then
 		husses += session.data.moreHuss
@@ -162,15 +165,15 @@ function Race.begin(session: Sessions.Session, glance: boolean?): boolean
 		husses = 0
 	end
 	local first = session.data.races == 0
-	local from = if glance then Config.Glance.meters * Config.StudsPerMeter else START_D
-	local seconds = if first then Config.First.seconds elseif glance then Config.Glance.seconds else Config.RaceSeconds
+	local from = START_D
+	local seconds = if first then Config.First.seconds else Config.RaceSeconds
 	local race: Race = {
-		session = session, start = start, seconds = seconds, first = first, missed = false, slowAt = nil, glance = glance == true, from = from, pickups = {}, coming = {}, nextPickup = 1, bots = {},
+		session = session, start = start, seconds = seconds, first = first, missed = false, slowAt = nil, glance = glance, jumpAt = if glance then start + Config.Glance.runs else nil, from = from, pickups = {}, coming = {}, nextPickup = 1, bots = {},
 		hus = Husatron.new(start, Sessions.running(session, true)), guard = Guard.new(from, 0), carry = {}, best = 0, bestAt = start, caught = 0,
 		flungUntil = 0, safeUntil = 0, vipUntil = 0, vips = {}, vipTold = 0, swapAt = start, boostUntil = 0, husses = husses, hussSeconds = hussSeconds, hussUntil = 0, sprintUntil = 0, away = false, firstHome = nil, holdId = 0, holdAt = 0, random = random, over = false,
 	}
 	local roll = roller(race)
-	for i = 1, if glance then 0 else session.friends do
+	for i = 1, session.friends do
 		race.bots[i] = Racers.new(i, Sessions.running(session, true), session.data.strength, Sessions.capacity(session), roll)
 		race.bots[i].tripAt += start
 		race.bots[i].homeAt += start
@@ -183,10 +186,10 @@ function Race.begin(session: Sessions.Session, glance: boolean?): boolean
 		race.hus.busyUntil = math.huge -- step() says when
 	end
 	if glance then
-		local one: Racers.Pickup = { id = race.nextPickup, d = from + Config.Glance.ahead, x = 0, kind = Config.Glance.kind, gone = math.huge, mine = true }
+		local one: Racers.Pickup = { id = race.nextPickup, d = Config.Glance.meters * Config.StudsPerMeter + Config.Glance.ahead, x = 0, kind = Config.Glance.kind, gone = math.huge, mine = true }
 		race.nextPickup += 1
 		race.pickups[one.id] = one
-		race.hus.d, race.hus.busyUntil = from - Config.Husatron.LandBehind, start + Config.Glance.comes
+		race.hus.busyUntil = math.huge -- jump() says when
 	end
 	-- Really rare, and somewhere they can hardly get to yet
 	local surprise: Racers.Pickup? = nil
@@ -220,8 +223,27 @@ function Race.begin(session: Sessions.Session, glance: boolean?): boolean
 	for _, bot in race.bots do
 		table.insert(bots, { d = bot.d, x = bot.x })
 	end
-	Remotes.Race:FireClient(player, "start", { start = start, pickups = pickups, bots = bots, first = race.first, glance = race.glance, from = from, seconds = race.seconds, husses = husses, hussSeconds = hussSeconds, surprise = surprise })
+	Remotes.Race:FireClient(player, "start", { start = start, pickups = pickups, bots = bots, first = race.first, jumps = if glance then Config.Glance.runs else nil, seconds = race.seconds, husses = husses, hussSeconds = hussSeconds, surprise = surprise })
 	return true
+end
+
+-- Everyone in it goes to the far valley, waits there for a moment, and runs for the Fantastic
+local function jump(race: Race, now: number)
+	local rules = Config.Glance
+	race.jumpAt = nil
+	race.from, race.start, race.seconds = rules.meters * Config.StudsPerMeter, now + rules.wait, rules.seconds
+	race.boostUntil, race.sprintUntil, race.flungUntil, race.flungTo = 0, 0, 0, nil
+	local bots = {}
+	for i, bot in race.bots do
+		bot.d, bot.x, bot.best = race.from, Config.Lanes[(i - 1) % #Config.Lanes + 1], race.from
+		bot.state, bot.want, bot.busyUntil, bot.pace = "run", nil, 0, 0.3
+		bots[i] = { d = bot.d, x = bot.x }
+	end
+	local hus = race.hus
+	hus.d, hus.x, hus.mode, hus.target, hus.busyUntil = race.from - Config.Husatron.LandBehind, 0, "sleep", 0, race.start + rules.comes
+	Guard.moved(race.guard, race.from, 0, now + 1)
+	put(race.session.player, race.from, 0)
+	Remotes.Race:FireClient(race.session.player, "jump", { start = race.start, seconds = race.seconds, from = race.from, bots = bots })
 end
 
 local function flungTo(race: Race, d: number): (number, number)
@@ -480,6 +502,7 @@ local function wake(race: Race)
 	local session = race.session
 	session.race = nil
 	session.data.races += 1
+	session.data.tips.glance = true
 	session.dirty = true
 	session.nextGate = Workspace:GetServerTimeNow() + 2
 	session.player:SetAttribute("Racing", nil)
@@ -592,7 +615,7 @@ local function step(race: Race, now: number, dt: number)
 				if room then
 					vip(race, room, now)
 				end
-				if d > AWAY_D then
+				if d > AWAY_D and not race.glance then
 					race.away = true
 				elseif race.away and d < EXIT_D then
 					leave(race)
@@ -609,6 +632,10 @@ local function step(race: Race, now: number, dt: number)
 		return
 	end
 	if now < race.start then
+		return
+	end
+	if race.jumpAt and now >= race.jumpAt then
+		jump(race, now)
 		return
 	end
 	local roll = roller(race)
@@ -676,7 +703,7 @@ local function step(race: Race, now: number, dt: number)
 	end
 	local legs = Race.carrySpeed(race)
 	local runners: { [number]: Husatron.Runner } = { [0] = { d = guard.d, x = guard.x, safeUntil = math.max(race.safeUntil, race.vipUntil), best = race.best, least = Husatron.least(guard.d, Sessions.speed(session), legs) } }
-	if race.glance then -- he always gets them well before they get there
+	if race.glance and not race.jumpAt then -- he always gets them well before they get there
 		local gap = math.sqrt((hus.d - guard.d) ^ 2 + (hus.x - guard.x) ^ 2)
 		hus.rush = legs + gap / math.max(0.3, race.start + Config.Glance.hits - now)
 	end

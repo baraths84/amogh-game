@@ -261,6 +261,30 @@ function Hud.shout(words: string, color: Color3, seconds: number)
 	end)
 end
 
+-- Something soft and dark over the whole screen, for a teleport
+local curtain: Frame? = nil
+function Hud.cover(seconds: number)
+	local new = curtain
+	if not new then
+		local screen = Instance.new("ScreenGui")
+		screen.Name, screen.IgnoreGuiInset, screen.ResetOnSpawn, screen.DisplayOrder = "Curtain", true, false, 20
+		screen.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+		new = Instance.new("Frame")
+		new.Name, new.Size, new.BorderSizePixel, new.BackgroundColor3, new.BackgroundTransparency = "Dark", UDim2.fromScale(1, 1), 0, Color3.fromRGB(38, 24, 66), 1
+		new.Parent = screen
+		curtain = new
+	end
+	TweenService:Create(new :: Frame, TweenInfo.new(seconds), { BackgroundTransparency = 0 }):Play()
+	task.delay(seconds + 1.5, function() -- never stays, whatever happens
+		Hud.uncover(0.3)
+	end)
+end
+function Hud.uncover(seconds: number)
+	if curtain then
+		TweenService:Create(curtain, TweenInfo.new(seconds), { BackgroundTransparency = 1 }):Play()
+	end
+end
+
 -- Really big news in the middle, softly glowing. After two seconds it moves up out of the way.
 local alerted = 0
 function Hud.alert(words: string?, color: Color3?)

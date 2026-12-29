@@ -1,8 +1,8 @@
 # Huss for BrainRots: guide by stage
 
-Everything below is already in `huss-for-brainrots-12.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
+Everything below is already in `huss-for-brainrots-13.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
 
-**Before you start:** open the file in Roblox Studio and press **Play**. In Studio only, a purple **TEST** button at the top right gives money, levels, brainrots, a rebirth, +200 m in a race, "5 seconds left", the next disaster, a rare spawn in the next race, a free Huss Pack, or the next huss sound. Under it stands which file you have open, such as FILE 12.
+**Before you start:** open the file in Roblox Studio and press **Play**. In Studio only, a purple **TEST** button at the top right gives money, levels, brainrots, a rebirth, +200 m in a race, "5 seconds left", the next disaster, a rare spawn in the next race, a free Huss Pack, or the next huss sound. Under it stands which file you have open, such as FILE 13.
 
 **Where the scripts are**
 
@@ -39,8 +39,8 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **The first 3 minutes**, once per player, one thing at a time (Client > Opening, numbers in Shared > Config > `First`, `Glance` and `Opening`):
   1. You look up, and the big egg falls and crashes into your base. Hatch it, and Jinglini Monkini comes out ($30 a second, one per player, can't be traded or sold).
   2. The first race, 30 seconds: the Husatron comes right away, everything goes into slow motion, and you press Q (or tap HUSS) to send him flying. The slow motion waits 8 seconds for you and then husses by itself, so nobody gets stuck. Grab a brainrot and run home.
-  3. Don Voltino gives you a free aura spark, and a small meteor shower mutates Jinglini.
-  4. Ten seconds in Secret Valley: "A FANTASTIC SPAWNED IN THIS BIOME!" You see it from close up and run for it, but the Husatron always gets there first. You lose nothing.
+  3. Don Voltino runs over and throws you a free aura spark: a glowing ball that flies to you, circles around you and goes into you. Then a small meteor shower mutates Jinglini.
+  4. The second race. You walk in and line up like always, 3, 2, 1, GO, and after 3.5 seconds of running everyone is teleported to Secret Valley for ten seconds: "A FANTASTIC SPAWNED IN THIS BIOME!" You see it from close up and run for it, but the Husatron always gets there first. You lose nothing.
   5. Back home a bar shows how much speed you need for it, with one button to buy your first speed. Then the 7-day prizes open.
 - **7-day prizes:** coins, Huss Juice, coins, the Bubblegum Trail, a Bonk Helmet, coins and the Party Base. Missing a day only pauses it. After day 7 it starts again, with coins instead of things you already have. A new day starts at midnight UTC. All of it is in Shared > Days. The gear also opens them.
 - **Leaving early:** walk back over the green BACK TO BASE mat at the start. You keep what you carry, but get no prize money. The first racer back with at least one brainrot gets $50, and the bots try for it too. The amount is `HomeBonus` in Shared > Config.
@@ -76,7 +76,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **Scripts:** Server > Shop, Sessions. Prices in Shared > Config.
 - **Test:** after a race, walk into the green COLLECT ZONE. The brainrots stand in your base and money shows on the green pads. Step on a pad to take it. Press SPEED or STRENGTH on the right, or stand on the circle at a shop's counter and hold E (on a phone, hold the button on the screen), to buy +1, +5 or +10. Speed and strength have no maximum; the backpack stops at 5 brainrots. The speed number climbs into the thousands, while your real running speed grows much more slowly, so you can still steer. Later levels add more to the number than the first ones. `SpeedCurve` in Config sets how big the numbers get, and `RunPower` how much of it you feel. After changing them, change `speed` in Zones too.
 - **Speed and strength** stand side by side at the bottom left, each with a plus. Three races without buying one, with enough money for it, and an arrow leads to that shop. Brainrots from farther valleys are heavier, so strength keeps helping: 5 more levels are always felt.
-- **Aura sparks:** Don Voltino walks around the safe zone. The first spark is free, the others cost game money. They make you run faster and lightning jumps off you, softly, without flashing the screen. Names, prices and speeds are in Shared > Auras.
+- **Aura sparks:** Don Voltino walks around the safe zone with the next one you can get in his hand. A new one flies to you as a ball in its own color (Client > AuraBall and VoltView), and your aura comes on when it lands. The first spark is free, the others cost game money. They make you run faster and lightning jumps off you, softly, without flashing the screen. Names, prices and speeds are in Shared > Auras.
 - **Leveling up brainrots:** in your base, every brainrot has an orange button in front of it with the price and "Level 1 > Level 2". Click or tap it, or stand close and hold E. It is brown while you can't pay. Each level multiplies what the brainrot earns by 1.5, and costs 3x more than the last. There is no maximum. Levels stay through saving, rebirths and trades, and the trade menu shows them. The numbers are `Level` in Shared > Config.
 
 - **Item shop:** the stand next to the strength shop, and everything in it costs game money. New stock comes at midnight UTC for everyone, and each player can buy 1 or 2 of each a day. Prices follow the most money a second you ever made, so they stay expensive. Every fourth day there is a rare item: the Fire, Frost, Slime or Rainbow Trail, or the Rainbow Base. The BASE SKINS button there opens the looks for your base. Each of those comes back after 20 days. All of it is in Shared > Stock.
@@ -122,7 +122,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **Test rebirths:** TEST > "Rebirth". Rebirth 1 opens floor 2 with 5 slots, and 2, 3 and 4 each add one on the door side. Rebirth 5 opens floor 3 the same way, and it goes on like that without an end. From rebirth 9 on they get very hard.
 
 ## Stage 10: testing
-- The code comes with 791 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
+- The code comes with 802 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
 - In Studio, open View > Output. Send any red text to Claude.
 
 # Publish

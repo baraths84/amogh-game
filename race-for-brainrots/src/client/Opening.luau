@@ -33,6 +33,7 @@ local AFTER = 10 -- seconds
 local Opening = {}
 Opening.busy = false
 Opening.after = false -- just finished
+Opening.race = false -- time for their second race
 Opening.changed = nil :: (() -> ())?
 local did: { [string]: boolean } = {}
 local shownDay = 0
@@ -60,6 +61,12 @@ local function wait(seconds: number, done: () -> boolean)
 end
 local function never(): boolean
 	return false
+end
+
+local function changed()
+	if Opening.changed then
+		Opening.changed()
+	end
 end
 
 -- Each one waits until it's over
@@ -136,8 +143,16 @@ local STEPS: { [string]: () -> () } = {
 				return
 			end
 			Ask:FireServer("aura")
-			Sounds.play("Bonk", 1, 1.6)
-			Sounds.play("Win", 1, 1.2)
+			local character = player.Character
+			wait(1.5, function() -- he throws it
+				return VoltView.tossing() or racing()
+			end)
+			wait(4, function() -- until it's in them
+				return not VoltView.tossing()
+			end)
+			if character and character.Parent and not racing() then
+				Sounds.play("Win", 1, 1.2)
+			end
 			Hud.caption({ { words = "FREE AURA!", color = Ui.Yellow }, { words = "You run faster now!", color = Ui.White } })
 			wait(3.4, never)
 			Hud.caption(nil)
@@ -148,18 +163,27 @@ local STEPS: { [string]: () -> () } = {
 		wait(2, never)
 		VoltView.visit(false)
 	end,
-	-- Their second race: ten seconds in a valley far away
+	-- Their second race. They walk in and start it like any other, and then it goes to a valley
+	-- far away for ten seconds.
 	glance = function()
-		Ask:FireServer("glance")
-		task.wait(1)
+		RaceView.closeResults()
+		Opening.race = true
+		changed()
+		while not racing() do
+			task.wait(0.1)
+		end
+		Opening.race = false
+		changed()
 		while racing() do
 			task.wait(0.1)
 		end
 		wait(2, function()
 			return (State.now :: State.State).races > 1
 		end)
-		mark("glance")
-		wait(0.8, never)
+		if (State.now :: State.State).races > 1 then -- or else they fell out of it, and get another try
+			mark("glance")
+			wait(0.8, never)
+		end
 	end,
 	dream = function()
 		mark("dream")
@@ -255,12 +279,6 @@ end
 local function free(state: State.State): boolean
 	local character = player.Character
 	return character ~= nil and character:FindFirstChild("HumanoidRootPart") ~= nil and #state.holding == 0 and not racing() and not player.PlayerGui:FindFirstChild("Loading")
-end
-
-local function changed()
-	if Opening.changed then
-		Opening.changed()
-	end
 end
 
 -- The arrow shows the way back to the race for a moment
