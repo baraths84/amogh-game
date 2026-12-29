@@ -354,27 +354,35 @@ end
 w.ask(p, "go", "Gate") w.ask(p, "go", {})
 gui.StrengthShop.Close.Activated:Fire()
 -- The basketball court
-local courts = w.workspace.Courts
-local function court() return courts["Court" .. s.plot] end
-local function buy() court().Screen.Buy.Triggered:Fire() w.run(0.5) end
+local function court() return w.workspace.Court end
+local spot = w.shared("Plots").court(s.plot)
+local screen = court().Screen
+local function buy() screen.Buy.Triggered:Fire() w.run(0.5) end
+root.CFrame = CFrame.new(-290, 3, 280)
+s.data.money = 150
+buy()
+check("the court can't be bought from far away", s.data.trainer == 0)
+w.run(1)
+check("and nothing pops up there", not court().LockSpot.Lock.Enabled and not court().HussSpot.Huss.Enabled)
+root.CFrame = spot * CFrame.new(0, 3, -4) w.run(1)
 s.data.money = 149
 buy()
-check("the sign says so on both sides", court().Rim.Behind.Title.Text ~= "" and court().Rim.Behind.Title.Text == court().Screen.Words.Title.Text)
-check("the court isn't free", s.data.trainer == 0 and court():FindFirstChild("Lock") ~= nil)
-root.CFrame = CFrame.new(court().Zone.Position)
+check("the sign says so on both sides", screen.Words.Title.Text == "Buy Court" and screen.Behind.Title.Text == "Buy Court")
+check("the court isn't free", s.data.trainer == 0 and court().LockSpot.Lock.Enabled)
+root.CFrame = spot * CFrame.new(0, 3, 0)
 w.run(3)
 check("and does nothing before you buy it", s.data.huss == 0 and s.data.hussTrained == 0)
 s.data.money = 150
 buy()
 check("it costs $150", s.data.trainer == 1 and s.data.money < 100)
-check("the lock and the arrow are gone", court():FindFirstChild("Lock") == nil and court():FindFirstChild("Arrow") == nil)
+check("the lock is gone", not court().LockSpot.Lock.Enabled and court().HussSpot.Huss.Enabled)
 w.run(18)
 check("just standing on it trains your huss", s.data.huss >= 1)
 local play = gui:FindFirstChild("PlayGames", true)
 check("and you can play games meanwhile", play ~= nil and play.Visible)
 s.data.money = E.trainerPrice(1)
 buy()
-check("it can be upgraded", s.data.trainer == 2 and court():GetAttribute("Level") == 2)
+check("it can be upgraded", s.data.trainer == 2 and screen.Words.Title.Text == "Upgrade Court")
 s.data.trainer, s.data.huss = 10, 19 s.data.hussTrained = E.training(19) - 1 s.dirty = true
 w.run(1)
 s.data.money = 1e30
@@ -384,7 +392,7 @@ check("the best huss lasts 6 seconds, six times a race", s.data.huss == 20 and m
 for i = 1, w.shared("Plots").Count do -- the way from the race to the COLLECT ZONE stays free
 	local Plots = w.shared("Plots")
 	local at = Plots.place(i):PointToObjectSpace(Plots.court(i).Position)
-	check("court " .. i .. " isn't in the way", math.abs(at.X) - 9 > 4.5)
+	check("court " .. i .. " isn't in the way", math.abs(at.X) - Plots.Court > 4.5)
 end
 root.CFrame = CFrame.new(0, 3, 60) w.run(0.5)
 press("Go", "Race")

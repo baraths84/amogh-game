@@ -43,7 +43,8 @@ Plots.Hoop = Vector3.new(2.2, 9.1, 0) -- the ring, seen from the middle of the c
 function Plots.court(index: number): (CFrame, number)
 	local frame = Plots.place(index)
 	local side = if frame.Position.X > 0 then -1 else 1
-	return frame * CFrame.new(14 * side, 0, -57), side
+	-- Turned, not mirrored: X always points at the hoop, and they all look the same
+	return frame * CFrame.new(14 * side, 0, -57) * CFrame.Angles(0, if side < 0 then math.pi else 0, 0), side
 end
 
 export type Spot = { floor: number, side: number, z: number, slot: Vector3, pad: Vector3 }

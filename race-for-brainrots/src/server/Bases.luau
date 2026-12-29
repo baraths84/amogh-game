@@ -170,6 +170,7 @@ function Bases.build(session: Sessions.Session)
 	local model = Instance.new("Model")
 	model.Name = `Base{session.plot}`
 	model:SetAttribute("Owner", session.player.UserId)
+	session.player:SetAttribute("Plot", session.plot)
 	local open = Economy.floors(data.rebirths)
 	for floor = 1, #open do
 		buildFloor(model, frame, floor, #open, style)

@@ -39,7 +39,7 @@ local KEYS = {
 local TrainerView = {}
 local model: Model? = nil
 local built = 0 -- which base it stands at
-local frame, side = CFrame.new(), 1
+local frame = CFrame.new()
 local key: Part, sign: Part
 local arrow: { { part: BasePart, at: CFrame } } = {}
 local lock: CanvasGroup, lockBoard: BillboardGui
@@ -67,7 +67,9 @@ end
 
 -- A bar from one place to another
 local function rod(name: string, from: Vector3, to: Vector3, thick: number, color: Color3): Part
-	local new = part(name, CFrame.lookAt((from + to) / 2, to) * CFrame.Angles(0, math.pi / 2, 0), (to - from).Magnitude + thick * 0.3, thick, thick, color)
+	local middle, way = (from + to) / 2, to - from
+	local upright = math.abs(way.X) + math.abs(way.Z) < 0.01
+	local new = part(name, if upright then CFrame.new(middle) * CFrame.Angles(0, 0, math.pi / 2) else CFrame.lookAt(middle, to) * CFrame.Angles(0, math.pi / 2, 0), (to - from).Magnitude + thick * 0.3, thick, thick, color)
 	new.Shape = Enum.PartType.Cylinder
 	return new
 end
@@ -123,12 +125,12 @@ local function build(plot: number)
 	end
 	drawSign, arrow = {}, {}
 	built = plot
-	frame, side = Plots.court(plot)
+	frame = (Plots.court(plot))
 	local new = Instance.new("Model")
 	new.Name = "Court"
 	model = new
 	local function at(x: number, y: number, z: number): CFrame
-		return frame * CFrame.new(x * side, y, z)
+		return frame * CFrame.new(x, y, z)
 	end
 	-- The floor: one slab, with big soft squares on it
 	local half = Plots.Court
@@ -181,8 +183,8 @@ local function build(plot: number)
 		end
 	end
 	-- The sign, turned to who comes from the base, on a foot in a ring
-	local spot = at(0, 0, -9)
-	local turned = CFrame.lookAt(spot.Position, spot.Position + (frame:VectorToWorldSpace(Vector3.new(-side, 0, 1))))
+	local spot = at(0, 0, -10.6)
+	local turned = CFrame.lookAt(spot.Position, spot.Position + (frame:VectorToWorldSpace(Vector3.new(-1, 0, 1))))
 	local function disc(name: string, wide: number, y: number, color: Color3, see: number)
 		local one = part(name, turned * CFrame.new(0, y, 0) * CFrame.Angles(0, 0, math.pi / 2), 0.08, wide, wide, color)
 		one.Shape = Enum.PartType.Cylinder
@@ -381,7 +383,7 @@ local function play(who: Player, dt: number)
 			resting.Transparency = 1
 			local humanoid = (character :: Model):FindFirstChildOfClass("Humanoid")
 			if humanoid and humanoid.MoveDirection.Magnitude < 0.1 then -- standing still: look at the hoop
-				local hoop = (frame * CFrame.new(Plots.Hoop.X * side, 0, 0)).Position
+				local hoop = (frame * CFrame.new(Plots.Hoop.X, 0, 0)).Position
 				root.CFrame = CFrame.lookAt(root.Position, Vector3.new(hoop.X, root.Position.Y, hoop.Z))
 			end
 		end
@@ -395,7 +397,7 @@ local function play(who: Player, dt: number)
 		ball.part.CFrame = CFrame.new(hand.X, floor + math.abs(math.cos(time * 5.5)) * 2.4, hand.Z)
 		return
 	end
-	local hoop = (frame * CFrame.new(Plots.Hoop.X * side, Plots.Hoop.Y, 0)).Position
+	local hoop = (frame * CFrame.new(Plots.Hoop.X, Plots.Hoop.Y, 0)).Position
 	if time < BOUNCE + SHOT then
 		if before < BOUNCE then
 			ball.from = root.Position + Vector3.new(0, 3, 0)
