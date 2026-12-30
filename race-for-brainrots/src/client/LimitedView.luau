@@ -11,6 +11,7 @@ local Items = require(Shared:WaitForChild("Items"))
 local Looks = require(Shared:WaitForChild("Looks"))
 local Hud = require(script.Parent.Hud)
 local Rig = require(script.Parent.Rig)
+local Acts = require(script.Parent.Acts)
 local Runner = require(script.Parent.Runner)
 
 local Ask = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Ask") :: RemoteEvent
@@ -49,7 +50,7 @@ function LimitedView.start()
 		local root = Runner.body()
 		if root and (root.Position - stand.Position).Magnitude < 150 then
 			local time = os.clock()
-			Rig.pose(rig, place * CFrame.Angles(0, math.sin(time * 0.8) * 0.3, 0), Rig.idle(time))
+			Rig.pose(rig, place * CFrame.Angles(0, math.sin(time * 0.8) * 0.3, 0), Acts.pose(rig, kind.id, time))
 		end
 	end)
 	local function show()

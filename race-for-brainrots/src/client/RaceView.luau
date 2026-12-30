@@ -27,6 +27,7 @@ local Panels = require(script.Parent.Panels)
 local Storms = require(Shared:WaitForChild("Storms"))
 local Traits = require(Shared:WaitForChild("Traits"))
 local Rig = require(script.Parent.Rig)
+local Acts = require(script.Parent.Acts)
 local Runner = require(script.Parent.Runner)
 local Scene = require(script.Parent.Scene)
 local Valleys = require(script.Parent.Valleys)
@@ -580,7 +581,7 @@ local function drawPickups(root: BasePart, time: number)
 				end
 			end
 			if one.rig and gap < 110 then
-				local pose = Rig.idle(time + one.id)
+				local pose = Acts.pose(one.rig :: Rig.Rig, one.kind, time + one.id)
 				Rig.pose(one.rig :: Rig.Rig, CFrame.new(one.x, 0, -one.d) * CFrame.Angles(0, math.pi + math.sin(time + one.id) * 0.5, 0), pose)
 			end
 		elseif one.rig then

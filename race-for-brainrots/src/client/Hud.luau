@@ -59,7 +59,8 @@ local purse: Frame, pace: TextLabel, muscle: TextLabel, money: TextLabel, income
 local side: Frame, go: Frame, low: Frame
 local race: Frame, clock: TextLabel, place: TextLabel
 local huss: Round.Round
-local cards: Frame, weight: TextLabel, speed: TextLabel, dash: TextButton, sprint: TextButton, hold: TextButton, bat: TextButton
+local lineUp = function() end
+local cards: Frame, weight: TextLabel, speed: TextLabel, dash: TextButton, left: TextLabel, tell: TextButton, sprint: TextButton, hold: TextButton, bat: TextButton
 local batOn = false
 local pills: Frame
 local offered: ProximityPrompt? = nil
@@ -413,7 +414,7 @@ end
 
 function Hud.racing(on: boolean)
 	race.Visible, side.Visible, go.Visible = on, not on, not on
-	dash.Visible = on and Runner.husses > 0
+	dash.Visible, tell.Visible = on and touch and Runner.husses > 0, on and not touch and Runner.husses > 0
 	bat.Visible = on and batOn
 	sprint.Visible = on or touch -- phones can also hold it in the safe zone
 	hold.Visible = false
@@ -636,7 +637,7 @@ function Hud.start()
 	for _, label in { pace, muscle, friends } do
 		label.TextXAlignment, label.TextWrapped = Enum.TextXAlignment.Left, false
 	end
-	local function line() -- the plus buttons stand right behind the words
+	lineUp = function() -- the plus buttons stand right behind the words
 		local x = 60 + wide(pace, 200, 27) + 12
 		more.Position = UDim2.fromOffset(x, 26)
 		x += 42 + 16
@@ -644,13 +645,13 @@ function Hud.start()
 		stronger.Position = UDim2.fromOffset(x + 61 + wide(muscle, 200, 27) + 12, 26)
 		invite.Position = UDim2.fromOffset(2 + wide(friends, 300, 14) + 10, 72)
 	end
-	pace:GetPropertyChangedSignal("TextBounds"):Connect(line)
-	muscle:GetPropertyChangedSignal("TextBounds"):Connect(line)
-	muscle:GetPropertyChangedSignal("Text"):Connect(line)
-	friends:GetPropertyChangedSignal("TextBounds"):Connect(line)
-	pace:GetPropertyChangedSignal("Text"):Connect(line)
-	friends:GetPropertyChangedSignal("Text"):Connect(line)
-	line()
+	pace:GetPropertyChangedSignal("TextBounds"):Connect(lineUp)
+	muscle:GetPropertyChangedSignal("TextBounds"):Connect(lineUp)
+	muscle:GetPropertyChangedSignal("Text"):Connect(lineUp)
+	friends:GetPropertyChangedSignal("TextBounds"):Connect(lineUp)
+	pace:GetPropertyChangedSignal("Text"):Connect(lineUp)
+	friends:GetPropertyChangedSignal("Text"):Connect(lineUp)
+	lineUp()
 
 	-- Left: four square buttons
 	side = Ui.group("Side", UDim2.new(0, 9, 0.5, 5), UDim2.fromOffset(TILE, TILE * 4 + 9), LEFT, gui)
@@ -805,13 +806,19 @@ function Hud.start()
 	speed = Ui.text("Speed", "", UDim2.new(0.5, 10, 1, -126), UDim2.fromOffset(160, 30), 26, race, Color3.fromRGB(130, 220, 255))
 	live = { plate, clock, place, danger, standings, cards, weight, speed }
 	-- Q and Shift. On a phone they stay clear of Roblox's jump button in the corner.
-	huss = Round.new("Dash", "x1", gui) -- with the husses you have left
+	-- For fingers it's a round button with a guy who runs, for a keyboard a small line that says which key
+	huss = Round.new("Dash", "HUSS", gui, true)
 	dash = huss.button
 	dash.AnchorPoint = Vector2.new(1, 1)
-	local key = Ui.box("Key", UDim2.fromScale(0.14, 0.14), UDim2.fromOffset(52, 52), Vector2.new(0.5, 0.5), Ui.White, dash, 12)
-	key.ZIndex = 3
-	Ui.text("Words", "Q", UDim2.new(), UDim2.fromScale(1, 1), 38, key).ZIndex = 4
+	local many = Ui.box("Left", UDim2.fromScale(0.84, 0.16), UDim2.fromOffset(66, 50), Vector2.new(0.5, 0.5), Ui.Red, dash, 14)
+	many.ZIndex = 3
+	left = Ui.text("Words", "x1", UDim2.new(), UDim2.fromScale(1, 1), 34, many) -- the husses you have left
+	left.ZIndex = 4
 	dash.Activated:Connect(Runner.dash)
+	tell = Ui.button("DashKey", "Press Q to Huss", UDim2.new(1, -20, 1, -128), UDim2.fromOffset(218, 36), Vector2.new(1, 1), Ui.Purple, gui, 18)
+	Ui.round(tell, 10)
+	tell.Visible = false
+	tell.Activated:Connect(Runner.dash)
 	sprint = Ui.button("Sprint", "SPRINT", UDim2.new(), UDim2.fromOffset(110, 110), Vector2.new(1, 1), Ui.Orange, gui, 22)
 	Ui.round(sprint, 55)
 	local thumb: InputObject? = nil
@@ -894,6 +901,7 @@ function Hud.start()
 		pace.Text = Hud.number(state.speedShown)
 		muscle.Text = Hud.number(Economy.might(state.strength))
 		friends.Text = `Friend Boost: +{math.floor(state.friendBoost * 100 + 0.5)}%`
+		lineUp()
 		income.Text = `+${Economy.rate(state.income)}/s`
 	end)
 	RunService.Heartbeat:Connect(function(dt)
@@ -918,10 +926,12 @@ function Hud.start()
 		if race.Visible then
 			speed.Text = `{Hud.number(Runner.speed * (state.speedShown / state.runSpeed))} speed`
 			local now = os.clock()
-			local left = Runner.hussUntil - now
-			huss.ring(if left > 0 then left / Runner.hussFor else 1)
-			dash.Visible = left > 0 or Runner.husses > 0 -- gone when they are used up, back in the next race
-			huss.words.Text = if left > 0 then string.format("%.1f", left) else `x{Runner.husses}`
+			local rest = Runner.hussUntil - now
+			huss.ring(if rest > 0 then rest / Runner.hussFor else 1)
+			local has = rest > 0 or Runner.husses > 0 -- gone when they are used up, back in the next race
+			dash.Visible, tell.Visible = has and touch, has and not touch
+			left.Text = if rest > 0 then string.format("%.1f", rest) else `x{Runner.husses}`
+			Ui.say(tell, if rest > 0 then string.format("HUSS!  %.1f", rest) else `Press Q to Huss  x{Runner.husses}`)
 			sprint.BackgroundColor3 = if now < Runner.sprintUntil then Ui.Green elseif now < Runner.sprintAt then Ui.Grey else Ui.Orange
 		end
 	end)
@@ -940,11 +950,10 @@ function Hud.start()
 			Ui.round(one, if touch then 55 else 10);
 			(one:FindFirstChild("Words") :: TextLabel).TextSize = if touch then 23 else 18
 		end
-		dash.Position = if touch then UDim2.new(1, -17, 1, -222) else UDim2.new(1, -20, 1, -128)
-		huss.scale.Scale = if touch then 0.68 else 0.74;
-		(dash:FindFirstChild("Key") :: Frame).Visible = not touch
-		sprint.Position = if touch then UDim2.new(1, -224, 1, -50) else UDim2.new(1, -170, 1, -128)
-		bat.Position = if touch then UDim2.new(1, -20, 1, -350) else UDim2.new(1, -170, 1, -170)
+		dash.Position = UDim2.new(1, -17, 1, -222)
+		huss.scale.Scale = 0.68
+		sprint.Position = if touch then UDim2.new(1, -224, 1, -50) else UDim2.new(1, -20, 1, -172)
+		bat.Position = if touch then UDim2.new(1, -20, 1, -350) else UDim2.new(1, -20, 1, -216)
 		Ui.say(bat, if touch then "BAT" else "[Click] BAT")
 		Ui.say(sprint, if touch then "SPRINT" else "[Shift] SPRINT")
 		sprint.Visible = race.Visible or touch

@@ -14,7 +14,7 @@ type Bit = { shape: string, size: Vector3, at: Vector3, color: Color3, turn: Vec
 
 local Acts = {}
 local LASTS = 1.9 -- seconds
-local HIDDEN = CFrame.new(0, -600, 0)
+local HIDDEN = CFrame.new(0, -60, 0) -- under the ground
 
 local function rgb(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
@@ -281,7 +281,7 @@ local WAYS: { [string]: (number, number, number, number) -> CFrame? } = {
 local function equip(rig: Rig.Rig, one: Act)
 	local size = rig.height / 5
 	for i = 1, MANY[one.way] do
-		local group = `leg_act{i}` -- anything that starts with leg stays where it is when the body moves
+		local group = `act{i}` -- these stay where they are when it moves
 		rig.joints[group] = Vector3.zero
 		for _, bit in Acts.Things[one.thing] do
 			local part = Instance.new("Part")
@@ -318,13 +318,16 @@ function Acts.pose(rig: Rig.Rig, kind: string, time: number): Rig.Pose
 		ready[rig] = true
 		equip(rig, one)
 	end
+	local up = 0 -- a hat that is thrown while jumping starts higher
 	if on then
-		local body, joint = pose.body, rig.joints.body or Vector3.zero
-		pose.body = CFrame.new(-joint) * MOVES[one.move](t, rig.height) * CFrame.new(joint) * body
+		local whole, middle = MOVES[one.move](t, rig.height), rig.height / 2
+		pose.whole = whole
+		up = if one.way == "rain" then 0 else (whole * Vector3.new(0, middle, 0)).Y - middle
 	end
 	if ready[rig] then
 		for i = 1, MANY[one.way] do
-			pose[`leg_act{i}`] = (if on then WAYS[one.way](t, i - 1, rig.height, 0) else nil) or HIDDEN
+			local at = if on then WAYS[one.way](t, i - 1, rig.height, 0) else nil
+			pose[`act{i}`] = if at then CFrame.new(0, up, 0) * at else HIDDEN
 		end
 	end
 	return pose

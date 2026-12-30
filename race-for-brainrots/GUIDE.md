@@ -1,6 +1,6 @@
 # Huss Valley for Brainrots: guide by stage
 
-Everything below is already in `huss-for-brainrots-17.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
+Everything below is already in `huss-for-brainrots-18.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
 
 **Before you start:** open the file in Roblox Studio and press **Play**. In Studio only, a purple **TEST** button at the top right gives money, levels, brainrots, a rebirth, +200 m in a race, "5 seconds left", the next disaster, a rare spawn or a special race next, a free Huss Pack, or the next huss sound. Under it stands which file you have open, such as FILE 16.
 
@@ -14,7 +14,7 @@ They are already inside. You imported them once, and this file uses the numbers 
 | --- | --- |
 | ServerScriptService > Server (Script) | The rules. Everything that counts happens here. 26 ModuleScripts inside |
 | ReplicatedStorage > Shared (Folder) | Numbers, brainrots, valleys, looks. 24 ModuleScripts |
-| StarterPlayer > StarterPlayerScripts > Client (LocalScript) | What a player sees and hears. 41 ModuleScripts inside |
+| StarterPlayer > StarterPlayerScripts > Client (LocalScript) | What a player sees and hears. 42 ModuleScripts inside |
 | ReplicatedFirst > Loading (LocalScript) | The loading screen |
 | ReplicatedStorage > Remotes (Folder) | Ask, State, Note, Race, Trade, Snap: how screens and server talk |
 | Workspace > Map | The plaza, entrance, shops, leaderboards and track |
@@ -148,6 +148,8 @@ The 4 bases are built when the game starts, in Workspace > Bases, so you only se
 
 ## Stage 8: screen and animations
 - **Scripts:** Client > Hud, Panels, Ui, Rig, Displays, Sounds.
+- **Animations:** every brainrot does its own little act every few seconds, in bases and in races. They are in Client > Acts: `List` says who does what, `Things` what flies.
+- **HUSS button:** on phones it is a round button with a little guy running, on computers a small "Press Q to Huss" (Client > Round and Hud).
 - **Test:** press every button. The **gear** next to Roblox's chat button opens the settings: sound, and **Slow Mode**, which makes you walk at a normal speed around the bases. **Friend Boost** at the bottom left is 10% more money for every Roblox friend in your server, up to 50% (Server > Party). In Studio's Device Emulator, pick a phone: there's a SPRINT button, a HUSS button and a button to hold for picking up.
 
 - **Shop, Rebirth and Trade** have the look of your picture. The names, prices, pictures and colors of shop items are in Shared > Items.

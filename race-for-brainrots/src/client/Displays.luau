@@ -13,6 +13,7 @@ local Economy = require(Shared:WaitForChild("Economy"))
 local Looks = require(Shared:WaitForChild("Looks"))
 local Storms = require(Shared:WaitForChild("Storms"))
 local Rig = require(script.Parent.Rig)
+local Acts = require(script.Parent.Acts)
 local Hud = require(script.Parent.Hud)
 local Sounds = require(script.Parent.Sounds)
 local State = require(script.Parent.State)
@@ -397,7 +398,7 @@ function Displays.start()
 			local far = (one.at.Position - from).Magnitude
 			Rig.outline(one.rig, far)
 			if far < MOVING then
-				Rig.pose(one.rig, one.at, Rig.idle(time + one.seed))
+				Rig.pose(one.rig, one.at, Acts.pose(one.rig, one.kind, time + one.seed))
 			end
 		end
 		for i, keeper in keepers do

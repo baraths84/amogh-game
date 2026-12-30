@@ -95,6 +95,10 @@ end
 -- Puts it at root, standing on root's position and facing where root looks
 function Rig.pose(rig: Rig, root: CFrame, pose: Pose)
 	root *= CFrame.new(0, LIFT, 0)
+	local ground = root
+	if pose.whole then -- everything it is moves, shoes too, but not the things it throws
+		root *= pose.whole
+	end
 	local frames: { [string]: CFrame } = {}
 	local body = pose.body
 	local base = root
@@ -106,7 +110,7 @@ function Rig.pose(rig: Rig, root: CFrame, pose: Pose)
 		local frame = frames[group]
 		if not frame then
 			local turn, joint = pose[group], rig.joints[group]
-			local from = if group == "root" or string.sub(group, 1, 3) == "leg" then root else base
+			local from = if string.sub(group, 1, 3) == "act" then ground elseif group == "root" or string.sub(group, 1, 3) == "leg" then root else base
 			frame = if turn and joint and group ~= "body" then from * CFrame.new(joint) * turn * CFrame.new(-joint) else from
 			frames[group] = frame
 		end
