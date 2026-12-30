@@ -226,7 +226,7 @@ for _, trying in { true, false } do
 	w.run(C.LineUpSeconds + C.CountdownSeconds + 5, function() if not g.jumpAt then return "stop" end legs = slow.Character.Humanoid legs.WalkSpeed = 20 legs.MoveDirection = if clock + 1000000 > g.start then Vector3.new(0, 0, -1) else Vector3.zero end, feet, slow.Character.Humanoid)
 	check("after a few seconds of running everyone is far away", g.jumpAt == nil and -feet.Position.Z > 4900 and g.bots[1].d > 4900)
 	check("a far valley with something Fantastic", g.glance and g.guard.d > 4000)
-	check("with the huss button (Q)", g.husses > 0 and w.screen("Runner").husses == g.husses and zgui().Dash.Visible)
+	check("with the huss button (Q)", g.husses > 0 and w.screen("Runner").husses == g.husses and (w.join and w.service("Players"):GetPlayers()[1]).PlayerGui.Game.Dash.Visible)
 	for _, one in g.pickups do if one.mine then mine = one end end
 	check("and it is Fantastic", w.shared("Brainrots").ById[mine.kind].rarity == "Fantastic")
 	local t1, closest = clock, 999

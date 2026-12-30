@@ -35,6 +35,10 @@ local CARDS = { { 277, 166, 86, 116 }, { 367, 152, 98, 130 }, { 470, 140, 109, 1
 local EggShop = {}
 
 local function shade(what: Instance, colors: ColorSequence, turn: number)
+	local old = what:FindFirstChildOfClass("UIGradient") -- only one of them counts
+	if old then
+		old:Destroy()
+	end
 	local new = Instance.new("UIGradient")
 	new.Color, new.Rotation = colors, turn
 	new.Parent = what
@@ -98,10 +102,6 @@ function EggShop.start()
 	end
 	frame.Size = UDim2.fromOffset(WIDE, TALL)
 	frame.BackgroundColor3 = Ui.White
-	local own = frame:FindFirstChildOfClass("UIGradient")
-	if own then
-		own:Destroy()
-	end
 	shade(frame, ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(16, 20, 122)), ColorSequenceKeypoint.new(0.55, Color3.fromRGB(38, 40, 214)), ColorSequenceKeypoint.new(1, Color3.fromRGB(140, 44, 240)) }), 90)
 	local close = frame:FindFirstChild("Close") :: TextButton
 	close.ZIndex = 6
@@ -131,12 +131,12 @@ function EggShop.start()
 			card.BackgroundColor3 = Ui.White
 			shade(card, RAINBOW, 35)
 		end
-		local _, rig = Ui.model(one.id, UDim2.fromScale(0.02, 0.08), UDim2.fromScale(0.96, 0.84), card, false, at[3] / at[4])
+		local _, rig = Ui.model(one.id, UDim2.fromScale(-0.13, -0.04), UDim2.fromScale(1.26, 1.06), card, false, at[3] / at[4])
 		table.insert(views, rig)
 		local best = Ui.box("Best", UDim2.new(0.5, 0, 0, 2), UDim2.new(1, -8, 0, 20 + i * 1.6), MIDDLE, Color3.fromRGB(38, 36, 48), card, 9);
 		(best:FindFirstChildOfClass("UIStroke") :: UIStroke):Destroy()
-		Ui.icon("cash1", UDim2.new(0, 3, 0.5, -10), UDim2.fromOffset(20, 20), best)
-		Ui.fit(Ui.text("Words", `Best +{math.floor((Eggs.Best - 1) * 100 + 0.5)}%`, UDim2.fromOffset(24, 0), UDim2.new(1, -28, 1, 0), 11 + i, best), 11 + i)
+		Ui.icon("cash1", UDim2.new(0, 2, 0.5, -9), UDim2.fromOffset(18, 18), best)
+		Ui.fit(Ui.text("Words", `Best +{math.floor((Eggs.Best - 1) * 100 + 0.5)}%`, UDim2.fromOffset(if i == 1 then 20 else 24, 0), UDim2.new(1, if i == 1 then -20 else -27, 1, 0), 9 + i, best), 9 + i)
 		local chance = Ui.text("Chance", `{one.chance}%`, UDim2.new(0, 0, 1, -40), UDim2.new(1, -7, 0, 38), 25 + i, card)
 		chance.TextXAlignment = Enum.TextXAlignment.Right
 		if i >= 5 then
@@ -153,6 +153,7 @@ function EggShop.start()
 	for i, one in Eggs.List do
 		local name = Ui.text(one.id, `{one.name} ({one.rarity})`, UDim2.fromOffset(20, 8 + i * 32), UDim2.fromOffset(380, 30), 20, list, Brainrots.RarityById[one.rarity].color)
 		name.TextXAlignment = Enum.TextXAlignment.Left
+		Ui.fit(name, 20)
 		Ui.text("Chance", `{one.chance}%`, UDim2.fromOffset(410, 8 + i * 32), UDim2.fromOffset(84, 30), 22, list)
 	end
 	Ui.fit(Ui.text("Rule", "Each earns 10% more than your best other brainrot. They can't be traded.", UDim2.fromOffset(12, 236), UDim2.new(1, -24, 0, 28), 16, list), 16)

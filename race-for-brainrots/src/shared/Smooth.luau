@@ -9,6 +9,7 @@ local Brainrots = require(script.Parent:WaitForChild("Brainrots"))
 
 local Smooth = {}
 local FOLDER, MARK = "SmoothBrainrots", "BR_"
+local INSIDE = "SmoothFiles" -- the ones that came with this file. Another name, so no screen takes them too early.
 local FORWARD = 1 -- pack.py moved every model this much forward
 local GAP, ROW = 8, 10 -- together.py puts them in rows of ten, this far apart
 local models: { [string]: MeshPart } = {}
@@ -47,7 +48,7 @@ end
 function Smooth.gather(places: { Instance }): number
 	local folder = Instance.new("Folder")
 	folder.Name = FOLDER
-	local count, old = 0, ReplicatedStorage:FindFirstChild(FOLDER)
+	local count, old = 0, ReplicatedStorage:FindFirstChild(INSIDE)
 	for _, place in if old then { old :: Instance, table.unpack(places) } else places do
 		for _, top in place:GetChildren() do
 			local inside = top:GetDescendants()

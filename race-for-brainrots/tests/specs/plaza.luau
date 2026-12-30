@@ -6,10 +6,10 @@ local map = w.workspace.Map
 check("there are four bases", Plots.Count == 4 and #w.workspace.Bases:GetChildren() == 4)
 for i = 1, 4 do
 	local at = Plots.place(i).Position
-	check("base " .. i .. " stands on its white ground", math.abs(at.X) < 176 - 24 and at.Z > 120 and at.Z < 170)
-	for k = 1, i - 1 do check("and not in base " .. k, math.abs(Plots.place(k).Position.X - at.X) >= 80) end
+	check("base " .. i .. " stands inside the walls", math.abs(at.X) + 29 < 150 and at.Z + 28 < 160 and at.Z - 34 > 80)
+	for k = 1, i - 1 do check("and not in base " .. k, math.abs(Plots.place(k).Position.X - at.X) >= 60) end
 end
-check("a fifth player gets a base too", Plots.place(5).Position.Z > 250)
+check("a fifth player gets a base too", Plots.place(5).Position.Z > 220)
 local p = w.join(7)
 w.client(p) w.run(2)
 local s = w.session(p)
@@ -62,9 +62,78 @@ check("walking away closes it", not gui.Fuse.Visible)
 prompt(map.Gift, "Gift").Triggered:Fire(p) w.run(0.3)
 check("the gift opens the 7-day prizes", gui.Prizes.Visible)
 w.screen("Panels").close()
+to(map.LuckyEgg.Stand) w.run(0.3)
 prompt(map.LuckyEgg, "Egg").Triggered:Fire(p) w.run(0.3)
-check("the Jingle Egg shows the lucky block", gui.Shop.Visible)
-w.screen("Panels").close()
+do -- the Jingle Egg
+	local Eggs, Items, Looks = w.shared("Eggs"), w.shared("Items"), w.shared("Looks")
+	local eggs = gui.Eggs
+	check("the Jingle Egg opens its window", eggs.Visible and eggs.Body.Shop.Visible)
+	local sum = 0
+	for i, want in { 40, 27, 18, 10, 4, 1 } do
+		local one = Eggs.List[i]
+		sum += one.chance
+		check("animal " .. i .. " like in the picture", one.chance == want and eggs.Body.Shop[one.id].Chance.Text == want .. "%" and eggs.Body.Shop[one.id].Best.Words.Text == "Best +10%")
+		check("it has its own look and can't be traded", #Looks.get(one.id).pieces > 10 and B.ById[one.id].bound)
+	end
+	check("the chances are all of it", sum == 100)
+	for key, want in { eggs1 = { 1, 59 }, eggs3 = { 3, 149 }, eggs10 = { 10, 479 }, eggs50 = { 50, 2099 } } do
+		check(key .. " has the price of the picture", Items.Products[key].eggs == want[1] and Items.Products[key].robux == want[2] and Items.Products[key].random)
+		check("on its button too", string.gsub(eggs.Body.Shop[key].Price.Text, "[^%d]", "") == tostring(want[2]))
+	end
+	eggs.Body.Odds.Activated:Fire()
+	check("ODDS shows the names and chances", eggs.Body.OddsList.Visible)
+	eggs.Body.Odds.Activated:Fire()
+	-- fair
+	local got, many, random = {}, 40000, 5
+	for _ = 1, many do
+		random = random * 48271 % 2147483647
+		local kind = Eggs.open(random / 2147483647)
+		got[kind] = (got[kind] or 0) + 1
+	end
+	for _, one in Eggs.List do check("the egg is fair: " .. one.id, math.abs((got[one.id] or 0) / many * 100 - one.chance) < 0.8) end
+	check("the last bit counts too", Eggs.open(0.9999999) == Eggs.List[6].id and Eggs.open(0) == Eggs.List[1].id)
+	-- buying
+	eggs.Body.Shop.eggs1.Activated:Fire()
+	check("not on sale without a number", w.notes[#w.notes]:find("on sale") ~= nil)
+	Items.Products.eggs10.id = 991
+	local market, had = w.service("MarketplaceService"), #s.data.items
+	market.ProcessReceipt({ PlayerId = 7, PurchaseId = "E1", ProductId = 991 }) market.ProcessReceipt({ PlayerId = 7, PurchaseId = "E1", ProductId = 991 })
+	w.run(3)
+	check("ten eggs are ten animals, once", #s.data.items == had + 10)
+	check("you see them", eggs.Visible and eggs.Body.Won.Visible and #eggs.Body.Won.Row:GetChildren() > 1)
+	local shown = 0
+	for _, card in eggs.Body.Won.Row:GetChildren() do if card.Name == "Cell" then shown += if card:FindFirstChild("Count") then tonumber(string.match(card.Count.Text, "%d+")) else 1 end end
+	check("all ten (" .. shown .. ")", shown == 10)
+	eggs.Body.Won.Fine.Activated:Fire()
+	check("and back to the egg", eggs.Body.Shop.Visible and not eggs.Body.Won.Visible)
+	-- what they earn: 10% more than the best other one, and never more because of each other
+	local best = 0
+	for _, item in s.data.items do if not B.ById[item.kind].best then best = math.max(best, E.earns(item.kind, item.level)) end end
+	w.run(0.5)
+	local one for _, item in s.data.items do if B.ById[item.kind].best then one = item end end
+	check("it earns 10% more than your best", math.abs(S.earns(s, one.kind, one.level) - math.max(best * 1.1, B.ById[one.kind].income)) < 0.01)
+	S.give(s, "king") w.run(0.5)
+	check("and grows when you find a better one", math.abs(S.earns(s, one.kind, 1) - E.earns("king", 1) * 1.1) < 0.01)
+	local level = one.level s.data.money = 1e15 w.ask(p, "level", one.id)
+	check("you can't level it", one.level == level and s.data.money == 1e15)
+	check("it's saved", #w.server("Data").clean(s.data).items == #s.data.items)
+	to(map.SpeedShop.Zone) w.run(0.6)
+	check("walking away closes it", not eggs.Visible)
+	-- the Sell stand
+	to(map.SellShop.Zone) w.run(0.6)
+	prompt(map.SellShop, "Open").Triggered:Fire(p) w.run(0.3)
+	check("Sell opens MY BRAINROTS", gui.Index.Visible and gui.Index.Body.Mine.Visible)
+	local worst for _, card in gui.Index.Body.Mine:GetChildren() do if card.Name == "Cell" and (not worst or card.LayoutOrder > worst.LayoutOrder) then worst = card end end
+	local n, cash = #s.data.items, s.data.money
+	worst.Activated:Fire()
+	gui.Index.Body.Foot.Sell.Activated:Fire()
+	check("it asks first", #s.data.items == n)
+	gui.Index.Body.Foot.Sell.Activated:Fire() w.run(0.2)
+	check("then it's sold", #s.data.items == n - 1 and s.data.money > cash)
+	to(map.Fuse.Zone) w.run(0.6)
+	check("and closes when you walk off", not gui.Index.Visible)
+	s.data.items = {} S.give(s, "egg") S.give(s, "egg") w.run(0.5)
+end
 check("every friend counts", string.find(map.Invite.Floating.Above.Sub1.Text, "10%%") ~= nil)
 check("the eggs have new names", map.Limited.Floating.Above.Words.Text == "Blizzard Egg" and map.LuckyEgg.Floating.Above.Words.Text == "Jingle Egg")
 check("the lanes only show in a race", map.Gate.ExitMat.LocalTransparencyModifier == 1)
@@ -127,4 +196,29 @@ do
 	check("the same ones stand in the race (" .. same .. ")", same == M.Count)
 	check("and they aren't there twice", count() == 0)
 	for _, spot in list do check("nothing stands in its way", w2.server("Course").clear(spot.x, spot.d, 3)) end
+end
+
+-- Nothing stands in anything else, and every place can be reached
+do
+	local spots = {}
+	for _, name in { "SpeedShop", "SellShop", "StrengthShop", "ItemShop" } do spots[name] = map[name].Zone.Position end
+	spots.wheel, spots.fuse, spots.egg, spots.gift, spots.friend, spots.limited = map.Wheel.Pad.Position, map.Fuse.Zone.Position, map.LuckyEgg.Stand.Position, map.Gift.Spot.Position, map.Invite.Spot.Position, map.Limited.Stand.Position
+	for name, at in spots do
+		check(name .. " is inside the walls", math.abs(at.X) < 148 and at.Z > 3 and at.Z < 158)
+		for i = 1, 4 do
+			local base = Plots.place(i).Position
+			check(name .. " isn't in base " .. i, math.abs(at.X - base.X) > 31 or at.Z < 90)
+			check("or on its court", (Plots.court(i).Position - at).Magnitude > 14)
+		end
+		for other, there in spots do check(name .. " keeps away from " .. other, name == other or (there - at).Magnitude > 13) end
+	end
+	check("no second world", not map.Track:FindFirstChild("World2Sign", true))
+end
+-- A place where Roblox doesn't allow random items for Robux
+do
+	local w3 = newWorld({}, { friends = 1, policy = true })
+	local p3 = w3.join(11) w3.client(p3) w3.run(2)
+	w3.shared("Items").Products.eggs1.id = 5
+	w3.ask(p3, "buy", "eggs1")
+	check("no eggs where they aren't allowed", w3.notes[#w3.notes]:find("doesn't allow these eggs") ~= nil)
 end

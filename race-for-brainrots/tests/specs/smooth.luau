@@ -84,3 +84,24 @@ for _, turn in { 0, math.pi } do
 	for _, one in folder2:GetChildren() do right += if one:GetAttribute("Backwards") == (turn ~= 0) then 1 else 0 end
 	check("and it knows which way each one looks (" .. right .. ")", right == 100)
 end
+
+-- The file itself has them all inside
+do
+	local w3 = newWorld({}, { friends = 1, before = function(_, game)
+		local ready = Instance.new("Folder", "SmoothFiles")
+		for id, shape in w.shared("Shapes") do
+			local mesh = Instance.new("MeshPart", "BR_" .. id)
+			mesh.Size = shape.size
+			mesh:SetAttribute("Backwards", true)
+			mesh.Parent = ready
+		end
+		ready.Parent = game:GetService("ReplicatedStorage")
+	end })
+	local p3 = w3.join(7) w3.client(p3) w3.run(2)
+	local folder3 = w3.service("ReplicatedStorage"):FindFirstChild("SmoothBrainrots")
+	check("all 100 are there without an import", #folder3:GetChildren() == 100 and folder3.frog:GetAttribute("Backwards") == true)
+	check("the ones they came from are gone", not w3.service("ReplicatedStorage"):FindFirstChild("SmoothFiles"))
+	check("and used", #w3.shared("Looks").get("frog").pieces == 1 and w3.shared("Looks").get("frog").pieces[1].place.LookVector.Z < -0.99)
+	local pieces = w3.shared("Looks").get("duck").pieces
+	check("every one of them", #pieces == 1)
+end
