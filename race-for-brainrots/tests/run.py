@@ -12,8 +12,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SKIP = ("Scenery", "Ground", "Arches", "Plaza", "Rail", "Post")
 KINDS = ("Folder", "Model", "Part", "SurfaceGui")
-out = [(ROOT / "tests/mock.luau").read_text(), "local SOURCES, MAP = {}, nil",
-       "local NumberRange, NumberSequence, ColorSequence, TweenInfo = pass, pass, pass, pass"]
+out = [(ROOT / "tests/api.luau").read_text(), (ROOT / "tests/mock.luau").read_text(), "local SOURCES, MAP = {}, nil",
+       "local NumberRange, TweenInfo = pass, pass",
+       'local NumberSequence, ColorSequence = sequence("NumberSequence", function() return false end), sequence("ColorSequence", function(v) return getmetatable(v) == color end)']
 for path in sorted((ROOT / "src").rglob("*.luau")):
     name = f"{path.parent.name}/{path.name.split('.')[0]}"
     source = re.sub(r"^export type", "type", path.read_text(), flags=re.M)

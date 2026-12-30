@@ -49,11 +49,13 @@ end
 -- From top to bottom: a light line, the color getting darker, and a dark lip. Each has a hard edge.
 local function paint(what: GuiObject, tall: number, light: Color3, top: Color3, low: Color3, lip: Color3, lightPixels: number, lipPixels: number)
 	local fade = what:FindFirstChildOfClass("UIGradient") or Instance.new("UIGradient")
-	local a, b = lightPixels / tall, 1 - lipPixels / tall
+	-- Roblox refuses colors that aren't in order from 0 to 1, so there is always room for the hard edges
+	local a = math.clamp(lightPixels / tall, 0, 0.9)
+	local b = math.clamp(1 - lipPixels / tall, a + 0.002, 0.998)
 	what.BackgroundColor3 = WHITE
 	fade.Color = ColorSequence.new({
 		ColorSequenceKeypoint.new(0, light), ColorSequenceKeypoint.new(a, light), ColorSequenceKeypoint.new(a + 0.002, top),
-		ColorSequenceKeypoint.new(b, low), ColorSequenceKeypoint.new(b + 0.002, lip), ColorSequenceKeypoint.new(1, lip),
+		ColorSequenceKeypoint.new(b, low), ColorSequenceKeypoint.new(math.min(b + 0.002, 1), lip), ColorSequenceKeypoint.new(1, lip),
 	})
 	fade.Rotation = 90
 	fade.Parent = what
@@ -170,7 +172,7 @@ function Front.dress(frame: Frame, title: string, icon: string, close: TextButto
 	Ui.round(frame, 16);
 	(frame:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = INK;
 	(frame:FindFirstChildOfClass("UIStroke") :: UIStroke).Thickness = 3
-	paint(frame, tall, sand, sand, low, low, 90, 1)
+	paint(frame, tall, sand, sand, low, low, 90, 2)
 	-- The red bar. It goes on under the sand, so that only its upper corners are round.
 	local top = Ui.group("Top", at(0, 0), at(wide, 90), Vector2.zero, frame)
 	top.BackgroundTransparency, top.BackgroundColor3 = 0, WHITE

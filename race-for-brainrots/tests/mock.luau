@@ -44,6 +44,21 @@ local function advance(seconds)
 end
 local os = { clock = function() return clock end, time = function() return math.floor(clock) + 1000000 end, date = os.date }
 
+-- Roblox refuses a sequence that doesn't go from exactly 0 to exactly 1 in order, or has over 20 points
+local seq = {}
+local function sequence(name, one)
+	return { new = function(first, last)
+		local points = first
+		if type(first) ~= "table" or getmetatable(first) or one(first) then points = { { 0, first }, { 1, if last == nil then first else last } } end
+		if #points < 2 or #points > 20 then error(`{name}: needs 2 to 20 keypoints, not {#points}`) end
+		if points[1][1] ~= 0 or math.abs(points[#points][1] - 1) > 1e-6 then error(`{name} must start at 0 and end at 1`) end
+		for i, point in points do
+			if not (point[1] == point[1]) or (i > 1 and point[1] < points[i - 1][1]) then error(`{name}: all keypoints must be ordered by time`) end
+			if point[2] == nil then error(`{name}: a keypoint has no value`) end
+		end
+		return setmetatable({ kind = name, points = points, table.unpack(if type(first) == "table" and not getmetatable(first) then { first } else { first, last }) }, seq)
+	end }
+end
 local NumberSequenceKeypoint = { new = function(...) return { ... } end }
 local Vector3 = {}
 local v3 = {}
@@ -157,7 +172,11 @@ function Color3.fromHSV(h, s, v) return Color3.new(h, s, v) end
 function Color3.fromRGB(r, g, b) return Color3.new(r / 255, g / 255, b / 255) end
 local pass = { new = function(...) return { ... } end }
 local Enum = setmetatable({}, { __index = function(_, group)
-	return setmetatable({}, { __index = function(_, item) return group .. "." .. item end })
+	if not ENUMS[group] then error(`Roblox has no Enum.{group}`) end
+	return setmetatable({}, { __index = function(_, item)
+		if not ENUMS[group][item] and item ~= "Unknown" then error(`Roblox has no Enum.{group}.{item}`) end
+		return group .. "." .. item
+	end })
 end })
 
 local Font, ColorSequenceKeypoint = pass, { new = function(at, color) return { at, color } end }
@@ -192,6 +211,35 @@ local RaycastParams = { new = function() return {} end }
 local PARTS = { Part = true, SpawnLocation = true, WedgePart = true, MeshPart = true }
 local methods = {}
 local meta = {}
+-- What Roblox knows about a class, from api.luau. nil if it has no such member.
+local function member(class, key)
+	while class and API[class] do
+		local one = API[class].has[key]
+		if one then return one end
+		class = API[class].up
+	end
+	return nil
+end
+local OURS = { source = true, state = true, stops = true, plays = true, localPlayer = true, kicked = true, zero = true, ClassName = true, Name = true, Parent = true }
+local KINDS = { number = "number", boolean = "boolean", string = "string", Vector3 = v3, Vector2 = v2, UDim2 = ud, Color3 = color, CFrame = cf, ColorSequence = "ColorSequence", NumberSequence = "NumberSequence" }
+local function verify(class, key, value)
+	if OURS[key] or not API[class] then return end
+	local kind = member(class, key)
+	if not kind then error(`{key} is not a valid member of {class}`, 3) end
+	local want = KINDS[kind]
+	local fine = true
+	if want == nil then
+		local group = string.match(kind, "^Enum(%w+)$")
+		if group and ENUMS[group] then fine = type(value) == "string" and string.sub(value, 1, #group + 1) == group .. "." end
+	elseif want == "ColorSequence" or want == "NumberSequence" then
+		fine = type(value) == "table" and value.kind == want
+	elseif type(want) == "string" then
+		fine = type(value) == want and value == value or (want == "string" and type(value) == "number")
+	else
+		fine = getmetatable(value) == want
+	end
+	if not fine then error(`{class}.{key} needs a {kind}, not {type(value)} {tostring(value)}`, 3) end
+end
 local Instance = {}
 local SCREEN = { size = Vector2.new(1280, 720) }
 function Instance.new(class, name)
@@ -212,9 +260,14 @@ meta.__index = function(self, key)
 		self.events[key] = self.events[key] or Signal()
 		return self.events[key]
 	end
-	return methods.FindFirstChild(self, key)
+	local kid = methods.FindFirstChild(self, key)
+	if kid == nil and not OURS[key] and API[props.ClassName] and not member(props.ClassName, key) then
+		error(`{key} is not a valid member of {props.ClassName} "{props.Name}"`, 2)
+	end
+	return kid
 end
 meta.__newindex = function(self, key, value)
+	verify(self.props.ClassName, key, value)
 	if key == "TextWrapped" and value == false then self.props.TextScaled = false end -- as in real Studio
 	if key == "WorldPosition" and type(value) ~= "table" then error("bad WorldPosition") end
 	if key == "Parent" then

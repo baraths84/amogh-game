@@ -29,7 +29,7 @@ local function newWorld(records, options)
 		if options.unfiltered then error("filter down") end
 		return { GetNonChatStringForBroadcastAsync = function() return (string.gsub(words, "badword", "#######")) end }
 	end
-	game.CreatorId, game.CreatorType = options.creator or 0, "User"
+	game.CreatorId, game.CreatorType = options.creator or 0, Enum.CreatorType.User
 	function methods:GetPlayers() return self:GetChildren() end
 	function methods:GetOrderedDataStore(key)
 		records[key] = records[key] or {}
@@ -146,6 +146,7 @@ local function newWorld(records, options)
 			part.Parent = character
 		end
 		local humanoid = Instance.new("Humanoid")
+		humanoid.JumpHeight, humanoid.JumpPower = 7.2, 50
 		humanoid.MoveDirection, humanoid.WalkSpeed, humanoid.Parent = Vector3.zero, 16, character
 		player.Character = character
 		character.Parent = workspace

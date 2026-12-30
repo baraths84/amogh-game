@@ -108,7 +108,7 @@ r.carry = { "king", "egg" }
 r.seconds = 0
 w.run(1)
 local card = gui:FindFirstChild("Results")
-check("the results show what you're closest to", card ~= nil and card.Next.What.Text ~= "" and string.find(card.Next.Detail and card.Next.Detail.Text or card.Next.Bar.Detail.Text, "/") ~= nil)
+check("the results show what you're closest to", card ~= nil and card.Next.What.Text ~= "" and string.find((card.Next:FindFirstChild("Detail") or card.Next.Bar.Detail).Text, "/") ~= nil)
 local G = w.shared("Goals")
 check("slow: the next valley", string.find(G.next({ speedShown = 24, money = 0, rebirths = 0 }).words, "Desert") ~= nil)
 check("rich: a rebirth", G.next({ speedShown = 24, money = 1e30, rebirths = 0 }).words == "You can rebirth now!")
