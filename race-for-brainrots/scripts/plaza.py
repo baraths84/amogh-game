@@ -6,7 +6,9 @@ Seen from above: the race is at z = 0 and goes toward -Z. The four bases stand a
 src/shared/Plots.luau has the same SIDE and BACK.
 """
 import math
+import pathlib
 import random
+import re
 
 from shapes import FONT, folder, hexed, oval, part, post, text_face, turned
 
@@ -16,6 +18,7 @@ SNOW, WHITE, ICE = "E6F2F8", "F0F9FD", "9DECFC"
 WOOD, WOOD_DARK, GRASS = "A98A54", "7B6038", "58D63C"
 RED, LEAF, LEAF_DARK, YELLOW, BLUE = "D8283A", "35A83C", "238A31", "F6D73A", "2C63E0"
 R = random.Random(16)
+NAME = re.search(r'GameName = "([^"]+)"', (pathlib.Path(__file__).parent.parent / "src/shared/Config.luau").read_text()).group(1)
 
 
 def facing(items, x, z, yaw):
@@ -419,7 +422,7 @@ def plaza():
         rain = [(0, "58F0A0"), (0.2, "4DA8FF"), (0.42, "6A4DFF"), (0.6, "F04CE0"), (0.76, "FF7A3C"), (1, "8DF25A")]
         grad = {"name": "Rainbow", "className": "UIGradient", "properties": {"Color": {"ColorSequence": {"keypoints": [{"time": t, "color": hexed(c)} for t, c in rain]}}}}
         return {"name": name, "className": "SurfaceGui", "properties": {"Face": side, "SizingMode": "PixelsPerStud", "PixelsPerStud": 16, "LightInfluence": 0},
-                "children": [label("Words", "", 0.55, 0.36), label("Name", "HUSS FOR BRAINROTS", 0.08, 0.44, [grad])]}
+                "children": [label("Words", "", 0.55, 0.36), label("Name", NAME, 0.08, 0.44, [grad])]}
 
     out.append(part("EventBoard", (0, 45, -1), (74, 25, 4.4), WOOD, clear=1, shadow=False, children=[face("Back", "Sign"), face("Front", "Behind")]))
     out.append(part("WeekBoard", (2, 65, -1), (33, 9, 3.8), WOOD, clear=1, shadow=False, children=[text_face("", "Back", scale=26)]))

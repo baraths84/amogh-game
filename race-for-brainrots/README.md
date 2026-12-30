@@ -1,4 +1,4 @@
-# Huss for BrainRots
+# Huss Valley for Brainrots
 
 A Roblox game. See [GUIDE.md](GUIDE.md) for what every part does and how to publish it.
 

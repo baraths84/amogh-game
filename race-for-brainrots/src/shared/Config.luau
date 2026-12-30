@@ -1,6 +1,7 @@
 --!strict
 -- Every number that decides how the game plays. Change them here, nowhere else.
 local Config = {
+	GameName = "HUSS VALLEY FOR BRAINROTS", -- on the sign over the way out (scripts/plaza.py reads it from here)
 	-- The race
 	PageBonus = 0.02, -- more money for every valley whose brainrots you found all of, forever
 	AtHome = 0.7, -- how often a brainrot you find is one that lives in that valley

@@ -1,4 +1,4 @@
-# Huss for BrainRots: guide by stage
+# Huss Valley for Brainrots: guide by stage
 
 Everything below is already in `huss-for-brainrots-16.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
 
