@@ -41,6 +41,7 @@ export type Save = {
 	tips: { [string]: boolean }, -- hints already shown
 	seen: number, -- when they last played
 	receipts: { [string]: number },
+	robux: number, -- spent in this game, for the leaderboard
 	boosts: { [string]: number }, -- seconds left of what was bought in the shop
 	trainer: number, -- 0 is not bought yet
 	huss: number, -- huss level
@@ -64,7 +65,7 @@ function Data.new(): Save
 	return {
 		money = 0, earned = 0, speed = 0, strength = 0, backpack = 0, rebirths = 0,
 		skins = { classic = true }, skin = "classic", trails = {}, trail = "", auras = {}, aura = "", gift = Config.GiftAfter, gamesPaid = { day = 0, times = 0 }, moreHuss = 0, peak = 0, stock = { day = 0, bought = {} },
-		best = 0, races = 0, wins = 0, nextId = 1, items = {}, holding = {}, found = {}, tips = {}, seen = 0, receipts = {},
+		best = 0, races = 0, wins = 0, nextId = 1, items = {}, holding = {}, found = {}, tips = {}, seen = 0, receipts = {}, robux = 0,
 		paid = { speed = 0, strength = 0 }, boosts = { juice = 0, bat = 0 }, helmets = 0,
 		trainer = 0, huss = 0, hussTrained = 0, egg = 1, prizeDay = 0, prizes = 0, games = {}, wheelDay = 0, spins = 0, blocks = {}, week = { id = 0, money = 0, home = 0 }, waiting = {},
 	}
@@ -97,6 +98,7 @@ function Data.clean(raw: any): Save
 	end
 	data.money = number(raw.money, MOST_MONEY)
 	data.earned = number(raw.earned, MOST_MONEY)
+	data.robux = math.floor(number(raw.robux, 1e9))
 	data.speed = math.floor(number(raw.speed, MOST_LEVELS))
 	data.strength = math.floor(number(raw.strength, MOST_LEVELS))
 	data.backpack = math.floor(number(raw.backpack, Config.Upgrades.backpack.max))

@@ -93,6 +93,7 @@ local function newWorld(records, options)
 			new.CFrame = CFrame.new(item.p[1], item.p[2], item.p[3], table.unpack(item.r))
 			new.Size = Vector3.new(item.s[1], item.s[2], item.s[3])
 		end
+		if item.t then new.Text = item.t end
 		for _, kid in item.k do place(kid, new) end
 		new.Parent = parent
 	end

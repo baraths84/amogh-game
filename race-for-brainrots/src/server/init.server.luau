@@ -16,6 +16,7 @@ local Boards = require(script.Boards)
 local Creator = require(script.Creator)
 local Sheets = require(script.Sheets)
 local Course = require(script.Course)
+local Fuse = require(script.Fuse)
 local Limited = require(script.Limited)
 local Party = require(script.Party)
 local Prizes = require(script.Prizes)
@@ -170,7 +171,8 @@ local ACTIONS: { [string]: (Sessions.Session, any, any) -> () } = {
 		if (where == "SpeedShop" or where == "StrengthShop" or where == "ItemShop") and not session.race and not Trades.busy(session.player) then
 			local pad = ((Workspace :: any).Map[where].Zone :: BasePart).Position
 			local at = Vector3.new(pad.X, 3.8, pad.Z)
-			send(session.player, CFrame.lookAt(at, at - Vector3.zAxis))
+			local keeper = ((Workspace :: any).Map[where].Keeper :: BasePart).Position
+			send(session.player, CFrame.lookAt(at, Vector3.new(keeper.X, 3.8, keeper.Z)))
 		end
 	end,
 	hold = Race.hold,
@@ -196,6 +198,8 @@ local ACTIONS: { [string]: (Sessions.Session, any, any) -> () } = {
 		end
 	end,
 	trainer = Trainer.buy,
+	double = Trainer.double,
+	fuse = Fuse.fuse,
 	hatch = function(session) -- the big egg of the first visit. Everyone has one, once.
 		if session.data.egg == 1 and not session.race then
 			session.data.egg = 2

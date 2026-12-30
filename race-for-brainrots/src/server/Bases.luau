@@ -160,6 +160,24 @@ local function buildStairs(model: Model, frame: CFrame, floor: number, floors: n
 	part(model, frame, "StairPost", Vector3.new(edge - 2.6, (from + Plots.FloorHeight) / 2, landing + 3), Vector3.new(1.4, from + Plots.FloorHeight - 1, 1.4), style.wall, true)
 end
 
+-- Everything extra on a base
+local function decorate(model: Model, frame: CFrame, pieces: { Skins.Piece })
+	for i, piece in pieces do
+		local new = part(model, frame, "Decor", Vector3.zero, piece.size * (1 + i % 7 * 0.002), piece.color, false)
+		if piece.shape == "Ball" then -- can be stretched
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType = Enum.MeshType.Sphere
+			mesh.Parent = new
+		elseif piece.shape == "Cylinder" then
+			new.Shape = Enum.PartType.Cylinder
+		end
+		new.CFrame = frame * piece.place
+		new.Material = (Enum.Material :: any)[piece.material]
+		new.Transparency = piece.clear
+		new.CanQuery = false
+	end
+end
+
 function Bases.build(session: Sessions.Session)
 	local data = session.data
 	local look = `{data.skin}/{data.rebirths}`
@@ -192,19 +210,9 @@ function Bases.build(session: Sessions.Session)
 		part(model, frame, "Hook", Vector3.new(side * 9, 15.2, -Plots.Depth / 2 - 2.2), Vector3.new(0.5, 1.6, 0.5), style.trim, false)
 	end
 	-- Everything that makes this look special
-	for i, piece in Skins.decor(data.skin, #open) do
-		local new = part(model, frame, "Decor", Vector3.zero, piece.size * (1 + i % 7 * 0.002), piece.color, false)
-		if piece.shape == "Ball" then -- can be stretched
-			local mesh = Instance.new("SpecialMesh")
-			mesh.MeshType = Enum.MeshType.Sphere
-			mesh.Parent = new
-		elseif piece.shape == "Cylinder" then
-			new.Shape = Enum.PartType.Cylinder
-		end
-		new.CFrame = frame * piece.place
-		new.Material = (Enum.Material :: any)[piece.material]
-		new.Transparency = piece.clear
-		new.CanQuery = false
+	decorate(model, frame, Skins.decor(data.skin, #open))
+	if Config.Winter then
+		decorate(model, frame, Skins.christmas(#open))
 	end
 	-- Slots and their pads. Screens read the attributes and draw the rest.
 	local slots = Instance.new("Folder")
@@ -239,7 +247,7 @@ function Bases.build(session: Sessions.Session)
 	end
 end
 
--- A base nobody lives in yet, so the half circle is never bare
+-- A base nobody lives in yet, so the row is never bare
 function Bases.empty(plot: number)
 	local style, frame = Skins.ById.classic, Plots.place(plot)
 	local model = Instance.new("Model")
@@ -252,6 +260,9 @@ function Bases.empty(plot: number)
 		part(model, frame, "Mat", spot.pad + Vector3.new(0, 0.15, 0), Vector3.new(Plots.PadSize, 0.3, Plots.PadSize), GREEN, false)
 	end
 	nameSign(model, frame, style, "Empty Base")
+	if Config.Winter then
+		decorate(model, frame, Skins.christmas(1))
+	end
 	models[plot] = model
 	model.Parent = folder
 end

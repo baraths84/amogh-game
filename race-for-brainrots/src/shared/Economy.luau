@@ -2,6 +2,7 @@
 -- The sums the server and the screens share: speed, weight, prices, income.
 local Brainrots = require(script.Parent:WaitForChild("Brainrots"))
 local Config = require(script.Parent:WaitForChild("Config"))
+local Storms = require(script.Parent:WaitForChild("Storms"))
 local Zones = require(script.Parent:WaitForChild("Zones"))
 
 local Economy = {}
@@ -110,6 +111,35 @@ end
 -- What buying or upgrading the huss trainer costs, or nil if it's the best one
 function Economy.trainerPrice(level: number): number?
 	return if level >= Config.Trainer.most then nil else round(Config.Trainer.first * Config.Trainer.growth ^ level)
+end
+
+-- What the Fuse Machine makes of these: the cheapest one that earns more than all of them together,
+-- and what that costs. It keeps the best mutation and trait among them. nil if there is no such one.
+function Economy.fuse(kinds: { string }): (string?, number)
+	local sum, best, bonus = 0, "", 0
+	for _, kind in kinds do
+		local one = Brainrots.ById[kind]
+		if not one or one.limited or one.bound then
+			return nil, 0
+		end
+		local plain = Storms.split(kind)
+		local income = Brainrots.ById[plain].income
+		sum += income
+		if one.income / income > bonus then
+			best, bonus = kind, one.income / income
+		end
+	end
+	local result: Brainrots.Kind? = nil
+	for _, one in Brainrots.List do
+		if one.income > sum and (not result or one.income < result.income) then
+			result = one
+		end
+	end
+	if not result or #kinds < Config.Fuse.needs then
+		return nil, 0
+	end
+	local id = result.id .. string.sub(best, #Storms.split(best) + 1)
+	return id, math.max(1, round(Brainrots.ById[id].income * Config.Fuse.seconds))
 end
 
 -- What the next level costs. There is no last one.

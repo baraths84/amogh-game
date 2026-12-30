@@ -4,7 +4,6 @@
 -- Inside a base: -Z is the open front, and the stairs are on the -X side.
 
 local Plots = {
-	Middle = Vector3.new(0, 0, 10), -- what the half circle goes around
 	Width = 44,
 	Depth = 56,
 	FloorHeight = 14,
@@ -16,24 +15,16 @@ local Plots = {
 	CollectSize = Vector3.new(16, 8, 11),
 }
 
-local FIRST_RING = 8
-Plots.Count = FIRST_RING -- this many always stand there, also when nobody lives in them
-local ORDER = { 4, 5, 3, 6, 2, 7, 1, 8 } -- the middle ones are given away first
+Plots.Count = 4 -- this many stand there, also when nobody lives in them. It's the size of a server too.
+local PLACES = { -34, 48, -116, 130 } -- side by side along the far wall. The middle ones are given away first.
 local ROWS = { -20, -10, 0, 10, 20 }
 -- On the upper floors, the side with the door has room for three
 local DOOR_ROWS = { { -20, 10, 20 }, { -20, -10, 0 } }
 
--- The first eight stand in a half circle. If a server is bigger, the rest go behind.
+-- They all look at the race. If a server is ever bigger than it should be, the rest go behind the wall.
 function Plots.place(index: number): CFrame
-	local radius, angle = 178, 11 + ((ORDER[index] or 1) - 1) * 158 / (FIRST_RING - 1)
-	if index > FIRST_RING then
-		local spot = (index - FIRST_RING - 1) % 12
-		radius = 262 + math.floor((index - FIRST_RING - 1) / 12) * 80
-		angle = 12 + spot * 156 / 11
-	end
-	local turn = math.rad(angle)
-	local at = Plots.Middle + Vector3.new(math.cos(turn) * radius, 0, math.sin(turn) * radius)
-	return CFrame.lookAt(at, Plots.Middle)
+	local row = (index - 1) // Plots.Count
+	return CFrame.new(PLACES[(index - 1) % Plots.Count + 1], 0, 162 + row * 140)
 end
 
 -- The basketball court in front of a base, beside the way in. -Z points at the race. The second

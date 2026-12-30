@@ -13,6 +13,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Plots = require(Shared:WaitForChild("Plots"))
 local Arrow = require(script.Parent.Arrow)
+local CourtButton = require(script.Parent.CourtButton)
 local Hud = require(script.Parent.Hud)
 local Runner = require(script.Parent.Runner)
 local Sounds = require(script.Parent.Sounds)
@@ -413,6 +414,7 @@ local function play(who: Player, dt: number)
 		if not ball.scored then
 			ball.scored = true
 			Sounds.play("Grab", 0.5, 1.3)
+			CourtButton.scored(hoop)
 		end
 		local t = (time - BOUNCE - SHOT) / DROP
 		ball.part.CFrame = CFrame.new(hoop.X, hoop.Y + (floor - hoop.Y) * t * t, hoop.Z)
@@ -422,6 +424,7 @@ local function play(who: Player, dt: number)
 end
 
 function TrainerView.start()
+	CourtButton.start()
 	State.watch(draw)
 	player:GetAttributeChangedSignal("Trained"):Connect(bar)
 	Players.PlayerRemoving:Connect(function(who)

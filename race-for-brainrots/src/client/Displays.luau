@@ -380,7 +380,7 @@ function Displays.start()
 	for i, name in { "SpeedShop", "StrengthShop", "ItemShop" } do
 		local spot = map:WaitForChild(name):WaitForChild("Keeper") :: BasePart
 		local rig = Rig.new(Looks.racer(({ 1, 9, 5 })[i]), Workspace, 1.35)
-		table.insert(keepers, { rig = rig, at = CFrame.new(spot.Position) * CFrame.Angles(0, math.pi, 0) })
+		table.insert(keepers, { rig = rig, at = spot.CFrame * CFrame.Angles(0, math.pi, 0) })
 	end
 	local lookAt = 0
 	RunService.PreRender:Connect(function()

@@ -50,6 +50,9 @@ function Trainer.train(session: Sessions.Session, seconds: number)
 	if data.trainer < 1 or not needs then
 		return
 	end
+	if os.clock() < (session.double or 0) then
+		seconds *= 2
+	end
 	data.hussTrained += seconds * Config.Trainer.faster ^ (data.trainer - 1)
 	if data.hussTrained >= needs then
 		local _, before = Economy.huss(data.huss)
@@ -59,6 +62,15 @@ function Trainer.train(session: Sessions.Session, seconds: number)
 		local long, many = Economy.huss(data.huss)
 		Sessions.note(session.player, if many > before then `Your huss is level {data.huss}: now {many} husses per race!` else `Your huss is level {data.huss}: it lasts {string.format("%.1f", long)} seconds!`, "good")
 	end
+end
+
+-- The x2 button
+function Trainer.double(session: Sessions.Session)
+	local now, rules = os.clock(), Config.Double
+	if session.player:GetAttribute("Trained") == nil or now < (session.nextDouble or 0) then
+		return
+	end
+	session.double, session.nextDouble = now + rules.seconds, now + rules.seconds + rules.every - 1
 end
 
 function Trainer.start()

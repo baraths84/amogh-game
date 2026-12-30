@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes map/Map.model.json: the plaza, the two shops, and the 27 valleys.
+"""Writes map/Map.model.json: the safe zone (plaza.py) and the 27 valleys.
 
 The race runs from z = 0 toward -Z, 6 studs to a meter. The ground is at y = 0.
 Bases aren't in here: src/server/Bases.luau builds one for each player who joins.
@@ -10,6 +10,7 @@ import random
 import re
 from pathlib import Path
 
+import plaza as safe
 from props import GROWN
 from shapes import DECOR, FONT, folder, hexed, oval, part, post, text_face
 from valleys import NEW
@@ -17,32 +18,17 @@ from valleys import NEW
 random.seed(7)
 METER, HALF = 8, 60  # the same as in Config.luau
 ROOM = 17  # between the edge you can run on and the wall
-TALL, OPEN = 84, 38  # how high the walls are, and half the opening at the start
+TALL = 84  # how high the walls are
 GREEN, ORANGE, BLUE = "8FE04A", "E2783A", "4A559E"
 OUT = Path(__file__).resolve().parent.parent / "map/Map.model.json"
 
 
-# THE PLAZA
 def ground_words(words, x, z, wide, deep):
     """Huge white letters with a thick black edge, lying flat, read from the bases looking at the race."""
     sign = text_face(words, "Top", scale=14, name="Words")
     sign["children"][0]["children"][0]["properties"]["Thickness"] = 16
     # Words on a Top face have their heads toward the part's -X side
     return part("GroundWords", (x, 0.1, z), (deep, 0.1, wide), "FFFFFF", (0, -90, 0), clear=1, shadow=False, children=[sign])
-
-
-def shield(x, z, s):
-    """Our own gold shield, flat on the grass. Three layers: black edge, gold rim, bright middle."""
-    out = []
-    for k, (grow, color) in enumerate((("1.16", "16161E"), ("1.0", "E8A21C"), ("0.76", "FFD23A"))):
-        g, y = float(grow) * s, 0.06 + k * 0.05
-        out.append(part("Shield", (x, y, z - 0.18 * g), (g, 0.1, 0.64 * g), color, shadow=False))
-        out.append(post("Shield", x, y - 0.05, z + 0.1 * g, g, 0.1, color, shadow=False))
-        out.append(part("Shield", (x, y - 0.01, z + 0.25 * g), (0.66 * g, 0.1, 0.66 * g), color, (0, 45, 0), shadow=False))
-    # A star in the middle: two squares on top of each other
-    for turn in (0, 45):
-        out.append(part("Star", (x, 0.24, z), (0.26 * s, 0.1, 0.26 * s), "FFF6D0", (0, turn, 0), shadow=False))
-    return out
 
 
 def wall(x, z, wide, deep):
@@ -57,138 +43,6 @@ def banner(name, words, y, z, reach, wide, tall):
     return [part("Rail", (0, y, z), (reach * 2, 2.4, 2.4), BLUE, shadow=False),
             part("BoardEnd", (0, y, z), (wide + 5, tall * 0.62, 2.8), "5A66B4", shadow=False),
             part(name, (0, y, z), (wide, tall, 3.4), BLUE, shadow=False, children=[text_face(words, "Back", scale=16), text_face(words, "Front", scale=16, name="Behind")])]
-
-
-def plaza():
-    """The safe zone: flat, bright and open. Studs on the ground, big words, and arrows to the race."""
-    out = [part("Grass", (0, -2, 160), (700, 4, 360), GREEN, solid=True, shadow=False)]
-    out.append(ground_words("SAFE ZONE", -8, 92, 96, 24))
-    out.extend(shield(56, 92, 20))
-    # White arrows from the middle of the bases to the race
-    for i in range(27):
-        z = 132 - i * 4
-        if 78 < z < 106:
-            continue  # the words lie here
-        for side in (-1, 1):
-            out.append(part("Chevron", (side * 0.95, 0.09, z), (2.7, 0.1, 0.95), "FFFFFF", (0, side * -38, 0), shadow=False))
-    for side in (-1, 1):
-        out.extend(wall(side * 352, 160, 5, 366))
-    out.extend(wall(0, 341, 709, 5))
-    # The next world, against the back wall. Shut for everyone: it leads nowhere yet.
-    out.append(part("World2Frame", (0, 17, 337.5), (62, 34, 3), "7A80A8", solid=True, shadow=False))
-    for s in (-1, 1):
-        out.append(part("World2Door", (s * 13.2, 13, 335.6), (26, 26, 1.4), "3A2F6B", solid=True, shadow=False))
-        for y in (7, 19):
-            out.append(part("World2Bar", (s * 13.2, y, 334.8), (24, 1.6, 0.6), "6A58C0", shadow=False))
-    out.append(part("World2Lock", (0, 12.4, 334.2), (6, 5.4, 1.4), "FFD23F", shadow=False))
-    out.append(part("World2Hole", (0, 12.2, 333.4), (1.2, 2.4, 0.3), "2A2350", shadow=False))
-    for x, y, w, h in ((-1.9, 16.4, 1, 3), (1.9, 16.4, 1, 3), (0, 18, 4.8, 1)):
-        out.append(part("World2Shackle", (x, y, 334.2), (w, h, 1), "D8DCE8", shadow=False))
-    out.append(part("World2Sign", (0, 31, 335.4), (60, 8, 1.4), "2A2350", shadow=False, children=[text_face("WORLD 2 COMING SOON", "Front", color="FFE03A", scale=20)]))
-    # The countdown to the next disaster. The screen writes the words.
-    out.extend(banner("EventBoard", "", 66, 44, 350, 92, 13))
-    return folder("Plaza", out)
-
-
-# THE RACE ENTRANCE
-def gate():
-    """An opening in the orange wall, with the name of the game hanging in it."""
-    out = []
-    for side in (-1, 1):
-        out.extend(wall(side * (OPEN + 354) / 2, 0, 354 - OPEN, 5))
-        out.append(part("Side", (side * 31, 11, 1.5), (16, 24, 4), ORANGE, solid=True, shadow=False))  # beside the green light
-        out.append(part("SideTop", (side * 31, 23.8, 1.5), (17, 1.8, 5), "45B04C", shadow=False))
-    out.extend(banner("Name", "HUSS FOR BRAINROTS", 40, 0, OPEN + 1, 62, 11))
-    out.append(part("StartLine", (0, 0.13, -2), (HALF * 2, 0.12, 2.4), "FFFFFF", shadow=False))
-    # On the track side: walk back over this to leave a race with what you carry
-    out.append(part("ExitMat", (0, 0.2, -7.5), (7, 0.14, 38), "58F08A", (0, 90, 0), material="Neon", shadow=False, children=[text_face("BACK TO BASE", "Top", scale=20)]))
-    # A box for everyone on the line. The lanes and the distance are in Config.luau.
-    for x in (-20, -10, 0, 10, 20, 30):
-        mine = "FFD84A" if x == 0 else "FFFFFF"
-        for s in (-1, 1):
-            out.append(part("LaneSide", (x + s * 3.6, 0.13, -17.5), (0.5, 0.1, 8), mine, shadow=False))
-        out.append(part("LaneFront", (x, 0.13, -21.5), (7.7, 0.1, 0.8), mine, shadow=False))
-    out.append(part("Portal", (0, 9, 3), (46, 17.5, 0.6), "58F08A", material="ForceField", clear=0.2, shadow=False))
-    out.append(part("Entry", (0, 6, 6), (44, 12, 7), "58F08A", clear=1, shadow=False))  # stepping in here starts a race
-    out.append(part("Barrier", (0, 40, 1.5), (90, 80, 1), "FFFFFF", solid=True, clear=1, shadow=False))
-    out.append(part("EntryMat", (0, 0.16, 8), (42, 0.14, 8), "58F08A", material="Neon", shadow=False))
-    return folder("Gate", out)
-
-
-# THE SHOPS
-def stall_sign(words, color, x, y, z):
-    """Words that float over a shop and always face you."""
-    line = {"name": "Line", "className": "UIStroke", "properties": {"Thickness": 4, "Color": [0.04, 0.04, 0.07]}}
-    label = {"name": "Words", "className": "TextLabel", "properties": {
-        "Size": {"UDim2": [[1, 0], [1, 0]]}, "BackgroundTransparency": 1, "Text": words, "TextScaled": True, "TextColor3": hexed(color),
-        "FontFace": {"Font": FONT}}, "children": [line]}
-    gui = {"name": "Above", "className": "BillboardGui", "properties": {"Size": {"UDim2": [[26, 0], [4.4, 0]]}, "LightInfluence": 0, "MaxDistance": 420}, "children": [label]}
-    return part("Floating", (x, y, z), (1, 1, 1), "FFFFFF", clear=1, shadow=False, children=[gui])
-
-
-def shop(name, words, above, x, z, main, light, icon):
-    """A stall of orange studs with a striped roof edge."""
-    wood, dark = "DB7B3C", "BC6430"
-    out = [
-        part("Floor", (x, 0.25, z), (30, 0.5, 18), "C9CDD8", solid=True),
-        part("Back", (x, 7, z - 8), (30, 14, 1.4), wood, solid=True, shadow=False),
-        part("Counter", (x, 2, z + 2), (20, 4, 2.4), wood, solid=True),
-        part("CounterTop", (x, 4.2, z + 2), (21, 0.5, 3.4), "C9CDD8"),
-        part("Sign", (x, 14.4, z + 7.6), (30, 5.6, 2), wood, children=[text_face(words, "Back")]),
-        part("Keeper", (x, 0.5, z - 3), (1, 0.1, 1), light, clear=1, shadow=False),
-        stall_sign(above, main, x, 24, z + 5),
-    ]
-    for s in (-1, 1):
-        out.append(part("Pole", (x + s * 13.8, 7, z + 7), (2.4, 14, 2.4), dark, solid=True))
-        out.append(part("Pole", (x + s * 13.8, 7, z - 6), (2.4, 14, 2.4), dark, solid=True))
-    out.append(part("Roof", (x, 17.6, z - 1), (31, 1.2, 18), wood, solid=True, shadow=False))
-    for i in range(10):  # the stripes hang over the front
-        out.append(part("Stripe", (x - 14.4 + i * 3.2, 18.4, z + 7.2), (3.2, 2.6, 4.6), (main, "FFFFFF")[i % 2], shadow=False))
-    out.append(post("Pad", x, 0.5, z + 6.4, 4.8, 0.14, "FFFFFF", shadow=False))
-    out.append(post("PadMiddle", x, 0.5, z + 6.4, 4, 0.2, main, shadow=False))
-    if icon == "speed":  # running shoes on the wall
-        for i, color in enumerate(("FF5A5A", "FFD93A", "58F08A")):
-            sx = x - 9 + i * 9
-            out.append(part("Shelf", (sx, 7.4, z - 6.8), (6, 0.4, 2), "FFFFFF"))
-            out.append(oval("Shoe", sx - 0.4, 8.2, z - 6.6, 3.6, 1.2, 1.4, color))
-            out.append(part("ShoeBack", (sx + 0.8, 8.8, z - 6.6), (1.3, 1.6, 1.2), color))
-            out.append(part("Sole", (sx - 0.2, 7.75, z - 6.6), (3.6, 0.3, 1.4), "FFFFFF"))
-    elif icon == "items":  # bottles, a helmet and a bat on the wall
-        for sx in (-9, 0, 9):
-            out.append(part("Shelf", (x + sx, 7.4, z - 6.8), (6, 0.4, 2), "FFFFFF"))
-        for i, color in enumerate(("5AA8FF", "58F08A", "FF7AC8")):
-            out.append(post("Bottle", x - 10.6 + i * 1.6, 7.6, z - 6.6, 1.2, 1.8, color))
-            out.append(post("Cap", x - 10.6 + i * 1.6, 9.4, z - 6.6, 0.6, 0.6, "FFFFFF"))
-        out.append(oval("Helmet", x, 8.6, z - 6.6, 3, 2.6, 2, "8F48E0"))
-        out.append(part("Bat", (x + 9, 8.3, z - 6.6), (4.4, 1, 1), "FFC930", shape="Cylinder"))
-        out.append(part("BatGrip", (x + 6.4, 8.3, z - 6.6), (1.4, 0.6, 0.6), "6B4020", shape="Cylinder"))
-    else:  # weights on the wall
-        for i, color in enumerate(("58F08A", "FFD93A", "5AA8FF")):
-            sx = x - 9 + i * 9
-            out.append(part("Shelf", (sx, 7.4, z - 6.8), (6, 0.4, 2), "FFFFFF"))
-            out.append(part("SmallBar", (sx, 8.5, z - 6.6), (3.6, 0.4, 0.4), "D8DEE8", shape="Cylinder"))
-            for s in (-1, 1):
-                out.append(part("SmallWeight", (sx + s * 1.5, 8.5, z - 6.6), (0.9, 1.7, 1.7), color, shape="Cylinder"))
-    out.append(part("Zone", (x, 5, z + 6.4), (5, 10, 5), "FFFFFF", clear=1, shadow=False))
-    return folder(name, out)
-
-
-def boards():
-    """The leaderboards, up on the wall over the shops."""
-    out = []
-    for name, words, x in (("Distance", "FARTHEST RUN", -152), ("Money", "RICHEST", -115), ("Rebirths", "MOST REBIRTHS", 115), ("Found", "MOST BRAINROTS FOUND", 152)):
-        out.append(part("Frame", (x, 43, 4), (33, 25, 1.6), BLUE, shadow=False))
-        rows = {"name": "Rows", "className": "SurfaceGui", "properties": {"Face": "Back", "SizingMode": "PixelsPerStud", "PixelsPerStud": 23, "LightInfluence": 0}}
-        out.append(part(name, (x, 41.3, 5), (30, 19, 0.4), "1B2140", children=[rows], shadow=False))
-        out.append(part("Title", (x, 53, 5), (30, 3.6, 0.4), "FFC930", children=[text_face(words, "Back", scale=40)], shadow=False))
-    # The top 10 of the week, bigger, with the brainrot you can win beside it (WeekView.luau)
-    for name, words, x in (("WeekMoney", "MOST MONEY THIS WEEK", -65), ("WeekHome", "MOST BRAINROTS THIS WEEK", 65)):
-        rows = {"name": "Rows", "className": "SurfaceGui", "properties": {"Face": "Back", "SizingMode": "PixelsPerStud", "PixelsPerStud": 23, "LightInfluence": 0}}
-        out.append(part("Frame", (x, 46, 4), (56, 33, 1.6), "FFC930", shadow=False))
-        out.append(part("Title", (x, 58.6, 5), (53, 5, 0.4), "E23C46", children=[text_face(words, "Back", scale=40)], shadow=False))
-        out.append(part(name, (x - 8.5, 43.2, 5), (36, 24.4, 0.4), "1B2140", children=[rows], shadow=False))
-        out.append(part(name + "Prize", (x + 18.4, 43.2, 5), (16.2, 24.4, 0.4), "7A3CE0", shadow=False))
-    return folder("Boards", out)
 
 
 SPEEDS = [int(n) for n in re.findall(r"speed = (\d+)", (OUT.parent.parent / "src/shared/Zones.luau").read_text())]
@@ -342,36 +196,6 @@ def vip_room(z):
     return out
 
 
-def limited(x, z):
-    """The pedestal of the brainrot that only ten players can own, in a quiet corner."""
-    return folder("Limited", [
-        part("Foot", (x, 0.5, z), (10, 1, 10), "7A80A8", solid=True),
-        part("Shine", (x, 1.4, z), (9, 0.8, 9), "FF9CF2", material="Neon", shadow=False),
-        part("Stand", (x, 2.2, z), (10, 0.8, 10), "7A80A8", solid=True)])
-
-
-def wheel(x, z):
-    """Where the wheel turns. The screens draw the wheel itself, its prizes and the words."""
-    c, y = x - 9, 14.6
-    out = [part("Floor", (x, 0.25, z + 2), (45, 0.5, 18), "C9CDD8", solid=True)]
-    for s in (-1, 1):
-        out.append(part("Leg", (c + s * 6.5, 6.6, z - 2.6), (2, 13.2, 2), "4A5064", solid=True))
-    out.append(part("Axle", (c, y, z - 1.6), (15, 2.4, 1.6), "4A5064", shadow=False))
-    out.append(part("Hub", (c, y, z), (1, 1, 1), "FFFFFF", clear=1, shadow=False))
-    out.append(part("Edge", (c, y, z - 0.75), (0.6, 25.2, 25.2), "181A22", (0, 90, 0), shadow=False, shape="Cylinder"))
-    out.append(part("Rim", (c, y, z - 0.5), (0.7, 24.2, 24.2), "FFC834", (0, 90, 0), shadow=False, shape="Cylinder"))
-    out.append(part("CapEdge", (c, y, z + 0.55), (1, 4.4, 4.4), "181A22", (0, 90, 0), shadow=False, shape="Cylinder"))
-    out.append(part("Cap", (c, y, z + 0.75), (1, 3.7, 3.7), "FFC834", (0, 90, 0), shadow=False, shape="Cylinder"))
-    for color, w, h, up, out_z in (("181A22", 2, 4.6, 0, 1.6), ("FF3C46", 1.4, 3.4, 0.25, 2.1)):  # the pointer
-        for s in (-1, 1):
-            out.append(part("Arrow", (c + s * w / 2, y + 12.6 + up, z + out_z), (0.8, h, w), color, (180, s * -90, 0), kind="WedgePart", shadow=False))
-    out.append(part("OddsFrame", (x + 12, 9, z - 1.4), (15.6, 15, 1), "181A22", solid=True))
-    out.append(part("Odds", (x + 12, 9, z - 0.7), (14, 13.6, 0.4), "22283C", shadow=False))
-    out.append(post("Pad", c, 0.5, z + 7, 5, 0.14, "FFFFFF", shadow=False))
-    out.append(post("PadMiddle", c, 0.5, z + 7, 4.2, 0.2, "FF7ABE", shadow=False))
-    return folder("Wheel", out)
-
-
 def track():
     random.seed(8)
     ground, obstacles, slow, boost, valleys, arches, rooms = [], [], [], [], [], [], []
@@ -380,9 +204,9 @@ def track():
         long, middle = z0 - z1, (z0 + z1) / 2
         scenery, wide = [], HALF + ROOM
         lounges = [middle] if n % 2 else [middle, middle - 200]  # every other valley has two V.I.P rooms
-        ground.append(part("Ground", (0, -2, middle), (wide * 2 + 4, 4, long), FLOORS[n], solid=True, shadow=False))
+        ground.append(part("Ground" if n else "Meadow", (0, -2, middle), (wide * 2 + 4, 4, long), FLOORS[n] if n else safe.GRASS, solid=True, shadow=False))
         for side in (-1, 1):
-            ground.extend(wall(side * (wide + 2.5), middle, 5, long))
+            ground.extend(wall(side * (wide + 2.5), middle, 5, long) if n else safe.cliffs(side, wide, long, 0.45))
             pieces, top = [], z0
             for at in lounges if side > 0 else []:  # a V.I.P room stands in between
                 pieces.append(((top + at + VIP) / 2, top - at - VIP))
@@ -392,6 +216,10 @@ def track():
                 ground.append(part("Edge", (side * (HALF + 2.6), 40, at), (2, 80, size), "FFFFFF", solid=True, clear=1, shadow=False))
             # A few big things from this valley along the wall. The rest stays open.
             z, k = z0 - (96 if side < 0 else 190), n
+            for k0 in range(9 if n == 0 else 0):  # the apple trees of the pictures, on the grass behind the way out
+                scenery.extend(safe.apple_tree(side * (HALF + 9 + k0 % 2 * 2), -22 - k0 * 30, 0.95 + k0 % 3 * 0.12))
+            if n == 0:
+                z -= 260
             while z > z1 + 58:
                 while side > 0 and any(abs(z - at) < 34 for at in lounges):
                     z -= 40
@@ -424,7 +252,7 @@ def track():
             rooms.extend(vip_room(at))
         valleys.append(folder(f"Valley{n + 1}", scenery))
         # The name of each valley hangs over its start and lies on the ground
-        at = z0 if n else -110
+        at = z0 if n else -240
         arches.extend(banner(f"Name{n + 1}", name.upper(), 48, at, wide, 74, 11))
         arches.append(part(f"Advice{n + 1}", (0, 39.4, at), (58, 5.6, 2.6), "2B3266", shadow=False, children=[text_face(f"RECOMMENDED SPEED: {SPEEDS[n]:,}", "Back", scale=24)]))
         if n:  # the road before it, where a truck comes out of the wall. Trucks.luau has the same place.
@@ -453,16 +281,13 @@ def track():
     end = -len(ZONES) * 100 * METER
     arches.extend(wall(0, end - 3, (HALF + ROOM) * 2 + 12, 6))
     arches.append(part("EndWall", (0, 40, end + 0.4), (96, 22, 2), BLUE, children=[text_face("YOU MADE IT!", "Back", scale=14)]))
+    arches.extend(safe.next_world(end + 2))
     return folder("Track", [folder("Ground", ground), folder("Obstacles", obstacles), folder("Slow", slow), folder("Boost", boost), folder("Vip", rooms), folder("Scenery", valleys), folder("Arches", arches)])
 
 
 spawn = part("Spawn", (0, 0.4, 84), (14, 0.6, 14), "FFFFFF", solid=True, clear=1, kind="SpawnLocation", shadow=False)
 spawn["properties"].update(Neutral=True, Duration=0, Enabled=True)
-everything = {"className": "Folder", "children": [
-    plaza(), gate(),
-    shop("SpeedShop", "SPEED", "Upgrade Speed", -72, 16, "FFC930", "FFF2C0", "speed"), shop("StrengthShop", "STRENGTH", "Upgrade Strength", 72, 16, "3F9DF5", "CFE6FF", "strength"),
-    shop("ItemShop", "ITEMS", "Item Shop", 118, 16, "A45CF0", "E8D4FF", "items"),
-    boards(), wheel(-118, 16), limited(-322, 314), track(), spawn]}
+everything = {"className": "Folder", "children": [safe.plaza(), safe.gate(HALF), *safe.stands(), track(), spawn]}
 
 
 SMOOTH = ("Shield", "Star", "Chevron", "Line", "Arrow", "LaneSide", "LaneFront", "StartLine", "Boost", "Jump", "Ramp", "Pad", "Dash", "Tunnel", "Kerb")

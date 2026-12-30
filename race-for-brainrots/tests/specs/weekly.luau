@@ -22,8 +22,10 @@ records["Week_money_" .. first], records["Week_home_" .. first] = {}, {}
 for i = 1, 11 do records["Week_money_" .. first][tostring(500 + i)] = 9e12 + i end
 w.run(91)
 check("the scores are sent in", records["Week_home_" .. first]["7"] == 2 and records["Week_money_" .. first]["7"] ~= nil)
-local rows = w.workspace.Map.Boards.WeekHome.Rows
-check("the board shows them", #rows:GetChildren() == 3)
+w.server("Boards").turn()
+if w.workspace.Map.Boards.SpeedTitle.Sign.Words.Text ~= "Week Brainrots" then w.server("Boards").turn() end
+local rows = w.workspace.Map.Boards.Speed.Rows
+check("the board shows them", #rows:GetChildren() == 5)
 check("nothing is won before the week is over", s.data.items[3] == nil)
 advance(Themes.left(os.time()) + 30)
 w.run(95)

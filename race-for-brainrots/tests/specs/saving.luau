@@ -11,7 +11,7 @@ s.data.speed, s.data.rebirths, s.data.holding = 4, 1, { "bee" }
 s.data.tips.far = true
 w.leave(p)
 w.run(1)
-check("leaving frees the base", #w.workspace.Bases:GetChildren() == 8 and w.workspace.Bases.Base1:GetAttribute("Owner") == nil)
+check("leaving frees the base", #w.workspace.Bases:GetChildren() == 4 and w.workspace.Bases.Base1:GetAttribute("Owner") == nil)
 advance(3600)
 w = newWorld(records, { friends = 3, job = "job2" })
 p = w.join(7)

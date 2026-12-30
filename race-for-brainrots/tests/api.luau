@@ -88,6 +88,7 @@ API.TriangleMeshPart={up="BasePart",has={CollisionFidelity="EnumCollisionFidelit
 API.Tween={up="TweenBase",has={Instance="Instance",TweenInfo="TweenInfo"}}
 API.TweenBase={up="Instance",has={Cancel="()",Completed="Signal",Pause="()",Play="()",PlaybackState="EnumPlaybackState"}}
 API.TweenService={up="Instance",has={Create="()",GetValue="()",GetValueFromTweenInfo="()",SmoothDamp="()"}}
+API.UIAspectRatioConstraint={up="UIConstraint",has={AspectRatio="number",AspectType="EnumAspectType",DominantAxis="EnumDominantAxis"}}
 API.UIBase={up="Instance",has={}}
 API.UIComponent={up="UIBase",has={}}
 API.UIConstraint={up="UIComponent",has={}}

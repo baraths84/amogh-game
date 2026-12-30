@@ -10,8 +10,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SKIP = ("Scenery", "Ground", "Arches", "Plaza", "Rail", "Post")
-KINDS = ("Folder", "Model", "Part", "SurfaceGui")
+SKIP = ("Scenery", "Ground", "Arches", "Rail", "Post", "Tile", "Bit", "Patch", "Drip", "Cap", "Wall", "Frame", "Shell", "Rim", "Light", "Snow", "Coin")
+KINDS = ("Folder", "Model", "Part", "SurfaceGui", "BillboardGui", "TextLabel")
 out = [(ROOT / "tests/api.luau").read_text(), (ROOT / "tests/mock.luau").read_text(), "local SOURCES, MAP = {}, nil",
        "local NumberRange, TweenInfo = pass, pass",
        'local NumberSequence, ColorSequence = sequence("NumberSequence", function() return false end), sequence("ColorSequence", function(v) return getmetatable(v) == color end)']
@@ -29,6 +29,8 @@ def lua(item):
         place = props["CFrame"]["CFrame"]
         text += ",p={%s},r={%s},s={%s}" % tuple(
             ",".join(map(str, v)) for v in (place["position"], sum(place["orientation"], []), props["Size"]))
+    if "Text" in props:
+        text += ",t=" + json.dumps(props["Text"])
     kids = [lua(k) for k in item.get("children", []) if k["className"] in KINDS and k.get("name") not in SKIP]
     return text + ",k={" + ",".join(kids) + "}}"
 

@@ -15,7 +15,11 @@ local Config = {
 	-- egg, and then their first race. Back home: money and a first speed level, meteors that make
 	-- their new brainrot better, Don Voltino's free aura, a short look at a far valley (that's
 	-- the second race), the best brainrot there is, their basketball court, and the 7-day prizes.
-	Opening = { "egg", "aura", "storm", "glance", "dream", "speed", "court", "prizes" },
+	Opening = { "egg", "aura", "storm", "glance", "dream", "speed", "court", "bye", "prizes" },
+	-- For "Good job! You're on your own now!" at the end of it. Put the number of a sound or a picture
+	-- here, and it plays or shows there. 0 is none: then you hear the game's own fanfare.
+	GoodbyeSound = 0,
+	GoodbyePicture = 0,
 	Creators = {} :: { number }, -- user ids that may use the creator panel, besides whoever owns the game on Roblox
 	MostGiven = 1e6, -- the panel never lifts a speed or strength level over this, the most that is saved
 	OpeningWait = 2.5, -- seconds before it begins
@@ -88,7 +92,13 @@ local Config = {
 	-- The huss trainer is the basketball court in front of your base. Every upgrade makes it train
 	-- faster and look cooler.
 	Trainer = { first = 150, growth = 12, most = 10, faster = 1.8 },
-	Winter = true, -- snow on the whole map. false brings the green grass back
+	-- The purple x2 button on the court. In seconds: how long until it first comes, how long between
+	-- two of them, how long it stays, and how long your huss then trains twice as fast.
+	Double = { first = 3, every = 7, shows = 4, seconds = 8 },
+	-- The Fuse Machine: three brainrots become one that earns more than all three together. It
+	-- costs so many seconds of what the new one earns.
+	Fuse = { needs = 3, seconds = 90 },
+	Winter = true, -- snow along the track and Christmas on the bases. false takes both away
 	-- What a game on the court pays: up to so many seconds of the most money you've ever made a
 	-- second, for the points in GamePar or more. Only a few times a day, or it would be better
 	-- than racing. A new best also gives one huss extra in your next race.

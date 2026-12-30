@@ -27,7 +27,7 @@ local WheelView = {}
 function WheelView.start()
 	local map = Workspace:WaitForChild("Map"):WaitForChild("Wheel")
 	local hub = map:WaitForChild("Hub") :: BasePart
-	local center = CFrame.new(hub.Position)
+	local center = hub.CFrame
 	local folder = Instance.new("Folder")
 	folder.Name = "Wheel"
 	local pieces: { { part: BasePart, at: CFrame } } = {}

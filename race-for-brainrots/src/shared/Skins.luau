@@ -296,6 +296,69 @@ function Skins.decor(id: string, floors: number): { Piece }
 	return out
 end
 
+-- Christmas on every base, whatever its look: snow on the roof, lights, a wreath and candy canes
+function Skins.christmas(floors: number): { Piece }
+	local out: { Piece } = {}
+	local function put(x: number, y: number, z: number, w: number, h: number, d: number, color: Color3, tz: number?, made: string?, ty: number?)
+		table.insert(out, { shape = "Block", size = Vector3.new(w, h, d), color = color, material = made or "SmoothPlastic", clear = 0, place = CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(ty or 0), math.rad(tz or 0)) })
+	end
+	local r = Plots.FloorTop + floors * Plots.FloorHeight + 0.2
+	local snow, red, green, dark, gold, blue = rgb(238, 246, 251), rgb(216, 40, 58), rgb(53, 168, 60), rgb(35, 138, 49), rgb(246, 215, 58), rgb(77, 184, 255)
+	-- Snow around the edge. The middle stays free, because the big egg comes through there.
+	for _, s in { -1, 1 } do
+		put(s * 17.5, r + 0.7, 0, 14.6, 1.6, 61.6, snow)
+		put(0, r + 0.65, s * 21.4, 21, 1.5, 18.8, snow)
+		for i = 0, 6 do
+			put(s * 24.5, r - 1.1 - i % 3 * 0.8, -26 + i * 8.6, 0.9, 2.6 + i % 3 * 1.6, 5, snow)
+		end
+	end
+	for i = 0, 7 do
+		put(-21 + i * 6, r - 0.9 - i % 3 * 0.5, -30.5, 4.4, 2.4 + i % 3, 0.9, snow)
+	end
+	for i = 0, 16 do -- lights under the edge
+		local x = -22.4 + i * 2.8
+		put(x, r - 3.4 - math.abs(math.sin(i * math.pi / 4)) * 1.1, -31, 0.8, 1.1, 0.8, ({ red, blue, green, gold, rgb(196, 107, 240) })[i % 5 + 1], nil, "Neon")
+	end
+	for _, s in { -1, 1 } do
+		for i = 0, 7 do -- a candy cane in front of each corner
+			put(s * 20.6, 1.6 + i * 1.3, -29.4, 1.5, 1.32, 1.5, if i % 2 == 0 then red else WHITE)
+		end
+		for i = 0, 5 do
+			local a = math.pi - i * math.pi / 5
+			put(s * (20.6 - 1.9) - s * math.cos(a) * -1.9, 11.6 + math.sin(a) * 1.9, -29.4, 1.5, 1.4, 1.48, if i % 2 == 0 then red else WHITE, s * (90 + math.deg(a)))
+		end
+		put(s * 20.6, 7.4, -30.4, 3.2, 1.1, 0.7, green, 18)
+		put(s * 20.6, 7.4, -30.5, 3.2, 1.1, 0.7, green, -18)
+		-- A tree on the roof, and presents beside the way in
+		for i, w in { 8, 6.2, 4.4, 2.6 } do
+			for turn = 0, 45, 45 do
+				put(s * 17, r + 1.2 + i * 2.3, -20, w, 2.4, w, if turn == 0 then green else dark, nil, nil, turn)
+			end
+			put(s * 17, r + 2.45 + i * 2.3, -20, w * 0.8, 0.5, w * 0.8, snow, nil, nil, 22)
+			put(s * 17 + w * 0.42, r + 1 + i * 2.3, -20 - w * 0.42, 0.9, 0.9, 0.9, ({ red, gold, blue })[i % 3 + 1])
+		end
+		put(s * 17, r + 12.6, -20, 1.7, 1.7, 0.8, gold, 45)
+		put(s * 17, r + 12.6, -20, 1.7, 1.7, 0.82, gold)
+		for i, one in { { 12.4, 2.6, red, gold }, { 15.6, 2, blue, WHITE } } :: { any } do
+			put(s * one[1], one[2] / 2, -31.6, one[2], one[2], one[2], one[3])
+			put(s * one[1], one[2] / 2, -31.6, one[2] * 0.24, one[2] * 1.05, one[2] * 1.05, one[4])
+			put(s * one[1], one[2] / 2, -31.6, one[2] * 1.05, one[2] * 1.04, one[2] * 0.24, one[4])
+			put(s * one[1], one[2] + 0.3, -31.6, one[2] * 0.6, 0.6, 0.6, one[4], if i == 1 then 12 else -12)
+		end
+	end
+	for i = 0, 11 do -- a wreath over the sign
+		local a = i * math.pi / 6
+		put(math.cos(a) * 2.6, 17.6 + math.sin(a) * 2.6, -31.6, 1.8, 1.8, 1.2, if i % 2 == 0 then green else dark, i * 30)
+		if i % 2 == 0 then
+			put(math.cos(a) * 2.6, 17.6 + math.sin(a) * 2.6, -32.3, 0.8, 0.8, 0.6, ({ red, gold, blue })[i // 2 % 3 + 1])
+		end
+	end
+	for _, s in { -1, 1 } do
+		put(s * 1, 14.9, -32.3, 1.8, 1.3, 0.8, red, s * 18)
+	end
+	return out
+end
+
 -- The base itself in a few pieces, for a small picture of it
 function Skins.small(id: string): { Piece }
 	local skin, out = Skins.ById[id], Skins.decor(id, 1)

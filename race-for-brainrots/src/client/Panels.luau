@@ -173,6 +173,8 @@ local function clear(list: Instance)
 	end
 end
 
+Panels.grid, Panels.cell, Panels.clear = grid, cell, clear
+
 -- INDEX: a page for every valley. And MY BRAINROTS.
 local SPOTS = { -- where the cards go, by how many live in the valley
 	[3] = { { 0, 0 }, { 1, 0 }, { 2, 0 } },

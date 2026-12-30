@@ -187,7 +187,7 @@ check("a skin isn't free", s.data.skin == "classic" and not s.data.skins.candy)
 s.data.money = 1e18
 press("Skins", "Field", "galaxy", "Buy")
 w.run(1.2)
-check("you can buy any of them", s.data.skin == "galaxy" and s.data.money < 1e18 and #w.workspace.Bases:GetChildren() == 8)
+check("you can buy any of them", s.data.skin == "galaxy" and s.data.money < 1e18 and #w.workspace.Bases:GetChildren() == 4)
 check("the best one counts", S.bonus(s, true) == 3)
 check("the base is built again with it", base():FindFirstChild("Decor") ~= nil)
 press("Skins", "Field", "husatron", "Buy")

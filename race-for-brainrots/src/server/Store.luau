@@ -71,6 +71,9 @@ function Store.start()
 		if session and bought then
 			for key, pass in Items.Passes :: any do
 				if pass.id == id then
+					if not session.passes[key] then
+						session.data.robux += pass.robux
+					end
 					session.passes[key] = true
 					session.dirty = true
 					Bases.show(session)
@@ -126,6 +129,10 @@ function Store.start()
 				end
 			end
 			receipts[receipt.PurchaseId] = os.time()
+			local spent = receipt.CurrencySpent
+			if type(spent) == "number" and spent > 0 then
+				session.data.robux += spent
+			end
 			if bought.spins then
 				task.spawn(Wheel.spin, session) -- if they can't right now, it waits for them
 			end

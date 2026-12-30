@@ -32,6 +32,8 @@ export type Session = {
 	blockWeek: string?, -- the theme they saw when they last asked for a lucky block
 	maySpin: boolean?, -- Roblox lets them buy random items
 	friendBoost: number, -- 0.1 is 10% more money
+	double: number?, -- until when the court trains twice as fast
+	nextDouble: number?, -- when the x2 button may be used again
 	nextGame: number?, -- when a game on the court may pay again
 	special: string?, -- what kind of special race their next one is
 	sure: string?, -- a rarity that will spawn in their next race

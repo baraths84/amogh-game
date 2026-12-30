@@ -193,6 +193,10 @@ function Hud.window(on: boolean)
 	windowed = on
 	settle()
 end
+-- Is there no window open?
+function Hud.free(): boolean
+	return not windowed
+end
 function Hud.lift(y: number)
 	if y ~= lifted then
 		lifted = y

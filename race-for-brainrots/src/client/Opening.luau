@@ -15,6 +15,7 @@ local Plots = require(Shared:WaitForChild("Plots"))
 local Storms = require(Shared:WaitForChild("Storms"))
 local Zones = require(Shared:WaitForChild("Zones"))
 local EggView = require(script.Parent.EggView)
+local Goodbye = require(script.Parent.Goodbye)
 local Hud = require(script.Parent.Hud)
 local Panels = require(script.Parent.Panels)
 local RaceView = require(script.Parent.RaceView)
@@ -272,8 +273,31 @@ local STEPS: { [string]: () -> () } = {
 			Talk.say(string.format("The court upgrades your huss! It lasts %.1f seconds now, not %.1f. Stand on it to train more.", new, old), 6.5)
 			wait(6.5, never)
 		end
-		Talk.say("You're ready. Go get that Fantastic!", 4)
-		wait(4, never)
+	end,
+	-- Don Voltino comes over one last time, and lets them go
+	bye = function()
+		if (State.now :: State.State).tips.prizes then -- someone who finished this before he did that
+			mark("bye")
+			return
+		end
+		Hud.quiet(true)
+		VoltView.visit(true, "GOOD JOB!")
+		wait(4, function()
+			return VoltView.near
+		end)
+		if not racing() then
+			mark("bye")
+			Talk.say("Good job! You're on your own now!", 4)
+			local show = Goodbye.play()
+			wait(4, never)
+			show()
+			if not racing() then
+				Talk.say("Go get that Fantastic!", 3)
+				wait(2.5, never)
+			end
+		end
+		VoltView.visit(false)
+		Hud.quiet(false)
 	end,
 	prizes = function()
 		mark("prizes")
@@ -289,7 +313,7 @@ local STEPS: { [string]: () -> () } = {
 }
 
 -- How many races they need to have behind them
-local NEEDS: { [string]: number } = { egg = 0, aura = 1, storm = 1, glance = 1, dream = 2, speed = 2, court = 2, prizes = 2 }
+local NEEDS: { [string]: number } = { egg = 0, aura = 1, storm = 1, glance = 1, dream = 2, speed = 2, court = 2, bye = 2, prizes = 2 }
 local function left(state: State.State): string?
 	for _, name in Config.Opening do
 		if (name == "egg" and state.egg == 1) or (not did[name] and not state.tips[name]) then -- the egg comes until it's hatched
