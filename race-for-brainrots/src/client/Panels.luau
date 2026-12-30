@@ -602,7 +602,7 @@ local function buildShop(name: string, title: string, icon: string, rows: { Row 
 			Ui.icon(row.icon or icon, UDim2.fromOffset(spot[1], spot[2]), UDim2.fromOffset(spot[3], spot[3]), box)
 		end
 		local heading = Ui.text("Heading", `+{row.count} {row.title}`, UDim2.fromOffset(134, 4), UDim2.fromOffset(218, 32), 25, box)
-		local from = Ui.text("From", "", UDim2.fromOffset(130, 40), UDim2.fromOffset(86, 50), 40, box)
+		local from = Ui.text("From", "", UDim2.fromOffset(122, 40), UDim2.fromOffset(98, 50), 34, box)
 		local arrow = Ui.group("Arrow", UDim2.fromOffset(242, 66), UDim2.fromOffset(44, 34), MIDDLE, box)
 		for k, bar in { { 0.36, 0.5, 0.72, 0.34, 0 }, { 0.76, 0.32, 0.52, 0.28, 45 }, { 0.76, 0.68, 0.52, 0.28, -45 } } do
 			local piece = Instance.new("Frame")
@@ -613,7 +613,7 @@ local function buildShop(name: string, title: string, icon: string, rows: { Row 
 			piece.BorderSizePixel = 0
 			piece.Parent = arrow
 		end
-		local to = Ui.text("To", "", UDim2.fromOffset(268, 40), UDim2.fromOffset(86, 50), 40, box)
+		local to = Ui.text("To", "", UDim2.fromOffset(264, 40), UDim2.fromOffset(98, 50), 34, box)
 		local product = (Items.Products :: any)[row.key .. "10"]
 		local robux = product ~= nil
 		local plus: TextLabel? = nil
@@ -623,7 +623,7 @@ local function buildShop(name: string, title: string, icon: string, rows: { Row 
 		end)
 		if robux then
 			local new = Ui.button("Robux", `\u{E002} {product.robux}`, UDim2.new(1, -14, 1, -7), UDim2.fromOffset(188, 42), Vector2.new(1, 1), Color3.fromRGB(255, 84, 214), box, 28)
-			plus = Ui.text("Plus", "+10", UDim2.new(1, -40, 0, -10), UDim2.fromOffset(56, 26), 21, new)
+			plus = Ui.text("Plus", "+10", UDim2.new(1, -66, 0, -10), UDim2.fromOffset(84, 26), 21, new)
 			new.Activated:Connect(function()
 				Ask:FireServer("buy", row.key .. "10")
 			end)
@@ -648,8 +648,8 @@ local function buildShop(name: string, title: string, icon: string, rows: { Row 
 			end
 			from.Text = show(level)
 			to.Text = show(if price then level + row.count else level)
-			if row.key == "speed" then -- each level adds more than the one before
-				heading.Text = `+{Economy.short(row.now(state, level + row.count) - row.now(state, level))} Speed`
+			if row.key ~= "backpack" then -- each level adds more than the one before
+				heading.Text = `+{Economy.short(row.now(state, level + row.count) - row.now(state, level))} {row.title}`
 				if plus then
 					plus.Text = `+{Economy.short(row.now(state, level + 10) - row.now(state, level))}`
 				end
@@ -675,7 +675,7 @@ end
 -- THE ROBUX SHOP: everything on one page. The lucky block is on top, with all its chances.
 local STORE = {
 	{ "juice", "Boost" }, { "helmet", "Boost" }, { "bat", "Boost" }, { "pack", "Bundle" }, { "money", "Forever" }, { "speed", "Forever" }, { "bag", "Forever" },
-	{ "vip", "Forever" }, { "cash", "Money" }, { "speed10", "Upgrade" }, { "strength10", "Upgrade" }, -- the limited brainrot is only sold at the Blizzard Egg
+	{ "vip", "Forever" }, { "cash", "Money" }, { "speed10", "Upgrade" }, { "strength10", "Upgrade" }, -- the limited brainrot is only sold where it stands in the safe zone
 }
 local function buildStore()
 	local panel, list, money = shopfront("Shop", "Shop", "basket")
@@ -1182,10 +1182,10 @@ function Panels.start()
 	local speed: { Row }, strength: { Row } = {}, {}
 	for _, count in { 1, 5, 10 } do
 		table.insert(speed, { key = "speed", title = "Speed", count = count, now = function(state: State.State, level: number)
-			return math.floor(Economy.speed(level, state.rebirths) + 0.5)
+			return math.floor(Economy.shown(Economy.speed(level, state.rebirths)) + 0.5)
 		end })
 		table.insert(strength, { key = "strength", title = "Strength", count = count, now = function(_state: State.State, level: number)
-			return level
+			return Economy.might(level)
 		end })
 	end
 	table.insert(strength, { key = "backpack", title = "Backpack", count = 1, icon = "backpack", now = function(state: State.State, level: number)

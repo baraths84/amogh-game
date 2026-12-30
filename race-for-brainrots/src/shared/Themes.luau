@@ -61,9 +61,9 @@ Themes.List = {
 } :: { Theme }
 
 -- What the five in every block earn, from the likeliest to the rarest, and the one on the wheel
-Themes.Income = { 40, 150, 600, 3000, 2e4 }
+Themes.Income = { 50000, 250000, 1.5e6, 1.2e7, 1e8 }
 Themes.Rarity = { "Uncommon", "Legendary", "Brainrot God", "Secret", "Fantastic" }
-Themes.WheelIncome = 2e4
+Themes.WheelIncome = 4e6
 
 Themes.ById = {} :: { [string]: Theme }
 for _, theme in Themes.List do

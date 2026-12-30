@@ -14,13 +14,13 @@ end
 
 local Spins = {}
 Spins.List = {
-	{ name = "Coins", icon = "cash1", color = rgb(88, 200, 96), chance = 30, coins = 2, least = 200 },
+	{ name = "Coins", icon = "cash1", color = rgb(88, 200, 96), chance = 30, coins = 2, least = 40000 },
 	{ name = "Huss Juice", icon = "juice", color = rgb(64, 150, 246), chance = 14, item = "juice" },
-	{ name = "More Coins", icon = "cash2", color = rgb(255, 205, 56), chance = 20, coins = 5, least = 500 },
+	{ name = "More Coins", icon = "cash2", color = rgb(255, 205, 56), chance = 20, coins = 5, least = 100000 },
 	{ name = "Bonk Helmet", icon = "helmet", color = rgb(154, 88, 240), chance = 12, item = "helmet" },
 	{ name = "Golden Bat", icon = "bat", color = rgb(255, 146, 44), chance = 12, item = "bat" },
-	{ name = "Starry Trail", icon = "trail_starry", color = rgb(236, 84, 180), chance = 3, trail = "starry", coins = 15, least = 5e3 },
-	{ name = "Lots of Coins", icon = "cash3", color = rgb(60, 214, 214), chance = 8, coins = 12, least = 2e3 },
+	{ name = "Starry Trail", icon = "trail_starry", color = rgb(236, 84, 180), chance = 3, trail = "starry", coins = 15, least = 1e6 },
+	{ name = "Lots of Coins", icon = "cash3", color = rgb(60, 214, 214), chance = 8, coins = 12, least = 400000 },
 	{ name = "Brainrot", icon = "wheel", color = rgb(255, 60, 70), chance = 1, kind = "theme" }, -- the one of the week, from Themes.luau,
 } :: { Prize }
 

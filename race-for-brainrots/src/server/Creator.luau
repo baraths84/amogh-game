@@ -91,33 +91,29 @@ local GIFTS: { [string]: (Sessions.Session, any) -> (string?, string?) } = {
 		if not many then
 			return nil, NUMBER
 		end
-		local before = Sessions.speed(session)
-		local low, high = session.data.speed, math.max(session.data.speed, Config.MostGiven)
-		while low < high do -- the first level that gets there
-			local middle = (low + high) // 2
-			if Economy.speed(middle, session.data.rebirths) >= Economy.speed(session.data.speed, session.data.rebirths) + many then
-				high = middle
-			else
-				low = middle + 1
-			end
+		local before = Economy.shown(Sessions.speed(session))
+		local function show(level: number): number
+			return Economy.shown(Economy.speed(level, session.data.rebirths))
 		end
+		local low = Economy.levelFor(show(session.data.speed) + many, session.data.speed, Config.MostGiven, show)
 		if low == session.data.speed then
 			return nil, "They can't get any faster"
 		end
 		session.data.speed = low
-		return `+{Economy.short(math.floor(Sessions.speed(session)) - math.floor(before))} speed`, nil
+		return `+{Economy.short(math.floor(Economy.shown(Sessions.speed(session))) - math.floor(before))} speed`, nil
 	end,
 	strength = function(session, amount)
-		local many = whole(amount, Config.MostGiven)
+		local many = whole(amount, 1e15)
 		if not many then
 			return nil, NUMBER
 		end
-		many = math.min(many, Config.MostGiven - session.data.strength)
-		if many < 1 then
+		local before = Economy.might(session.data.strength)
+		local level = Economy.levelFor(before + many, session.data.strength, Config.MostGiven, Economy.might)
+		if level == session.data.strength then
 			return nil, "They can't get any stronger"
 		end
-		session.data.strength += many
-		return `+{Economy.short(many)} strength`, nil
+		session.data.strength = level
+		return `+{Economy.short(Economy.might(level) - before)} strength`, nil
 	end,
 	money = function(session, amount)
 		local many = whole(amount, 1e33)

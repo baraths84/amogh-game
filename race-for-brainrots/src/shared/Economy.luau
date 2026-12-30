@@ -11,13 +11,34 @@ function Economy.meters(z: number): number
 	return math.clamp(-z / Config.StudsPerMeter, 0, Config.TrackMeters)
 end
 
--- The speed number on the screen. It has no maximum.
+-- Points of speed. They have no maximum. The screen shows Economy.shown of them.
 function Economy.speed(level: number, rebirths: number): number
 	local bonus = 1 + Config.Rebirth.speed * math.min(rebirths, 10)
 	return (Config.BaseSpeed + level + math.max(0, level - Config.SpeedFlat) ^ 3 // Config.SpeedCurve) * bonus
 end
 
--- How many studs a second that really is, with empty hands
+Economy.shown = Zones.shown
+
+-- What the screen shows for a strength level. It grows like speed does.
+function Economy.might(level: number): number
+	return Zones.shown(Economy.speed(level, 0))
+end
+
+-- The first level that shows at least this much, no higher than most
+function Economy.levelFor(shown: number, from: number, most: number, show: (number) -> number): number
+	local low, high = from, math.max(from, most)
+	while low < high do
+		local middle = (low + high) // 2
+		if show(middle) >= shown then
+			high = middle
+		else
+			low = middle + 1
+		end
+	end
+	return low
+end
+
+-- How many studs a second these points really are, with empty hands
 function Economy.running(speed: number): number
 	local early = 1 - math.exp(-math.max(0, speed - Config.BaseSpeed) / Config.EarlyOver)
 	local legs = Config.BaseSpeed * (speed / Config.BaseSpeed) ^ Config.RunPower * (1 + Config.EarlyLegs * early)
@@ -57,7 +78,7 @@ end
 function Economy.kilos(kinds: { string }): number
 	local total = 0
 	for _, kind in kinds do
-		total += Brainrots.ById[kind].weight * 10
+		total += Brainrots.ById[kind].weight * 100
 	end
 	return math.floor(total + 0.5)
 end
@@ -185,7 +206,7 @@ end
 -- Money for finishing a race. Farther and faster is better.
 function Economy.prize(meters: number, place: number, bonus: number): number
 	local share = Config.RacerPrize[place] or 0.1
-	return math.floor((20 + meters * 0.5 * (1 + meters / 100) ^ 1.5) * share * bonus)
+	return math.floor((4000 + meters * 100 * (1 + meters / 100) ^ 1.5) * share * bonus)
 end
 
 -- Which brainrot turns up at this distance. roll is a function returning 0 to 1.

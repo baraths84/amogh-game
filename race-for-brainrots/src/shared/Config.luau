@@ -12,7 +12,7 @@ local Config = {
 	Lanes = { 10, -10, 20, -20, 30 }, -- where the bots stand. You get the middle.
 	-- What a new player sees, once. The big egg falls first, at their base. After the first race,
 	-- once their brainrot is in the base: the rarest brainrot over their head, and the 7-day prizes.
-	Version = "FILE 16", -- shown in the TEST menu
+	Version = "FILE 17", -- shown in the TEST menu
 	-- egg, and then their first race. Back home: money and a first speed level, meteors that make
 	-- their new brainrot better, Don Voltino's free aura, a short look at a far valley (that's
 	-- the second race), the best brainrot there is, their basketball court, and the 7-day prizes.
@@ -57,12 +57,18 @@ local Config = {
 	HoldSeconds = { 0.35, 0.45, 0.55, 0.7, 0.85, 1 }, -- how long you hold E, from Common to Fantastic
 	HoldSlows = 0.3, -- your speed while you hold it
 	-- First one back through the entrance with at least one brainrot gets this
-	HomeBonus = 50,
+	HomeBonus = 10000,
 	BotsHome = { from = 48, to = 95, share = 0.5 }, -- seconds until a bot turns back, and how many of them do
 	RacerPrize = { 1, 0.6, 0.4, 0.25, 0.15, 0.1 }, -- share of the prize for 1st, 2nd, 3rd...
 
 	-- Running
-	BaseSpeed = 20, -- the speed number with no upgrades, and studs a second
+	-- THE BIG NUMBERS. Speed and strength on the screen are 200 for every point of what the game
+	-- calculates with, so 5,000 speed is 45 points. Money is 200 times what it was before file 17:
+	-- MoneyScale is only there to bring older saves along.
+	ShownTimes = 200,
+	ShownLeast = 100, -- what a new player sees
+	MoneyScale = 200,
+	BaseSpeed = 20, -- the points with no upgrades, and studs a second
 	-- The speed number has no maximum. The first levels add 1 each, later ones add more
 	-- and more: SpeedCurve is how gently that grows (bigger is gentler).
 	SpeedFlat = 10,
@@ -92,7 +98,7 @@ local Config = {
 	},
 	-- The huss trainer is the basketball court in front of your base. Every upgrade makes it train
 	-- faster and look cooler.
-	Trainer = { first = 150, growth = 12, most = 10, faster = 1.8 },
+	Trainer = { first = 30000, growth = 12, most = 10, faster = 1.8 },
 	-- The purple x2 button on the court. In seconds: how long until it first comes, how long between
 	-- two of them, how long it stays, and how long your huss then trains twice as fast.
 	Double = { first = 3, every = 7, shows = 4, seconds = 8 },
@@ -103,7 +109,7 @@ local Config = {
 	-- What a game on the court pays: up to so many seconds of the most money you've ever made a
 	-- second, for the points in GamePar or more. Only a few times a day, or it would be better
 	-- than racing. A new best also gives one huss extra in your next race.
-	GamePay = { seconds = 60, least = 60, aDay = 10, wait = 8 },
+	GamePay = { seconds = 60, least = 12000, aDay = 10, wait = 8 },
 	GamePar = { bats = 15, row = 3, snake = 20, memory = 24, whack = 30 },
 	GiftAfter = 170, -- seconds until a new player gets a free lucky block, once
 	Games = { "bats", "row", "snake", "memory", "whack" }, -- what you can play on it, see Client > Arcade
@@ -230,15 +236,15 @@ local Config = {
 	-- The first `easy` levels only grow by `early`, so the start goes fast.
 	-- Upgrades: price = first * growth ^ level. Without a max they go on forever.
 	Upgrades = {
-		speed = { first = 60, early = 1.27, easy = 28, growth = 1.8 },
-		strength = { first = 60, growth = 2.45 },
-		backpack = { max = 2, first = 500, growth = 13 },
+		speed = { first = 12000, early = 1.27, easy = 28, growth = 1.8 },
+		strength = { first = 12000, growth = 2.45 },
+		backpack = { max = 2, first = 100000, growth = 13 },
 	},
 	StartBackpack = 3,
 	HeavierEach = 0.07, -- brainrots weigh this much more for every valley, so strength never stops helping
 
 	Rebirth = {
-		first = 2e5,
+		first = 4e7,
 		growth = 10, -- each one costs this many times more than the last...
 		laterFrom = 8, -- ...and from this many on, it gets very hard
 		laterGrowth = 20,

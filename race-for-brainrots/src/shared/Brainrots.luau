@@ -32,132 +32,132 @@ end
 
 Brainrots.List = {
 	-- 1. Starter Valley
-	kind("sock", "Calzino Puzzolino", "Common", 1, 0.8, 1),
-	kind("egg", "Ovetto Caschetto", "Common", 1, 0.9, 1),
-	kind("apple", "Melotto Vermetto", "Common", 1, 0.9, 1),
-	kind("duck", "Paperella Ombrella", "Common", 2, 1, 1),
+	kind("sock", "Calzino Puzzolino", "Common", 200, 0.8, 1),
+	kind("egg", "Ovetto Caschetto", "Common", 200, 0.9, 1),
+	kind("apple", "Melotto Vermetto", "Common", 200, 0.9, 1),
+	kind("duck", "Paperella Ombrella", "Common", 400, 1, 1),
 	-- 2. Desert Valley
-	kind("cactus", "Cactolino Abbraccino", "Common", 2, 1.1, 2),
-	kind("lemon", "Limonello Occhialino", "Common", 3, 0.9, 2),
-	kind("camel", "Cammello Clessidrone", "Uncommon", 18, 1.3, 2),
-	kind("snake", "Serpentubo Lavandino", "Legendary", 300, 1, 2),
+	kind("cactus", "Cactolino Abbraccino", "Common", 400, 1.1, 2),
+	kind("lemon", "Limonello Occhialino", "Common", 600, 0.9, 2),
+	kind("camel", "Cammello Clessidrone", "Uncommon", 3600, 1.3, 2),
+	kind("snake", "Serpentubo Lavandino", "Legendary", 60000, 1, 2),
 	-- 3. Lava Valley
-	kind("toast", "Toastino Croccantino", "Common", 3, 0.9, 3),
-	kind("teapot", "Teierotto Fischietto", "Uncommon", 20, 1.1, 3),
-	kind("hippo", "Ippotazza Bollente", "Uncommon", 22, 1.4, 3),
+	kind("toast", "Toastino Croccantino", "Common", 600, 0.9, 3),
+	kind("teapot", "Teierotto Fischietto", "Uncommon", 4000, 1.1, 3),
+	kind("hippo", "Ippotazza Bollente", "Uncommon", 4400, 1.4, 3),
 	-- 4. Jungle Valley
-	kind("banana", "Bananello Scivolone", "Common", 4, 0.9, 4),
-	kind("snail", "Lumacorno Turbo", "Uncommon", 24, 1, 4),
-	kind("koala", "Koalampada Sonnolina", "Legendary", 320, 1, 4),
-	kind("giraffe", "Giraffone Semaforo", "Legendary", 340, 1.3, 4),
+	kind("banana", "Bananello Scivolone", "Common", 800, 0.9, 4),
+	kind("snail", "Lumacorno Turbo", "Uncommon", 4800, 1, 4),
+	kind("koala", "Koalampada Sonnolina", "Legendary", 64000, 1, 4),
+	kind("giraffe", "Giraffone Semaforo", "Legendary", 68000, 1.3, 4),
 	-- 5. Galaxy Valley
-	kind("pencil", "Matitone Nasone", "Common", 5, 0.8, 5),
-	kind("star", "Stellina Mappamonda", "Uncommon", 26, 1, 5),
-	kind("hedgehog", "Riccio Spazzolone", "Uncommon", 29, 1, 5),
+	kind("pencil", "Matitone Nasone", "Common", 1000, 0.8, 5),
+	kind("star", "Stellina Mappamonda", "Uncommon", 5200, 1, 5),
+	kind("hedgehog", "Riccio Spazzolone", "Uncommon", 5800, 1, 5),
 	-- 6. Glitch Valley
-	kind("roll", "Rotolino Bagnetto", "Common", 5, 0.8, 6),
-	kind("gamepad", "Joystickino Pollicione", "Uncommon", 32, 1, 6),
-	kind("tv", "Televisorio Pantofola", "Legendary", 370, 1.2, 6),
+	kind("roll", "Rotolino Bagnetto", "Common", 1000, 0.8, 6),
+	kind("gamepad", "Joystickino Pollicione", "Uncommon", 6400, 1, 6),
+	kind("tv", "Televisorio Pantofola", "Legendary", 74000, 1.2, 6),
 	-- 7. Secret Valley
-	kind("piggy", "Salvadanaio Grugnolo", "Uncommon", 35, 1.3, 7),
-	kind("fox", "Volpino Postino", "Legendary", 390, 1.1, 7),
-	kind("mystery", "Pacchetto Misterioso", "Legendary", 420, 1.1, 7),
+	kind("piggy", "Salvadanaio Grugnolo", "Uncommon", 7000, 1.3, 7),
+	kind("fox", "Volpino Postino", "Legendary", 78000, 1.1, 7),
+	kind("mystery", "Pacchetto Misterioso", "Legendary", 84000, 1.1, 7),
 	-- 8. Ice Valley
-	kind("popsicle", "Ghiacciolo Sciarpetta", "Common", 7, 0.9, 8),
-	kind("mouse", "Gelatopo Freddolino", "Uncommon", 39, 0.9, 8),
-	kind("penguin", "Pinguolo Frullatore", "Uncommon", 43, 1, 8),
-	kind("yeti", "Yetino Paraorecchie", "Legendary", 450, 1.4, 8),
+	kind("popsicle", "Ghiacciolo Sciarpetta", "Common", 1400, 0.9, 8),
+	kind("mouse", "Gelatopo Freddolino", "Uncommon", 7800, 0.9, 8),
+	kind("penguin", "Pinguolo Frullatore", "Uncommon", 8600, 1, 8),
+	kind("yeti", "Yetino Paraorecchie", "Legendary", 90000, 1.4, 8),
 	-- 9. Ocean Valley
-	kind("jellyfish", "Medusina Lampadario", "Uncommon", 47, 1, 9),
-	kind("crab", "Granchio Scarpone", "Uncommon", 52, 1, 9),
-	kind("shark", "Squaletto Salvagente", "Legendary", 480, 1.2, 9),
-	kind("octopus", "Polpo Discoball", "Legendary", 510, 1.2, 9),
+	kind("jellyfish", "Medusina Lampadario", "Uncommon", 9400, 1, 9),
+	kind("crab", "Granchio Scarpone", "Uncommon", 10400, 1, 9),
+	kind("shark", "Squaletto Salvagente", "Legendary", 96000, 1.2, 9),
+	kind("octopus", "Polpo Discoball", "Legendary", 102000, 1.2, 9),
 	-- 10. Pumpkin Valley
-	kind("carrot", "Carotino Sprintone", "Common", 8, 0.9, 10),
-	kind("candy", "Caramellino Vampirello", "Common", 10, 0.8, 10),
-	kind("crow", "Corvetto Cappelluccio", "Uncommon", 57, 0.9, 10),
-	kind("pumpkin", "Zuccotto Pattinello", "Legendary", 550, 1.2, 10),
+	kind("carrot", "Carotino Sprintone", "Common", 1600, 0.9, 10),
+	kind("candy", "Caramellino Vampirello", "Common", 2000, 0.8, 10),
+	kind("crow", "Corvetto Cappelluccio", "Uncommon", 11400, 0.9, 10),
+	kind("pumpkin", "Zuccotto Pattinello", "Legendary", 110000, 1.2, 10),
 	-- 11. Cheese Valley
-	kind("cheese", "Formaggino Didgei", "Uncommon", 63, 1.1, 11),
-	kind("cow", "Muccalatte Cartoncina", "Uncommon", 69, 1.2, 11),
-	kind("fondue", "Fondutella Bollicina", "Legendary", 590, 1.2, 11),
+	kind("cheese", "Formaggino Didgei", "Uncommon", 12600, 1.1, 11),
+	kind("cow", "Muccalatte Cartoncina", "Uncommon", 13800, 1.2, 11),
+	kind("fondue", "Fondutella Bollicina", "Legendary", 118000, 1.2, 11),
 	-- 12. Toy Valley
-	kind("yoyo", "Yoyolino Capriola", "Common", 12, 0.8, 12),
-	kind("train", "Trenino Ciufciuffo", "Legendary", 630, 1.4, 12),
-	kind("jackbox", "Pagliaccio Mollettone", "Legendary", 670, 1.1, 12),
+	kind("yoyo", "Yoyolino Capriola", "Common", 2400, 0.8, 12),
+	kind("train", "Trenino Ciufciuffo", "Legendary", 126000, 1.4, 12),
+	kind("jackbox", "Pagliaccio Mollettone", "Legendary", 134000, 1.1, 12),
 	-- 13. Music Valley
-	kind("bee", "Apetta Microfono", "Uncommon", 76, 0.8, 13),
-	kind("guitar", "Chitarrina Rockettara", "Legendary", 720, 1.1, 13),
-	kind("frog", "Ranocchio Tamburone", "Legendary", 770, 1.1, 13),
-	kind("owl", "Trombonotto Gufo", "Legendary", 820, 1, 13),
+	kind("bee", "Apetta Microfono", "Uncommon", 15200, 0.8, 13),
+	kind("guitar", "Chitarrina Rockettara", "Legendary", 144000, 1.1, 13),
+	kind("frog", "Ranocchio Tamburone", "Legendary", 154000, 1.1, 13),
+	kind("owl", "Trombonotto Gufo", "Legendary", 164000, 1, 13),
 	-- 14. Gem Valley
-	kind("mole", "Talpone Minatore", "Uncommon", 84, 1.2, 14),
-	kind("ring", "Anellone Brillantino", "Legendary", 880, 1, 14),
-	kind("diamond", "Diamantino Cravattino", "Brainrot God", 3000, 1.2, 14),
+	kind("mole", "Talpone Minatore", "Uncommon", 16800, 1.2, 14),
+	kind("ring", "Anellone Brillantino", "Legendary", 176000, 1, 14),
+	kind("diamond", "Diamantino Cravattino", "Brainrot God", 600000, 1.2, 14),
 	-- 15. Mushroom Valley
-	kind("mushroom", "Funghetto Cappellone", "Common", 14, 1, 15),
-	kind("gnome", "Gnometto Cappuccione", "Uncommon", 93, 1, 15),
-	kind("ladybug", "Coccinella Puntinata", "Uncommon", 100, 1, 15),
+	kind("mushroom", "Funghetto Cappellone", "Common", 2800, 1, 15),
+	kind("gnome", "Gnometto Cappuccione", "Uncommon", 18600, 1, 15),
+	kind("ladybug", "Coccinella Puntinata", "Uncommon", 20000, 1, 15),
 	-- 16. Gear Valley
-	kind("bulb", "Lampadino Ideona", "Uncommon", 110, 0.9, 16),
-	kind("clock", "Svegliotto Ritardone", "Legendary", 940, 1.1, 16),
-	kind("gorilla", "Gorillone Distributore", "Brainrot God", 3300, 1.6, 16),
-	kind("cube", "Cubo Errorino", "Secret", 24e3, 1.4, 16),
+	kind("bulb", "Lampadino Ideona", "Uncommon", 22000, 0.9, 16),
+	kind("clock", "Svegliotto Ritardone", "Legendary", 188000, 1.1, 16),
+	kind("gorilla", "Gorillone Distributore", "Brainrot God", 660000, 1.6, 16),
+	kind("cube", "Cubo Errorino", "Secret", 4.8e6, 1.4, 16),
 	-- 17. Dino Valley
-	kind("dodo", "Dodo Surfistello", "Legendary", 1000, 1.2, 17),
-	kind("mammoth", "Mammuttino Shampoo", "Brainrot God", 3600, 1.6, 17),
-	kind("trex", "Tirannosauro Palestrino", "Brainrot God", 4000, 1.5, 17),
-	kind("volcano", "Vulcanello Dormiglione", "Secret", 28e3, 1.6, 17),
+	kind("dodo", "Dodo Surfistello", "Legendary", 200000, 1.2, 17),
+	kind("mammoth", "Mammuttino Shampoo", "Brainrot God", 720000, 1.6, 17),
+	kind("trex", "Tirannosauro Palestrino", "Brainrot God", 800000, 1.5, 17),
+	kind("volcano", "Vulcanello Dormiglione", "Secret", 5.6e6, 1.6, 17),
 	-- 18. Cloud Valley
-	kind("pig", "Tostaporco Volante", "Uncommon", 120, 1.2, 18),
-	kind("balloon", "Cagnolino Palloncino", "Uncommon", 140, 0.8, 18),
-	kind("cloud", "Nuvoletta Stivalina", "Legendary", 1100, 0.9, 18),
-	kind("phoenix", "Fenicetta Asciugona", "Brainrot God", 4400, 1, 18),
+	kind("pig", "Tostaporco Volante", "Uncommon", 24000, 1.2, 18),
+	kind("balloon", "Cagnolino Palloncino", "Uncommon", 28000, 0.8, 18),
+	kind("cloud", "Nuvoletta Stivalina", "Legendary", 220000, 0.9, 18),
+	kind("phoenix", "Fenicetta Asciugona", "Brainrot God", 880000, 1, 18),
 	-- 19. City Valley
-	kind("taxi", "Tassista Tassametro", "Legendary", 1100, 1.4, 19),
-	kind("bear", "Orsetto Lavatrice", "Legendary", 1200, 1.5, 19),
-	kind("rhino", "Rinobulldozer Tremendo", "Brainrot God", 4800, 1.6, 19),
-	kind("whale", "Balenottera Autobus", "Brainrot God", 5300, 1.6, 19),
+	kind("taxi", "Tassista Tassametro", "Legendary", 220000, 1.4, 19),
+	kind("bear", "Orsetto Lavatrice", "Legendary", 240000, 1.5, 19),
+	kind("rhino", "Rinobulldozer Tremendo", "Brainrot God", 960000, 1.6, 19),
+	kind("whale", "Balenottera Autobus", "Brainrot God", 1.06e6, 1.6, 19),
 	-- 20. Pirate Valley
-	kind("anchor", "Ancorotto Vacanziero", "Legendary", 1300, 1.4, 20),
-	kind("parrot", "Pappagallo Bendato", "Legendary", 1400, 1, 20),
-	kind("chest", "Forziere Mangiamonete", "Brainrot God", 5800, 1.4, 20),
-	kind("cannon", "Cannoncino Bumbum", "Brainrot God", 6400, 1.6, 20),
+	kind("anchor", "Ancorotto Vacanziero", "Legendary", 260000, 1.4, 20),
+	kind("parrot", "Pappagallo Bendato", "Legendary", 280000, 1, 20),
+	kind("chest", "Forziere Mangiamonete", "Brainrot God", 1.16e6, 1.4, 20),
+	kind("cannon", "Cannoncino Bumbum", "Brainrot God", 1.28e6, 1.6, 20),
 	-- 21. Pizza Valley
-	kind("pizza", "Pizzafante Mozzarello", "Uncommon", 150, 1.3, 21),
-	kind("turtle", "Tartaruga Paninozza", "Uncommon", 160, 1.2, 21),
-	kind("panda", "Tacopanda Salsino", "Legendary", 1500, 1.3, 21),
-	kind("fries", "Patatino Ketchuppo", "Legendary", 1600, 1, 21),
-	kind("king", "Re Spaghettone Supremo", "Fantastic", 200e3, 1.6, 21),
+	kind("pizza", "Pizzafante Mozzarello", "Uncommon", 30000, 1.3, 21),
+	kind("turtle", "Tartaruga Paninozza", "Uncommon", 32000, 1.2, 21),
+	kind("panda", "Tacopanda Salsino", "Legendary", 300000, 1.3, 21),
+	kind("fries", "Patatino Ketchuppo", "Legendary", 320000, 1, 21),
+	kind("king", "Re Spaghettone Supremo", "Fantastic", 4e7, 1.6, 21),
 	-- 22. Sakura Valley
-	kind("koi", "Pescerosso Vaschetta", "Legendary", 1700, 1.2, 22),
-	kind("lantern", "Lanternina Ventaglia", "Legendary", 1800, 0.9, 22),
-	kind("sushi", "Samurai Sushino", "Brainrot God", 7000, 1.2, 22),
-	kind("dragon", "Dragolino Peperoncino", "Brainrot God", 7700, 1.3, 22),
+	kind("koi", "Pescerosso Vaschetta", "Legendary", 340000, 1.2, 22),
+	kind("lantern", "Lanternina Ventaglia", "Legendary", 360000, 0.9, 22),
+	kind("sushi", "Samurai Sushino", "Brainrot God", 1.4e6, 1.2, 22),
+	kind("dragon", "Dragolino Peperoncino", "Brainrot God", 1.54e6, 1.3, 22),
 	-- 23. Robot Valley
-	kind("battery", "Pilotto Scossone", "Legendary", 2000, 1.1, 23),
-	kind("vacuum", "Aspirapolvero Proboscio", "Brainrot God", 8400, 1.4, 23),
-	kind("robocat", "Robogatto Waffolone", "Brainrot God", 9300, 1.2, 23),
-	kind("ghost", "Fantasmino Telefonino", "Secret", 33e3, 0.8, 23),
+	kind("battery", "Pilotto Scossone", "Legendary", 400000, 1.1, 23),
+	kind("vacuum", "Aspirapolvero Proboscio", "Brainrot God", 1.68e6, 1.4, 23),
+	kind("robocat", "Robogatto Waffolone", "Brainrot God", 1.86e6, 1.2, 23),
+	kind("ghost", "Fantasmino Telefonino", "Secret", 6.6e6, 0.8, 23),
 	-- 24. Honey Valley
-	kind("lion", "Leonardo Ventilatore", "Brainrot God", 10e3, 1.3, 24),
-	kind("sloth", "Bradipo Razzomissile", "Secret", 38e3, 1.5, 24),
-	kind("honeypot", "Barattolo Mielone", "Secret", 44e3, 1.3, 24),
+	kind("lion", "Leonardo Ventilatore", "Brainrot God", 2e6, 1.3, 24),
+	kind("sloth", "Bradipo Razzomissile", "Secret", 7.6e6, 1.5, 24),
+	kind("honeypot", "Barattolo Mielone", "Secret", 8.8e6, 1.3, 24),
 	-- 25. Magic Valley
-	kind("unicorn", "Unicorno Carrellone", "Legendary", 2100, 1.3, 25),
-	kind("potion", "Pozioncina Bollosa", "Brainrot God", 11e3, 1, 25),
-	kind("rabbit", "Coniglietto Cilindrone", "Brainrot God", 12e3, 1.1, 25),
-	kind("wizard", "Mago Lucertolo", "Secret", 52e3, 1.2, 25),
+	kind("unicorn", "Unicorno Carrellone", "Legendary", 420000, 1.3, 25),
+	kind("potion", "Pozioncina Bollosa", "Brainrot God", 2.2e6, 1, 25),
+	kind("rabbit", "Coniglietto Cilindrone", "Brainrot God", 2.4e6, 1.1, 25),
+	kind("wizard", "Mago Lucertolo", "Secret", 1.04e7, 1.2, 25),
 	-- 26. Storm Valley
-	kind("eel", "Anguilla Caricatore", "Brainrot God", 14e3, 1.1, 26),
-	kind("ufo", "Dischetto Marzianino", "Secret", 60e3, 1.1, 26),
-	kind("tornado", "Tornadino Girotondo", "Secret", 70e3, 1.2, 26),
-	kind("planet", "Gattopianeta Infinito", "Fantastic", 300e3, 1.4, 26),
+	kind("eel", "Anguilla Caricatore", "Brainrot God", 2.8e6, 1.1, 26),
+	kind("ufo", "Dischetto Marzianino", "Secret", 1.2e7, 1.1, 26),
+	kind("tornado", "Tornadino Girotondo", "Secret", 1.4e7, 1.2, 26),
+	kind("planet", "Gattopianeta Infinito", "Fantastic", 6e7, 1.4, 26),
 	-- 27. Husatron Valley
-	kind("astrochick", "Astropollo Lunatico", "Secret", 82e3, 1, 27),
-	kind("drummer", "Tamburello Husatrone", "Secret", 95e3, 1.3, 27),
-	kind("baby", "Husatrino Bebe", "Fantastic", 460e3, 1.5, 27),
-	kind("goldbat", "Mazzadoro Regale", "Fantastic", 700e3, 1.5, 27),
+	kind("astrochick", "Astropollo Lunatico", "Secret", 1.64e7, 1, 27),
+	kind("drummer", "Tamburello Husatrone", "Secret", 1.9e7, 1.3, 27),
+	kind("baby", "Husatrino Bebe", "Fantastic", 9.2e7, 1.5, 27),
+	kind("goldbat", "Mazzadoro Regale", "Fantastic", 1.4e8, 1.5, 27),
 } :: { Kind }
 
 Brainrots.ById = {} :: { [string]: Kind }
@@ -193,15 +193,15 @@ function Brainrots.complete(found: { [string]: boolean }, home: number): boolean
 end
 
 -- The one on the pedestal in the safe zone. Only for sale, so it isn't on the track or in the index.
-Brainrots.ById.supremo = { id = "supremo", name = "Cristallino Supremo", rarity = "Fantastic", income = 1.5e6, weight = 1, home = 27, limited = true }
+Brainrots.ById.supremo = { id = "supremo", name = "Cristallino Supremo", rarity = "Fantastic", income = 3e8, weight = 1, home = 27, limited = true }
 -- From the egg on the very first visit. One for each player, and there is no other way to get it.
-Brainrots.ById.jester = { id = "jester", name = "Jinglini Monkini", rarity = "Legendary", income = 30, weight = 1, home = 1, limited = true, bound = true }
+Brainrots.ById.jester = { id = "jester", name = "Jinglini Monkini", rarity = "Legendary", income = 6000, weight = 1, home = 1, limited = true, bound = true }
 -- What came out of that egg before file 12. Saves can still have it.
-Brainrots.ById.rainbow = { id = "rainbow", name = "Arcobalino Nuvoletto", rarity = "Legendary", income = 5, weight = 1, home = 1, limited = true, bound = true }
+Brainrots.ById.rainbow = { id = "rainbow", name = "Arcobalino Nuvoletto", rarity = "Legendary", income = 1000, weight = 1, home = 1, limited = true, bound = true }
 -- For the top 10 of the week. No other way to get them, and they can't be traded.
 Brainrots.Top = { money = "topcash", home = "topcup" } :: { [string]: string }
-Brainrots.ById.topcash = { id = "topcash", name = "Banconotto Milionario", rarity = "Secret", income = 3e4, weight = 1.2, home = 1, bound = true }
-Brainrots.ById.topcup = { id = "topcup", name = "Trofeone Campionino", rarity = "Secret", income = 3e4, weight = 1.2, home = 1, bound = true }
+Brainrots.ById.topcash = { id = "topcash", name = "Banconotto Milionario", rarity = "Secret", income = 6e6, weight = 1.2, home = 1, bound = true }
+Brainrots.ById.topcup = { id = "topcup", name = "Trofeone Campionino", rarity = "Secret", income = 6e6, weight = 1.2, home = 1, bound = true }
 -- From the wheel and the lucky blocks. Those can cost Robux, so none of these can be traded.
 for _, theme in Themes.List do
 	local id = Themes.wheelKind(theme)

@@ -47,11 +47,11 @@ function Husatron.speedAt(d: number): (number, string)
 	return band.speed, band.name
 end
 
--- The least he runs after someone with this speed number, who moves this many studs a second.
+-- The least he runs after someone with these points of speed, who moves this many studs a second.
 -- Below what the valley asks for he is faster than they are.
 function Husatron.least(d: number, number: number, legs: number): number
 	local zone, index = Zones.at(Economy.meters(-d))
-	local missing = 1 - number / zone.speed
+	local missing = 1 - number / zone.power
 	return if index > 1 and missing > 0 then legs * (0.97 + RULES.TooSlow * missing) else 0
 end
 

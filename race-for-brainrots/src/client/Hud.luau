@@ -365,7 +365,7 @@ function Hud.carry(kinds: { string }, room: number)
 		end
 		card.Parent = cards
 	end
-	weight.Text = `{Economy.kilos(kinds)} kg`
+	weight.Text = `{Hud.number(Economy.kilos(kinds))} kg`
 	weight.TextColor3 = Ui.White:Lerp(Ui.Red, math.clamp((1 - Runner.share) * 1.7, 0, 1))
 end
 
@@ -892,7 +892,7 @@ function Hud.start()
 
 	State.watch(function(state)
 		pace.Text = Hud.number(state.speedShown)
-		muscle.Text = Hud.number(state.strength)
+		muscle.Text = Hud.number(Economy.might(state.strength))
 		friends.Text = `Friend Boost: +{math.floor(state.friendBoost * 100 + 0.5)}%`
 		income.Text = `+${Economy.rate(state.income)}/s`
 	end)

@@ -71,7 +71,7 @@ function Sessions.tick(session: Session, seconds: number)
 	end
 end
 
--- The number on the screen. plain leaves out Huss Juice and the aura spark.
+-- Their points of speed. The screen shows Economy.shown of them. plain leaves out Huss Juice and the aura spark.
 function Sessions.speed(session: Session, plain: boolean?): number
 	local speed = Economy.speed(session.data.speed, session.data.rebirths)
 	if session.data.boosts.juice > 0 and not plain then
@@ -326,14 +326,14 @@ function Sessions.push(session: Session)
 		skins = data.skins, skin = data.skin, trails = data.trails, trail = data.trail, auras = data.auras, aura = data.aura, gift = data.gift, gamesPaid = data.gamesPaid, peak = data.peak, stock = data.stock,
 		rebirths = data.rebirths, best = data.best, races = data.races, wins = data.wins,
 		items = items, holding = data.holding, found = data.found, tips = data.tips,
-		speedShown = Sessions.speed(session), runSpeed = Sessions.running(session), capacity = Sessions.capacity(session),
+		speedShown = Economy.shown(Sessions.speed(session)), runSpeed = Sessions.running(session), capacity = Sessions.capacity(session),
 		income = Sessions.income(session), bonus = Sessions.bonus(session), passes = session.passes, friendBoost = session.friendBoost, plot = session.plot,
 		boosts = data.boosts, helmets = data.helmets, trainer = data.trainer, huss = data.huss, egg = data.egg, prizeDay = data.prizeDay, prizes = data.prizes, games = data.games,
 		wheelDay = data.wheelDay, spins = data.spins, blocks = data.blocks, maySpin = session.maySpin == true,
 	})
 	local stats = session.player:FindFirstChild("leaderstats")
 	if stats then
-		(stats:FindFirstChild("Speed") :: IntValue).Value = math.floor(math.min(Sessions.speed(session), 9e15));
+		(stats:FindFirstChild("Speed") :: IntValue).Value = math.floor(math.min(Economy.shown(Sessions.speed(session)), 9e15));
 		(stats:FindFirstChild("Money/s") :: StringValue).Value = "$" .. Economy.rate(Sessions.income(session))
 	end
 end

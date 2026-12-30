@@ -37,7 +37,7 @@ local BOARDS: { Board } = {
 		return money(n)
 	end),
 	board("Speed", function(s)
-		return math.log10(1 + Sessions.speed(s, true)) * DIGITS
+		return math.log10(1 + Economy.shown(Sessions.speed(s, true))) * DIGITS
 	end, function(n)
 		return Economy.short(math.floor(10 ^ (n / DIGITS) - 0.5))
 	end),

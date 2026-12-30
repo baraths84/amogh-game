@@ -101,7 +101,7 @@ function EggView.drop(plot: number, block: string?)
 	rig.folder.Name = if block then "LuckyBlock" else "BigEgg"
 	if not block then
 		local light = Instance.new("PointLight")
-		light.Color, light.Range, light.Brightness = Color3.fromRGB(90, 200, 255), 26, 2
+		light.Color, light.Range, light.Brightness = Color3.fromRGB(255, 236, 130), 26, 1.4
 		light.Parent = rig.spot
 	end
 	local prompt = Instance.new("ProximityPrompt")

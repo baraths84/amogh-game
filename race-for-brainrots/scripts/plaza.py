@@ -285,26 +285,10 @@ def fuse(x, z, yaw):
     return folder("Fuse", facing(out, x, z, yaw))
 
 
-def egg_shape(y, base, light, s=1.0):
-    """An egg of stacked blocks"""
-    out = []
-    for i, w in enumerate((4.6, 6.4, 7.4, 7.6, 7, 5.8, 4, 2)):
-        for turn in (0, 45):
-            out.append(bit(0, y + i * 1.25 * s, turn * 0.0004, w * s * 0.84, 1.3 * s, w * s * 0.84, (base, light)[(i + turn // 45) % 2], turn=(0, turn, 0), name="Shell"))
-    return out
-
-
-def scale_egg(x, z, yaw):
-    """The gold one with scales, horns and wings of ice"""
-    out = egg_shape(3.2, "F2B822", "FFD84A")
-    for s in (-1, 1):
-        for i in range(3):  # horns
-            out.append(bit(s * (2.2 + i * 0.7), 12 + i * 1.3, 0, 1.4 - i * 0.3, 1.8, 1.4 - i * 0.3, ("F7F2E0", "E8DFC0")[i % 2], turn=(0, 0, s * -(20 + i * 6))))
-        for i in range(4):  # wings
-            out.append(bit(s * (4.8 + i * 1.3), 8.4 + i * 1.1, -0.8, 1.7, 5.6 - i * 1.1, 0.8, ("8FE8FF", "5CC6F2")[i % 2], turn=(0, 0, s * -(16 + i * 9))))
-        out.append(bit(s * 1.8, 7.6, 3.4, 1, 1, 0.6, "5A3A08"))
-    out += [bit(0, 1, 0, 9, 2, 9, "BFE9FA", solid=True, name="Stand"), bit(0, 2.5, 0, 7, 1, 7, "F2FAFF"), circle("FFD84A", 9, 12),
-            words("Blizzard Egg", "FFD23F", 21, 16, 3, [("", "FFFFFF"), ("", "9CFFB0")], edge="4A2E04")]
+def limited(x, z, yaw):
+    """Where the limited brainrot stands. LimitedView.luau draws it."""
+    out = [bit(0, 1, 0, 9, 2, 9, "4C2496", solid=True, name="Stand"), bit(0, 2.5, 0, 7, 1, 7, "C9A0FF"), circle("FFD84A", 9, 12),
+           words("Cristallino Supremo", "FF8FF0", 20, 20, 3, [("", "FFFFFF"), ("", "9CFFB0")], edge="4A1050")]
     return folder("Limited", facing(out, x, z, yaw))
 
 
@@ -522,5 +506,5 @@ def stands():
     return [folder("Boards", board("Robux", "Robux Spent", "FFD23F", "C0602A", robux_icon, 94) + board("Money", "Top Money", "8DF25A", "1F7A38", cash_icon, 116) + board("Speed", "Top Speed", "7FE0FF", "2348B8", shoe_icon, 138)),
             stall("SpeedShop", "Speed", "7DF26A", "3FB552", "speed", wall, 20, -90), stall("SellShop", "Sell", "FFD84A", "E0384A", "sell", wall, 41.5, -90),
             stall("StrengthShop", "Strength", "FF5A5A", "E0384A", "strength", wall, 63, -90), wheel(SIDE - 7, 90, -90),
-            fuse(-SIDE + 9, 63, 90), scale_egg(-SIDE + 12, 38, 90), feather_egg(-SIDE + 20, 15, 45), friend(-110, 16, 0), gift(-90, 15, 0),
+            fuse(-SIDE + 9, 63, 90), limited(-SIDE + 12, 38, 90), feather_egg(-SIDE + 20, 15, 45), friend(-110, 16, 0), gift(-90, 15, 0),
             stall("ItemShop", "Items", "7FC8FF", "3F8FF0", "items", -wall, 91, 90)]

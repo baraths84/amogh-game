@@ -1005,93 +1005,81 @@ return function(MAKE: { [string]: (any) -> () })
 		b:ball(0, 1, -0.4, 0.55, 0.55, 0.3, PURPLE)
 		b.look.height = 3.1
 	end
-	-- The first visit: a dark egg of bricks with energy in it, and who lives inside
-	local ROCK, ROCK2, ROCK3 = rgb(52, 48, 78), rgb(66, 60, 98), rgb(38, 35, 60)
-	local ICE, GLOW, VIOLET = rgb(196, 250, 255), rgb(44, 200, 255), rgb(150, 92, 255)
-	local CREAM, SAND = rgb(255, 240, 206), rgb(255, 196, 72)
-	-- A flame of glowing bricks, each smaller than the one below, leaning over
-	local function flame(b, x, y, z, wide, tall, lean, deep)
-		local steps = 4
-		for i = 0, steps - 1 do
-			local t = i / steps
-			local w = wide * (1 - t * 0.78)
-			b:add("Block", x + lean * t * t * tall, y + tall * (t + 0.5 / steps), z, w, tall / steps + 0.05, deep * (1 - t * 0.6), if i == 0 then VIOLET elseif i == 1 then GLOW else ICE, 0, 0, -lean * t * 38, "Neon")
-		end
-	end
-	-- A crack that zigzags: points are { across, up }
-	local function crack(b, points: { { number } }, z: number, thick: number, color: Color3)
-		for i = 2, #points do
-			local a, c = points[i - 1], points[i]
-			local dx, dy = c[1] - a[1], c[2] - a[2]
-			local long = math.sqrt(dx * dx + dy * dy)
-			b:add("Block", (a[1] + c[1]) / 2, (a[2] + c[2]) / 2, z, long + thick * 0.6, thick * (1.25 - i * 0.12), 0.16, color, 0, 0, math.deg(math.atan2(dy, dx)), "Neon")
-		end
-	end
+	-- The first visit: the free egg from the sky, after Barath's picture. Green steps with a corner
+	-- toward you, lights that glow yellow and blue, and a red ribbon with a bow.
 	function MAKE.firstegg(b)
-		local ROWS = { 2.7, 3.9, 4.6, 4.9, 4.8, 4.4, 3.7, 2.8, 1.7 }
-		local H = 0.74
-		for i, wide in ROWS do
-			local y = (i - 0.5) * H
-			local color = if i % 3 == 0 then ROCK2 elseif i % 3 == 1 then ROCK else ROCK3
-			b:add("Block", 0, y, 0, wide, H, wide * 0.72, color)
-			b:add("Block", 0, y, 0, wide * 0.72, H, wide, color)
-			b:add("Block", 0, y, 0, wide * 0.88, H, wide * 0.88, color)
-			-- Studs on every ledge
-			local above = ROWS[i + 1] or 0
-			if above < wide then
-				local r = (wide + above) / 4 + 0.02
-				local count = math.floor(r * 5.4)
-				for k = 0, count - 1 do
-					local a = (k + 0.5) / count * math.pi * 2
-					local out = r / math.max(math.abs(math.cos(a)), math.abs(math.sin(a)), (math.abs(math.cos(a)) + math.abs(math.sin(a))) * 0.62)
-					b:post(math.cos(a) * out, y + H / 2 + 0.05, math.sin(a) * out, 0.27, 0.12, color:Lerp(WHITE, 0.09))
+		local GREENS = { rgb(34, 128, 44), rgb(26, 108, 38), rgb(44, 146, 54) }
+		local EDGE, RIBBON, DARK = rgb(92, 196, 88), rgb(224, 32, 32), rgb(172, 18, 24)
+		local YELLOW, BLUE = rgb(255, 236, 40), rgb(48, 170, 255)
+		-- On one of the four sides: across, up, and how far out of the middle
+		local function face(side: number, across: number, y: number, out: number, w: number, h: number, d: number, color: Color3, turn: number?, material: string?)
+			local a = math.rad(45 + side * 90)
+			b:add("Block", across * math.cos(a) - out * math.sin(a), y, -across * math.sin(a) - out * math.cos(a), w, h, d, color, 0, 45 + side * 90, turn, material)
+		end
+		-- How wide each step is, where it starts and where it ends
+		local STEPS = { { 3.1, 0, 0.35 }, { 4.1, 0.35, 0.85 }, { 4.8, 0.85, 3.35 }, { 4, 3.35, 4.05 }, { 3.2, 4.05, 4.7 }, { 2.4, 4.7, 5.35 }, { 1.6, 5.35, 5.85 } }
+		for i, step in STEPS do
+			local wide, low, high = step[1], step[2], step[3]
+			local tall, middle = high - low, (low + high) / 2
+			b:add("Block", 0, middle, 0, wide, tall, wide, GREENS[i % 3 + 1], 0, 45)
+			if i > 2 then -- a light edge on top of every step
+				b:add("Block", 0, high - 0.05, 0, wide + 0.06, 0.1, wide + 0.06, EDGE, 0, 45)
+			end
+			for side = 0, 3 do -- the ribbon goes up all four sides, over every step
+				face(side, 0, middle, wide / 2 + 0.05, 0.86, tall + 0.14, 0.2, if i % 2 == 0 then DARK else RIBBON)
+				local next = STEPS[i + 1]
+				if next and next[1] < wide then
+					face(side, 0, high + 0.05, (wide + next[1]) / 4 + 0.05, 0.86, 0.14, (wide - next[1]) / 2 + 0.2, RIBBON)
 				end
 			end
 		end
-		-- Bricks that stick out a bit
-		for _, one: any in { { -1.5, 1.6, -2.32, 1, 0.6 }, { 1.45, 3.2, -2.36, 0.9, 0.7 }, { -1.2, 4.25, -2.15, 0.8, 0.5 }, { 0.9, 0.95, -2, 0.8, 0.5 } } do
-			b:add("Block", one[1], one[2], one[3], one[4], one[5], 0.4, ROCK2:Lerp(WHITE, 0.07))
+		local function light(side: number, across: number, y: number, out: number, color: Color3)
+			face(side, across, y, out + 0.02, 0.52, 0.52, 0.1, color:Lerp(GREENS[1], 0.55), 45)
+			face(side, across, y, out + 0.06, 0.34, 0.34, 0.16, color, 45, "Neon")
 		end
-		-- Always there: one big crack in front, and one on every other side
-		crack(b, { { -0.5, 5.2 }, { 0.35, 4.3 }, { -0.35, 3.5 }, { 0.6, 2.5 }, { 0, 1.7 } }, -2.47, 0.3, GLOW)
-		crack(b, { { 0.35, 4.3 }, { 1.05, 4.6 } }, -2.44, 0.22, ICE)
-		crack(b, { { -0.35, 3.5 }, { -1.1, 3.1 }, { -1.3, 2.4 } }, -2.44, 0.22, ICE)
-		for side = -1, 1, 2 do
-			for i, one: any in { { 3.9, 0.5, 50 }, { 3.1, -0.3, -48 }, { 2.3, 0.3, 52 } } do
-				b:add("Block", side * 2.46, one[1], one[2], 0.16, 1.15, 0.24, if i == 2 then ICE else GLOW, one[3], 0, 0, "Neon")
+		for side = 0, 3 do
+			local one, two = if side % 2 == 0 then YELLOW else BLUE, if side % 2 == 0 then BLUE else YELLOW
+			for _, s in { -1, 1 } do -- raised boards on the big step
+				face(side, s * 1.42, 1.85, 2.44, 1, 1.9, 0.26, GREENS[1])
+				face(side, s * 1.42, 2.82, 2.45, 1.02, 0.1, 0.3, EDGE)
 			end
+			light(side, -1.42, 2.1, 2.57, one)
+			light(side, 1.42, 1.5, 2.57, two)
+			light(side, 2.12, 3.02, 2.4, YELLOW)
+			light(side, -1.25, 3.68, 2, two)
+			light(side, 1.3, 3.72, 2, one)
+			light(side, 0.98, 4.36, 1.6, YELLOW)
+			light(side, -0.82, 5.02, 1.2, if side % 2 == 0 then YELLOW else BLUE)
 		end
-		crack(b, { { 0.6, 4.9 }, { -0.4, 3.9 }, { 0.5, 3 }, { -0.3, 1.9 } }, 2.47, 0.28, GLOW)
-		-- The flames on top
-		flame(b, 0, 6.3, 0, 1.25, 3.1, 0, 0.9)
+		-- The bow: two loops that stand up like ears, toward you
 		both(function(s)
-			flame(b, s * 0.95, 5.9, 0, 0.95, 2.3, s * 0.35, 0.75)
-			flame(b, s * 1.7, 5.1, 0, 0.75, 1.6, s * 0.6, 0.6)
+			b:add("Block", s * 0.5, 6.4, 0, 0.4, 1.5, 1.1, DARK, 0, 0, s * -24)
+			b:add("Block", s * 1.02, 7.24, 0, 1.15, 0.4, 1.1, RIBBON, 0, 0, s * 18)
+			b:add("Block", s * 1.62, 7.02, 0, 0.42, 0.85, 1.1, RIBBON, 0, 0, s * 8)
+			b:add("Block", s * 1.16, 6.32, 0, 0.4, 1.3, 1.1, RIBBON, 0, 0, s * -48)
 		end)
-		flame(b, 0, 5.9, 0.95, 0.8, 1.9, 0, 0.7)
-		-- Little wings that flap
-		for side = -1, 1, 2 do
-			b:joint(if side < 0 then "armL" else "armR", side * 2.2, 3.7, 0.3)
-			for k, feather: any in { { 0.55, 1.1, 1.3 }, { 1.15, 1.5, 1.9 }, { 1.75, 1.75, 1.7 }, { 2.35, 1.85, 1.2 } } do
-				local x, top, long = side * (2.2 + feather[1]), 3.2 + feather[2], feather[3]
-				b:add("Block", x, top - 0.25, 0.3, 0.62, 0.5, 0.5, SAND)
-				b:add("Block", x, top - 0.5 - long / 2, 0.3, 0.56, long, 0.4, if k % 2 == 0 then CREAM else CREAM:Lerp(SAND, 0.25))
-				b:add("Block", x, top - 0.5 - long - 0.1, 0.3, 0.42, 0.24, 0.34, GLOW, 0, 0, 0, "Neon")
-				b:post(x, top + 0.05, 0.3, 0.27, 0.12, SAND:Lerp(WHITE, 0.25))
+		b:add("Block", 0, 6, 0, 0.9, 0.55, 1.2, RIBBON)
+		-- Light that breaks out of it while you're hatching it
+		b:joint("crack", 0, 3, 0)
+		local function crack(side: number, points: { { number } }, out: number)
+			for i = 2, #points do
+				local from, to = points[i - 1], points[i]
+				local dx, dy = to[1] - from[1], to[2] - from[2]
+				face(side, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2, out, math.sqrt(dx * dx + dy * dy) + 0.16, 0.3 - i * 0.03, 0.16, rgb(255, 250, 200), math.deg(math.atan2(dy, dx)), "Neon")
 			end
 		end
-		-- More cracks, pushed out from inside while you're hatching it
-		b:joint("crack", 0, 3, 0)
-		crack(b, { { 0.6, 2.5 }, { 1.3, 2.1 }, { 1.2, 1.2 }, { 1.7, 0.9 } }, -2.52, 0.3, ICE)
-		crack(b, { { -0.5, 5.2 }, { -1.3, 4.9 }, { -1.5, 4.1 }, { -2, 3.7 } }, -2.5, 0.28, ICE)
-		crack(b, { { 0, 1.7 }, { -0.8, 1.2 }, { -0.7, 0.5 } }, -2.5, 0.28, ICE)
-		crack(b, { { 1.05, 4.6 }, { 1.5, 3.9 }, { 2, 3.8 } }, -2.5, 0.26, ICE)
+		for _, side in { 0, 3 } do
+			local s = if side == 0 then 1 else -1
+			crack(side, { { s * 2.3, 3.1 }, { s * 1.5, 2.6 }, { s * 1.8, 1.9 }, { s * 0.9, 1.5 }, { s * 1.1, 1 } }, 2.62)
+			crack(side, { { s * 1.5, 2.6 }, { s * 0.7, 2.7 }, { s * 0.2, 2 }, { s * -0.5, 2.3 } }, 2.62)
+			crack(side, { { s * -1.2, 3 }, { s * -1.7, 2.3 }, { s * -1.1, 1.8 } }, 2.62)
+		end
 		-- The tail it draws through the sky
 		b:joint("comet", 0, 3, 0)
 		for i = 0, 5 do
-			b:add("Block", 0, 8.6 + i * 2.6, 0, 3.4 - i * 0.55, 2.7, 3.4 - i * 0.55, if i < 2 then GLOW elseif i < 4 then VIOLET else VIOLET:Lerp(WHITE, 0.3), 0, i * 20, 0, "Neon", 0.25 + i * 0.1)
+			b:add("Block", 0, 9 + i * 2.6, 0, 3.4 - i * 0.55, 2.7, 3.4 - i * 0.55, if i < 2 then YELLOW elseif i < 4 then EDGE else BLUE, 0, i * 20, 0, "Neon", 0.25 + i * 0.1)
 		end
-		b.look.height = 7.2
+		b.look.height = 7.5
 		b.group = "body"
 	end
 	-- Who comes out of it: Jinglini Monkini, after Barath's own picture. He glows, and he juggles.
@@ -1235,7 +1223,7 @@ return function(MAKE: { [string]: (any) -> () })
 		-- Three balls of the egg's energy, always in the air
 		for k = 1, 3 do
 			b:joint("jug" .. k, 0, 2.9, -1.95)
-			b:ball((k - 2) * 1.3, 3.1 + (if k == 2 then 0.9 else 0), -1.95, 0.5, 0.5, 0.5, if k == 1 then EYE elseif k == 2 then VIOLET else EYE2, 0, 0, 0, "Neon")
+			b:ball((k - 2) * 1.3, 3.1 + (if k == 2 then 0.9 else 0), -1.95, 0.5, 0.5, 0.5, if k == 1 then EYE elseif k == 2 then rgb(150, 92, 255) else EYE2, 0, 0, 0, "Neon")
 		end
 		b.look.glow = rgb(190, 120, 255)
 		b.look.height = 7.3

@@ -7,7 +7,7 @@ export type Animal = { id: string, name: string, rarity: string, chance: number 
 local Eggs = {}
 Eggs.Name = "Jingle Egg"
 Eggs.Best = 1.1 -- each one earns this many times what your best other brainrot earns, also later on
-Eggs.Least = 30 -- and never less than this a second
+Eggs.Least = 6000 -- and never less than this a second
 Eggs.List = {
 	{ id = "eggriffin", name = "Grifoncello Dorato", rarity = "Uncommon", chance = 40 },
 	{ id = "eggcerberus", name = "Cerberino Trifauci", rarity = "Legendary", chance = 27 },

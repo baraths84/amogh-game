@@ -14,13 +14,13 @@ end
 
 local Days = {}
 Days.List = {
-	{ name = "Coins", icon = "cash1", color = rgb(44, 150, 50), coins = 2, least = 250 },
+	{ name = "Coins", icon = "cash1", color = rgb(44, 150, 50), coins = 2, least = 50000 },
 	{ name = "Huss Juice", icon = "juice", color = rgb(30, 104, 206), item = "juice" },
-	{ name = "More Coins", icon = "cash2", color = rgb(44, 150, 50), coins = 10, least = 2e3 },
-	{ name = "Bubblegum Trail", icon = "trail_gum", color = rgb(226, 70, 150), trail = "gum", coins = 15, least = 5e3 },
+	{ name = "More Coins", icon = "cash2", color = rgb(44, 150, 50), coins = 10, least = 400000 },
+	{ name = "Bubblegum Trail", icon = "trail_gum", color = rgb(226, 70, 150), trail = "gum", coins = 15, least = 1e6 },
 	{ name = "Bonk Helmet", icon = "helmet", color = rgb(128, 48, 206), item = "helmet" },
-	{ name = "Lots of Coins", icon = "cash3", color = rgb(44, 150, 50), coins = 20, least = 1e4 },
-	{ name = "Party Base", icon = "skin_party", color = rgb(206, 142, 22), skin = "party", coins = 40, least = 5e4 },
+	{ name = "Lots of Coins", icon = "cash3", color = rgb(44, 150, 50), coins = 20, least = 2e6 },
+	{ name = "Party Base", icon = "skin_party", color = rgb(206, 142, 22), skin = "party", coins = 40, least = 1e7 },
 } :: { Day }
 
 function Days.today(now: number): number

@@ -21,7 +21,7 @@ function TestMenu.start(actions: { [string]: (Sessions.Session, any, any) -> () 
 	actions.test = function(session: Sessions.Session, what: any)
 		local data = session.data
 		if what == "money" then
-			Sessions.earn(session, math.max(1000, data.money * 9))
+			Sessions.earn(session, math.max(200000, data.money * 9))
 		elseif what == "levels" then
 			data.speed, data.strength, data.backpack = data.speed + 8, data.strength + 5, math.min(Config.Upgrades.backpack.max, data.backpack + 1)
 			session.dirty = true

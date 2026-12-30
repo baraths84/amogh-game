@@ -219,7 +219,7 @@ function Race.begin(session: Sessions.Session): boolean
 	if not first and not glance then
 		local suits = 1
 		for i, zone in Zones.List do
-			if Sessions.speed(session) >= zone.speed then
+			if Sessions.speed(session) >= zone.power then
 				suits = i
 			end
 		end
@@ -395,7 +395,7 @@ local function knock(race: Race, now: number)
 		return
 	end
 	local _, index = Zones.at(math.max(0, guard.d) / Config.StudsPerMeter)
-	local missing = if index > 1 then math.max(0, 1 - Sessions.speed(race.session) / Zones.List[index].speed) else 0
+	local missing = if index > 1 then math.max(0, 1 - Sessions.speed(race.session) / Zones.List[index].power) else 0
 	local studs = math.max(rules.HussLeast, rules.HussFly * (1 - missing * 1.5))
 	local to = hus.d + (if hus.d > guard.d then studs else -studs)
 	to = math.clamp(to, -rules.StartBehind, Config.TrackMeters * Config.StudsPerMeter)

@@ -14,6 +14,7 @@ local Themes = require(Shared:WaitForChild("Themes"))
 export type Item = { id: number, kind: string, level: number, slot: number?, cash: number }
 export type Week = { id: number, money: number, home: number }
 export type Save = {
+	scale: number, -- how big the money numbers were when this was saved (Config.MoneyScale)
 	money: number,
 	earned: number, -- all money ever made, for the leaderboard
 	speed: number,
@@ -63,7 +64,7 @@ local Data = {}
 
 function Data.new(): Save
 	return {
-		money = 0, earned = 0, speed = 0, strength = 0, backpack = 0, rebirths = 0,
+		scale = Config.MoneyScale, money = 0, earned = 0, speed = 0, strength = 0, backpack = 0, rebirths = 0,
 		skins = { classic = true }, skin = "classic", trails = {}, trail = "", auras = {}, aura = "", gift = Config.GiftAfter, gamesPaid = { day = 0, times = 0 }, moreHuss = 0, peak = 0, stock = { day = 0, bought = {} },
 		best = 0, races = 0, wins = 0, nextId = 1, items = {}, holding = {}, found = {}, tips = {}, seen = 0, receipts = {}, robux = 0,
 		paid = { speed = 0, strength = 0 }, boosts = { juice = 0, bat = 0 }, helmets = 0,
@@ -96,8 +97,13 @@ function Data.clean(raw: any): Save
 	if type(raw) ~= "table" then
 		return data
 	end
-	data.money = number(raw.money, MOST_MONEY)
-	data.earned = number(raw.earned, MOST_MONEY)
+	-- Everything costs and earns more since file 17, so older money becomes more too
+	local grown = Config.MoneyScale / math.clamp(number(raw.scale, Config.MoneyScale), 1, Config.MoneyScale)
+	local function cash(value: any): number
+		return math.min(number(value, MOST_MONEY) * grown, MOST_MONEY)
+	end
+	data.money = cash(raw.money)
+	data.earned = cash(raw.earned)
 	data.robux = math.floor(number(raw.robux, 1e9))
 	data.speed = math.floor(number(raw.speed, MOST_LEVELS))
 	data.strength = math.floor(number(raw.strength, MOST_LEVELS))
@@ -128,7 +134,7 @@ function Data.clean(raw: any): Save
 		data.gamesPaid = { day = number(raw.gamesPaid.day, 1e9), times = number(raw.gamesPaid.times, 1000) }
 	end
 	data.moreHuss = math.floor(number(raw.moreHuss, 1))
-	data.peak = number(raw.peak, MOST_MONEY)
+	data.peak = cash(raw.peak)
 	if type(raw.stock) == "table" and type(raw.stock.bought) == "table" then
 		data.stock.day = number(raw.stock.day, 1e9)
 		for id in Stock.ById do
@@ -171,7 +177,7 @@ function Data.clean(raw: any): Save
 		if type(one) ~= "table" or type(one.id) ~= "number" or one.id % 1 ~= 0 then
 			return nil
 		end
-		return { id = one.id, money = number(one.money, MOST_MONEY), home = number(one.home, 1e9) }
+		return { id = one.id, money = cash(one.money), home = number(one.home, 1e9) }
 	end
 	data.week = week(raw.week) or data.week
 	if type(raw.waiting) == "table" then
@@ -193,7 +199,7 @@ function Data.clean(raw: any): Save
 				else
 					taken[slot] = true
 				end
-				table.insert(data.items, { id = highest, kind = item.kind, level = math.max(1, math.floor(number(item.level, 500))), slot = slot, cash = number(item.cash, MOST_MONEY) })
+				table.insert(data.items, { id = highest, kind = item.kind, level = math.max(1, math.floor(number(item.level, 500))), slot = slot, cash = cash(item.cash) })
 			end
 		end
 	end

@@ -1,13 +1,17 @@
 --!strict
--- The Blizzard Egg: who is inside, and how many are left.
+-- Cristallino Supremo himself, for sale in the safe zone, and how many are left.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Items = require(Shared:WaitForChild("Items"))
+local Looks = require(Shared:WaitForChild("Looks"))
 local Hud = require(script.Parent.Hud)
+local Rig = require(script.Parent.Rig)
+local Runner = require(script.Parent.Runner)
 
 local Ask = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Ask") :: RemoteEvent
 local ITEM = Items.Products.limited
@@ -37,6 +41,17 @@ function LimitedView.start()
 		Hud.offer(nil)
 	end)
 	prompt.Parent = stand
+	local rig = Rig.new(Looks.get(kind.id), Workspace, Looks.fit(kind.id, 9, 10.5))
+	rig.folder.Name = "Limited"
+	local place = stand.CFrame * CFrame.new(0, 2.1, 0) * CFrame.Angles(0, math.pi, 0)
+	Rig.pose(rig, place, {})
+	RunService.Heartbeat:Connect(function()
+		local root = Runner.body()
+		if root and (root.Position - stand.Position).Magnitude < 150 then
+			local time = os.clock()
+			Rig.pose(rig, place * CFrame.Angles(0, math.sin(time * 0.8) * 0.3, 0), Rig.idle(time))
+		end
+	end)
 	local function show()
 		local number = Workspace:GetAttribute("LimitedLeft") :: number? or ITEM.stock
 		left.Text = if number > 0 then `{number} of {ITEM.stock} left` else "Sold out"
