@@ -204,6 +204,10 @@ local function newWorld(records, options)
 			steps.PreRender:Fire(dt)
 		end
 	end
+	if not options or not options.selling then -- most tests want to see what happens before there are numbers
+		for _, item in world.shared("Items").Products do item.id = 0 end
+		for _, item in world.shared("Items").Passes do item.id = 0 end
+	end
 	return world
 end
 

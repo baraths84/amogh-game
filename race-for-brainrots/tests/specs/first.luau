@@ -36,7 +36,7 @@ local pet
 for _, item in s.data.items do if item.kind == "jester" then pet = item end end
 w.ask(p, "sell", pet.id)
 check("and it can't be sold", count("jester") == 1)
-check("it earns $30 a second", pet.slot ~= nil and w.shared("Economy").earns(pet.kind, pet.level) == 30)
+check("it earns $6000 a second", pet.slot ~= nil and w.shared("Economy").earns(pet.kind, pet.level) == 6000)
 check("its name is on the screen", gui.Caption.Visible and gui.Caption.Line1.Text == "LIMITED!")
 w.run(C.Egg.Look + 1.2)
 check("the roof is whole again", roof.Transparency == 0 and w.workspace:FindFirstChild("BrokenRoof") == nil and not gui.Caption.Visible)

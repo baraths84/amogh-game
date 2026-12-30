@@ -91,14 +91,14 @@ for _, shop in { "SpeedShop", "StrengthShop" } do
 		press(shop, key .. 1, "Buy")
 		check(key .. " can be bought", s.data[key] == 1)
 		if key ~= "backpack" then
-			S.earn(s, 1e9)
+			S.earn(s, 2e11)
 			local cost, had = E.upgradesPrice(key, 1, 5), s.data.money
 			press(shop, key .. 5, "Buy")
 			check("+5 " .. key .. " costs the same as five times +1", s.data[key] == 6 and s.data.money <= had - cost + 1e4)
 			press(shop, key .. 10, "Buy")
 			check("+10 " .. key, s.data[key] == 16)
 			local box = gui[shop].Body:FindFirstChild(key .. 10)
-			check("the numbers say now and after", tonumber(box.To.Text) > tonumber(box.From.Text))
+			check("the numbers say now and after", E.long(box.To.Text) > E.long(box.From.Text))
 			box.Robux.Activated:Fire()
 			check("the Robux button says it isn't on sale yet", string.find(w.notes[#w.notes], "isn't on sale yet") ~= nil and s.data[key] == 16)
 		end
@@ -123,10 +123,10 @@ do
 	d.money, d.speed, d.strength, d.backpack = table.unpack(keep)
 end
 check("big numbers stay short", E.short(1.25e15) == "1.2Qa" and E.short(3.45e33) == "3.4Dc" and E.short(5e40) == "5.0e40")
-check("later rebirths get very hard", E.rebirthPrice(4) == 2e9 and E.rebirthPrice(12) / E.rebirthPrice(11) == 20 and E.rebirthPrice(900) < math.huge)
+check("later rebirths get very hard", E.rebirthPrice(4) == 4e11 and E.rebirthPrice(12) / E.rebirthPrice(11) == 20 and E.rebirthPrice(900) < math.huge)
 for _, zone in w.shared("Zones").List do
-	local you = E.running(zone.speed) * E.weightShare({ 1, 1 }, 0) * 0.92 -- a bit is lost on turns
-	local him = w.server("Husatron").speedAt(zone.from * 8 + 1) * w.server("Husatron").new(0, E.running(zone.speed)).keenness
+	local you = E.running(zone.power) * E.weightShare({ 1, 1 }, 0) * 0.92 -- a bit is lost on turns
+	local him = w.server("Husatron").speedAt(zone.from * 8 + 1) * w.server("Husatron").new(0, E.running(zone.power)).keenness
 	check(`speed {zone.speed} outruns him in {zone.name}, and not by much`, you > him and you - him < 8.5)
 end
 check("strength makes a pile lighter", E.weightShare({ 1, 1, 1, 1, 1 }, 10) > E.weightShare({ 1, 1, 1, 1, 1 }, 0))
@@ -184,10 +184,10 @@ check("the Husatron one needs valley 27", string.find(gui.Skins.Field.husatron.B
 s.data.money = 0
 press("Skins", "Field", "candy", "Buy")
 check("a skin isn't free", s.data.skin == "classic" and not s.data.skins.candy)
-s.data.money = 1e18
+s.data.money = 2e+20
 press("Skins", "Field", "galaxy", "Buy")
 w.run(1.2)
-check("you can buy any of them", s.data.skin == "galaxy" and s.data.money < 1e18 and #w.workspace.Bases:GetChildren() == 4)
+check("you can buy any of them", s.data.skin == "galaxy" and s.data.money < 2e+20 and #w.workspace.Bases:GetChildren() == 4)
 check("the best one counts", S.bonus(s, true) == 3)
 check("the base is built again with it", base():FindFirstChild("Decor") ~= nil)
 press("Skins", "Field", "husatron", "Buy")
@@ -237,7 +237,7 @@ check("the next one costs more", E.levelPrice(top.kind, 2) > E.levelPrice(top.ki
 root.Position = stood
 w.ask(p, "level", 999) w.ask(p, "level", "x") w.run(0.3)
 -- Rebirths
-s.data.money = 10
+s.data.money = 2000
 press("Side", "Rebirth")
 press("Rebirth", "Go")
 check("a rebirth isn't free", s.data.rebirths == 0)
@@ -291,14 +291,14 @@ for i = 1, 8 do for j = 1, 8 do if i ~= j then
 end end end
 check("and don't run into the neighbors", clash == 0)
 -- Standing on a pad upstairs takes only that floor's money
-for _, item in s.data.items do item.cash = 1e12 end
+for _, item in s.data.items do item.cash = 2e+14 end
 S.give(s, "bee").slot = 21
-for _, i in s.data.items do i.cash = 1e12 end
+for _, i in s.data.items do i.cash = 2e+14 end
 local up = base().Slots:FindFirstChild("Pad21").Position
 root.Position = Vector3.new(up.X, up.Y + 3, up.Z)
 w.run(0.25)
 local paid = 0
-for _, i in s.data.items do if i.cash < 9e11 then paid += 1 end end
+for _, i in s.data.items do if i.cash < 1.8e+14 then paid += 1 end end
 check("a pad upstairs pays only its own slot", paid == 1)
 root.Position = Vector3.new(0, 3, 84)
 
@@ -373,22 +373,22 @@ local spot = w.shared("Plots").court(s.plot)
 local screen = court().Screen
 local function buy() screen.Buy.Triggered:Fire() w.run(0.5) end
 root.CFrame = CFrame.new(-290, 3, 280)
-s.data.money = 150
+s.data.money = 30000
 buy()
 check("the court can't be bought from far away", s.data.trainer == 0)
 w.run(1)
 check("and nothing pops up there", not court().LockSpot.Lock.Enabled and not court().HussSpot.Huss.Enabled)
 root.CFrame = spot * CFrame.new(0, 3, -4) w.run(1)
-s.data.money = 149
+s.data.money = 29800
 buy()
 check("the sign says so on both sides", screen.Words.Title.Text == "Buy Court" and screen.Behind.Title.Text == "Buy Court")
 check("the court isn't free", s.data.trainer == 0 and court().LockSpot.Lock.Enabled)
 root.CFrame = spot * CFrame.new(0, 3, 0)
 w.run(3)
 check("and does nothing before you buy it", s.data.huss == 0 and s.data.hussTrained == 0)
-s.data.money = 150
+s.data.money = 30000
 buy()
-check("it costs $150", s.data.trainer == 1 and s.data.money < 100)
+check("it costs $150", s.data.trainer == 1 and s.data.money < 20000)
 check("the lock is gone", not court().LockSpot.Lock.Enabled and court().HussSpot.Huss.Enabled)
 w.run(18)
 check("just standing on it trains your huss", s.data.huss >= 1)
@@ -399,7 +399,7 @@ buy()
 check("it can be upgraded", s.data.trainer == 2 and screen.Words.Title.Text == "Upgrade Court")
 s.data.trainer, s.data.huss = 10, 19 s.data.hussTrained = E.training(19) - 1 s.dirty = true
 w.run(1)
-s.data.money = 1e30
+s.data.money = 2e+32
 w.ask(p, "trainer") w.run(1)
 local long, many = E.huss(s.data.huss)
 check("the best huss lasts 6 seconds, six times a race", s.data.huss == 20 and math.abs(long - 6) < 0.01 and many == 6 and s.data.trainer == 10)

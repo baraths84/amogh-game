@@ -17,9 +17,9 @@ w.run(4, nil, root)
 check("you see it", glow() ~= nil and #glow():GetChildren() >= 20)
 w.ask(p, "aura", "volt") w.run(0.2)
 check("the others cost money", not s.data.auras.volt and s.data.aura == "spark")
-s.data.money = 6e4
+s.data.money = 12000000
 w.ask(p, "aura", "volt") w.run(0.3)
-check("and you can buy them", s.data.auras.volt and s.data.aura == "volt" and s.data.money < 2e4)
+check("and you can buy them", s.data.auras.volt and s.data.aura == "volt" and s.data.money < 4000000)
 w.ask(p, "aura", "volt") w.run(0.3)
 check("take one off", s.data.aura == "" and p.Character:GetAttribute("Aura") == nil and glow() == nil)
 w.ask(p, "aura", "spark") w.ask(p, "aura", "nonsense") w.ask(p, "aura", 5) w.run(0.2)
@@ -74,7 +74,7 @@ w.run(4, nil, root)
 check("many at once, and none is left over", balls() == 0 and on() ~= nil)
 
 -- The court pays
-s.data.peak = 100
+s.data.peak = 20000
 w.ask(p, "score", "snake", 10) w.run(0.3)
 check("nothing if you're not on your court", s.data.gamesPaid.times == 0 and s.data.games.snake == nil)
 s.data.trainer = 1
@@ -83,13 +83,13 @@ w.run(1, nil, root)
 check("on the court", p:GetAttribute("Trained") ~= nil)
 local money = s.data.money
 w.ask(p, "score", "snake", 10) w.run(0.2, nil, root)
-check("half of the points pay half", math.abs(s.data.money - money - 3000) < 60 and s.data.gamesPaid.times == 1)
+check("half of the points pay half", math.abs(s.data.money - money - 600000) < 12000 and s.data.gamesPaid.times == 1)
 money = s.data.money
 w.ask(p, "score", "snake", 1e9) w.run(0.2, nil, root)
-check("not twice in a moment", s.data.money - money < 60)
+check("not twice in a moment", s.data.money - money < 12000)
 w.run(9, nil, root) money = s.data.money
 w.ask(p, "score", "whack", 1e9) w.run(0.2, nil, root)
-check("a made-up score gets no more than a good one", s.data.money - money <= 6100)
+check("a made-up score gets no more than a good one", s.data.money - money <= 1220000)
 w.run(9, nil, root)
 s.data.games.bats = 3
 w.ask(p, "score", "bats", 8) w.run(0.2, nil, root)

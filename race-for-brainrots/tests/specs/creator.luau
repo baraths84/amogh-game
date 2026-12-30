@@ -18,7 +18,7 @@ check("speed comes first, then money a second", stats[1].Name == "Speed" and sta
 t.data.speed, t.dirty = 5, true
 w.server("Sessions").give(t, "sock")
 w.run(1.2)
-check("they show the real numbers", other.leaderstats.Speed.Value == math.floor(S.speed(t)) and string.sub(other.leaderstats["Money/s"].Value, 1, 1) == "$")
+check("they show the real numbers", other.leaderstats.Speed.Value == math.floor(w.shared("Economy").shown(S.speed(t))) and string.sub(other.leaderstats["Money/s"].Value, 1, 1) == "$")
 
 -- Somebody else tries
 local before = { t.data.speed, t.data.strength, t.data.money, #t.data.items }
@@ -35,16 +35,17 @@ other:SetAttribute("Creator", nil)
 
 -- The creator gives
 local function give(to, gift, amount) w.ask(boss, "creator", "give", { to = to, gift = gift, amount = amount }) w.run(0.7) end
+local E = w.shared("Economy") local up = E.shown local was = up(S.speed(t))
 give(8, "speed", 10)
-check("speed for one player, as much as was typed", S.speed(t) >= 35 and S.speed(t) < 39 and s.data.speed == 0)
+check("speed for one player, as much as was typed", up(S.speed(t)) >= was + 10 and up(S.speed(t)) <= was + 210 and s.data.speed == 0)
 give(8, "speed", 5000)
-check("5k speed is 5k speed", S.speed(t) >= 5035 and S.speed(t) < 5400)
+check("5k speed is 5k speed", up(S.speed(t)) >= was + 5010 and up(S.speed(t)) < was + 9000)
 give(8, "strength", 5000)
-check("5k strength is 5k strength", t.data.strength == 5000)
+check("5k strength is 5k strength", E.might(t.data.strength) >= 5000 and E.might(t.data.strength - 1) < 5000 + E.might(0))
 give(8, "speed", 500)
-check("and 500 more on top", S.speed(t) >= 5535 and S.speed(t) < 6100)
+check("and 500 more on top", up(S.speed(t)) >= was + 5510 and up(S.speed(t)) < was + 11000)
 t.data.strength = 0
-give(0, "strength", 4)
+give(0, "strength", 700)
 check("strength for everyone here", t.data.strength == 4 and s.data.strength == 4)
 local had = t.data.money
 give(8, "money", 5e6)
@@ -63,9 +64,9 @@ local speed, money = t.data.speed, t.data.money
 for _, amount in { -5, 0, 0 / 0, "10", {}, false } do give(8, "speed", amount) give(8, "money", amount) end
 check("silly amounts do nothing", t.data.speed == speed and t.data.money < money + 1e6 and t.data.money == t.data.money)
 give(8, "speed", math.huge)
-check("never too much to go on from", t.data.speed > 1e5 and t.data.speed <= C.MostGiven and E.upgradePrice("speed", t.data.speed) < math.huge)
+check("never too much to go on from", t.data.speed > 1e4 and t.data.speed <= C.MostGiven and E.upgradePrice("speed", t.data.speed) < math.huge)
 give(8, "strength", math.huge)
-check("the same for strength", t.data.strength == C.MostGiven and E.upgradePrice("strength", t.data.strength) < math.huge)
+check("the same for strength", t.data.strength > 1e4 and t.data.strength <= C.MostGiven and E.upgradePrice("strength", t.data.strength) < math.huge)
 for _, bad in { 5, "x", {}, { to = "all", gift = {}, amount = 1 }, { to = 99, gift = "speed", amount = 1 } } do w.ask(boss, "creator", "give", bad) w.ask(boss, "creator", bad, bad) w.ask(boss, "creator", "event", bad) w.ask(boss, "creator", "say", bad) end
 w.run(1)
 check("nonsense breaks nothing", w.session(boss) == s)
@@ -113,10 +114,10 @@ local rows = 0
 for _, row in body.GIVE.Who:GetChildren() do if row.Name == "Player" then rows += 1 end end
 check("everyone here is on the list", rows == 3)
 t.data.speed = 0
-body.GIVE.AmountBack.Amount.Text = "12"
+body.GIVE.AmountBack.Amount.Text = "1200"
 for _, row in body.GIVE.Who:GetChildren() do if row.Name == "Player" and row.Words.Text == other.DisplayName then row.Activated:Fire() break end end
 body.GIVE.speed.Activated:Fire() w.run(0.5)
-check("pick someone, type a number, press SPEED", t.data.speed == 12)
+check("pick someone, type a number, press SPEED", E.shown(S.speed(t)) >= 1200 and E.shown(S.speed(t)) < 2000)
 body.TabMESSAGE.Activated:Fire()
 check("tabs", body.MESSAGE.Visible and not body.GIVE.Visible)
 body.MESSAGE.MessageBack.Message.Text = "from the panel"

@@ -29,7 +29,7 @@ local S = w.server("Sessions")
 s.data.items = {}
 for _ = 1, 4 do S.give(s, "egg") end
 local ids = {} for i = 1, 3 do ids[i] = s.data.items[i].id end
-s.data.money = 1e9
+s.data.money = 200000000000
 to(map.SpeedShop.Zone) w.run(0.5)
 w.ask(p, "fuse", ids)
 check("only at the machine", #s.data.items == 4)
@@ -38,7 +38,7 @@ w.ask(p, "fuse", { ids[1], ids[1], ids[1] }) w.ask(p, "fuse", "x") w.ask(p, "fus
 check("the same one doesn't count twice", #s.data.items == 4)
 s.data.money = 0 w.ask(p, "fuse", ids)
 check("it costs money", #s.data.items == 4)
-s.data.money = 1e9
+s.data.money = 200000000000
 w.run(1.2)
 local function prompt(place, name) for _, one in place:GetDescendants() do if one:IsA("ProximityPrompt") and one.Name == name then return one end end end
 prompt(map.Fuse, "Fuse").Triggered:Fire(p) w.run(0.3)
@@ -114,8 +114,8 @@ do -- the Jingle Egg
 	check("it earns 10% more than your best", math.abs(S.earns(s, one.kind, one.level) - math.max(best * 1.1, B.ById[one.kind].income)) < 0.01)
 	S.give(s, "king") w.run(0.5)
 	check("and grows when you find a better one", math.abs(S.earns(s, one.kind, 1) - E.earns("king", 1) * 1.1) < 0.01)
-	local level = one.level s.data.money = 1e15 w.ask(p, "level", one.id)
-	check("you can't level it", one.level == level and s.data.money == 1e15)
+	local level = one.level s.data.money = 2e+17 w.ask(p, "level", one.id)
+	check("you can't level it", one.level == level and s.data.money == 2e+17)
 	check("it's saved", #w.server("Data").clean(s.data).items == #s.data.items)
 	to(map.SpeedShop.Zone) w.run(0.6)
 	check("walking away closes it", not eggs.Visible)
@@ -135,7 +135,7 @@ do -- the Jingle Egg
 	s.data.items = {} S.give(s, "egg") S.give(s, "egg") w.run(0.5)
 end
 check("every friend counts", string.find(map.Invite.Floating.Above.Sub1.Text, "10%%") ~= nil)
-check("the eggs have new names", map.Limited.Floating.Above.Words.Text == "Blizzard Egg" and map.LuckyEgg.Floating.Above.Words.Text == "Jingle Egg")
+check("the eggs have new names", map.Limited.Floating.Above.Words.Text == "Cristallino Supremo" and map.LuckyEgg.Floating.Above.Words.Text == "Jingle Egg")
 check("the lanes only show in a race", map.Gate.ExitMat.LocalTransparencyModifier == 1)
 check("the sign counts down", #map.Plaza.EventBoard.Sign.Words.Text > 10 and string.find(map.Plaza.WeekBoard.Sign.Words.Text, "Starts In") ~= nil)
 -- The boards

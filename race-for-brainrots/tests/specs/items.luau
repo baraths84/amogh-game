@@ -14,15 +14,15 @@ w.run(0.4)
 local field = gui.ItemShop.List
 local function card(id) return field[id].Face end
 check("it opens with a countdown", gui.ItemShop.Visible and string.find(gui.ItemShop.Timer.Words.Text, "Restock %d+:%d%d:%d%d") ~= nil)
-s.data.money = 100
+s.data.money = 20000
 w.ask(p, "coin", "juice")
-check("not for free", s.data.boosts.juice <= 0 and s.data.money == 100)
-s.data.money = 1e15
+check("not for free", s.data.boosts.juice <= 0 and s.data.money == 20000)
+s.data.money = 2e+17
 w.run(1.2)
 check("every card says how many are left", card("juice").Stock.Words.Text == "x2 in Stock" and card("bat").Stock.Words.Text == "x1 in Stock")
 card("juice").Buy.Activated:Fire()
 w.run(0.2)
-check("juice for game money", s.data.boosts.juice > 500 and s.data.money <= 1e15)
+check("juice for game money", s.data.boosts.juice > 500 and s.data.money <= 2e+17)
 for _ = 1, 4 do w.ask(p, "coin", "juice") end
 check("only a few a day", s.data.stock.bought.juice == Stock.ById.juice.aDay)
 w.run(1.2)
@@ -58,7 +58,7 @@ end
 check("not on other days", next(s.data.trails) == nil and not s.data.skins.rainbow)
 local real = Stock.rare
 Stock.rare = function() return Stock.ById.fire, 0 end
-s.data.money = 1e15
+s.data.money = 2e+17
 w.ask(p, "coin", "fire")
 check("a trail can be bought", s.data.trail == "fire" and s.data.trails.fire and root:FindFirstChild("HussTrail") ~= nil)
 local money = s.data.money

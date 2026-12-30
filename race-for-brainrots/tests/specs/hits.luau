@@ -88,7 +88,7 @@ end
 C_LAND = w.shared("Config").Husatron.LandBehind
 local lines = {}
 for index = 2, 27 do
-	local need = Zones.List[index].speed
+	local need = Zones.List[index].power
 	local half, most, enough = meters(index, need / 2), meters(index, need * 0.8), meters(index, need)
 	table.insert(lines, `{index}: {math.floor(half)}/{math.floor(most)}/{math.floor(enough)}`)
 	check(`{Zones.List[index].name}: half the speed ends within 15 m, the recommended speed gets through`, half < 15 and enough > 60)

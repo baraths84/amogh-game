@@ -78,7 +78,7 @@ w.run(0.5)
 check("walking back to the start leaves the race", s.race == nil and not p:GetAttribute("Racing"))
 check("they stand outside the entrance", root.Position.Z > 12)
 check("and keep their brainrots", table.concat(s.data.holding, ",") == "egg,fox")
-check("the first one back gets exactly 50", s.data.money == 50)
+check("the first one back gets exactly 10000", s.data.money == 10000)
 check("the race is off the screen", not gui.RaceInfo.Visible and not gui.Dash.Visible)
 w.run(0.3)
 local walk = hum.WalkSpeed
