@@ -61,6 +61,7 @@ function Smooth.gather(places: { Instance }): number
 	if old then
 		old:Destroy()
 	end
+	folder:SetAttribute("Count", count) -- so screens know when all of them have arrived
 	folder.Parent = ReplicatedStorage
 	return count
 end
@@ -68,6 +69,10 @@ end
 -- Server and screens, once the folder is there: they get their new names too
 function Smooth.start()
 	local folder = ReplicatedStorage:WaitForChild(FOLDER, 20)
+	local late = os.clock() + 15
+	while folder and #folder:GetChildren() < ((folder:GetAttribute("Count") or 0) :: number) and os.clock() < late do
+		task.wait(0.1)
+	end
 	for _, one in if folder then folder:GetChildren() else {} do
 		local kind = rawget(Brainrots.ById, one.Name) :: Brainrots.Kind?
 		if kind and Shapes[one.Name] then
