@@ -290,7 +290,7 @@ function Bases.show(session: Sessions.Session)
 			local item = used[index]
 			slab:SetAttribute("Kind", if item then item.kind else nil)
 			slab:SetAttribute("Money", if item then math.floor(item.cash) else nil)
-			slab:SetAttribute("Income", if item then Economy.earns(item.kind, item.level) * bonus else nil)
+			slab:SetAttribute("Income", if item then Sessions.earns(session, item.kind, item.level) * bonus else nil)
 			slab:SetAttribute("Level", if item then item.level else nil)
 		end
 	end
@@ -343,7 +343,7 @@ function Bases.grow(session: Sessions.Session, seconds: number, plain: boolean?)
 	local bonus = Sessions.bonus(session, plain)
 	for _, item in session.data.items do
 		if item.slot then
-			item.cash += Economy.earns(item.kind, item.level) * bonus * seconds
+			item.cash += Sessions.earns(session, item.kind, item.level) * bonus * seconds
 		end
 	end
 end

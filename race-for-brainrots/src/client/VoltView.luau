@@ -25,7 +25,7 @@ local STOPS = 15 -- studs from someone
 local WINDUP, CIRCLES, INTO = 0.5, 0.75, 0.2 -- seconds: before he throws, around you, and into you
 local ARM = 2.2 -- from his shoulder to his hand
 local FARTHEST = 70 -- studs a ball flies. From farther away it starts closer
-local WAY = { Vector3.new(-62, 0, 52), Vector3.new(-54, 0, 74), Vector3.new(-22, 0, 86), Vector3.new(22, 0, 86), Vector3.new(54, 0, 74), Vector3.new(62, 0, 52), Vector3.new(24, 0, 46), Vector3.new(-24, 0, 46) }
+local WAY = { Vector3.new(-62, 0, 40), Vector3.new(-52, 0, 56), Vector3.new(-20, 0, 54), Vector3.new(20, 0, 54), Vector3.new(52, 0, 56), Vector3.new(62, 0, 40), Vector3.new(24, 0, 34), Vector3.new(-24, 0, 34) }
 
 type Throw = { ball: AuraBall.Ball, time: number, flies: number, from: Vector3?, landed: () -> (), gone: boolean }
 

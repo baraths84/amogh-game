@@ -16,7 +16,7 @@ local Plots = {
 }
 
 Plots.Count = 4 -- this many stand there, also when nobody lives in them. It's the size of a server too.
-local PLACES = { -34, 48, -116, 130 } -- side by side along the far wall. The middle ones are given away first.
+local PLACES = { -33, 33, -94, 94 } -- side by side along the far wall. The middle ones are given away first.
 local ROWS = { -20, -10, 0, 10, 20 }
 -- On the upper floors, the side with the door has room for three
 local DOOR_ROWS = { { -20, 10, 20 }, { -20, -10, 0 } }
@@ -24,7 +24,7 @@ local DOOR_ROWS = { { -20, 10, 20 }, { -20, -10, 0 } }
 -- They all look at the race. If a server is ever bigger than it should be, the rest go behind the wall.
 function Plots.place(index: number): CFrame
 	local row = (index - 1) // Plots.Count
-	return CFrame.new(PLACES[(index - 1) % Plots.Count + 1], 0, 162 + row * 140)
+	return CFrame.new(PLACES[(index - 1) % Plots.Count + 1], 0, 126 + row * 140)
 end
 
 -- The basketball court in front of a base, beside the way in. -Z points at the race. The second

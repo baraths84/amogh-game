@@ -168,7 +168,7 @@ local ACTIONS: { [string]: (Sessions.Session, any, any) -> () } = {
 		end
 	end,
 	go = function(session, where) -- the SPEED and STRENGTH buttons take you to that shop
-		if (where == "SpeedShop" or where == "StrengthShop" or where == "ItemShop") and not session.race and not Trades.busy(session.player) then
+		if (where == "SpeedShop" or where == "StrengthShop" or where == "ItemShop" or where == "SellShop") and not session.race and not Trades.busy(session.player) then
 			local pad = ((Workspace :: any).Map[where].Zone :: BasePart).Position
 			local at = Vector3.new(pad.X, 3.8, pad.Z)
 			local keeper = ((Workspace :: any).Map[where].Keeper :: BasePart).Position

@@ -1398,6 +1398,7 @@ function Looks.racer(style: number): Look
 end
 
 require(script.Parent:WaitForChild("MoreLooks"))(MAKE :: any)
+require(script.Parent:WaitForChild("EggLooks"))(MAKE :: any)
 
 -- Small pictures of the base skins, and of the trails
 for _, skin in Skins.List do

@@ -207,7 +207,7 @@ function Shop.rebirth(session: Sessions.Session)
 		end
 	end
 	table.sort(spare, function(a, b)
-		return Economy.earns(a.kind, a.level) > Economy.earns(b.kind, b.level)
+		return Sessions.earns(session, a.kind, a.level) > Sessions.earns(session, b.kind, b.level)
 	end)
 	for i = 1, math.min(#spare, Economy.slots(data.rebirths) - before) do
 		spare[i].slot = Sessions.freeSlot(session)
@@ -231,6 +231,10 @@ end
 function Shop.level(session: Sessions.Session, slot: any)
 	local item = if type(slot) == "number" and not session.race then Sessions.bySlot(session)[slot] else nil
 	if not item then
+		return
+	end
+	if Brainrots.ById[item.kind].best then
+		Sessions.note(session.player, "This one grows by itself: always 10% better than your best other brainrot!", "info")
 		return
 	end
 	local price = Economy.levelPrice(item.kind, item.level)
@@ -267,7 +271,7 @@ end
 function Shop.best(session: Sessions.Session)
 	local items = table.clone(session.data.items)
 	table.sort(items, function(a, b)
-		local x, y = Economy.earns(a.kind, a.level), Economy.earns(b.kind, b.level)
+		local x, y = Sessions.earns(session, a.kind, a.level), Sessions.earns(session, b.kind, b.level)
 		return if x ~= y then x > y else a.id < b.id
 	end)
 	local slots = Economy.slots(session.data.rebirths)
@@ -287,7 +291,7 @@ function Shop.sell(session: Sessions.Session, id: any)
 	end
 	local item = if one then Sessions.take(session, one.id) else nil
 	if item then
-		local price = Economy.earns(item.kind, item.level) * Config.SellSeconds
+		local price = Sessions.earns(session, item.kind, item.level) * Config.SellSeconds
 		Sessions.earn(session, price)
 		Sessions.note(session.player, `Sold {Brainrots.ById[item.kind].name} for ${Economy.short(price)}`, "good")
 		Bases.show(session)

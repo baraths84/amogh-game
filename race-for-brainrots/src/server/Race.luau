@@ -12,6 +12,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
+local Meadow = require(Shared:WaitForChild("Meadow"))
 local Storms = require(Shared:WaitForChild("Storms"))
 local Traits = require(Shared:WaitForChild("Traits"))
 local Trucks = require(Shared:WaitForChild("Trucks"))
@@ -178,9 +179,6 @@ function Race.begin(session: Sessions.Session): boolean
 		husses += session.data.moreHuss
 		session.data.moreHuss = 0
 	end
-	if glance then
-		husses = 0
-	end
 	local first = session.data.races == 0
 	local from = START_D
 	local seconds = if first then Config.First.seconds else Config.RaceSeconds
@@ -199,7 +197,11 @@ function Race.begin(session: Sessions.Session): boolean
 		race.bots[i].tripAt += start
 		race.bots[i].homeAt += start
 	end
-	for meters = 12, Config.TrackMeters - 6, Config.PickupEveryMeters do
+	for _, spot in Meadow.list(session.player.UserId, session.data.races) do -- the ones they saw before they ran
+		local one = spawnAt(race, spot.d)
+		one.d, one.x, one.kind = spot.d, spot.x, spot.kind
+	end
+	for meters = math.ceil(Meadow.Ends / Config.StudsPerMeter) + 3, Config.TrackMeters - 6, Config.PickupEveryMeters do
 		spawnAt(race, meters * Config.StudsPerMeter)
 	end
 	if first then
@@ -257,7 +259,9 @@ local function jump(race: Race, now: number)
 	local rules = Config.Glance
 	race.jumpAt = nil
 	race.from, race.start, race.seconds = rules.meters * Config.StudsPerMeter, now + rules.wait, rules.seconds
-	race.boostUntil, race.sprintUntil, race.flungUntil, race.flungTo = 0, 0, 0, nil
+	race.boostUntil, race.sprintUntil, race.flungUntil, race.flungTo, race.hussUntil = 0, 0, 0, nil, 0
+	local _, husses = Economy.huss(race.session.data.huss)
+	race.husses = husses -- the ones from the start line don't count
 	local bots = {}
 	for i, bot in race.bots do
 		bot.d, bot.x, bot.best = race.from, Config.Lanes[(i - 1) % #Config.Lanes + 1], race.from
@@ -268,7 +272,7 @@ local function jump(race: Race, now: number)
 	hus.d, hus.x, hus.mode, hus.target, hus.busyUntil = race.from - Config.Husatron.LandBehind, 0, "sleep", 0, race.start + rules.comes
 	Guard.moved(race.guard, race.from, 0, now + 1)
 	put(race.session.player, race.from, 0)
-	Remotes.Race:FireClient(race.session.player, "jump", { start = race.start, seconds = race.seconds, from = race.from, bots = bots })
+	Remotes.Race:FireClient(race.session.player, "jump", { start = race.start, seconds = race.seconds, from = race.from, bots = bots, husses = husses, hussSeconds = race.hussSeconds })
 end
 
 local function flungTo(race: Race, d: number): (number, number)

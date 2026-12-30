@@ -16,6 +16,11 @@ return {
 		-- A paid random item: only sold to players Roblox allows it for, with the odds next to the wheel
 		spin = { id = 0, name = "Wheel Spin", about = "One more spin", robux = 25, random = true, spins = 1, badge = "+1", icon = "wheel", color = Color3.fromRGB(236, 84, 180) },
 		block = { id = 0, name = "Lucky Block", about = "A random brainrot", robux = 49, random = true, block = true, badge = "?", icon = "lucky", color = Color3.fromRGB(190, 90, 230) },
+		-- The Jingle Egg (Eggs.luau has who is in it). Paid random items too: the odds are in its window.
+		eggs1 = { id = 0, name = "1 Jingle Egg", about = "1 random animal", robux = 59, random = true, eggs = 1, icon = "jingleegg", color = Color3.fromRGB(106, 34, 196) },
+		eggs3 = { id = 0, name = "3 Jingle Eggs", about = "3 random animals", robux = 149, random = true, eggs = 3, icon = "jingleegg", color = Color3.fromRGB(106, 34, 196) },
+		eggs10 = { id = 0, name = "10 Jingle Eggs", about = "10 random animals", robux = 479, random = true, eggs = 10, icon = "jingleegg", color = Color3.fromRGB(106, 34, 196) },
+		eggs50 = { id = 0, name = "50 Jingle Eggs", about = "50 random animals", robux = 2099, random = true, eggs = 50, icon = "jingleegg", color = Color3.fromRGB(106, 34, 196) },
 		juice = { id = 0, name = "Huss Juice", about = "1.5x speed, 10 min", robux = 49, boosts = { "juice" }, badge = "x1.5", icon = "juice", color = Color3.fromRGB(30, 104, 206) },
 		helmet = { id = 0, name = "Bonk Helmet", about = "Survive 3 bonks", robux = 59, helmets = 3, badge = "x3", icon = "helmet", color = Color3.fromRGB(128, 48, 206) },
 		bat = { id = 0, name = "Golden Bat", about = "2x money and hits farther, 10 min", robux = 49, boosts = { "bat" }, badge = "x2", icon = "bat", color = Color3.fromRGB(206, 142, 22) },

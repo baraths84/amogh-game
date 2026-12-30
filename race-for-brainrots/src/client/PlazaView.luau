@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Days = require(Shared:WaitForChild("Days"))
+local Eggs = require(Shared:WaitForChild("Eggs"))
 local Items = require(Shared:WaitForChild("Items"))
 local Themes = require(Shared:WaitForChild("Themes"))
 local Hud = require(script.Parent.Hud)
@@ -51,7 +52,7 @@ function PlazaView.start()
 		Panels.show("Fuse")
 	end)
 	use(egg:WaitForChild("Stand") :: BasePart, 5, "Egg", "Look inside", "HOLD TO\nLOOK", 13, function()
-		Panels.show("Shop") -- the Lucky Block is on top, with every chance
+		Panels.show("Eggs") -- see EggShop.luau
 	end)
 	use(friend:WaitForChild("Spot") :: BasePart, 3, "Invite", "Invite", "HOLD TO\nINVITE", 11, function()
 		local ok, may = pcall(function()
@@ -67,7 +68,8 @@ function PlazaView.start()
 		Panels.show("Prizes")
 	end)
 	label(friend, "Sub1").Text = `1 Friend = +{math.floor(Config.FriendBoost * 100 + 0.5)}% Money`
-	label(egg, "Sub1").Text = `\u{E002} {Items.Products.block.robux}`
+	label(egg, "Sub1").Text = `\u{E002} {Items.Products.eggs1.robux}`
+	label(egg, "Sub2").Text = `{#Eggs.List} animals inside`
 	local week = (map:WaitForChild("Plaza"):WaitForChild("WeekBoard") :: any):WaitForChild("Sign"):WaitForChild("Words") :: TextLabel
 
 	-- The lanes and BACK TO BASE only matter in a race
@@ -96,9 +98,7 @@ function PlazaView.start()
 
 	while true do
 		local now = Workspace:GetServerTimeNow()
-		local theme = Themes.at(now)
 		week.Text = `NEXT THEME\nStarts In: {Themes.countdown(now)}`
-		label(egg, "Sub2").Text = theme.name
 		local state = State.now
 		if state then
 			local ready = Days.today(now) > state.prizeDay

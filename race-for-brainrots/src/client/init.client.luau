@@ -15,7 +15,9 @@ local Arrow = require(script.Arrow)
 local AuraView = require(script.AuraView)
 local CreatorPanel = require(script.CreatorPanel)
 local Displays = require(script.Displays)
+local EggShop = require(script.EggShop)
 local EggView = require(script.EggView)
+local MeadowView = require(script.MeadowView)
 local Friends = require(script.Friends)
 local FusePanel = require(script.FusePanel)
 local PlazaView = require(script.PlazaView)
@@ -63,6 +65,8 @@ AuraView.start()
 task.spawn(SnowView.start)
 TruckView.start()
 EggView.start()
+MeadowView.start()
+EggShop.start()
 Opening.start()
 Arcade.start()
 task.spawn(Valleys.start);
@@ -128,6 +132,9 @@ type Lesson = { id: string, words: string, now: (State.State) -> boolean, done: 
 local function cheapest(state: State.State): (State.Item?, number)
 	local best: State.Item?, price = nil, math.huge
 	for _, item in state.items do
+		if item.pays then -- those grow by themselves
+			continue
+		end
 		local costs = Economy.levelPrice(item.kind, item.level)
 		if item.slot and costs < price then
 			best, price = item, costs
@@ -199,7 +206,7 @@ local function guide()
 	elseif EggView.where then
 		Arrow.to(EggView.where)
 		teach(`{Hud.holds()} to open your Lucky Block!`, "Open your Lucky Block!")
-	elseif player:GetAttribute("Trained") then -- the words over the treadmill are enough
+	elseif player:GetAttribute("Trained") and not Opening.after then -- the words over the treadmill are enough
 		Arrow.to(nil)
 		Hud.goal(nil)
 	elseif #state.holding > 0 then

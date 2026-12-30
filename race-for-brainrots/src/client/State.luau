@@ -1,6 +1,6 @@
 --!strict
 -- The last thing the server said about this player. Read it, never change it.
-export type Item = { id: number, kind: string, level: number, slot: number? }
+export type Item = { id: number, kind: string, level: number, slot: number?, pays: number? }
 export type State = {
 	money: number, speed: number, strength: number, backpack: number, rebirths: number,
 	best: number, races: number, wins: number, items: { Item }, holding: { string }, found: { [string]: boolean },

@@ -99,3 +99,32 @@ to(map.Fuse.Zone) w.run(1)
 check("it's gone when you leave", not button.Visible)
 s.nextDouble = 0 w.ask(p, "double")
 check("and doesn't work from there", s.double == 0)
+-- The brainrots on the grass, before you run and when you run
+do
+	local w2 = newWorld({}, { friends = 2 })
+	local p2 = w2.join(9)
+	w2.client(p2) w2.run(2)
+	local s2 = w2.session(p2)
+	s2.data.egg, s2.data.races, s2.dirty = 2, 5, true
+	p2.Character.HumanoidRootPart.CFrame = CFrame.new(0, 3, 60)
+	w2.run(2)
+	local M = w2.shared("Meadow")
+	local list = M.list(9, 5)
+	local field = w2.workspace:FindFirstChild("Meadow")
+	local function count() local n = 0 for _, one in field:GetChildren() do if one.Name == "Rig" then n += 1 end end return n end
+	check("ten brainrots wait on the grass (" .. count() .. ")", count() == M.Count)
+	local tags = 0
+	for _, one in field:GetDescendants() do if one.Name == "Tag" then tags += 1 end end
+	check("each with its name, rarity and money", tags == M.Count)
+	w2.ask(p2, "go") w2.run(0.3)
+	if not s2.race then p2.Character.HumanoidRootPart.CFrame = CFrame.new(w2.workspace.Map.Gate.Entry.Position) w2.run(1) end
+	check("a race starts", s2.race ~= nil)
+	local same = 0
+	for i, spot in list do
+		local one = s2.race.pickups[i]
+		if one and one.d == spot.d and one.x == spot.x and one.kind == spot.kind then same += 1 end
+	end
+	check("the same ones stand in the race (" .. same .. ")", same == M.Count)
+	check("and they aren't there twice", count() == 0)
+	for _, spot in list do check("nothing stands in its way", w2.server("Course").clear(spot.x, spot.d, 3)) end
+end

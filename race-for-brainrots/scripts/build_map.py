@@ -206,7 +206,7 @@ def track():
         lounges = [middle] if n % 2 else [middle, middle - 200]  # every other valley has two V.I.P rooms
         ground.append(part("Ground" if n else "Meadow", (0, -2, middle), (wide * 2 + 4, 4, long), FLOORS[n] if n else safe.GRASS, solid=True, shadow=False))
         for side in (-1, 1):
-            ground.extend(wall(side * (wide + 2.5), middle, 5, long) if n else safe.cliffs(side, wide, long, 0.45))
+            ground.extend(safe.cliffs(side, wide, long, 1.0) if n == 0 else safe.desert(side, wide, z0, long) if n == 1 else wall(side * (wide + 2.5), middle, 5, long))
             pieces, top = [], z0
             for at in lounges if side > 0 else []:  # a V.I.P room stands in between
                 pieces.append(((top + at + VIP) / 2, top - at - VIP))
@@ -218,6 +218,7 @@ def track():
             z, k = z0 - (96 if side < 0 else 190), n
             for k0 in range(9 if n == 0 else 0):  # the apple trees of the pictures, on the grass behind the way out
                 scenery.extend(safe.apple_tree(side * (HALF + 9 + k0 % 2 * 2), -22 - k0 * 30, 0.95 + k0 % 3 * 0.12))
+                scenery.extend(safe.bush(side * (HALF + 11 - k0 % 2 * 3), -36 - k0 * 30, 0.8 + k0 % 3 * 0.15))
             if n == 0:
                 z -= 260
             while z > z1 + 58:
@@ -228,19 +229,19 @@ def track():
                 GROWN[n][k % len(GROWN[n])](scenery, side * (HALF + 9.5), 0, z, side, DECOR.uniform(1.25, 1.6))
                 z, k = z - DECOR.uniform(170, 210), k + 1
         # Obstacles: few, and always lots of room to pass
-        z = z0 - (110 if n == 0 else 80)
+        z = z0 - (300 if n == 0 else 80)
         while z > z1 + 56:
             for x in random.sample((-46, -23, 0, 23, 46), 1 if n < 2 else random.choice((1, 2))):
                 thing = random.choice(kinds)(x + random.uniform(-6, 6), z + random.uniform(-8, 8))
                 if x < 40 or all(abs(z - at) > 34 for at in lounges):
                     obstacles.append(thing)
             z -= random.uniform(74, 104)
-        z = z0 - 150
+        z = z0 - (320 if n == 0 else 150)
         while z > z1 + 60:
             x, w = random.choice((-1, 1)) * random.uniform(10, 44), random.uniform(20, 28)
             slow.append(post(patch_name, x, -0.12, z, w, 0.34, patch, material="Neon" if patch_name == "Lava" else "SmoothPlastic", shadow=False))
             z -= random.uniform(180, 260)
-        z = z0 - 190
+        z = z0 - (310 if n == 0 else 190)
         while z > z1 + 60:
             x = random.choice((-34, 0, 34))
             boost.append(part("Boost", (x, 0.12, z), (12, 0.24, 16), "2FD8FF", shadow=False))
@@ -252,9 +253,14 @@ def track():
             rooms.extend(vip_room(at))
         valleys.append(folder(f"Valley{n + 1}", scenery))
         # The name of each valley hangs over its start and lies on the ground
-        at = z0 if n else -240
-        arches.extend(banner(f"Name{n + 1}", name.upper(), 48, at, wide, 74, 11))
-        arches.append(part(f"Advice{n + 1}", (0, 39.4, at), (58, 5.6, 2.6), "2B3266", shadow=False, children=[text_face(f"RECOMMENDED SPEED: {SPEEDS[n]:,}", "Back", scale=24)]))
+        if n:
+            arches.extend(banner(f"Name{n + 1}", name.upper(), 48, z0, wide, 74, 11))
+            arches.append(part(f"Advice{n + 1}", (0, 39.4, z0), (58, 5.6, 2.6), "2B3266", shadow=False, children=[text_face(f"RECOMMENDED SPEED: {SPEEDS[n]:,}", "Back", scale=24)]))
+        else:  # the sky over the first one stays open, so its name only lies on the grass
+            ground.append(ground_words(name.upper(), 0, -300, 92, 18))
+            low = ground_words(f"RECOMMENDED SPEED: {SPEEDS[0]:,}", 0, -286, 70, 7)
+            low["name"] = "Advice1"
+            arches.append(low)
         if n:  # the road before it, where a truck comes out of the wall. Trucks.luau has the same place.
             road = z0 + 20
             ground.append(part("Road", (0, 0.06, road), (wide * 2, 0.12, 22), "4A4E5C", shadow=False))
@@ -281,13 +287,12 @@ def track():
     end = -len(ZONES) * 100 * METER
     arches.extend(wall(0, end - 3, (HALF + ROOM) * 2 + 12, 6))
     arches.append(part("EndWall", (0, 40, end + 0.4), (96, 22, 2), BLUE, children=[text_face("YOU MADE IT!", "Back", scale=14)]))
-    arches.extend(safe.next_world(end + 2))
     return folder("Track", [folder("Ground", ground), folder("Obstacles", obstacles), folder("Slow", slow), folder("Boost", boost), folder("Vip", rooms), folder("Scenery", valleys), folder("Arches", arches)])
 
 
-spawn = part("Spawn", (0, 0.4, 84), (14, 0.6, 14), "FFFFFF", solid=True, clear=1, kind="SpawnLocation", shadow=False)
+spawn = part("Spawn", (0, 0.4, 62), (14, 0.6, 14), "FFFFFF", solid=True, clear=1, kind="SpawnLocation", shadow=False)
 spawn["properties"].update(Neutral=True, Duration=0, Enabled=True)
-everything = {"className": "Folder", "children": [safe.plaza(), safe.gate(HALF), *safe.stands(), track(), spawn]}
+everything = {"className": "Folder", "children": [safe.plaza(), safe.gate(HALF), *safe.stands(), track(), spawn, ground_words("SAFE ZONE", 0, 18, 104, 17)]}
 
 
 SMOOTH = ("Shield", "Star", "Chevron", "Line", "Arrow", "LaneSide", "LaneFront", "StartLine", "Boost", "Jump", "Ramp", "Pad", "Dash", "Tunnel", "Kerb")

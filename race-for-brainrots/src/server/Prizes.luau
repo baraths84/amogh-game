@@ -131,7 +131,7 @@ function Prizes.meteor(session: Sessions.Session)
 	session.data.tips.storm = true
 	local best: any, at = nil, 0
 	for slot, item in Sessions.bySlot(session) do
-		if not Brainrots.ById[item.kind].limited and Storms.turn(item.kind, Config.First.storm) and (not best or Economy.earns(item.kind, item.level) > Economy.earns(best.kind, best.level)) then
+		if not Brainrots.ById[item.kind].limited and not Brainrots.ById[item.kind].best and Storms.turn(item.kind, Config.First.storm) and (not best or Economy.earns(item.kind, item.level) > Economy.earns(best.kind, best.level)) then
 			best, at = item, slot
 		end
 	end

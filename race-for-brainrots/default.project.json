@@ -4,6 +4,7 @@
     "$className": "DataModel",
     "ReplicatedStorage": {
       "Shared": { "$path": "src/shared" },
+      "SmoothBrainrots": { "$path": "map/Smooth.model.json" },
       "Remotes": {
         "$className": "Folder",
         "Ask": { "$className": "RemoteEvent" },

@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Eggs = require(Shared:WaitForChild("Eggs"))
 local Items = require(Shared:WaitForChild("Items"))
 local Stock = require(Shared:WaitForChild("Stock"))
 local Themes = require(Shared:WaitForChild("Themes"))
@@ -14,6 +15,8 @@ local Limited = require(script.Parent.Limited)
 local Sessions = require(script.Parent.Sessions)
 local Wheel = require(script.Parent.Wheel)
 
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local random = Random.new()
 local Store = {}
 Store.save = nil :: ((Sessions.Session) -> boolean)?
 
@@ -43,7 +46,7 @@ function Store.ask(session: Sessions.Session, key: any)
 		return
 	end
 	if product and product.random and not session.maySpin then
-		Sessions.note(session.player, if key == "spin" then "You can spin for free once a day" else "Roblox doesn't allow lucky blocks where you live", "info")
+		Sessions.note(session.player, if key == "spin" then "You can spin for free once a day" else `Roblox doesn't allow {if product.eggs then "these eggs" else "lucky blocks"} where you live`, "info")
 		return
 	end
 	if key == "restock" then
@@ -108,6 +111,14 @@ function Store.start()
 			if bought.kind then
 				Sessions.give(session, bought.kind)
 				Bases.show(session)
+			elseif bought.eggs then
+				local kinds = {}
+				for i = 1, bought.eggs do
+					kinds[i] = Eggs.open(random:NextNumber())
+					Sessions.give(session, kinds[i])
+				end
+				Bases.show(session)
+				Remotes.Race:FireClient(player, "eggs", kinds)
 			elseif bought.block then
 				table.insert(session.data.blocks, session.blockWeek or Themes.at(os.time()).id)
 			elseif bought.restock then

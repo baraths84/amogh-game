@@ -104,12 +104,32 @@ function Sessions.running(session: Session, plain: boolean?): number
 	return math.max(legs, math.min(Config.TopSpeed, Economy.running(number / Auras.times(session.data.aura)) * Auras.times(session.data.aura)))
 end
 
+-- What one of theirs makes in a second, before their bonus. The ones from the Jingle Egg go by the best other one.
+local tops: { [Session]: { at: number, best: number } } = setmetatable({}, { __mode = "k" }) :: any
+function Sessions.earns(session: Session, kind: string, level: number): number
+	if not Brainrots.ById[kind].best then
+		return Economy.earns(kind, level)
+	end
+	local top = tops[session]
+	if not top or os.clock() - top.at > 0.2 then -- worked out once for a whole list of them
+		local best = 0
+		for _, item in session.data.items do
+			if not Brainrots.ById[item.kind].best then
+				best = math.max(best, Economy.earns(item.kind, item.level))
+			end
+		end
+		top = { at = os.clock(), best = best }
+		tops[session] = top
+	end
+	return Economy.earns(kind, level, top.best)
+end
+
 -- What the whole base makes in a second
 function Sessions.income(session: Session, plain: boolean?): number
 	local total = 0
 	for _, item in session.data.items do
 		if item.slot then
-			total += Economy.earns(item.kind, item.level)
+			total += Sessions.earns(session, item.kind, item.level)
 		end
 	end
 	return total * Sessions.bonus(session, plain)
@@ -121,7 +141,7 @@ function Sessions.climb(session: Session)
 	local data = session.data
 	local all = {}
 	for _, item in data.items do
-		table.insert(all, Economy.earns(item.kind, item.level))
+		table.insert(all, Sessions.earns(session, item.kind, item.level))
 	end
 	table.sort(all, function(a, b)
 		return a > b
@@ -224,7 +244,7 @@ end
 
 function Sessions.give(session: Session, kind: string, itsLevel: number?): Data.Item?
 	local level = itsLevel or 1
-	local earns = Economy.earns(kind, level)
+	local earns = Sessions.earns(session, kind, level)
 	local data = session.data
 	-- A limited or bound one always fits, and is never sold to make room
 	local limited = Brainrots.ById[kind].limited == true or Brainrots.ById[kind].bound == true
@@ -232,12 +252,12 @@ function Sessions.give(session: Session, kind: string, itsLevel: number?): Data.
 		-- No room at all, so the worst one is sold, which may be this one
 		local worst: Data.Item? = nil
 		for _, other in data.items do
-			if not Brainrots.ById[other.kind].limited and not Brainrots.ById[other.kind].bound and (not worst or Economy.earns(other.kind, other.level) < Economy.earns(worst.kind, worst.level)) then
+			if not Brainrots.ById[other.kind].limited and not Brainrots.ById[other.kind].bound and (not worst or Sessions.earns(session, other.kind, other.level) < Sessions.earns(session, worst.kind, worst.level)) then
 				worst = other
 			end
 		end
-		local swap = worst ~= nil and Economy.earns(worst.kind, worst.level) < earns
-		Sessions.earn(session, (if swap and worst then Economy.earns(worst.kind, worst.level) else earns) * Config.SellSeconds)
+		local swap = worst ~= nil and Sessions.earns(session, worst.kind, worst.level) < earns
+		Sessions.earn(session, (if swap and worst then Sessions.earns(session, worst.kind, worst.level) else earns) * Config.SellSeconds)
 		Sessions.note(session.player, `Storage is full, so {Brainrots.ById[if swap and worst then worst.kind else kind].name} was sold`, "info")
 		if not swap then
 			discover(session, kind)
@@ -255,11 +275,11 @@ function Sessions.give(session: Session, kind: string, itsLevel: number?): Data.
 	if not slot then
 		local worst: Data.Item? = nil
 		for _, other in data.items do
-			if other.slot and (not worst or Economy.earns(other.kind, other.level) < Economy.earns(worst.kind, worst.level)) then
+			if other.slot and (not worst or Sessions.earns(session, other.kind, other.level) < Sessions.earns(session, worst.kind, worst.level)) then
 				worst = other
 			end
 		end
-		if worst and Economy.earns(worst.kind, worst.level) < earns then
+		if worst and Sessions.earns(session, worst.kind, worst.level) < earns then
 			Sessions.cashIn(session, worst)
 			slot, worst.slot = worst.slot, nil
 		end
@@ -299,7 +319,7 @@ function Sessions.push(session: Session)
 	local data = session.data
 	local items = {}
 	for _, item in data.items do
-		table.insert(items, { id = item.id, kind = item.kind, level = item.level, slot = item.slot })
+		table.insert(items, { id = item.id, kind = item.kind, level = item.level, slot = item.slot, pays = if Brainrots.ById[item.kind].best then Sessions.earns(session, item.kind, item.level) else nil })
 	end
 	Remotes.State:FireClient(session.player, {
 		money = data.money, speed = data.speed, strength = data.strength, backpack = data.backpack,

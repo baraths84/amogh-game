@@ -17,6 +17,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Items = require(Shared:WaitForChild("Items"))
 local Storms = require(Shared:WaitForChild("Storms"))
+local Round = require(script.Parent.Round)
 local Runner = require(script.Parent.Runner)
 local Sounds = require(script.Parent.Sounds)
 local State = require(script.Parent.State)
@@ -57,6 +58,7 @@ local live: { GuiObject } = {}
 local purse: Frame, pace: TextLabel, muscle: TextLabel, money: TextLabel, income: TextLabel
 local side: Frame, go: Frame, low: Frame
 local race: Frame, clock: TextLabel, place: TextLabel
+local huss: Round.Round
 local cards: Frame, weight: TextLabel, speed: TextLabel, dash: TextButton, sprint: TextButton, hold: TextButton, bat: TextButton
 local batOn = false
 local pills: Frame
@@ -113,8 +115,7 @@ function Hud.press(on: boolean)
 	if not touch then
 		return
 	end
-	dash.Size = if on then UDim2.fromOffset(150, 150) else UDim2.fromOffset(110, 110)
-	Ui.round(dash, if on then 75 else 55)
+	huss.scale.Scale = if on then 0.95 else 0.68
 end
 
 -- Nothing on the screen but the world, for a scene
@@ -804,9 +805,12 @@ function Hud.start()
 	speed = Ui.text("Speed", "", UDim2.new(0.5, 10, 1, -126), UDim2.fromOffset(160, 30), 26, race, Color3.fromRGB(130, 220, 255))
 	live = { plate, clock, place, danger, standings, cards, weight, speed }
 	-- Q and Shift. On a phone they stay clear of Roblox's jump button in the corner.
-	dash = Ui.button("Dash", "HUSS", UDim2.new(), UDim2.fromOffset(110, 110), Vector2.new(1, 1), Ui.Blue, gui, 24)
-	Ui.round(dash, 55)
-	dash.Visible = false
+	huss = Round.new("Dash", "x1", gui) -- with the husses you have left
+	dash = huss.button
+	dash.AnchorPoint = Vector2.new(1, 1)
+	local key = Ui.box("Key", UDim2.fromScale(0.14, 0.14), UDim2.fromOffset(52, 52), Vector2.new(0.5, 0.5), Ui.White, dash, 12)
+	key.ZIndex = 3
+	Ui.text("Words", "Q", UDim2.new(), UDim2.fromScale(1, 1), 38, key).ZIndex = 4
 	dash.Activated:Connect(Runner.dash)
 	sprint = Ui.button("Sprint", "SPRINT", UDim2.new(), UDim2.fromOffset(110, 110), Vector2.new(1, 1), Ui.Orange, gui, 22)
 	Ui.round(sprint, 55)
@@ -915,9 +919,9 @@ function Hud.start()
 			speed.Text = `{Hud.number(Runner.speed * (state.speedShown / state.runSpeed))} speed`
 			local now = os.clock()
 			local left = Runner.hussUntil - now
-			dash.BackgroundColor3 = if left > 0 then Ui.Green else Ui.Blue
+			huss.ring(if left > 0 then left / Runner.hussFor else 1)
 			dash.Visible = left > 0 or Runner.husses > 0 -- gone when they are used up, back in the next race
-			Ui.say(dash, (if touch then "HUSS\n" else "[Q] HUSS  ") .. if left > 0 then string.format("%.1f", left) else `{Runner.husses} left`)
+			huss.words.Text = if left > 0 then string.format("%.1f", left) else `x{Runner.husses}`
 			sprint.BackgroundColor3 = if now < Runner.sprintUntil then Ui.Green elseif now < Runner.sprintAt then Ui.Grey else Ui.Orange
 		end
 	end)
@@ -931,14 +935,16 @@ function Hud.start()
 		corner = if touch then UDim2.new(1, -146, 1, -226) else UDim2.new(1, -11, 1, -12)
 		boosts.Position = UDim2.new(1, if touch then -336 else -270, 0, 8)
 		standings.Position = UDim2.new(0, 18, 0, if touch then 56 else 90)
-		for _, one in { dash, sprint, bat } do -- big and round for a thumb, or just a small reminder of the key
+		for _, one in { sprint, bat } do -- big and round for a thumb, or just a small reminder of the key
 			one.Size = if touch then UDim2.fromOffset(110, 110) else UDim2.fromOffset(172, 36)
 			Ui.round(one, if touch then 55 else 10);
 			(one:FindFirstChild("Words") :: TextLabel).TextSize = if touch then 23 else 18
 		end
-		dash.Position = if touch then UDim2.new(1, -20, 1, -226) else UDim2.new(1, -11, 1, -122)
-		sprint.Position = if touch then UDim2.new(1, -224, 1, -50) else UDim2.new(1, -11, 1, -164)
-		bat.Position = if touch then UDim2.new(1, -20, 1, -350) else UDim2.new(1, -11, 1, -206)
+		dash.Position = if touch then UDim2.new(1, -17, 1, -222) else UDim2.new(1, -20, 1, -128)
+		huss.scale.Scale = if touch then 0.68 else 0.74;
+		(dash:FindFirstChild("Key") :: Frame).Visible = not touch
+		sprint.Position = if touch then UDim2.new(1, -224, 1, -50) else UDim2.new(1, -170, 1, -128)
+		bat.Position = if touch then UDim2.new(1, -20, 1, -350) else UDim2.new(1, -170, 1, -170)
 		Ui.say(bat, if touch then "BAT" else "[Click] BAT")
 		Ui.say(sprint, if touch then "SPRINT" else "[Shift] SPRINT")
 		sprint.Visible = race.Visible or touch

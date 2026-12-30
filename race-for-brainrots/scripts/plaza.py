@@ -10,7 +10,7 @@ import random
 
 from shapes import FONT, folder, hexed, oval, part, post, text_face, turned
 
-SIDE, BACK, HIGH, OPEN = 176, 196, 54, 77  # half the width, how deep, how high the walls are, half the way out
+SIDE, BACK, HIGH, OPEN = 150, 160, 54, 77  # half the width, how deep, how high the walls are, half the way out
 BROWN, MID, DARK = "A56E2E", "7F4517", "5A250B"
 SNOW, WHITE, ICE = "E6F2F8", "F0F9FD", "9DECFC"
 WOOD, WOOD_DARK, GRASS = "A98A54", "7B6038", "58D63C"
@@ -42,12 +42,12 @@ def bit(x, y, z, w, h, d, color, **more):
 
 
 # WALLS
-def patches(out, long, high, count, y0=0, deep=0.5):
+def patches(out, long, high, count, y0=0, deep=0.5, colors=(MID, DARK, DARK, "8F5520")):
     """Darker squares on a wall that looks toward +Z, like the pixels of a picture. They stand in groups."""
     n = 0
     for _ in range(count):
         x, y = R.uniform(-long / 2, long / 2), R.uniform(0, high * 0.86) * R.choice((1, 1, 0.5))
-        color = R.choice((MID, DARK, DARK, "8F5520"))
+        color = R.choice(colors)
         for _ in range(R.choice((2, 3, 3, 4))):
             w, h = R.choice((6, 12, 12, 18)), R.choice((6, 6, 12, 18))
             px = max(-long / 2 + w / 2, min(long / 2 - w / 2, round(x / 6) * 6))
@@ -70,10 +70,10 @@ def drips(out, long, high, color, deep=1.5, tall=7):
         x += w
 
 
-def brown_wall(long, high=HIGH, busy=1.0, top=SNOW):
+def brown_wall(long, high=HIGH, busy=1.0, top=SNOW, base=BROWN, colors=(MID, DARK, DARK, "8F5520")):
     """A wall that looks toward +Z. Its front is at z = 0."""
-    out = [bit(0, high / 2, -3, long, high, 6, BROWN, solid=True, name="Wall")]
-    patches(out, long, high, round(long / 9 * busy))
+    out = [bit(0, high / 2, -3, long, high, 6, base, solid=True, name="Wall")]
+    patches(out, long, high, round(long / 9 * busy), colors=colors)
     drips(out, long, high, top)
     return out
 
@@ -113,6 +113,20 @@ def bigger(items, x, y, s):
         q = p["CFrame"]["CFrame"]["position"]
         p["CFrame"]["CFrame"]["position"] = [round(x + (q[0] - x) * s, 3), round(y + (q[1] - y) * s, 3), round(q[2] * s, 3)]
         p["Size"] = [round(v * s, 3) for v in p["Size"]]
+    return items
+
+
+def scaled(items, s):
+    """The same thing built smaller or bigger, with the same picture on its screens"""
+    for one in items:
+        p = one["properties"]
+        if "Size" in p and "CFrame" in p:
+            q = p["CFrame"]["CFrame"]["position"]
+            p["CFrame"]["CFrame"]["position"] = [round(v * s, 3) for v in q]
+            p["Size"] = [round(v * s, 3) for v in p["Size"]]
+            for child in one.get("children", []):
+                if "PixelsPerStud" in child.get("properties", {}):
+                    child["properties"]["PixelsPerStud"] = round(child["properties"]["PixelsPerStud"] / s, 2)
     return items
 
 
@@ -207,11 +221,16 @@ def stall(name, text, color, stripe, icon, x, z, yaw):
             out.append(bit(sx, 5.7, 3, 4.6, 0.5, 0.5, "D5DBE6"))
             for s in (-1, 1):
                 out += [bit(sx + s * 1.9, 5.7, 3, 0.9, 2.2, 2.2, c), bit(sx + s * 2.7, 5.7, 3, 0.6, 1.5, 1.5, "F7FBFF")]
+    elif icon == "sell":  # money on the counter, and a crate
+        for i in range(3):
+            for k in range(2 + i % 2):
+                out += [bit(-7 + i * 3.6, 5 + k * 0.8, 3, 2.8, 0.75, 1.6, ("3FB552", "2F9A44")[k % 2]), bit(-7 + i * 3.6, 5 + k * 0.8, 3, 0.8, 0.8, 1.7, "D8FFD8")]
+        out += [bit(6.4, 6, 3, 3.4, 2.8, 2.8, "B4823C"), bit(6.4, 6, 4.5, 3.6, 0.6, 0.3, "8A5F28"), bit(6.4, 7.5, 3, 3.6, 0.5, 3, "8A5F28")]
     else:  # crates and presents
         out += present(-7, 4.6, 3, 2.4, BLUE, YELLOW) + present(-3.6, 4.6, 3, 2, YELLOW, RED) + present(6.6, 4.6, 3, 2.6, "2F9E48", RED)
     out.append(circle(stripe, 12))
     out.append(part("Zone", (0, 5, 10.6), (5, 10, 5), "FFFFFF", clear=1, shadow=False))
-    return folder(name, facing(out, x, z, yaw))
+    return folder(name, facing(scaled(out, 0.86), x, z, yaw))
 
 
 def robux_icon(x, y):
@@ -238,7 +257,7 @@ def board(name, title, color, face, icon, x):
         out += icon(s * 9, 33.6)
     rows = {"name": "Rows", "className": "SurfaceGui", "properties": {"Face": "Back", "SizingMode": "PixelsPerStud", "PixelsPerStud": 26, "LightInfluence": 0}}
     out.append(part(name, (0, 16.4, 1.15), (18, 28, 0.5), face, children=[rows], shadow=False))
-    return facing(out, x, 3.6, 0)
+    return facing(scaled(out, 0.78), x, 3.4, 0)
 
 
 def fuse(x, z, yaw):
@@ -288,15 +307,8 @@ def scale_egg(x, z, yaw):
 
 def feather_egg(x, z, yaw):
     """The purple one with a crown of white and red feathers"""
-    out = egg_shape(3.2, "6A2CC4", "8544E2", 0.8)
-    for i in range(7):  # feathers
-        a = math.radians(-60 + i * 20)
-        out.append(bit(math.sin(a) * 6.4, 8.4 + math.cos(a) * 5.4, -0.8 - i % 2 * 0.3, 2, 7, 0.7, "F7FBFF" if i % 2 == 0 else "FFE27A", turn=(0, 0, -math.degrees(a))))
-        out.append(bit(math.sin(a) * 9, 8.4 + math.cos(a) * 8.4, -0.75 - i % 2 * 0.3, 1.5, 2.6, 0.8, RED, turn=(0, 0, -math.degrees(a))))
-    out.append(bit(0, 10, 1.6, 7.4, 1.2, 4, "2B2438"))
-    for s in (-1, 1):
-        out += [bit(s * 1.5, 7, 3.1, 1.4, 0.5, 0.5, YELLOW), bit(s * 1.5, 7, 3.1, 0.5, 1.4, 0.5, YELLOW), bit(s * 3.9, 4.6, 0.6, 2, 3, 5, RED)]
-    out += [bit(0, 3.6, 2.6, 7.6, 1.4, 2, RED), bit(0, 1, 0, 9, 2, 9, "4C2496", solid=True, name="Stand"), bit(0, 2.5, 0, 7, 1, 7, "8544E2"), circle("B04CF0", 9, 14),
+    # The egg itself is drawn by EggShop.luau, the same one as in its window
+    out = [bit(0, 1, 0, 9, 2, 9, "4C2496", solid=True, name="Stand"), bit(0, 2.5, 0, 7, 1, 7, "8544E2"), circle("B04CF0", 9, 14),
             words("Jingle Egg", "D07CFF", 23, 16, 3, [("", "FFFFFF"), ("", "9CFFB0")], edge="2A0E52")]
     return folder("LuckyEgg", facing(out, x, z, yaw))
 
@@ -350,26 +362,23 @@ def wheel(x, z, yaw):
 
 # THE GROUND
 def floor():
-    out = [part("Under", (0, -3, 260), (720, 4, 560), "CFE4EE", solid=True, shadow=False)]
-    size = 22
-    for i in range(16):
-        for k in range(9):
-            deep = size if k < 8 else BACK - 8 * size
-            z = k * size + deep / 2
-            out.append(part("Tile", (-SIDE + size / 2 + i * size, -1, z), (size, 2, deep), (ICE, WHITE)[(i + k) % 2], solid=True, shadow=False))
-    for x in PLOTS:  # the white ground the bases stand on, and a black board beside each court
-        out.append(part("Yard", (x - 7, 0.02, 163), (66, 0.1, 64), "F6FBFE", shadow=False))
+    out = [part("Under", (0, -3, 230), (640, 4, 500), ICE, solid=True, shadow=False)]
+    size = 20  # blue and white, right up to the walls and under the bases too
+    for i in range(SIDE * 2 // size):
+        for k in range(BACK // size):
+            out.append(part("Tile", (-SIDE + size / 2 + i * size, -1, (k + 0.5) * size), (size, 2, size), (ICE, WHITE)[(i + k) % 2], solid=True, shadow=False))
+    for x in PLOTS:  # a black board beside each court
         s = -1 if x > 0 else 1
-        out += [bit(x + s * 25, 6, 103, 8, 6, 0.8, "16161E", solid=True, name="Black"), bit(x + s * 22.6, 1.6, 103, 0.9, 3.2, 0.8, "16161E", name="Black"), bit(x + s * 27.4, 1.6, 103, 0.9, 3.2, 0.8, "16161E", name="Black")]
-    for i in range(12):  # gold arrows to the way out
-        z = 88 - i * 7
+        out += [bit(x + s * 25, 6, 67, 8, 6, 0.8, "16161E", solid=True, name="Black"), bit(x + s * 22.6, 1.6, 67, 0.9, 3.2, 0.8, "16161E", name="Black"), bit(x + s * 27.4, 1.6, 67, 0.9, 3.2, 0.8, "16161E", name="Black")]
+    for i in range(7):  # gold arrows to the way out
+        z = 60 - i * 6
         out.append(part("Chevron", (0, 0.1, z), (1.5, 0.2, 3), "FFC928", shadow=False))
         for s in (-1, 1):
             out.append(part("Chevron", (s * 0.95, 0.11, z - 1.6), (3, 0.2, 1.1), "FFC928", (0, s * -45, 0), shadow=False))
     return out
 
 
-PLOTS = (-116, -34, 48, 130)  # the same as in Plots.luau
+PLOTS = (-94, -33, 33, 94)  # the same as in Plots.luau
 
 
 def plaza():
@@ -386,9 +395,9 @@ def plaza():
         out.append(bit(s * OPEN + s * 2.6, HIGH / 2, 0.5, 5.4, HIGH, 9, MID, solid=True, name="Wall"))
         out.append(bit(s * OPEN + s * 2.6, HIGH, 0.5, 6.6, 6, 10.4, SNOW, name="Cap"))
         for i in range(4):  # trees on top of the walls
-            out += facing(fir(0, HIGH + 1.4, 0, 1.15), s * (SIDE + 5), 30 + i * 46, -90 * s)
+            out += facing(fir(0, HIGH + 1.4, 0, 1.15), s * (SIDE + 5), 24 + i * 37, -90 * s)
     for i in range(7):
-        out += facing(fir(0, HIGH + 1.4, 0, 1.15), -156 + i * 52, BACK + 5, 180)
+        out += facing(fir(0, HIGH + 1.4, 0, 1.15), -132 + i * 44, BACK + 5, 180)
     # An unseen lid on the walls, so nobody can climb out over a base
     for s in (-1, 1):
         out.append(part("Edge", (s * (SIDE + 3), 300, BACK / 2), (6, 600, BACK + 20), "FFFFFF", solid=True, clear=1, shadow=False))
@@ -421,21 +430,6 @@ def plaza():
     return folder("Plaza", out)
 
 
-def next_world(z):
-    """The next world, at the very end of the track. Shut for everyone: it leads nowhere yet."""
-    out = [part("World2Frame", (0, 17, 0), (62, 34, 3), "7A80A8", solid=True, shadow=False)]
-    for s in (-1, 1):
-        out.append(part("World2Door", (s * 13.2, 13, 1.9), (26, 26, 1.4), "3A2F6B", solid=True, shadow=False))
-        for y in (7, 19):
-            out.append(part("World2Bar", (s * 13.2, y, 2.7), (24, 1.6, 0.6), "6A58C0", shadow=False))
-    out.append(part("World2Lock", (0, 12.4, 3.3), (6, 5.4, 1.4), "FFD23F", shadow=False))
-    out.append(part("World2Hole", (0, 12.2, 4.1), (1.2, 2.4, 0.3), "2A2350", shadow=False))
-    for x, y, w, h in ((-1.9, 16.4, 1, 3), (1.9, 16.4, 1, 3), (0, 18, 4.8, 1)):
-        out.append(part("World2Shackle", (x, y, 3.3), (w, h, 1), "D8DCE8", shadow=False))
-    out.append(part("World2Sign", (0, 31, 2.1), (60, 8, 1.4), "2A2350", shadow=False, children=[text_face("WORLD 2 COMING SOON", "Back", color="FFE03A", scale=20)]))
-    return facing(out, 0, z, 0)
-
-
 def gate(half):
     out = [part("Side", (0, 0.13, -2), (half * 2, 0.12, 2.4), "FFFFFF", shadow=False)]
     out[0]["name"] = "StartLine"
@@ -455,9 +449,14 @@ def gate(half):
 
 def cliffs(side, edge, long, busy):
     """The wall along the first valley: a brown cliff, and green steps with apple trees above its start"""
-    out = brown_wall(long, 84, busy, GRASS)
+    out = brown_wall(long, 84, busy, GRASS, colors=(MID, DARK, DARK, "8F5520", "C08A3E", "B9803A"))
     out[0]["name"] = "Cliff"
     out = facing(out, side * edge, -long / 2, -90 * side)
+    z = -232
+    while z > -long + 12:  # and trees all along its top
+        out += apple_tree(side * (edge + 9), z, R.uniform(0.9, 1.25), 85)
+        z -= R.uniform(34, 48)
+    out.append(bit(side * (edge + 13), 82, -long / 2 - 105, 20, 6, long - 210, GRASS, name="HillTop"))
     for i, (x0, x1, z0, z1, top) in enumerate(((0, 26, -4, -170, 88), (26, 56, -8, -190, 102), (56, 92, -20, -210, 116))):
         x, w, z, d = side * (edge + 6 + (x0 + x1) / 2), x1 - x0, (z0 + z1) / 2, z0 - z1
         out.append(bit(x, top / 2 - 2, z, w, top - 4, d, BROWN, name="Hill"))
@@ -475,9 +474,50 @@ def cliffs(side, edge, long, busy):
     return out
 
 
+def desert(side, edge, start, long):
+    """The second valley: the same cliff in yellow, with palms and cactuses on top, and steps beside its start"""
+    out = brown_wall(long, 84, 0.42, "F7DD7C", base="E2B347", colors=("C48A2C", "B4771F", "F0CB62", "D39C38"))
+    out[0]["name"] = "Cliff"
+    out = facing(out, side * edge, start - long / 2, -90 * side)
+    out.append(bit(side * (edge + 13), 82, start - long / 2, 20, 6, long, "F7DD7C", name="HillTop"))
+    z, k = start - 14, 0
+    while z > start - long + 12:
+        x = side * (edge + 9)
+        if k % 3 == 2:
+            out += [bit(x, 91, z, 3, 13, 3, LEAF), bit(x, 91, z + 3.4, 1.8, 1.8, 4, LEAF), bit(x, 93.4, z + 4.8, 1.8, 5, 1.8, LEAF), bit(x, 89.6, z - 3.4, 1.8, 1.8, 4, LEAF), bit(x, 92, z - 4.8, 1.8, 5, 1.8, LEAF)]
+        else:
+            out += palm(x, z, R.uniform(0.9, 1.2), 85)
+        z, k = z - R.uniform(36, 50), k + 1
+    for i in range(4):  # steps of sandstone against the cliff
+        w = 13 - i * 3.2
+        out.append(bit(side * (edge - w / 2), 1.6 + i * 3.2, start - 46, w, 3.2, 30 - i * 7, ("F0CB62", "E2B347")[i % 2], name="Step"))
+    return out
+
+
+def palm(x, z, s=1.0, y=0):
+    out = [bit(x + k * 0.5 * s, y + (2 + k * 3.6) * s, z, 1.8 * s, 3.8 * s, 1.8 * s, ("A9743A", "BC854A")[k % 2]) for k in range(4)]
+    top, x = y + 14.6 * s, x + 1.7 * s
+    for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        for k in range(3):
+            a, b = (4 if dx else 3) * s, (4 if dz else 3) * s
+            out.append(bit(x + dx * (1.6 + k * 3) * s, top - (0, 0.9, 2.9)[k] * s, z + dz * (1.6 + k * 3) * s, a, 1.3 * s, b, (LEAF, "4CC04A", LEAF)[k]))
+    return out
+
+
+def bush(x, z, s=1.0):
+    """A round green one with pink flowers"""
+    out = [bit(x, 1.5 * s, z, 9 * s, 3 * s, 6.4 * s, "4DBB43"), bit(x, 1.7 * s, z, 6.6 * s, 3.4 * s, 8.6 * s, "44AE3B"), bit(x, 3.6 * s, z, 6.4 * s, 1.8 * s, 5.4 * s, "62D055")]
+    for k in range(6):
+        a = k * 1.05 + x + z
+        out.append(bit(x + math.cos(a) * 3.7 * s, (1.6 + k % 3 * 0.9) * s, z + math.sin(a) * 3.2 * s, 1.1 * s, 1.1 * s, 1.1 * s, ("F26AC0", "FFB0E0")[k % 2]))
+    return out
+
+
 def stands():
     """Everything you can use, in the places of the pictures"""
-    return [folder("Boards", board("Robux", "Robux Spent", "FFD23F", "C0602A", robux_icon, 96) + board("Money", "Top Money", "8DF25A", "1F7A38", cash_icon, 125) + board("Speed", "Top Speed", "7FE0FF", "2348B8", shoe_icon, 154)),
-            stall("SpeedShop", "Speed", "7DF26A", "3FB552", "speed", SIDE - 10, 24, -90), stall("StrengthShop", "Strength", "FF5A5A", "E0384A", "strength", SIDE - 10, 51, -90),
-            stall("ItemShop", "Items", "7FC8FF", "3F8FF0", "items", SIDE - 10, 78, -90), wheel(SIDE - 7, 106, -90),
-            fuse(-SIDE + 9, 84, 90), scale_egg(-SIDE + 12, 46, 90), feather_egg(-SIDE + 24, 16, 45), friend(-122, 17, 0), gift(-96, 16, 0)]
+    wall = SIDE - 9
+    return [folder("Boards", board("Robux", "Robux Spent", "FFD23F", "C0602A", robux_icon, 94) + board("Money", "Top Money", "8DF25A", "1F7A38", cash_icon, 116) + board("Speed", "Top Speed", "7FE0FF", "2348B8", shoe_icon, 138)),
+            stall("SpeedShop", "Speed", "7DF26A", "3FB552", "speed", wall, 20, -90), stall("SellShop", "Sell", "FFD84A", "E0384A", "sell", wall, 41.5, -90),
+            stall("StrengthShop", "Strength", "FF5A5A", "E0384A", "strength", wall, 63, -90), wheel(SIDE - 7, 90, -90),
+            fuse(-SIDE + 9, 63, 90), scale_egg(-SIDE + 12, 38, 90), feather_egg(-SIDE + 20, 15, 45), friend(-110, 16, 0), gift(-90, 15, 0),
+            stall("ItemShop", "Items", "7FC8FF", "3F8FF0", "items", -wall, 91, 90)]

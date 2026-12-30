@@ -24,6 +24,7 @@ Runner.share = 1 -- what's left of your speed after the weight
 Runner.speed = 0 -- right now, for the screen
 Runner.husses = 0 -- left in this race
 Runner.hussUntil = 0 -- while a huss lasts
+Runner.hussFor = 1 -- and how many seconds one does
 Runner.sprintUntil, Runner.sprintAt = 0, 0 -- how long this sprint lasts, and when the next one can start
 Runner.flying = false -- being flung
 Runner.slow = false -- Slow Mode: a normal walk around the bases, however fast you are
@@ -180,7 +181,7 @@ end
 
 function Runner.reset(husses: number, seconds: number)
 	pace, boostUntil, dashUntil, Runner.hussUntil, Runner.sprintUntil, Runner.sprintAt = 0, 0, 0, 0, 0, 0
-	Runner.husses, hussSeconds = husses, seconds
+	Runner.husses, hussSeconds, Runner.hussFor = husses, seconds, seconds
 	Runner.turboUntil, jumpAt = 0, 0
 	Runner.grabbing, Runner.saving, Runner.times = false, false, 1
 end

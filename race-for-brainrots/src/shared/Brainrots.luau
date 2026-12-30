@@ -2,10 +2,11 @@
 -- Every brainrot in the game: name, rarity, income a second,
 -- weight, and the number of the valley it lives in (see Zones.luau).
 -- How each one looks is in Looks.luau or MoreLooks.luau, under the same id.
-export type Kind = { id: string, name: string, rarity: string, income: number, weight: number, home: number, limited: boolean?, bound: boolean? } -- bound: can't be traded
+export type Kind = { id: string, name: string, rarity: string, income: number, weight: number, home: number, limited: boolean?, bound: boolean?, best: number? } -- bound: can't be traded
 export type Rarity = { id: string, color: Color3, order: number }
 
 local Config = require(script.Parent:WaitForChild("Config"))
+local Eggs = require(script.Parent:WaitForChild("Eggs"))
 local Storms = require(script.Parent:WaitForChild("Storms"))
 local Themes = require(script.Parent:WaitForChild("Themes"))
 local Traits = require(script.Parent:WaitForChild("Traits"))
@@ -210,6 +211,10 @@ for _, theme in Themes.List do
 		Brainrots.ById[id] = { id = id, name = prize.name, rarity = Themes.Rarity[n], income = Themes.Income[n], weight = 1.2, home = 1, bound = true }
 	end
 end
+-- From the Jingle Egg. best: what they earn is that many times what your best other one earns.
+for _, one in Eggs.List do
+	Brainrots.ById[one.id] = { id = one.id, name = one.name, rarity = one.rarity, income = Eggs.Least, weight = 1.2, home = 1, bound = true, best = Eggs.Best }
+end
 
 -- Mutated ones and ones with a trait, such as "egg+lava~cool", are worked out when something asks for them
 local mutated: { [string]: Kind } = {}
@@ -230,7 +235,7 @@ setmetatable(Brainrots.ById, { __index = function(_, id: any): Kind?
 	if trait then
 		name, times = `{trait.name} {name}`, times * trait.bonus
 	end
-	mutated[id] = mutated[id] or { id = id, name = name, rarity = one.rarity, income = one.income * times, weight = one.weight, home = one.home, limited = one.limited, bound = one.bound }
+	mutated[id] = mutated[id] or { id = id, name = name, rarity = one.rarity, income = one.income * times, weight = one.weight, home = one.home, limited = one.limited, bound = one.bound, best = if one.best then one.best * times else nil }
 	return mutated[id]
 end } :: any)
 

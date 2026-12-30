@@ -214,7 +214,7 @@ local function stand(slab: BasePart, kind: string)
 	Rig.pose(rig, at, {})
 	Rig.ground(rig, at, math.min(6.8, Looks.get(kind).wide * rig.height / Looks.get(kind).height * 0.85))
 	tag(kind, slab:GetAttribute("Income") :: number? or 0, rig.height, slab, slab:GetAttribute("Level") :: number?)
-	if slab.Parent and slab.Parent.Parent and slab.Parent.Parent:GetAttribute("Owner") == Players.LocalPlayer.UserId then
+	if not Brainrots.ById[kind].best and slab.Parent and slab.Parent.Parent and slab.Parent.Parent:GetAttribute("Owner") == Players.LocalPlayer.UserId then
 		shown[slab].board = board(slab, inward)
 		price(shown[slab])
 	end
@@ -377,9 +377,9 @@ function Displays.start()
 	-- The shopkeepers
 	local map = Workspace:WaitForChild("Map")
 	local keepers: { { rig: Rig.Rig, at: CFrame } } = {}
-	for i, name in { "SpeedShop", "StrengthShop", "ItemShop" } do
+	for i, name in { "SpeedShop", "StrengthShop", "ItemShop", "SellShop" } do
 		local spot = map:WaitForChild(name):WaitForChild("Keeper") :: BasePart
-		local rig = Rig.new(Looks.racer(({ 1, 9, 5 })[i]), Workspace, 1.35)
+		local rig = Rig.new(Looks.racer(({ 1, 9, 5, 3 })[i]), Workspace, 1.35)
 		table.insert(keepers, { rig = rig, at = spot.CFrame * CFrame.Angles(0, math.pi, 0) })
 	end
 	local lookAt = 0

@@ -140,6 +140,8 @@ local function card(name: string, title: string, color: Color3, position: UDim2,
 end
 
 -- One brainrot on a card
+local openMine = function() end
+
 local function cell(kind: string, order: number, parent: Instance, line: string): TextButton
 	local one = Brainrots.ById[kind]
 	local color = Brainrots.RarityById[one.rarity].color
@@ -193,6 +195,8 @@ local function buildIndex()
 	local place = Ui.button("Place", "", UDim2.fromOffset(0, 6), UDim2.fromOffset(210, 50), Vector2.zero, Ui.Green, foot, 22)
 	local sell = Ui.button("Sell", "", UDim2.fromOffset(222, 6), UDim2.fromOffset(210, 50), Vector2.zero, Ui.Red, foot, 22)
 	local best = Ui.button("Best", "PLACE BEST", UDim2.new(1, 0, 0, 6), UDim2.fromOffset(220, 50), Vector2.new(1, 0), Ui.Yellow, foot, 22)
+	local hint = Ui.text("Hint", "TAP ONE TO SELL IT OR PUT IT IN YOUR BASE", UDim2.fromOffset(0, 6), UDim2.new(1, -240, 0, 50), 24, foot)
+	Ui.fit(hint, 24)
 	local chosen: number? = nil
 	local sure = false
 	local drawnAll, drawnMine = "", ""
@@ -223,10 +227,10 @@ local function buildIndex()
 				item = one
 			end
 		end
-		place.Visible, sell.Visible = item ~= nil, item ~= nil
+		place.Visible, sell.Visible, hint.Visible = item ~= nil, item ~= nil, item == nil
 		if item then
 			Ui.say(place, if item.slot then "STORE" else "PUT IN BASE")
-			Ui.say(sell, if sure then "ARE YOU SURE?" else `SELL ${Economy.short(Economy.earns(item.kind, item.level) * Config.SellSeconds)}`)
+			Ui.say(sell, if sure then "ARE YOU SURE?" else `SELL ${Economy.short((item.pays or Economy.earns(item.kind, item.level)) * Config.SellSeconds)}`)
 		end
 	end
 
@@ -366,8 +370,8 @@ local function buildIndex()
 				drawnMine = now
 				clear(mine)
 				local sorted = table.clone(state.items)
-				table.sort(sorted, function(a, b)
-					local x, y = Economy.earns(a.kind, a.level), Economy.earns(b.kind, b.level)
+				table.sort(sorted, function(a: State.Item, b: State.Item)
+					local x, y = (a.pays or Economy.earns(a.kind, a.level)), (b.pays or Economy.earns(b.kind, b.level))
 					return if x ~= y then x > y else a.id < b.id
 				end)
 				for i, item in sorted do
@@ -425,12 +429,16 @@ local function buildIndex()
 	for i, one in { { "All", "VALLEYS" }, { "Mine", "MY BRAINROTS" } } do
 		local button = Ui.button(one[1], one[2], UDim2.fromOffset((i - 1) * 172, 0), UDim2.fromOffset(if i == 1 then 162 else 236, 40), Vector2.zero, Ui.Cell, body, 21)
 		tabs[one[1]] = button
-		button.Activated:Connect(function()
+		local function open()
 			tab = one[1]
 			if State.now then
 				draw(State.now)
 			end
-		end)
+		end
+		button.Activated:Connect(open)
+		if one[1] == "Mine" then -- the Sell stand opens it here
+			openMine = open
+		end
 	end
 	place.Activated:Connect(function()
 		Ask:FireServer("place", chosen)
@@ -667,7 +675,7 @@ end
 -- THE ROBUX SHOP: everything on one page. The lucky block is on top, with all its chances.
 local STORE = {
 	{ "juice", "Boost" }, { "helmet", "Boost" }, { "bat", "Boost" }, { "pack", "Bundle" }, { "money", "Forever" }, { "speed", "Forever" }, { "bag", "Forever" },
-	{ "vip", "Forever" }, { "cash", "Money" }, { "speed10", "Upgrade" }, { "strength10", "Upgrade" }, -- the limited brainrot is only sold on its pedestal
+	{ "vip", "Forever" }, { "cash", "Money" }, { "speed10", "Upgrade" }, { "strength10", "Upgrade" }, -- the limited brainrot is only sold at the Blizzard Egg
 }
 local function buildStore()
 	local panel, list, money = shopfront("Shop", "Shop", "basket")
@@ -1014,7 +1022,7 @@ local function buildTrade()
 					hole.LayoutOrder = i
 				end
 				for i, item in a[key] do
-					local card = cell(item.kind, i, lists[key], `Lv {item.level}  ${Economy.rate(Economy.earns(item.kind, item.level))}/s`, true)
+					local card = cell(item.kind, i, lists[key], `Lv {item.level}  ${Economy.rate((item.pays or Economy.earns(item.kind, item.level)))}/s`, true)
 					if key == "mine" then
 						offered[item.id] = true
 						card.Activated:Connect(function()
@@ -1028,7 +1036,7 @@ local function buildTrade()
 			if state then
 				for _, item in state.items do
 					if not offered[item.id] then
-						cell(item.kind, -math.floor(math.log10(Economy.earns(item.kind, item.level)) * 1000), bag, `Lv {item.level}  ${Economy.rate(Economy.earns(item.kind, item.level))}/s`, true).Activated:Connect(function()
+						cell(item.kind, -math.floor(math.log10((item.pays or Economy.earns(item.kind, item.level))) * 1000), bag, `Lv {item.level}  ${Economy.rate((item.pays or Economy.earns(item.kind, item.level)))}/s`, true).Activated:Connect(function()
 							Ask:FireServer("trade", "offer", item.id)
 						end)
 					end
@@ -1222,7 +1230,10 @@ function Panels.start()
 	local map = Workspace:WaitForChild("Map")
 	local zones: { [string]: BasePart } = {}
 	local prompts: { [string]: ProximityPrompt } = {}
-	local shops: { [string]: string } = { SpeedShop = "Buy speed", StrengthShop = "Buy strength", ItemShop = "Item shop" }
+	local shops: { [string]: string } = { SpeedShop = "Buy speed", StrengthShop = "Buy strength", ItemShop = "Item shop", SellShop = "Sell brainrots" }
+	local function panelOf(name: string): string -- you sell in MY BRAINROTS
+		return if name == "SellShop" then "Index" else name
+	end
 	for name, words in shops do
 		local zone = map:WaitForChild(name):WaitForChild("Zone") :: BasePart
 		-- The E floats by the shopkeeper, and works from the other side of the counter
@@ -1237,13 +1248,16 @@ function Panels.start()
 		prompt.MaxActivationDistance = 14
 		prompt.RequiresLineOfSight = false
 		prompt.PromptShown:Connect(function()
-			Hud.offer(prompt, "HOLD TO\nSHOP")
+			Hud.offer(prompt, if name == "SellShop" then "HOLD TO\nSELL" else "HOLD TO\nSHOP")
 		end)
 		prompt.PromptHidden:Connect(function()
 			Hud.offer(nil)
 		end)
 		prompt.Triggered:Connect(function()
-			Panels.show(name)
+			if name == "SellShop" then
+				openMine()
+			end
+			Panels.show(panelOf(name))
 		end)
 		prompt.Parent = spot
 		zones[name], prompts[name] = zone, prompt
@@ -1259,7 +1273,7 @@ function Panels.start()
 		local root = Runner.body()
 		local now: string? = nil
 		for name, zone in zones do
-			prompts[name].Enabled = open ~= name and not Runner.racing
+			prompts[name].Enabled = open ~= panelOf(name) and not Runner.racing
 			if root and not Runner.racing then
 				local gap = root.Position - zone.Position
 				if gap.X * gap.X + gap.Z * gap.Z < SHOP_REACH ^ 2 and math.abs(gap.Y) < zone.Size.Y then
@@ -1268,7 +1282,7 @@ function Panels.start()
 			end
 		end
 		if now ~= inside then
-			if inside and open == inside then
+			if inside and open == panelOf(inside) then
 				Panels.close()
 			end
 			inside = now

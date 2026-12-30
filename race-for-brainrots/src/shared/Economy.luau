@@ -93,7 +93,12 @@ function Economy.upgradesPrice(which: string, level: number, count: number): num
 end
 
 -- What a brainrot of this level makes in a second, before your own bonus
-function Economy.earns(kind: string, level: number): number
+-- best is what their best other brainrot makes. Only the ones from the Jingle Egg go by it.
+function Economy.earns(kind: string, level: number, best: number?): number
+	local times = Brainrots.ById[kind].best
+	if times then
+		return math.max(Brainrots.ById[kind].income, (best or 0) * times)
+	end
 	return Brainrots.ById[kind].income * Config.Level.times ^ (level - 1)
 end
 

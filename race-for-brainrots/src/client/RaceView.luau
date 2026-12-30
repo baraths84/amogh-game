@@ -945,6 +945,8 @@ function EVENTS.jump(info: any)
 		return
 	end
 	glance, start, seconds, best = true, info.start, info.seconds, 0
+	Runner.reset(info.husses, info.hussSeconds)
+	Runner.racing = true
 	for i, one in info.bots do
 		if bots[i] then
 			bots[i].move = mover(one.d, one.x)
