@@ -54,3 +54,33 @@ for _, kind in Kinds.List do
 	local fit = Looks.fit(kind.id, 6, 8)
 	check(kind.id .. " fits", fit > 0 and fit < 5)
 end
+
+-- Many of them in one file, as art/smooth/together.py makes them, and Studio may turn it around
+for _, turn in { 0, math.pi } do
+	local Shapes
+	local w2 = newWorld({}, { friends = 1, studio = true, before = function(workspace, game)
+		local ids = {}
+		for id in w.shared("Shapes") do table.insert(ids, id) end
+		table.sort(ids)
+		Shapes = w.shared("Shapes")
+		for part = 0, 3 do
+			local top = Instance.new("Model", "brainrots-" .. part + 1 .. "-of-4")
+			for i = part * 25, part * 25 + 24 do
+				local shape = Shapes[ids[i + 1]]
+				local node, mesh = Instance.new("Model", "BR_" .. ids[i + 1] .. "_Node"), Instance.new("MeshPart", "BR_" .. ids[i + 1])
+				mesh.Size = shape.size * 3 -- it may also come in bigger
+				-- Turned around: everything stands on the other side, and the axes of a mesh stay those of the world
+				local at = CFrame.Angles(0, turn, 0) * ((Vector3.new(i % 10 * 8, 0, i // 10 * 8) + shape.middle + Vector3.new(0, 0, 1)) * 3)
+				mesh.CFrame = CFrame.new(at + Vector3.new(40, 9, -70))
+				mesh.Parent = node
+				node.Parent = top
+			end
+			top.Parent = workspace
+		end
+	end })
+	local folder2 = w2.service("ReplicatedStorage"):FindFirstChild("SmoothBrainrots")
+	check("all 100 come out of four files", folder2 and #folder2:GetChildren() == 100)
+	local right = 0
+	for _, one in folder2:GetChildren() do right += if one:GetAttribute("Backwards") == (turn ~= 0) then 1 else 0 end
+	check("and it knows which way each one looks (" .. right .. ")", right == 100)
+end

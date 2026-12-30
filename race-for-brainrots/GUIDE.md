@@ -1,16 +1,16 @@
 # Huss for BrainRots: guide by stage
 
-Everything below is already in `huss-for-brainrots-15b.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
+Everything below is already in `huss-for-brainrots-15c.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
 
-**Before you start:** open the file in Roblox Studio and press **Play**. In Studio only, a purple **TEST** button at the top right gives money, levels, brainrots, a rebirth, +200 m in a race, "5 seconds left", the next disaster, a rare spawn or a special race next, a free Huss Pack, or the next huss sound. Under it stands which file you have open, such as FILE 15B.
+**Before you start:** open the file in Roblox Studio and press **Play**. In Studio only, a purple **TEST** button at the top right gives money, levels, brainrots, a rebirth, +200 m in a race, "5 seconds left", the next disaster, a rare spawn or a special race next, a free Huss Pack, or the next huss sound. Under it stands which file you have open, such as FILE 15C.
 
 ## Bring in the 100 smooth brainrots (once)
 
 The game works without this step and shows the old looks until you do it. I can't upload the models for you, because they have to belong to your Roblox account.
 
-1. Unzip `brainrots-100.zip`. You get a folder with 100 files that start with `BR_`.
-2. Open `huss-for-brainrots-15b.rbxl` in Studio. Make sure the game is **stopped**: importing while it plays gets lost. Then pick **File > Import**. Select all 100 files at once, and press **Import** in the window that opens. Leave its settings as they are.
-3. Wait until all of them are done. They lie on top of each other in the map, and that's fine.
+1. Download the four files `brainrots-1-of-4.glb` to `brainrots-4-of-4.glb`. Each one holds 25 brainrots. There is nothing to unzip.
+2. Open `huss-for-brainrots-15c.rbxl` in Studio. Make sure the game is **stopped**: importing while it plays gets lost.
+3. Pick **File > Import**, choose `brainrots-1-of-4.glb`, and press **Import**. Leave the settings as they are. Do the same with the other three. Where they land in the map doesn't matter.
 4. Press **Play**. In View > Output it says "Smooth brainrots: 100 of 100 are in this file". The game moves them out of the map by itself. If the number is lower, import the missing files again.
 5. Stop, save the file, and send it to Claude, so that later files already have them.
 
@@ -169,7 +169,7 @@ The 8 bases are built when the game starts, in Workspace > Bases, so you only se
 - **Test rebirths:** TEST > "Rebirth". Rebirth 1 opens floor 2 with 5 slots, and 2, 3 and 4 each add one on the door side. Rebirth 5 opens floor 3 the same way, and it goes on like that without an end. From rebirth 9 on they get very hard.
 
 ## Stage 10: testing
-- The code comes with 1,116 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
+- The code comes with 1,120 automatic checks: `python3 tests/run.py`. They play the real scripts in a small imitation of Roblox, so they can't show everything.
 - In Studio, open View > Output. Send any red text to Claude.
 
 # Publish
