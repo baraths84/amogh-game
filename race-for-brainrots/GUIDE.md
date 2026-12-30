@@ -201,7 +201,7 @@ The 4 bases are built when the game starts, in Workspace > Bases, so you only se
 | Developer product | Huss Pack (all three) | 119 |
 | Developer product | Restock (fills up the item shop for that player) | 49 |
 | Developer product | Money Truck (30 minutes of income) | 39 |
-| Developer product | +10 Speed (kept after a rebirth) | 179 |
-| Developer product | +10 Strength (kept after a rebirth) | 179 |
+| Developer product | Speed Boost (+10 speed, kept after a rebirth) | 179 |
+| Developer product | Strength Boost (+10 strength, kept after a rebirth) | 179 |
 
 **Updating later:** open the new file, then File > Publish to Roblox As... and pick this same game. Progress is kept. Changes made by hand in Studio are lost with a new file, so tell Claude about them.

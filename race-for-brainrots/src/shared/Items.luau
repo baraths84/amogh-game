@@ -28,8 +28,8 @@ return {
 		-- Fills today's item shop up again. The same things at the same prices, so nothing about it is random.
 		restock = { id = 0, name = "Restock", about = "Fill up the item shop", robux = 49, restock = true, badge = "NEW", icon = "bat", color = Color3.fromRGB(206, 142, 22) },
 		cash = { id = 0, name = "Money Truck", about = "30 min of money, now", robux = 39, badge = "30m", icon = "truck", color = Color3.fromRGB(200, 34, 34) },
-		speed10 = { id = 0, name = "+10 Speed", about = "Kept after a rebirth", robux = 179, which = "speed", badge = "+10", icon = "shoe", color = Color3.fromRGB(30, 104, 206) },
-		strength10 = { id = 0, name = "+10 Strength", about = "Kept after a rebirth", robux = 179, which = "strength", badge = "+10", icon = "dumbbell", color = Color3.fromRGB(200, 34, 34) },
+		speed10 = { id = 0, name = "Speed Boost", about = "+10 speed, kept after a rebirth", robux = 179, which = "speed", badge = "+10", icon = "shoe", color = Color3.fromRGB(30, 104, 206) },
+		strength10 = { id = 0, name = "Strength Boost", about = "+10 strength, kept after a rebirth", robux = 179, which = "strength", badge = "+10", icon = "dumbbell", color = Color3.fromRGB(200, 34, 34) },
 	},
 	-- Boosts only count down while you're in the game. Buying one again adds more time.
 	BoostSeconds = 600,
