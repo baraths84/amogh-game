@@ -184,10 +184,10 @@ The 4 bases are built when the game starts, in Workspace > Bases, so you only se
 
 | Type | Name | Suggested price |
 | --- | --- | --- |
-| Pass | 2x Money | 149 |
-| Pass | Turbo Shoes (15% faster) | 99 |
-| Pass | Giant Backpack (carry 2 more) | 99 |
-| Pass | V.I.P (the V.I.P rooms) | 149 |
+| Pass, done and in the game | 2x Money | 149 |
+| Pass, done and in the game | Turbo Shoes (15% faster) | 99 |
+| Pass, done and in the game | Giant Backpack (carry 2 more) | 99 |
+| Pass, done and in the game | V.I.P (the V.I.P rooms) | 149 |
 | Developer product | Cristallino Supremo (only 10) | 199 |
 | Developer product | Wheel Spin (one more spin) | 25 |
 | Developer product | Lucky Block (one block) | 49 |

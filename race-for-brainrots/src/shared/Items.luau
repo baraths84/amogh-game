@@ -5,10 +5,10 @@
 -- robux is the planned price, shown until the item has a number. After that Roblox's own price shows.
 return {
 	Passes = {
-		money = { id = 0, name = "2x Money", about = "Double money, forever", robux = 149, badge = "x2", icon = "cash1", color = Color3.fromRGB(30, 104, 206) },
-		speed = { id = 0, name = "Turbo Shoes", about = "15% faster, forever", robux = 99, badge = "+15%", icon = "shoe", color = Color3.fromRGB(128, 48, 206) },
-		bag = { id = 0, name = "Giant Backpack", about = "Carry 2 more, forever", robux = 99, badge = "+2", icon = "backpack", color = Color3.fromRGB(206, 142, 22) },
-		vip = { id = 0, name = "V.I.P", about = "Hide in the V.I.P rooms", robux = 149, badge = "V.I.P", icon = "crown", color = Color3.fromRGB(206, 142, 22) },
+		money = { id = 2135802298, name = "2x Money", about = "Double money, forever", robux = 149, badge = "x2", icon = "cash1", color = Color3.fromRGB(30, 104, 206) },
+		speed = { id = 2135333587, name = "Turbo Shoes", about = "15% faster, forever", robux = 99, badge = "+15%", icon = "shoe", color = Color3.fromRGB(128, 48, 206) },
+		bag = { id = 2135473131, name = "Giant Backpack", about = "Carry 2 more, forever", robux = 99, badge = "+2", icon = "backpack", color = Color3.fromRGB(206, 142, 22) },
+		vip = { id = 2135123981, name = "V.I.P", about = "Hide in the V.I.P rooms", robux = 149, badge = "V.I.P", icon = "crown", color = Color3.fromRGB(206, 142, 22) },
 	},
 	Products = {
 		-- Only this many exist, in all servers together (see src/server/Limited.luau)
