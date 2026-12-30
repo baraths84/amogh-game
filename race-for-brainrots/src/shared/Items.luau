@@ -15,7 +15,7 @@ return {
 		limited = { id = 0, name = "Cristallino Supremo", about = "Only 10 ever! $1.5M/s", robux = 199, kind = "supremo", stock = 10, badge = "1/10", icon = "supremo", color = Color3.fromRGB(150, 50, 200) },
 		-- A paid random item: only sold to players Roblox allows it for, with the odds next to the wheel
 		spin = { id = 0, name = "Wheel Spin", about = "One more spin", robux = 25, random = true, spins = 1, badge = "+1", icon = "wheel", color = Color3.fromRGB(236, 84, 180) },
-		block = { id = 0, name = "Lucky Block", about = "A random brainrot", robux = 49, random = true, block = true, badge = "?", icon = "lucky", color = Color3.fromRGB(190, 90, 230) },
+		block = { id = 0, name = "Lucky Block", about = "A random brainrot", robux = 49, random = true, block = true, badge = "?", icon = "luckyblock", color = Color3.fromRGB(34, 150, 44) },
 		-- The Jingle Egg (Eggs.luau has who is in it). Paid random items too: the odds are in its window.
 		eggs1 = { id = 0, name = "1 Jingle Egg", about = "1 random animal", robux = 59, random = true, eggs = 1, icon = "jingleegg", color = Color3.fromRGB(106, 34, 196) },
 		eggs3 = { id = 0, name = "3 Jingle Eggs", about = "3 random animals", robux = 149, random = true, eggs = 3, icon = "jingleegg", color = Color3.fromRGB(106, 34, 196) },

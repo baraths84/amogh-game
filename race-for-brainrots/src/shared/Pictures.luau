@@ -11,7 +11,7 @@ local SHEETS = {
 }
 -- The 3D model to show while there's no picture. Most have the same name.
 local MODELS = {
-	cash1 = "cash", cash2 = "cash", cash3 = "cash", bat = "bonkbat", pack = "husspack", crown = "vip", wheel = "wheely", lucky = "block_candy",
+	cash1 = "cash", cash2 = "cash", cash3 = "cash", bat = "bonkbat", pack = "husspack", crown = "vip", wheel = "wheely", lucky = "luckyblock",
 	soaked = "sign_soaked", windy = "sign_windy", frozen = "sign_frozen", lava = "sign_lava", cosmic = "sign_cosmic", huss = "bonkbat", lock = "sign_lock", check = "sign_check", skin_party = "gift", mystery = "gift",
 	g_bats = "rainbow", g_row = "husatron", g_snake = "rainbow", g_memory = "gift", g_whack = "husatron",
 } :: { [string]: string }

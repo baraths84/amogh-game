@@ -1399,6 +1399,7 @@ end
 
 require(script.Parent:WaitForChild("MoreLooks"))(MAKE :: any)
 require(script.Parent:WaitForChild("EggLooks"))(MAKE :: any)
+local giftLook = require(script.Parent:WaitForChild("GiftLook"))
 
 -- Small pictures of the base skins, and of the trails
 for _, skin in Skins.List do
@@ -1486,29 +1487,9 @@ for _, theme in Themes.List do
 		themed(Themes.kind(theme, n), prize.like, 0.62)
 	end
 	themed(Themes.wheelKind(theme), "wheely", 0.3);
-	-- The lucky block itself: it can't wait to be opened
-	(MAKE :: any)["block_" .. theme.id] = function(b: Builder)
-		local main, light, dark, gem = theme.colors[1], theme.colors[2], theme.colors[3], theme.glow
-		b:box(0, 2.1, 0, 3.4, 3.4, 3.4, main)
-		for _, x in { -1, 1 } do
-			for _, y in { -1, 1 } do
-				b:box(x * 1.62, 2.1 + y * 1.62, 0, 0.56, 0.56, 3.8, light)
-				b:box(x * 1.62, 2.1, y * 1.62, 0.56, 3.8, 0.56, light)
-				b:box(0, 2.1 + y * 1.62, x * 1.62, 3.8, 0.56, 0.56, light)
-			end
-			b:box(x * 0.7, 0.2, -0.5, 0.9, 0.44, 1.5, dark)
-		end
-		-- a big question mark
-		for _, one: any in { { -0.5, 3.0, 0.42, 0.42 }, { 0, 3.26, 1.0, 0.42 }, { 0.55, 2.85, 0.42, 0.8 }, { 0.22, 2.36, 0.8, 0.42 }, { 0, 2.02, 0.42, 0.5 }, { 0, 1.3, 0.46, 0.46 } } do
-			for _, z in { -1, 1 } do
-				b:box(one[1] * z, one[2], z * 1.74, one[3], one[4], 0.24, gem, 0, 0, 0, material)
-			end
-		end
-		b:box(0, 4.3, 0, 1.5, 0.5, 1.5, dark)
-		b:ball(0, 4.85, 0, 0.9, 0.9, 0.9, gem, 0, 0, 0, material)
-		b.look.height = 5.3
-	end
+	(MAKE :: any)["block_" .. theme.id] = giftLook -- the same block every week, only what's inside changes
 end
+(MAKE :: any).luckyblock = giftLook
 
 -- w, h and d are how wide, tall and deep it is
 local MUTATE: { [string]: (Builder, number, number, number) -> () } = {

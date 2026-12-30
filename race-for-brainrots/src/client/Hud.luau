@@ -882,7 +882,7 @@ function Hud.start()
 	-- The free lucky block a new player waits for
 	gift = Ui.box("Gift", UDim2.fromOffset(14, 62), UDim2.fromOffset(236, 62), Vector2.zero, Color3.fromRGB(148, 44, 232), gui, 14)
 	Ui.solid(gift, 5, 62)
-	Ui.icon("block_candy", UDim2.fromOffset(6, 3), UDim2.fromOffset(54, 54), gift)
+	Ui.icon("luckyblock", UDim2.fromOffset(6, 3), UDim2.fromOffset(54, 54), gift)
 	Ui.text("Words", "FREE LUCKY BLOCK", UDim2.fromOffset(62, 5), UDim2.new(1, -68, 0, 22), 15, gift)
 	local soon = Ui.text("Time", "", UDim2.fromOffset(62, 25), UDim2.new(1, -68, 0, 32), 28, gift, Ui.Yellow)
 	gift.Visible = false
