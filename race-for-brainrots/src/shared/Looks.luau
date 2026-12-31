@@ -1772,13 +1772,284 @@ local function mutate(b: Builder, id: string, w: number, h: number, d: number)
 	MUTATE[id](b, w, h, d)
 end
 
+-- Each species has a permanent shell color, accent, silhouette and marking.
+type Shell = { color: Color3, trim: Color3, crest: string, pattern: number }
+local shells: { [string]: Shell } = {
+	["apple"] = { color = Color3.fromHex("ef3948"), trim = rgb(66, 252, 181), crest = "leaf", pattern = 0 },
+	["lemon"] = { color = Color3.fromHex("fad329"), trim = rgb(130, 252, 66), crest = "leaf", pattern = 1 },
+	["cactus"] = { color = Color3.fromHex("1fb579"), trim = rgb(252, 66, 73), crest = "leaf", pattern = 2 },
+	["banana"] = { color = Color3.fromHex("ffbf24"), trim = rgb(252, 66, 135), crest = "leaf", pattern = 3 },
+	["carrot"] = { color = Color3.fromHex("ff7030"), trim = rgb(66, 251, 252), crest = "leaf", pattern = 4 },
+	["pumpkin"] = { color = Color3.fromHex("f57823"), trim = rgb(207, 252, 66), crest = "leaf", pattern = 5 },
+	["mushroom"] = { color = Color3.fromHex("d74658"), trim = rgb(66, 208, 252), crest = "leaf", pattern = 6 },
+	["potion"] = { color = Color3.fromHex("ab47dc"), trim = rgb(66, 142, 252), crest = "leaf", pattern = 7 },
+	["honeypot"] = { color = Color3.fromHex("f6a019"), trim = rgb(66, 194, 252), crest = "leaf", pattern = 8 },
+	["rabbit"] = { color = Color3.fromHex("ffb5cf"), trim = rgb(252, 157, 66), crest = "bunny", pattern = 0 },
+	["sock"] = { color = Color3.fromHex("8095ea"), trim = rgb(222, 252, 66), crest = "bunny", pattern = 1 },
+	["baby"] = { color = Color3.fromHex("84c7ff"), trim = rgb(66, 252, 136), crest = "bunny", pattern = 2 },
+	["koala"] = { color = Color3.fromHex("98a7c4"), trim = rgb(252, 133, 66), crest = "bunny", pattern = 3 },
+	["duck"] = { color = Color3.fromHex("ffe13d"), trim = rgb(124, 252, 66), crest = "beak", pattern = 4 },
+	["penguin"] = { color = Color3.fromHex("233e62"), trim = rgb(252, 240, 66), crest = "beak", pattern = 5 },
+	["crow"] = { color = Color3.fromHex("44326c"), trim = rgb(66, 209, 252), crest = "beak", pattern = 6 },
+	["dodo"] = { color = Color3.fromHex("79d2ac"), trim = rgb(252, 66, 201), crest = "beak", pattern = 7 },
+	["parrot"] = { color = Color3.fromHex("ef4e37"), trim = rgb(252, 246, 66), crest = "beak", pattern = 8 },
+	["owl"] = { color = Color3.fromHex("a56a47"), trim = rgb(66, 116, 252), crest = "beak", pattern = 0 },
+	["astrochick"] = { color = Color3.fromHex("f5ac46"), trim = rgb(252, 66, 159), crest = "beak", pattern = 1 },
+	["camel"] = { color = Color3.fromHex("d9a65a"), trim = rgb(66, 197, 252), crest = "horn", pattern = 2 },
+	["hippo"] = { color = Color3.fromHex("aa89d5"), trim = rgb(252, 66, 201), crest = "horn", pattern = 3 },
+	["giraffe"] = { color = Color3.fromHex("ffb732"), trim = rgb(67, 66, 252), crest = "horn", pattern = 4 },
+	["cow"] = { color = Color3.fromHex("f5ede0"), trim = rgb(252, 66, 152), crest = "horn", pattern = 5 },
+	["gorilla"] = { color = Color3.fromHex("594060"), trim = rgb(163, 252, 66), crest = "horn", pattern = 6 },
+	["mammoth"] = { color = Color3.fromHex("936451"), trim = rgb(229, 252, 66), crest = "horn", pattern = 7 },
+	["rhino"] = { color = Color3.fromHex("728faa"), trim = rgb(252, 223, 66), crest = "horn", pattern = 8 },
+	["dragon"] = { color = Color3.fromHex("df2733"), trim = rgb(225, 66, 252), crest = "horn", pattern = 0 },
+	["trex"] = { color = Color3.fromHex("569649"), trim = rgb(165, 66, 252), crest = "horn", pattern = 1 },
+	["eggcerberus"] = { color = Color3.fromHex("53283b"), trim = rgb(252, 140, 66), crest = "horn", pattern = 2 },
+	["piggy"] = { color = Color3.fromHex("ff7796"), trim = rgb(66, 228, 252), crest = "ear", pattern = 3 },
+	["fox"] = { color = Color3.fromHex("f87428"), trim = rgb(252, 66, 199), crest = "ear", pattern = 4 },
+	["mouse"] = { color = Color3.fromHex("a0a1bc"), trim = rgb(252, 190, 66), crest = "ear", pattern = 5 },
+	["pig"] = { color = Color3.fromHex("f99aa9"), trim = rgb(252, 193, 66), crest = "ear", pattern = 6 },
+	["bear"] = { color = Color3.fromHex("985633"), trim = rgb(66, 120, 252), crest = "ear", pattern = 7 },
+	["panda"] = { color = Color3.fromHex("f6f3ed"), trim = rgb(252, 66, 143), crest = "ear", pattern = 8 },
+	["robocat"] = { color = Color3.fromHex("6189f1"), trim = rgb(252, 145, 66), crest = "ear", pattern = 0 },
+	["sloth"] = { color = Color3.fromHex("bc986c"), trim = rgb(180, 252, 66), crest = "ear", pattern = 1 },
+	["eggkitsune"] = { color = Color3.fromHex("e04564"), trim = rgb(66, 223, 252), crest = "ear", pattern = 2 },
+	["snake"] = { color = Color3.fromHex("78c638"), trim = rgb(252, 153, 66), crest = "fin", pattern = 3 },
+	["jellyfish"] = { color = Color3.fromHex("f679ed"), trim = rgb(108, 252, 66), crest = "fin", pattern = 4 },
+	["crab"] = { color = Color3.fromHex("e44130"), trim = rgb(252, 240, 66), crest = "fin", pattern = 5 },
+	["shark"] = { color = Color3.fromHex("2872c7"), trim = rgb(252, 233, 66), crest = "fin", pattern = 6 },
+	["octopus"] = { color = Color3.fromHex("ad51bc"), trim = rgb(66, 107, 252), crest = "fin", pattern = 7 },
+	["whale"] = { color = Color3.fromHex("288ddf"), trim = rgb(252, 93, 66), crest = "fin", pattern = 8 },
+	["turtle"] = { color = Color3.fromHex("21ac90"), trim = rgb(66, 133, 252), crest = "fin", pattern = 0 },
+	["koi"] = { color = Color3.fromHex("ff8954"), trim = rgb(66, 127, 252), crest = "fin", pattern = 1 },
+	["eel"] = { color = Color3.fromHex("64c0db"), trim = rgb(66, 252, 93), crest = "fin", pattern = 2 },
+	["eggkraken"] = { color = Color3.fromHex("5150be"), trim = rgb(252, 198, 66), crest = "fin", pattern = 3 },
+	["pencil"] = { color = Color3.fromHex("fbb522"), trim = rgb(156, 252, 66), crest = "crystal", pattern = 4 },
+	["star"] = { color = Color3.fromHex("ffdf46"), trim = rgb(101, 66, 252), crest = "crystal", pattern = 5 },
+	["hedgehog"] = { color = Color3.fromHex("ab6647"), trim = rgb(252, 66, 209), crest = "crystal", pattern = 6 },
+	["popsicle"] = { color = Color3.fromHex("59d9fe"), trim = rgb(252, 66, 80), crest = "crystal", pattern = 7 },
+	["yeti"] = { color = Color3.fromHex("bae7fc"), trim = rgb(95, 66, 252), crest = "crystal", pattern = 8 },
+	["diamond"] = { color = Color3.fromHex("21dfec"), trim = rgb(252, 145, 66), crest = "crystal", pattern = 0 },
+	["volcano"] = { color = Color3.fromHex("4f3943"), trim = rgb(153, 66, 252), crest = "crystal", pattern = 1 },
+	["fries"] = { color = Color3.fromHex("e63a22"), trim = rgb(66, 252, 219), crest = "crystal", pattern = 2 },
+	["supremo"] = { color = Color3.fromHex("1c86bb"), trim = rgb(98, 66, 252), crest = "crystal", pattern = 3 },
+	["roll"] = { color = Color3.fromHex("f6d6ad"), trim = rgb(66, 80, 252), crest = "orbit", pattern = 4 },
+	["yoyo"] = { color = Color3.fromHex("ef4577"), trim = rgb(183, 66, 252), crest = "orbit", pattern = 5 },
+	["ring"] = { color = Color3.fromHex("ffcf24"), trim = rgb(66, 163, 252), crest = "orbit", pattern = 6 },
+	["balloon"] = { color = Color3.fromHex("ed4b57"), trim = rgb(252, 209, 66), crest = "orbit", pattern = 7 },
+	["cloud"] = { color = Color3.fromHex("9eddff"), trim = rgb(252, 198, 66), crest = "orbit", pattern = 8 },
+	["ufo"] = { color = Color3.fromHex("8e41e2"), trim = rgb(66, 178, 252), crest = "orbit", pattern = 0 },
+	["tornado"] = { color = Color3.fromHex("76a5b7"), trim = rgb(252, 66, 70), crest = "orbit", pattern = 1 },
+	["planet"] = { color = Color3.fromHex("6446d9"), trim = rgb(252, 66, 244), crest = "orbit", pattern = 2 },
+	["rainbow"] = { color = Color3.fromHex("ff7dbc"), trim = rgb(66, 252, 229), crest = "orbit", pattern = 3 },
+	["egg"] = { color = Color3.fromHex("fff0c3"), trim = rgb(252, 66, 127), crest = "royal", pattern = 4 },
+	["mystery"] = { color = Color3.fromHex("923af1"), trim = rgb(219, 252, 66), crest = "royal", pattern = 5 },
+	["chest"] = { color = Color3.fromHex("95521d"), trim = rgb(200, 252, 66), crest = "royal", pattern = 6 },
+	["king"] = { color = Color3.fromHex("df2649"), trim = rgb(66, 221, 252), crest = "royal", pattern = 7 },
+	["lion"] = { color = Color3.fromHex("d58824"), trim = rgb(252, 66, 162), crest = "royal", pattern = 8 },
+	["goldbat"] = { color = Color3.fromHex("fbd024"), trim = rgb(66, 159, 252), crest = "royal", pattern = 0 },
+	["topcup"] = { color = Color3.fromHex("ecac21"), trim = rgb(154, 252, 66), crest = "royal", pattern = 1 },
+	["eggrider"] = { color = Color3.fromHex("342344"), trim = rgb(89, 252, 66), crest = "royal", pattern = 2 },
+	["bee"] = { color = Color3.fromHex("f1c028"), trim = rgb(252, 66, 126), crest = "wing", pattern = 3 },
+	["ladybug"] = { color = Color3.fromHex("ee294e"), trim = rgb(66, 252, 161), crest = "wing", pattern = 4 },
+	["phoenix"] = { color = Color3.fromHex("ff4720"), trim = rgb(250, 252, 66), crest = "wing", pattern = 5 },
+	["ghost"] = { color = Color3.fromHex("c2ffed"), trim = rgb(252, 78, 66), crest = "wing", pattern = 6 },
+	["eggphoenix"] = { color = Color3.fromHex("ff6922"), trim = rgb(252, 66, 207), crest = "wing", pattern = 7 },
+	["eggriffin"] = { color = Color3.fromHex("f4c458"), trim = rgb(66, 179, 252), crest = "wing", pattern = 8 },
+	["snail"] = { color = Color3.fromHex("efb58a"), trim = rgb(203, 252, 66), crest = "antenna", pattern = 0 },
+	["gamepad"] = { color = Color3.fromHex("40388d"), trim = rgb(168, 252, 66), crest = "antenna", pattern = 1 },
+	["tv"] = { color = Color3.fromHex("6299b1"), trim = rgb(66, 252, 107), crest = "antenna", pattern = 2 },
+	["train"] = { color = Color3.fromHex("e84943"), trim = rgb(66, 252, 203), crest = "antenna", pattern = 3 },
+	["bulb"] = { color = Color3.fromHex("ffeb80"), trim = rgb(125, 252, 66), crest = "antenna", pattern = 4 },
+	["clock"] = { color = Color3.fromHex("27b2af"), trim = rgb(252, 129, 66), crest = "antenna", pattern = 5 },
+	["taxi"] = { color = Color3.fromHex("fabe1a"), trim = rgb(252, 66, 131), crest = "antenna", pattern = 6 },
+	["battery"] = { color = Color3.fromHex("45e08f"), trim = rgb(252, 66, 219), crest = "antenna", pattern = 7 },
+	["vacuum"] = { color = Color3.fromHex("5979c9"), trim = rgb(169, 66, 252), crest = "antenna", pattern = 8 },
+	["toast"] = { color = Color3.fromHex("dd9348"), trim = rgb(66, 91, 252), crest = "hat", pattern = 0 },
+	["teapot"] = { color = Color3.fromHex("91e9de"), trim = rgb(104, 252, 66), crest = "hat", pattern = 1 },
+	["cheese"] = { color = Color3.fromHex("ffc541"), trim = rgb(66, 179, 252), crest = "hat", pattern = 2 },
+	["fondue"] = { color = Color3.fromHex("e4a13a"), trim = rgb(169, 252, 66), crest = "hat", pattern = 3 },
+	["jackbox"] = { color = Color3.fromHex("ee3b90"), trim = rgb(66, 252, 231), crest = "hat", pattern = 4 },
+	["guitar"] = { color = Color3.fromHex("a94727"), trim = rgb(252, 66, 221), crest = "hat", pattern = 5 },
+	["gnome"] = { color = Color3.fromHex("47b6a1"), trim = rgb(252, 66, 157), crest = "hat", pattern = 6 },
+	["mole"] = { color = Color3.fromHex("865950"), trim = rgb(251, 252, 66), crest = "hat", pattern = 7 },
+	["cannon"] = { color = Color3.fromHex("455470"), trim = rgb(250, 252, 66), crest = "hat", pattern = 8 },
+	["pizza"] = { color = Color3.fromHex("ffa446"), trim = rgb(252, 66, 172), crest = "hat", pattern = 0 },
+	["lantern"] = { color = Color3.fromHex("d22c36"), trim = rgb(66, 252, 185), crest = "hat", pattern = 1 },
+	["sushi"] = { color = Color3.fromHex("fc8964"), trim = rgb(237, 252, 66), crest = "hat", pattern = 2 },
+	["drummer"] = { color = Color3.fromHex("2175cf"), trim = rgb(252, 230, 66), crest = "hat", pattern = 3 },
+	["topcash"] = { color = Color3.fromHex("1fbb76"), trim = rgb(163, 252, 66), crest = "hat", pattern = 4 },
+	["wizard"] = { color = Color3.fromHex("3d278f"), trim = rgb(252, 236, 66), crest = "magic", pattern = 5 },
+	["unicorn"] = { color = Color3.fromHex("f59eeb"), trim = rgb(252, 66, 74), crest = "magic", pattern = 6 },
+	["jester"] = { color = Color3.fromHex("bc37c9"), trim = rgb(66, 252, 116), crest = "magic", pattern = 7 },
+	["candy"] = { color = Color3.fromHex("ff81b4"), trim = rgb(162, 66, 252), crest = "magic", pattern = 8 },
+	["frog"] = { color = Color3.fromHex("6fc644"), trim = rgb(135, 66, 252), crest = "magic", pattern = 0 },
+	["anchor"] = { color = Color3.fromHex("1a589c"), trim = rgb(133, 66, 252), crest = "magic", pattern = 1 },
+	["cube"] = { color = Color3.fromHex("39cd9b"), trim = rgb(252, 70, 66), crest = "crystal", pattern = 2 },
+	["lava1"] = { color = Color3.fromHex("b75f2c"), trim = rgb(252, 66, 199), crest = "hat", pattern = 3 },
+	["lava2"] = { color = Color3.fromHex("c26131"), trim = rgb(66, 247, 252), crest = "hat", pattern = 4 },
+	["lava3"] = { color = Color3.fromHex("c23a21"), trim = rgb(252, 252, 66), crest = "wing", pattern = 5 },
+	["lava4"] = { color = Color3.fromHex("b52c29"), trim = rgb(66, 181, 252), crest = "horn", pattern = 6 },
+	["lava5"] = { color = Color3.fromHex("783430"), trim = rgb(248, 66, 252), crest = "crystal", pattern = 7 },
+	["wheel_lava"] = { color = Color3.fromHex("81396f"), trim = rgb(75, 252, 66), crest = "orbit", pattern = 8 },
+	["ice1"] = { color = Color3.fromHex("65cfff"), trim = rgb(94, 66, 252), crest = "crystal", pattern = 0 },
+	["ice2"] = { color = Color3.fromHex("4e8ebd"), trim = rgb(252, 212, 66), crest = "beak", pattern = 1 },
+	["ice3"] = { color = Color3.fromHex("8ed5fe"), trim = rgb(66, 252, 119), crest = "crystal", pattern = 2 },
+	["ice4"] = { color = Color3.fromHex("7e9eb6"), trim = rgb(252, 90, 66), crest = "horn", pattern = 3 },
+	["ice5"] = { color = Color3.fromHex("51aff2"), trim = rgb(113, 66, 252), crest = "fin", pattern = 4 },
+	["wheel_ice"] = { color = Color3.fromHex("6a91ef"), trim = rgb(240, 252, 66), crest = "orbit", pattern = 5 },
+	["candy1"] = { color = Color3.fromHex("ff82c0"), trim = rgb(145, 66, 252), crest = "magic", pattern = 6 },
+	["candy2"] = { color = Color3.fromHex("f99c85"), trim = rgb(66, 252, 233), crest = "wing", pattern = 7 },
+	["candy3"] = { color = Color3.fromHex("fb8f7e"), trim = rgb(252, 248, 66), crest = "leaf", pattern = 8 },
+	["candy4"] = { color = Color3.fromHex("f864b0"), trim = rgb(66, 252, 224), crest = "hat", pattern = 0 },
+	["candy5"] = { color = Color3.fromHex("fb8ed7"), trim = rgb(112, 66, 252), crest = "magic", pattern = 1 },
+	["wheel_candy"] = { color = Color3.fromHex("be69cf"), trim = rgb(153, 252, 66), crest = "orbit", pattern = 2 },
+	["galaxy1"] = { color = Color3.fromHex("a47e9a"), trim = rgb(252, 85, 66), crest = "crystal", pattern = 3 },
+	["galaxy2"] = { color = Color3.fromHex("a053e0"), trim = rgb(83, 252, 66), crest = "fin", pattern = 4 },
+	["galaxy3"] = { color = Color3.fromHex("743cdb"), trim = rgb(66, 202, 252), crest = "orbit", pattern = 5 },
+	["galaxy4"] = { color = Color3.fromHex("a0699a"), trim = rgb(101, 252, 66), crest = "beak", pattern = 6 },
+	["galaxy5"] = { color = Color3.fromHex("633ed7"), trim = rgb(252, 66, 237), crest = "orbit", pattern = 7 },
+	["wheel_galaxy"] = { color = Color3.fromHex("26126f"), trim = rgb(145, 252, 66), crest = "royal", pattern = 8 },
+}
+local function collectibleEgg(b: Builder, spec: Shell)
+	local c, trim, crest, n = spec.color, spec.trim, spec.crest, spec.pattern
+	local pale = c:Lerp(WHITE, 0.62)
+	local dark = c:Lerp(BLACK, 0.52)
+	-- A full lower half and a narrower, tapered tip.
+	b:ball(0, 2.05, 0, 4, 4.1, 3.84, c)
+	b:ball(0, 2.83, 0, 3.52, 4.26, 3.42, c)
+	b:ball(-0.55, 4.08, -1.12, 0.35, 0.64, 0.14, pale, -36, 18, -28)
+	-- The lower shell has a repeating pattern all the way around.
+	local count = 8 + 2 * (n % 3)
+	for i = 0, count - 1 do
+		local a = i * 2 * math.pi / count
+		local even = i % 2 == 0
+		local y = if even then 1.22 else 0.93
+		local r = math.sqrt(1 - ((y - 2.05) / 2.05)^2)
+		local x, z = 2 * r * math.sin(a), -1.92 * r * math.cos(a)
+		local color = if even then trim else pale
+		if n < 3 then
+			b:ball(x, y, z, 0.54, if even then 0.64 else 0.36, 0.22, color, -27, -math.deg(a))
+		elseif n < 6 then
+			b:box(x, y, z, 0.52, 0.52, 0.17, color, -26, -math.deg(a), 45)
+		else
+			b:box(x, y, z, 0.28, 0.84, 0.2, color, -26, -math.deg(a), if even then 35 else -35)
+		end
+	end
+	for _, s in { -1, 1 } do
+		b:ball(s * 0.65, 2.47, -1.78, 0.41, 0.62, 0.23, BLACK)
+		b:ball(s * 0.65 - 0.045, 2.61, -1.9, 0.135, 0.16, 0.08, WHITE)
+		b:ball(s * 1.08, 2.02, -1.62, 0.42, 0.19, 0.16, pale, 0, -s * 34)
+		if crest == "leaf" then
+			b:ball(s * 0.56, 5.03, 0, 0.68, 1.64, 0.38, if s < 0 then GREEN else rgb(135,231,73), 0, 0, -s * 55)
+		elseif crest == "ear" or crest == "bunny" then
+			local h = if crest == "bunny" then 2.1 else 1.26
+			b:ball(s * 1.06, 4.52, 0, 1.04, h, 0.68, dark, 0, 0, -s * 24)
+			b:ball(s * 1.06, 4.52, -0.25, 0.65, h * 0.7, 0.27, pale, 0, 0, -s * 24)
+		elseif crest == "horn" then
+			b:box(s * 1.22, 4.27, 0, 0.59, 1.32, 0.66, trim, 0, 0, -s * 36)
+			b:box(s * 1.57, 5.02, 0, 0.36, 0.84, 0.42, pale, 0, 0, s * 9)
+		elseif crest == "fin" or crest == "wing" or crest == "beak" then
+			b:joint(if s < 0 then "armL" else "armR", s * 1.6, 2.45, 0)
+			for k = 0, 2 do
+				b:ball(s * (2.36 - k * 0.12), 2.72 - k * 0.36, 0, 1.68 - k * 0.17, 0.56, 0.56, if k == 1 then trim else pale, 0, 0, s * (32 - k * 18))
+			end
+			b.group = "body"
+		elseif crest == "antenna" then
+			b:box(s * 0.79, 4.85, 0, 0.13, 1.5, 0.13, dark, 0, 0, -s * 28)
+			b:ball(s * 1.12, 5.51, 0, 0.52, 0.52, 0.52, trim, 0, 0, 0, "Neon")
+		end
+	end
+	if crest == "beak" then
+		b:ball(0, 2.05, -1.92, 0.89, 0.37, 0.78, ORANGE)
+	elseif crest == "leaf" then
+		b:box(0, 5.1, 0, 0.24, 0.8, 0.24, WOOD, 0, 0, -14)
+	elseif crest == "crystal" or crest == "magic" then
+		for i = -1, 1 do
+			b:box(i * 0.81, if i == 0 then 5.09 else 4.65, 0, 0.56, if i == 0 then 1.65 else 1.1, 0.56, if i == 0 then trim else pale, 0, 45, -i * 33, "Glass")
+		end
+		b:box(0, 3.43, -1.63, 0.43, 0.43, 0.14, trim, -16, 0, 45, "Neon")
+	elseif crest == "orbit" then
+		for i = 0, 15 do
+			local a = math.pi * i / 8
+			b:ball(2.58 * math.cos(a), 3.48 + 0.52 * math.cos(a), 2.36 * math.sin(a), 0.23, 0.2, 1.13, if i % 4 == 0 then pale else trim, 0, -math.deg(a))
+		end
+		b:ball(2.58, 4, 0, 0.68, 0.68, 0.68, pale)
+	elseif crest == "royal" then
+		b:post(0, 4.58, 0, 2.46, 0.46, GOLD)
+		for i = 0, 5 do
+			local a = i * math.pi / 3
+			b:box(math.sin(a), 4.99, -math.cos(a), 0.73, 0.73, 0.25, GOLD, 0, -math.deg(a), 45)
+			b:ball(math.sin(a), 5.46, -math.cos(a), 0.25, 0.25, 0.25, trim)
+		end
+	elseif crest == "hat" then
+		b:post(0, 4.54, 0, 3.38, 0.21, dark)
+		b:post(0, 5.06, 0, 2.13, 1.06, dark)
+		b:post(0, 4.83, 0, 2.18, 0.29, trim)
+	elseif crest == "fin" then
+		b:ball(0, 4.6, 0.23, 0.45, 1.5, 1.06, trim, 30)
+	end
+	b.look.height = if crest == "wing" or crest == "beak" or crest == "orbit" then 5 else 5.55
+end
+
+-- Egg keys are cosmetic only. The regular key always draws the hatched model.
+local EggKinds = require(script.Parent:WaitForChild("Brainrots"))
+local pool: {string} = {}
+local assigned: {[string]: string} = {}
+local rng = Random.new()
+function Looks.shuffleEggs()
+	table.clear(assigned)
+	table.clear(pool)
+	for key in shells do
+		table.insert(pool, key)
+	end
+end
+Looks.shuffleEggs()
+function Looks.eggKey(kind: string): string
+	local plain = Storms.split(kind)
+	local key = assigned[plain]
+	if not key then
+		if #pool == 0 then
+			Looks.shuffleEggs()
+		end
+		local rarity = EggKinds.ById[kind].rarity
+		local prefix = if rarity == "Fantastic" then "goldx_" elseif rarity == "Secret" then "silvr_" else "shell_"
+		key = prefix .. (table.remove(pool, rng:NextInteger(1, #pool)) :: string)
+		assigned[plain] = key
+	end
+	return key
+end
 local made: { [string]: Look } = {}
 function Looks.get(id: string): Look
 	local look = made[id]
 	if not look then
 		local plain, mutation, trait = Storms.split(id)
 		local b = start()
-		draw(b, plain)
+		local prefix = string.sub(plain, 1, 6)
+		local shell = if prefix == "shell_" or prefix == "goldx_" or prefix == "silvr_" then shells[string.sub(plain, 7)] else nil
+		if shell then
+			local spec = table.clone(shell)
+			if prefix == "goldx_" then
+				spec.color = rgb(255,181,22)
+				spec.trim = rgb(255,240,122)
+			end
+			collectibleEgg(b, spec)
+			if prefix == "goldx_" then
+				b.look.pieces[1].material = "Metal"
+				b.look.pieces[2].material = "Metal"
+				for i = 0, 7 do
+					local a = math.pi * i / 4
+					b:box(1.45 * math.sin(a), 3.84, -1.45 * math.cos(a), 0.32, 0.32, 0.17, rgb(255,239,138), -28, -math.deg(a), 45, "Neon")
+				end
+			elseif prefix == "silvr_" then
+				local silver = rgb(206,222,246)
+				b:ball(0,4.08,0,3.0,2.02,2.92,silver,0,0,0,"Metal")
+				b:post(0,3.88,0,3.2,0.18,rgb(235,248,255),0,0,"Metal")
+				b:box(0,3.91,-1.61,0.37,0.37,0.13,WHITE,0,0,45,"Neon")
+			end
+		else
+			draw(b, plain)
+		end
 		look = b.look
 		if mutation then
 			local before = Looks.get(plain)

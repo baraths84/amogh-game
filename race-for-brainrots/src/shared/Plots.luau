@@ -7,7 +7,7 @@ local Plots = {
 	Width = 44,
 	Depth = 56,
 	FloorHeight = 14,
-	FloorTop = 1, -- how high floor 1 is
+	FloorTop = 0, -- how high floor 1 is
 	SlotX = 15.5,
 	PadX = 8.6,
 	PadSize = 5.4,
@@ -17,10 +17,6 @@ local Plots = {
 
 Plots.Count = 4 -- this many stand there, also when nobody lives in them. It's the size of a server too.
 local PLACES = { -33, 33, -94, 94 } -- side by side along the far wall. The middle ones are given away first.
-local ROWS = { -20, -10, 0, 10, 20 }
--- On the upper floors, the side with the door has room for three
-local DOOR_ROWS = { { -20, 10, 20 }, { -20, -10, 0 } }
-
 -- They all look at the race. If a server is ever bigger than it should be, the rest go behind the wall.
 function Plots.place(index: number): CFrame
 	local row = (index - 1) // Plots.Count
@@ -38,37 +34,29 @@ function Plots.court(index: number): (CFrame, number)
 	return frame * CFrame.new(14 * side, 0, -57) * CFrame.Angles(0, if side < 0 then math.pi else 0, 0), side
 end
 
-export type Spot = { floor: number, side: number, z: number, slot: Vector3, pad: Vector3 }
-
-local spots: { Spot } = {}
-local floors = 1
-local function add(floor: number, side: number, z: number)
-	local y = Plots.FloorTop + (floor - 1) * Plots.FloorHeight
-	table.insert(spots, { floor = floor, side = side, z = z, slot = Vector3.new(side * Plots.SlotX, y, z), pad = Vector3.new(side * Plots.PadX, y, z) })
-end
-for _, side in { 1, -1 } do
-	for _, z in ROWS do
-		add(1, side, z)
+-- Two rounded paths leave an aisle for the hatching eggs. Distance follows arc length.
+function Plots.roam(index: number, count: number, now: number): CFrame
+	local side = if index % 2 == 1 then 1 else -1
+	local n = if side > 0 then math.ceil(count/2) else math.floor(count/2)
+	local radius, half = 5.15, 15
+	local arc = math.pi * radius
+	local length = 4*half + 2*arc
+	local t = now * (if side > 0 then 3.45 else 3.07)
+	local u = (t + math.sin(t*0.22)*1.65 + math.floor((index-1)/2)*length/n) % length
+	local x, z, dx, dz = 0,0,0,0
+	if u < 2*half then
+		x,z,dz = radius,u-half,1
+	elseif u < 2*half+arc then
+		local a = (u-2*half)/radius
+		x,z,dx,dz = radius*math.cos(a),half+radius*math.sin(a),-math.sin(a),math.cos(a)
+	elseif u < 4*half+arc then
+		x,z,dz = -radius,3*half+arc-u,-1
+	else
+		local a = (u-4*half-arc)/radius
+		x,z,dx,dz = -radius*math.cos(a),-half-radius*math.sin(a),math.sin(a),-math.cos(a)
 	end
-end
-
--- Where slot 1, 2, 3... is. Slot 1 is the first to open. There is always another floor.
-function Plots.spot(index: number): Spot
-	while #spots < index do
-		floors += 1
-		for _, z in ROWS do
-			add(floors, 1, z)
-		end
-		for _, z in DOOR_ROWS[floors % 2 + 1] do
-			add(floors, -1, z)
-		end
-	end
-	return spots[index]
-end
-
--- Where the door of an upper floor is
-function Plots.door(floor: number): number
-	return if floor % 2 == 0 then -10 else 16
+	local at = Vector3.new(side*(12.25+x), Plots.FloorTop, z)
+	return CFrame.lookAt(at, at+Vector3.new(side*dx,0,dz))
 end
 
 return Plots

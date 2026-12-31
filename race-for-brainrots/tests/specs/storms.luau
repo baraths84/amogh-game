@@ -79,7 +79,9 @@ table.insert(s.race.carry, changed.kind)
 w.server("Race").finish = nil
 w.run(241)
 check("and it's still mutated when you bring it home", s.data.holding[1] == changed.kind)
-S.deposit(s)
+while #s.data.holding > 0 do S.deposit(s, 1) end
+for _, egg in s.data.incubating do egg.ready = 0 end
+w.server("Bases").hatch(s, 0)
 local home = false
 for _, item in s.data.items do home = home or item.kind == changed.kind end
 check("in your base", home)

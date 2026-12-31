@@ -1,5 +1,5 @@
 --!strict
--- The window of the Fuse Machine: tap three of your brainrots, see what can come out and how likely it is, and fuse.
+-- The window of the Fuse Machine: tap three of your brainrots, see what they become, and fuse.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -19,132 +19,126 @@ local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Ask = Remotes:WaitForChild("Ask") :: RemoteEvent
 local PURPLE = Color3.fromRGB(112, 52, 208)
 local ZERO = Vector2.zero
-local WAYS = { Color3.fromRGB(255, 120, 110), Color3.fromRGB(141, 242, 90), Color3.fromRGB(110, 205, 255), Color3.fromRGB(255, 214, 64) }
 
 local FusePanel = {}
 local chosen: { number } = {}
 
+local at = UDim2.fromOffset
+local lime = Color3.fromRGB(126,249,17)
+local dark = Color3.fromRGB(29,29,45)
 function FusePanel.start()
-	local panel = Panels.window("Fuse", "FUSE MACHINE", 820, 540, PURPLE, function()
-		table.clear(chosen)
+	local panel = Panels.window("Fuse","",798,628,PURPLE)
+	Panels.themed(panel,"Fuse Machine",Color3.fromRGB(183,6,243))
+	local body=panel.body
+	local function box(x:number,y:number,w:number,h:number,c:Color3)
+		return Ui.box("Machine",at(x,y),at(w,h),ZERO,c,body,5)
+	end
+	local function text(s:string,y:number,n:number,c:Color3)
+		return Ui.fit(Ui.text("Label",s,at(0,y),at(762,n+10),n,body,c),n)
+	end
+	local title=text("Bring <font color='#ff4040'>3</font> same Pets to Fuse",5,35,Ui.White)
+	title.RichText=true
+	local luck=text("Better pets give more Luck!",49,28,lime)
+	luck.FontFace=Font.new(Ui.Font.Family,Enum.FontWeight.Heavy,Enum.FontStyle.Italic)
+	for i=1,3 do
+		local x=127+(i-1)*254
+		box(x-16,218,32,if i==2 then 80 else 110,Ui.Ink)
+		box(x-32,221,64,12,lime)
+		if i~=2 then
+			box(if i==1 then x-11 else x-151,314,162,33,Ui.Ink).Rotation=if i==1 then 12 else -12
+			box(if i==1 then 256 else 494,312,12,59,lime)
+		end
+	end
+	local out=box(270,266,222,173,dark)
+	local slots = {}
+	for i=1,3 do
+		slots[i]=box(9+(i-1)*254,99,236,122,dark)
+	end
+	local fuse=Ui.button("Fuse","3 Pets Left",at(169,451),at(424,63),ZERO,lime,body,32)
+	local note=text("Tap + to choose a brainrot",523,18,Ui.White)
+	local picker=box(0,3,762,557,dark)
+	picker.ZIndex=8
+	picker.Visible=false
+	local hint=Ui.text("Hint","Pick three matching brainrots",at(8,6),at(604,55),24,picker)
+	local back=Ui.button("Back","Back",at(620,10),at(126,46),ZERO,Ui.Red,picker,22)
+	back.Activated:Connect(function() picker.Visible=false end)
+	local bag=Panels.grid("Bag",at(10,72),at(740,473),135,picker)
+	local last=""
+	panel.frame:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not panel.frame.Visible then
+			table.clear(chosen)
+			picker.Visible=false
+			last=""
+		end
 	end)
-	local body = panel.body
-	local hint = Ui.text("Hint", `Put in {Config.Fuse.needs} brainrots. What comes out can be better or worse!`, UDim2.fromOffset(0, -2), UDim2.new(1, 0, 0, 28), 21, body, Color3.fromRGB(255, 240, 170))
-	local spots: { Frame } = {}
-	for i = 1, Config.Fuse.needs do
-		spots[i] = Ui.box(`Spot{i}`, UDim2.fromOffset((i - 1) * 140, 34), UDim2.fromOffset(118, 146), ZERO, PURPLE:Lerp(Ui.Ink, 0.45), body, 14)
-		if i < Config.Fuse.needs then
-			Ui.text("Plus", "+", UDim2.fromOffset((i - 1) * 140 + 116, 80), UDim2.fromOffset(26, 50), 36, body)
+	local function draw(state:State.State)
+		local owned={}
+		local stamp=""
+		for _,item in state.items do
+			owned[item.id]=item
+			stamp ..= `{item.id}.{item.kind}.{item.level}/`
 		end
-	end
-	Ui.text("Equals", "=", UDim2.fromOffset(398, 54), UDim2.fromOffset(36, 54), 46, body)
-	-- Everything that can come out, with its chance above it
-	local outs: { { box: Frame, chance: TextLabel, name: TextLabel } } = {}
-	for i, way in Config.Fuse.ways do
-		local x = 438 + (i - 1) * 85
-		local color = WAYS[i]
-		outs[i] = {
-			chance = Ui.text(`Chance{i}`, `{way.chance}%`, UDim2.fromOffset(x, 28), UDim2.fromOffset(80, 24), 21, body, color),
-			box = Ui.box(`Result{i}`, UDim2.fromOffset(x, 52), UDim2.fromOffset(80, 88), ZERO, color:Lerp(Ui.Ink, 0.4), body, 12),
-			name = Ui.text(`Way{i}`, way.name, UDim2.fromOffset(x - 3, 53), UDim2.fromOffset(86, 16), 13, body, color),
-		}
-		outs[i].name.ZIndex = 3
-	end
-	local fuse = Ui.button("Fuse", "FUSE", UDim2.fromOffset(438, 145), UDim2.fromOffset(335, 44), ZERO, Ui.Green, body, 25)
-	local bag = Panels.grid("Bag", UDim2.fromOffset(0, 194), UDim2.new(1, 0, 1, -194), 112, body)
-	local drawn = ""
-
-	local function draw(state: State.State)
-		-- Forget the ones that are gone
-		for i = #chosen, 1, -1 do
-			local here = false
-			for _, item in state.items do
-				here = here or item.id == chosen[i]
-			end
-			if not here then
-				table.remove(chosen, i)
-			end
+		for i=#chosen,1,-1 do
+			if not owned[chosen[i]] then table.remove(chosen,i) end
 		end
-		local may = state.maySpin -- where Roblox doesn't allow chances, it's always the BETTER one
-		local look = `{table.concat(chosen, ",")}/{may}`
-		for _, item in state.items do
-			look ..= `{item.id}:{item.level} `
-		end
-		local kinds = {}
-		for _, id in chosen do
-			for _, item in state.items do
-				if item.id == id then
-					table.insert(kinds, item.kind)
-				end
-			end
-		end
-		local ways, price = Economy.fuse(kinds)
-		Ui.say(fuse, if #kinds < Config.Fuse.needs then `PICK {Config.Fuse.needs - #kinds}` elseif ways then `FUSE ${Economy.short(price)}` else "NO BETTER ONE")
-		fuse.BackgroundColor3 = if ways and state.money >= price then Ui.Green else Ui.Grey
-		if look == drawn then
-			return
-		end
-		drawn = look
-		for i, spot in spots do
-			Panels.clear(spot)
-			local kind = kinds[i]
+		local kinds={}
+		for _,id in chosen do table.insert(kinds,owned[id].kind) end
+		local first=kinds[1]
+		local result,price=Economy.fuse(kinds)
+		local n=3-#chosen
+		local chance=if first then Brainrots.RarityById[Brainrots.ById[first].rarity].order*5 else 0
+		luck.Text=if first then `{chance}% Luck • Chance of an extra level!` else "Better pets give more Luck!"
+		Ui.say(fuse,if n>0 then `{n} Pet{if n==1 then "" else "s"} Left` elseif result then `Fuse • ${Economy.short(price)}` else "No higher result")
+		fuse.BackgroundColor3=if result and state.money<price then Ui.Grey else lime
+		note.Text=if result then "Fusing consumes all three. The result keeps the lowest input level." else "Tap + to choose. Tap a selected pet to remove it."
+		local key=stamp..table.concat(chosen,",")
+		if key==last and key~="" then return end
+		last=key
+		Panels.clear(out)
+		Ui.model(result or "shell_egg",at(23,4),at(176,161),out,true)
+		Ui.text("Mystery","?",at(65,42),at(92,86),68,out)
+		for i,slot in slots do
+			Panels.clear(slot)
+			local kind=kinds[i]
 			if kind then
-				local one = Panels.cell(kind, 1, spot, `${Economy.rate(Brainrots.ById[kind].income)}/s`)
-				one.Size = UDim2.fromScale(1, 1)
-				one.Activated:Connect(function()
-					table.remove(chosen, i)
-					draw(State.now :: State.State)
-				end)
+				local b=Ui.button("Remove","",at(6,6),at(224,110),ZERO,Ui.Panel,slot)
+				Ui.model(kind,at(63,0),at(98,81),b)
+				Ui.fit(Ui.text("Name",Brainrots.ById[kind].name,at(3,79),at(218,28),19,b),19)
+				b.Activated:Connect(function() table.remove(chosen,i) if State.now then draw(State.now) end end)
 			else
-				Ui.text("Empty", "?", UDim2.new(), UDim2.fromScale(1, 1), 60, spot, PURPLE:Lerp(Ui.White, 0.4))
-			end
-		end
-		hint.Text = if may then `Put in {Config.Fuse.needs} brainrots. It can come out better or worse, and you can't trade it!` else `Put in {Config.Fuse.needs} brainrots. You get one that earns more than all of them!`
-		for i, one in outs do
-			Panels.clear(one.box)
-			local shown = may or i == 2
-			one.box.Visible, one.chance.Visible, one.name.Visible = shown, shown, shown
-			one.chance.Text = if may then `{Config.Fuse.ways[i].chance}%` else "100%"
-			if ways then
-				Panels.cell(ways[i], 1, one.box, `${Economy.rate(Brainrots.ById[ways[i]].income)}/s`).Size = UDim2.fromScale(1, 1)
-			else
-				Ui.text("Empty", "?", UDim2.fromScale(0, 0.1), UDim2.fromScale(1, 0.9), 44, one.box)
+				Ui.text("Empty","Empty",at(3,3),at(230,42),30,slot)
+				Ui.button("Pick","+",at(37,50),at(162,60),ZERO,lime,slot,46).Activated:Connect(function() picker.Visible=true end)
 			end
 		end
 		Panels.clear(bag)
-		local any = false
-		for _, item in state.items do
-			local one = Brainrots.ById[item.kind]
-			if one.limited or one.bound or table.find(chosen, item.id) then
-				continue
-			end
-			any = true
-			Panels.cell(item.kind, math.floor(math.log10(Economy.earns(item.kind, item.level)) * 1000), bag, `Lv {item.level}  ${Economy.rate(Economy.earns(item.kind, item.level))}/s`).Activated:Connect(function()
-				if #chosen < Config.Fuse.needs then
-					table.insert(chosen, item.id)
-					Sounds.play("Pop")
-					draw(State.now :: State.State)
+		local count=0
+		for _,item in state.items do
+			local one=Brainrots.ById[item.kind]
+			if one.limited or one.bound or table.find(chosen,item.id) or (first and item.kind~=first) then continue end
+			count+=1
+			local b=Panels.cell(item.kind,count,bag,`Lv {item.level} • {if item.slot then "Active" else "Stored"}`)
+			b.Activated:Connect(function()
+				if #chosen<3 then
+					table.insert(chosen,item.id)
+					picker.Visible=false
+					if State.now then draw(State.now) end
 				end
 			end)
 		end
-		if not any and #chosen == 0 then
-			local cell = Ui.group("None", UDim2.new(), UDim2.fromScale(1, 1), ZERO, bag)
-			Ui.text("Words", "Race for brainrots first!", UDim2.new(), UDim2.fromOffset(420, 60), 26, cell).TextXAlignment = Enum.TextXAlignment.Left
-		end
+		hint.Text=if count==0 then "No matching pets available" elseif first then "Choose another "..Brainrots.ById[first].name else "Choose your first pet"
 	end
-	panel.draw = draw
+	panel.draw=draw
 	fuse.Activated:Connect(function()
-		if #chosen == Config.Fuse.needs then
-			Ask:FireServer("fuse", chosen)
-		end
+		if #chosen<3 then picker.Visible=true return end
+		Ask:FireServer("fuse",table.clone(chosen))
 	end);
-	(Remotes:WaitForChild("Race") :: RemoteEvent).OnClientEvent:Connect(function(what: string, kind: any, way: any)
+	(Remotes:WaitForChild("Race") :: RemoteEvent).OnClientEvent:Connect(function(what: string, kind: any)
 		if what == "fused" then
 			table.clear(chosen)
 			Panels.close()
 			local one = Brainrots.ById[kind]
-			Sounds.play(if way == 1 then "Pop" else "Win", 1, 0.8)
-			Hud.alert(`{if way == 1 then "OH NO, WORSE!" else `{Config.Fuse.ways[way].name}!`}\n{string.upper(one.name)}\n${Economy.rate(one.income)} A SECOND`, Brainrots.RarityById[one.rarity].color)
+			Sounds.play("Win", 1, 0.8)
+			Hud.alert(`{string.upper(one.name)}!\n${Economy.rate(one.income)} A SECOND`, Brainrots.RarityById[one.rarity].color)
 			task.delay(3, function()
 				Hud.alert(nil)
 			end)

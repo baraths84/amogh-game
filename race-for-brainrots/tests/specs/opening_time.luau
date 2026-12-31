@@ -1,6 +1,6 @@
 -- A new player goes through the whole opening the way a person would: how long does it take?
-for _, slowness in { 1, 2.2 } do -- seconds before they do anything
-	local w = newWorld({}, { friends = 5, newcomer = true, prizes = true })
+for _, slowness in { 1.5, 2.2 } do -- seconds before they do anything
+	local w = newWorld({}, { friends = 5, newcomer = true, prizes = true, touch = slowness < 2 })
 	local p, root, hum = w.join(7)
 	w.client(p)
 	local t0 = clock
@@ -12,9 +12,12 @@ for _, slowness in { 1, 2.2 } do -- seconds before they do anything
 	local function ready(what) waits[what] = waits[what] or clock return clock - waits[what] > slowness end
 	local zone = (w.shared("Plots").place(s.plot) * CFrame.new(w.shared("Plots").CollectZone)).Position
 	local entry = w.workspace.Map.Gate.EntryMat.Position
-	local lines = 0
+	local lines, LOG, was = 0, {}, ""
 	w.run(300, function()
 		local r = s.race
+		local now = ""
+		for _, n in { "Talk", "Goal", "Press", "EggAction", "Offer", "Alert", "Center" } do local g = gui:FindFirstChild(n) if g and g.Visible then local t = "" for _, d in g:GetDescendants() do if (d.ClassName == "TextLabel") and d.Text ~= "" and d.Name ~= "Name" then t ..= d.Text .. " / " end end if g.Text and g.Text ~= "" then t ..= g.Text end now ..= n .. ": " .. t .. "  " end end
+		if now ~= was then was = now table.insert(LOG, string.format("%5.1f %s", clock - t0, now)) end
 		if s.data.egg == 2 then saw("egg open") end
 		if s.data.speed > 0 then saw("first speed") end
 		if w.workspace:FindFirstChild("Storm") then saw("meteors") end
@@ -26,6 +29,7 @@ for _, slowness in { 1, 2.2 } do -- seconds before they do anything
 		if w.workspace:FindFirstChild("Dream") then saw("goal") end
 		if s.data.trainer > 0 then saw("court") end
 		if gui.Prizes.Visible then saw("7-day prizes") return "stop" end
+		if gui.Caption.Visible and gui.Caption.Line2.Text == (w.shared("Brainrots").ById[C.First.kind]).name then saw("reveal") end
 		if gui.Caption.Visible and gui.Prizes.Visible then lines += 1 end
 		local egg = w.workspace:FindFirstChild("BigEgg")
 		local to
@@ -47,14 +51,18 @@ for _, slowness in { 1, 2.2 } do -- seconds before they do anything
 					elseif clock - waits.hold > 0.7 then w.ask(p, "grab", one.id) end
 				end
 			end
-		elseif #s.data.holding > 0 then to = zone
+		elseif #s.data.holding > 0 then
+			saw("holding an egg")
+			to = (w.shared("Plots").place(s.plot)).Position
+			if gui.EggAction.Visible and ready("place") then saw("placed it") gui.EggAction.Activated:Fire() end
+		elseif #s.data.incubating > 0 and s.data.races == 1 then
+			to = (w.shared("Plots").place(s.plot) * CFrame.new(-2.5, 0, -20)).Position
+			if gui.EggAction.Visible and ready("hatchit") then saw("hatched it") gui.EggAction.Activated:Fire() end
 		elseif w.screen("Opening").speed and s.data.speed == 0 and ready("speed") then
-			local shop = w.workspace.Map.SpeedShop
-			to = shop.Zone.Position
-			if (Vector3.new(root.Position.X, 0, root.Position.Z) - Vector3.new(to.X, 0, to.Z)).Magnitude < 3 then
-				to = nil
-				if gui.SpeedShop.Visible then if ready("tap") then gui.SpeedShop:FindFirstChild("speed5", true).Buy.Activated:Fire() end
-				elseif ready("open") then shop.Keeper:FindFirstChild("Open", true).Triggered:Fire() end
+			to = w.workspace.Map.Upgrades.Zone.Position
+			if (root.Position - to).Magnitude < 7 then
+				if gui.Upgrades.Visible then if ready("tap") then local b = gui.Upgrades:FindFirstChild("speed5", true) or gui.Upgrades:FindFirstChild("speed1", true) if b then b.Buy.Activated:Fire() else w.ask(p, "upgrade", "speed", 5) end end
+				elseif ready("open") then w.workspace.Map.Upgrades.Keeper:FindFirstChild("Open", true).Triggered:Fire() end
 			end
 		elseif w.screen("Opening").court and ready("court") then
 			local sign = w.screen("TrainerView").where
@@ -65,9 +73,12 @@ for _, slowness in { 1, 2.2 } do -- seconds before they do anything
 		local gap = if to then Vector3.new(to.X - root.Position.X, 0, to.Z - root.Position.Z) else Vector3.zero
 		hum.MoveDirection = if gap.Magnitude > 1 then gap.Unit else Vector3.zero
 	end, root, hum)
+	print("ORDER", table.concat(order, ", "), "races", s.data.races, "tips", w.screen("Panels").opened(), "money", s.data.money, "at", -root.Position.Z)
 	print(`ok  speed {s.data.speed}, money {s.data.money}`)
 	print(`ok  TIMES waiting {slowness} s each time: ` .. table.concat(order, ", "))
 	check("the opening is over within 3 minutes", times["7-day prizes"] and times["7-day prizes"] < 180)
 	check("never more than two races", s.data.races == 2)
 	check("the court made the huss longer", s.data.trainer == 1 and (w.shared("Economy").huss(s.data.huss)) > C.Huss.seconds)
+	check("their first egg gets a reveal", times.reveal ~= nil and times.reveal - times["hatched it"] < 2)
+	check("they bought speed", s.data.speed >= 5)
 end

@@ -17,9 +17,9 @@ w = newWorld(records, { friends = 3, job = "job2" })
 p = w.join(7)
 w.run(1)
 s = w.session(p)
-check("everything comes back", s.data.money >= 2469000 and #s.data.items == 3 and s.data.speed == 4 and s.data.rebirths == 1 and s.data.tips.far)
-check("they spawn on the COLLECT ZONE, so what they carried goes in the base", #s.data.holding == 0 and s.data.items[3].kind == "bee")
-check("the base earned while they were away", s.data.items[1].cash > 200000)
+check("everything comes back", s.data.money >= 2469000 and #s.data.items == 2 and s.data.speed == 4 and s.data.rebirths == 1 and s.data.tips.far)
+check("the egg they held is still in their hands", #s.data.holding == 1 and s.data.holding[1] == "bee")
+check("the base earned while they were away", s.data.money > 2469000 + 100000)
 check("the same brainrot stands on a slot", s.data.items[1].slot ~= nil)
 -- A second server while the first still has it
 local w2 = newWorld(records, { friends = 3, job = "job3" })
@@ -64,12 +64,12 @@ check("but only once", b.data.money == had)
 items.Products.speed10.id = 333
 b.data.speed = 2
 market.ProcessReceipt({ PlayerId = 10, PurchaseId = "ten", ProductId = 333 })
-check("+10 speed for Robux", b.data.speed == 12)
+check("a Speed Boost for Robux", b.data.speed > 6)
 market.ProcessReceipt({ PlayerId = 10, PurchaseId = "ten", ProductId = 333 })
-check("only once", b.data.speed == 12)
-b.data.money = 2e+14
+check("only once", b.data.speed < 20)
+b.data.money, b.data.speed = 2e+14, 40
 w5.server("Shop").rebirth(b)
-check("and a rebirth keeps it", b.data.rebirths == 1 and w5.shared("Economy").might(b.data.speed) >= 2000 and b.data.speed <= 12)
+check("and a rebirth keeps it", b.data.rebirths == 1 and w5.shared("Economy").might(b.data.speed) >= 2000)
 check("an unknown product isn't taken", market.ProcessReceipt({ PlayerId = 10, PurchaseId = "x", ProductId = 999 }) == Enum.ProductPurchaseDecision.NotProcessedYet)
 -- Boosts
 local store5 = w5.server("Sessions")

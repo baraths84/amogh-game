@@ -1,7 +1,8 @@
 --!strict
 -- Every number that decides how the game plays. Change them here, nowhere else.
 local Config = {
-	GameName = "HUSS VALLEY FOR BRAINROTS", -- on the sign over the way out (scripts/plaza.py reads it from here)
+	HatchSeconds = {30,120,300,600,3600,18000},
+	GameName = "HUSS VALLEY FOR EGGS", -- on the sign over the way out (scripts/plaza.py reads it from here)
 	-- The race
 	PageBonus = 0.02, -- more money for every valley whose brainrots you found all of, forever
 	AtHome = 0.7, -- how often a brainrot you find is one that lives in that valley
@@ -12,7 +13,7 @@ local Config = {
 	Lanes = { 10, -10, 20, -20, 30 }, -- where the bots stand. You get the middle.
 	-- What a new player sees, once. The big egg falls first, at their base. After the first race,
 	-- once their brainrot is in the base: the rarest brainrot over their head, and the 7-day prizes.
-	Version = "FILE 19", -- shown in the TEST menu
+	Version = "FILE 20", -- shown in the TEST menu
 	-- egg, and then their first race. Back home: money and a first speed level, meteors that make
 	-- their new brainrot better, Don Voltino's free aura, a short look at a far valley (that's
 	-- the second race), the best brainrot there is, their basketball court, and the 7-day prizes.
@@ -82,9 +83,8 @@ local Config = {
 	EasySpeed = 80,
 	TopSpeed = 130,
 	MinSpeedShare = 0.35, -- never slower than this, however much you carry
-	-- SPRINT, on Shift: everyone has it. In a race it lasts a moment and then has to
-	-- recharge. In the safe zone you can hold it as long as you like.
-	Sprint = { times = 1.25, seconds = 2, wait = 4, home = 1.6 },
+	-- Hold to sprint anywhere. The separate Q dash still uses charges.
+	Sprint = { times = 1.25, home = 1.6 },
 	-- THE HUSS, on Q: a burst sideways (or forward if you run straight), and then you run
 	-- a lot faster for a while. Beginners have one per race. The huss trainer gives more.
 	DashStuds = 28,
@@ -102,15 +102,9 @@ local Config = {
 	-- The purple x2 button on the court. In seconds: how long until it first comes, how long between
 	-- two of them, how long it stays, and how long your huss then trains twice as fast.
 	Double = { first = 3, every = 7, shows = 4, seconds = 8 },
-	-- The Fuse Machine: three brainrots become one, and nobody knows which. It costs so many seconds
-	-- of what the BETTER one earns. chance: out of 100. times: it earns more than this many times all
-	-- three together, and with worse it earns no more than that.
-	Fuse = { needs = 3, seconds = 90, ways = {
-		{ name = "WORSE", chance = 50, times = 0.5, worse = true },
-		{ name = "BETTER", chance = 30, times = 1, worse = false },
-		{ name = "GREAT", chance = 16, times = 2, worse = false },
-		{ name = "JACKPOT", chance = 4, times = 5, worse = false },
-	} },
+	-- The Fuse Machine: three brainrots become one that earns more than all three together. It
+	-- costs so many seconds of what the new one earns.
+	Fuse = { needs = 3, seconds = 90 },
 	-- You only get into a valley with the speed on its sign, or a little less. less: that much.
 	-- new: this many valleys you have never been in open at a time, so nobody buys a way to the end.
 	-- op: from this valley on it's opLess and opNew. share: never more than this part of what the sign says.
@@ -230,9 +224,8 @@ local Config = {
 		Calls = { "TUNG!", "TUNG TUNG!", "TUNG TUNG TUNG!" }, -- what he shouts
 	},
 
-	-- Your base. Floor 1 has 10 slots, all open from the start. Rebirth 1 opens floor 2
-	-- with one side of 5; the next three rebirths each open a slot on the side with the
-	-- door. Rebirth 5 opens floor 3 the same way, and so on without an end.
+	-- Ground-level plots. One extra display per cash upgrade.
+	BasePrices = {250000, 750000, 2000000, 5000000, 12000000, 30000000, 70000000, 150000000, 350000000, 800000000},
 	FirstFloorSlots = 10,
 	WholeSideSlots = 5,
 	DoorSideSlots = 3,
@@ -257,16 +250,15 @@ local Config = {
 
 	Rebirth = {
 		first = 4e7,
-		growth = 10, -- each one costs this many times more than the last...
+		growth = 60, -- each one costs this many times more than the last...
 		laterFrom = 8, -- ...and from this many on, it gets very hard
-		laterGrowth = 20,
-		money = 1.5, -- 1.5x money each time
+		laterGrowth = 200,
+		money = 2.25, -- per rebirth
 		speed = 0.03, -- +3% speed each, up to 10
 		luck = 0.05, -- +5% better finds each, up to 10
 	},
 
-	TradeSlots = 6,
-	TradeSeconds = 5, -- both sides must stay ready this long
+	RebirthSpeed = 5000,
 
 	Music = { 14145627857, 14145625743, 14145620056, 14145620741, 14145622615, 14145623221 },
 	MusicVolume = 0.22,

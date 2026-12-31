@@ -20,10 +20,10 @@ end
 s.data.races = 1
 s.data.tips.glance = true
 Race.begin(s)
-check("no bat yet in the second race", not s.race.fun.on and next(s.race.fun.powers) == nil)
 w.ask(p, "bat")
 w.run(8)
-check("and a swing does nothing", events("batted") == 0 and not FunView.on)
+check("no swing without the bat in the hand", events("batted") == 0)
+p.Character.Humanoid:EquipTool(p.Backpack.Bat)
 Race.cancel(s)
 
 s.data.races = 3

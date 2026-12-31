@@ -1,5 +1,5 @@
 --!strict
--- The windows: Rebirth, Trade, Index with your own brainrots, and the two shops.
+-- The windows: Rebirth, Index with your own brainrots, and the two shops.
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -51,6 +51,7 @@ function Panels.opened(): string?
 end
 
 function Panels.show(name: string)
+	if name=="Rebirth" and (not State.now or State.now.speedShown < Config.RebirthSpeed) then return end
 	if open == name then
 		return
 	end
@@ -177,284 +178,167 @@ end
 
 Panels.grid, Panels.cell, Panels.clear = grid, cell, clear
 
--- INDEX: a page for every valley. And MY BRAINROTS.
-local SPOTS = { -- where the cards go, by how many live in the valley
-	[3] = { { 0, 0 }, { 1, 0 }, { 2, 0 } },
-	[4] = { { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } },
-	[5] = { { 0, 0 }, { 1, 0 }, { 2, 0 }, { 0.5, 1 }, { 1.5, 1 } },
-}
+local rgb = Color3.fromRGB
+local at = UDim2.fromOffset
+local zero = Vector2.zero
+local lime, dark, ink = rgb(123,246,22),rgb(48,48,68),rgb(27,27,42)
+local function label(parent:Instance,str:string,x:number,y:number,w:number,h:number,n:number,c:Color3?)
+	local t = Ui.fit(Ui.text("Label",str,at(x,y),at(w,h),n,parent,c or Ui.White),n)
+	local edge = t:FindFirstChildOfClass("UIStroke")
+	if edge then edge.Thickness = math.clamp(n*.095,1.5,5) end
+	return t
+end
+local function btn(p:Instance,str:string,x:number,y:number,w:number,h:number,c:Color3,n:number)
+	local b = Ui.button("Action",str,at(x,y),at(w,h),zero,c,p,n)
+	Ui.round(b,4)
+	Ui.fit(b:FindFirstChild("Words") :: TextLabel,n)
+	return b
+end
+local function box(p:Instance,x:number,y:number,w:number,h:number,c:Color3)
+	return Ui.box("Box",at(x,y),at(w,h),zero,c,p,5)
+end
+local function sheen(frame:Frame,a:Color3,b:Color3)
+	frame.BackgroundColor3 = Ui.White
+	local gradient = Instance.new("UIGradient")
+	local k = ColorSequenceKeypoint.new
+	gradient.Color = ColorSequence.new({k(0,a),k(.32,b),k(.321,b:Lerp(Ui.White,.42)),k(.46,b:Lerp(Ui.White,.13)),k(.461,b),k(.62,a),k(.621,a:Lerp(Ui.White,.35)),k(.67,a),k(1,b)})
+	gradient.Rotation = 27
+	gradient.Parent = frame
+end
+local function studs(parent:Instance,w:number,h:number,step:number)
+	for x=10,w-22,step do
+		for y=9,h-22,step do
+			local s = Instance.new("Frame")
+			s.ZIndex,s.BorderSizePixel = 0,0
+			s.Position,s.Size = at(x,y),at(17,17)
+			s.BackgroundColor3,s.BackgroundTransparency = Ui.White,.93
+			Ui.round(s,2)
+			Ui.edge(s,2,Ui.Ink).Transparency = .76
+			s.Parent = parent
+		end
+	end
+end
+local function themed(panel:Panel,title:string,color:Color3)
+	local f = panel.frame
+	local w,h = f.Size.X.Offset,f.Size.Y.Offset
+	Ui.round(f,8)
+	f.BackgroundColor3 = dark
+	local old = f:FindFirstChildOfClass("UIGradient")
+	if old then old:Destroy() end
+	local caption = f:FindFirstChild("Title") :: TextLabel
+	caption.Visible = false
+	local close = f:FindFirstChild("Close") :: TextButton
+	close.Size,close.Position,close.ZIndex = at(50,50),UDim2.new(1,-9,0,7),5
+	close.BackgroundColor3 = rgb(241,18,22)
+	Ui.round(close,4)
+	local bar = box(f,2,1,w-4,62,color)
+	bar.ZIndex=3
+	sheen(bar,color,color:Lerp(Ui.White,.22))
+	local text = label(bar,title,14,1,w-92,59,43)
+	text.TextXAlignment = Enum.TextXAlignment.Left
+	panel.studs = function() studs(f,w,h,38) studs(bar,w-4,59,34) end
+	return bar
+end
+Panels.themed = themed
+local function scroll(p:Instance,x:number,y:number,w:number,h:number,canvas:number)
+	local s = Instance.new("ScrollingFrame")
+	s.Position,s.Size = at(x,y),at(w,h)
+	s.BorderSizePixel,s.BackgroundTransparency = 0,1
+	s.ScrollBarThickness,s.ScrollBarImageColor3 = 10,rgb(95,204,241)
+	s.CanvasSize = at(0,canvas)
+	s.ScrollingDirection = Enum.ScrollingDirection.Y
+	s.Parent = p
+	return s
+end
 local function buildIndex()
-	local panel = window("Index", "INDEX", 860, 560, Ui.Purple)
-	local body = panel.body
-	local tabs: { [string]: TextButton } = {}
-	local tab = "All"
-	local count = Ui.fit(Ui.text("Count", "", UDim2.new(1, -190, 0, 0), UDim2.fromOffset(190, 40), 26, body, Ui.Yellow), 26)
-	local all = Ui.group("All", UDim2.fromOffset(0, 50), UDim2.new(1, 0, 1, -50), Vector2.zero, body)
-	local mine = grid("Mine", UDim2.fromOffset(0, 50), UDim2.new(1, 0, 1, -118), 124, body)
-	local foot = Ui.group("Foot", UDim2.new(0, 0, 1, 0), UDim2.new(1, 0, 0, 58), Vector2.new(0, 1), body)
-	local place = Ui.button("Place", "", UDim2.fromOffset(0, 6), UDim2.fromOffset(210, 50), Vector2.zero, Ui.Green, foot, 22)
-	local sell = Ui.button("Sell", "", UDim2.fromOffset(222, 6), UDim2.fromOffset(210, 50), Vector2.zero, Ui.Red, foot, 22)
-	local best = Ui.button("Best", "PLACE BEST", UDim2.new(1, 0, 0, 6), UDim2.fromOffset(220, 50), Vector2.new(1, 0), Ui.Yellow, foot, 22)
-	local hint = Ui.text("Hint", "TAP ONE TO SELL IT OR PUT IT IN YOUR BASE", UDim2.fromOffset(0, 6), UDim2.new(1, -240, 0, 50), 24, foot)
-	Ui.fit(hint, 24)
-	local chosen: number? = nil
-	local sure = false
-	local drawnAll, drawnMine = "", ""
-
-	-- The valleys down the left side
-	local valley = 1
-	local list = Instance.new("ScrollingFrame")
-	list.Name = "Valleys"
-	list.Size = UDim2.new(0, 222, 1, 0)
-	list.BackgroundTransparency = 1
-	list.BorderSizePixel = 0
-	list.ScrollBarThickness = 8
-	list.CanvasSize = UDim2.fromOffset(0, #Zones.List * 54)
-	list.Parent = all
-	local rows: { { button: TextButton, edge: UIStroke, count: TextLabel, dot: Frame } } = {}
-	local page = Ui.group("Page", UDim2.new(1, 0, 0, 0), UDim2.new(1, -234, 1, 0), Vector2.new(1, 0), all)
-	-- Everything on the page that moves
-	type Actor = { rig: Rig.Rig, spin: number, seed: number }
-	local actors: { Actor } = {}
-	-- What you had when you last looked, for the NEW! badges
-	local known: { [string]: boolean } = {}
-	local opened = false
-
-	local function footer(state: State.State)
-		local item: State.Item? = nil
-		for _, one in state.items do
-			if one.id == chosen then
-				item = one
-			end
+	local panel = window("Index","",982,542,Ui.Blue)
+	local head = themed(panel,"Pet Index",rgb(45,204,251))
+	btn(head,"My Brainrots",676,10,216,42,Ui.Blue,23).Activated:Connect(function() Panels.show("Plot") end)
+	local p = panel.body
+	local left = box(p,0,13,653,365,ink)
+	local valleys = scroll(left,6,6,145,350,#Zones.List*120+8)
+	local cards = Ui.group("Cards",at(158,7),at(488,265),zero,left)
+	local detail = box(p,667,13,275,258,ink)
+	local rewards = box(p,667,285,275,193,rgb(14,62,36))
+	label(rewards,"Rewards",6,4,260,31,22)
+	Ui.icon("shoe",at(159,38),at(60,56),rewards)
+	Ui.model("gift",at(48,37),at(64,60),rewards)
+	local money = label(rewards,"",15,92,125,28,20,Ui.Money)
+	label(rewards,"+1 level",144,92,116,28,19)
+	local claim = btn(rewards,"Claim",16,128,243,51,lime,26)
+	local all = btn(p,"Claim All",2,407,650,69,Ui.Blue,35)
+	Ui.icon("book",at(10,2),at(62,62),all)
+	local bat = btn(left,"Equip Bat!",158,286,480,64,lime,35)
+	Ui.model("woodbat",at(398,-7),at(78,78),bat).Rotation=30
+	local home,pick,last = 1,1,""
+	local tabs = {}
+	local function draw(state:State.State)
+		local n,signature = 0,`{home}/{pick}`
+		for i,zone in Zones.List do
+			local complete = Brainrots.complete(state.found,i)
+			local got = state.claimed["zone"..i]
+			if complete and not got then n+=1 end
+			tabs[i].BackgroundColor3 = if i==home then zone.color else zone.color:Lerp(ink,.55)
+			local score = 0
+			for _,pet in Brainrots.ByHome[i] do if state.found[pet.id] then score+=1 end end
+			Ui.say(tabs[i],zone.name.."\n"..(if got then "✓" else `{score}/{#Brainrots.ByHome[i]}`))
 		end
-		place.Visible, sell.Visible, hint.Visible = item ~= nil, item ~= nil, item == nil
-		if item then
-			Ui.say(place, if item.slot then "STORE" else "PUT IN BASE")
-			Ui.say(sell, if sure then "ARE YOU SURE?" else `SELL ${Economy.short((item.pays or Economy.earns(item.kind, item.level)) * Config.SellSeconds)}`)
+		Ui.say(all,`CLAIM ALL ({n})!`)
+		local got = state.claimed["zone"..home]
+		local ready = Brainrots.complete(state.found,home)
+		claim.BackgroundColor3 = if ready and not got then lime else Ui.Grey
+		Ui.say(claim,if got then "CLAIMED!" elseif ready then "CLAIM!" else "Finish valley")
+		money.Text = `${Economy.short(10000*home)}`
+		local group = Brainrots.ByHome[home]
+		for _,one in group do signature ..= (if state.found[one.id] then "y" else "n") end
+		if signature==last then return end
+		last=signature
+		clear(cards)
+		clear(detail)
+		for i,one in group do
+			local has = state.found[one.id]==true
+			local c = Brainrots.RarityById[one.rarity].color
+			local card = btn(cards,"",4+(i-1)%4*121,4+(i-1)//4*134,111,124,c,14)
+			local line = card:FindFirstChildOfClass("UIStroke")
+			if line and pick==i then line.Color = Ui.White end
+			Ui.model(one.id,at(6,28),at(99,93),card,not has)
+			label(card,if has then one.name else "???",2,2,107,30,16)
+			card.Activated:Connect(function() pick=i if State.now then draw(State.now) end end)
 		end
+		local one = group[pick]
+		local has = state.found[one.id]==true
+		local c = Brainrots.RarityById[one.rarity].color
+		detail.BackgroundColor3=c:Lerp(ink,.69)
+		Ui.model(one.id,at(39,5),at(196,149),detail,not has)
+		label(detail,if has then one.name else "Undiscovered",4,155,267,38,27)
+		label(detail,one.rarity,4,193,267,30,24,c)
+		label(detail,if has then `${Economy.rate(one.income)}/s` else "???",4,223,267,32,26,Ui.Money)
 	end
-
-	local function foundIn(state: State.State, home: number): (number, number)
-		local got = 0
-		for _, one in Brainrots.ByHome[home] do
-			got += if state.found[one.id] then 1 else 0
+	for i,zone in Zones.List do
+		local b=btn(valleys,zone.name,4,4+(i-1)*120,123,110,zone.color,20)
+		local words = b:FindFirstChild("Words") :: TextLabel
+		words.Position,words.Size,words.ZIndex = at(1,1),at(121,51),3
+		local hill = Ui.group("Landscape",at(0,48),at(123,62),zero,b)
+		hill.ClipsDescendants = true
+		for j=0,2 do
+			local tree=box(hill,7+j*44,22+j%2*11,7,39,rgb(105,62,29))
+			tree.Rotation = 3-j*4
+			local leaves=box(hill,-10+j*44,2+j%2*9,43,32,zone.color:Lerp(rgb(15,110,47),.5))
+			Ui.round(leaves,10)
 		end
-		return got, #Brainrots.ByHome[home]
+		box(hill,-3,49,133,26,zone.color:Lerp(rgb(30,88,38),.58))
+		tabs[i]=b
+		b.Activated:Connect(function() home,pick=i,1 if State.now then draw(State.now) end end)
 	end
-
-	-- One big card. The brainrot on it dances, and jumps around when you tap it.
-	local function card(one: Brainrots.Kind, at: { number }, size: Vector2, has: boolean, new: boolean, order: number)
-		local color = Brainrots.RarityById[one.rarity].color
-		local box = Instance.new("TextButton")
-		box.Name = `Card_{one.id}`
-		box.Text = ""
-		box.AutoButtonColor = false
-		box.Position = UDim2.fromOffset(at[1] * (size.X + 10), 88 + at[2] * (size.Y + 10))
-		box.Size = UDim2.fromOffset(size.X, size.Y)
-		box.BackgroundColor3 = if has then color:Lerp(Ui.Ink, 0.1) else Ui.Cell
-		Ui.round(box, 16)
-		Ui.edge(box, 5).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		Ui.solid(box, 6, size.Y)
-		local _, rig = Ui.model(one.id, UDim2.fromOffset(6, 6), UDim2.new(1, -12, 1, -66), box, not has, (size.X - 12) / (size.Y - 66))
-		local actor: Actor = { rig = rig, spin = 0, seed = order }
-		if has then
-			table.insert(actors, actor)
-		else
-			Ui.text("Question", "?", UDim2.fromOffset(0, 0), UDim2.new(1, 0, 1, -60), 84, box, color)
-		end
-		local name = Ui.text("Name", if has then one.name else "???", UDim2.new(0, 6, 1, -60), UDim2.new(1, -12, 0, 30), 20, box)
-		name.TextScaled = true
-		local most = Instance.new("UITextSizeConstraint")
-		most.MaxTextSize = 21
-		most.Parent = name
-		local line = Ui.text("Line", if has then `{one.rarity}  ${Economy.short(one.income)}/s` else one.rarity, UDim2.new(0, 6, 1, -30), UDim2.new(1, -12, 0, 24), 17, box, if has then Ui.White else color)
-		line.TextScaled = true
-		local small = Instance.new("UITextSizeConstraint")
-		small.MaxTextSize = 17
-		small.Parent = line
-		if has then -- a dot for every mutation, filled in once you had it
-			for i, storm in Storms.List do
-				local state = State.now
-				local got = state ~= nil and state.found[`{one.id}+{storm.id}`] == true
-				local dot = Ui.box(`Dot_{storm.id}`, if i <= 10 then UDim2.fromOffset(9, 9 + (i - 1) * 16) else UDim2.new(1, -21, 0, 9 + (i - 11) * 16), UDim2.fromOffset(12, 12), Vector2.zero, if got then storm.color else Ui.Ink, box, 7)
-				dot.BackgroundTransparency = if got then 0 else 0.55
-			end
-		end
-		if new then
-			local badge = Ui.box("New", UDim2.new(1, 8, 0, -8), UDim2.fromOffset(70, 30), Vector2.new(1, 0), Ui.Red, box, 10)
-			badge.Rotation = 8
-			badge.ZIndex = 3
-			Ui.text("Words", "NEW!", UDim2.new(), UDim2.fromScale(1, 1), 20, badge).ZIndex = 3
-		end
-		box.Activated:Connect(function()
-			Ui.bounce(box)
-			if Ui.click then
-				Ui.click()
-			end
-			actor.spin = 1
-		end)
-		box.Parent = page
-	end
-
-	local function drawPage(state: State.State)
-		table.clear(actors)
-		clear(page)
-		local zone = Zones.List[valley]
-		local got, of = foundIn(state, valley)
-		-- The top of the page, in the valley's own color
-		local top = Ui.box("Top", UDim2.new(), UDim2.new(1, 0, 0, 78), Vector2.zero, zone.color, page, 16)
-		local title = Ui.text("Title", string.upper(zone.name), UDim2.fromOffset(16, 6), UDim2.new(1, -276, 0, 40), 34, top)
-		title.TextScaled = true
-		title.TextXAlignment = Enum.TextXAlignment.Left
-		local done = got == of
-		Ui.fit(Ui.text("Got", if done then `DONE! +{math.floor(Config.PageBonus * 100 + 0.5)}% money` else `{got} of {of}`, UDim2.new(1, -250, 0, 6), UDim2.fromOffset(240, 40), 27, top, if done then Ui.Yellow else Ui.White), 27)
-		local track = Ui.box("Track", UDim2.fromOffset(14, 50), UDim2.new(1, -28, 0, 18), Vector2.zero, Ui.Ink, top, 9)
-		if got > 0 then
-			local fill = Instance.new("Frame")
-			fill.Name = "Fill"
-			fill.BorderSizePixel = 0
-			fill.BackgroundColor3 = if done then Ui.Yellow else Ui.Green
-			fill.Size = UDim2.fromScale(got / of, 1)
-			Ui.round(fill, 9)
-			fill.Parent = track
-		end
-		local kinds = Brainrots.ByHome[valley]
-		local across, down = if #kinds == 4 then 2 else 3, if #kinds == 3 then 1 else 2
-		local size = Vector2.new((590 - (across - 1) * 10) // across, (366 - (down - 1) * 10) // down)
-		for i, one in kinds do
-			local has = state.found[one.id] == true
-			card(one, SPOTS[#kinds][i], size, has, has and not known[one.id], i)
-		end
-	end
-
-	local function draw(state: State.State)
-		for name, button in tabs do
-			button.BackgroundColor3 = if name == tab then Ui.Orange else Ui.Cell
-		end
-		all.Visible, mine.Visible, foot.Visible = tab == "All", tab == "Mine", tab == "Mine"
-		local found, marks = 0, 0
-		for _ in state.found do
-			marks += 1
-		end
-		for _, one in Brainrots.List do
-			if state.found[one.id] then
-				found += 1
-			end
-		end
-		if not opened then
-			opened, known = true, table.clone(state.found)
-		end
-		count.Text = if tab == "All" then `{found}/{#Brainrots.List} found` else `{#state.items}/{Economy.room(state.rebirths)}`
-		if tab == "All" and drawnAll ~= `{marks} {valley}` then
-			drawnAll = `{marks} {valley}`
-			for i, row in rows do
-				local got, of = foundIn(state, i)
-				row.count.Text = `{got}/{of}`
-				row.count.TextColor3 = if got == of then Ui.Yellow else Ui.White
-				row.edge.Color = if i == valley then Ui.White else Ui.Ink
-				row.button.BackgroundColor3 = if got > 0 or i == valley then Zones.List[i].color else Zones.List[i].color:Lerp(Ui.Ink, 0.55)
-				local new = false
-				for _, one in Brainrots.ByHome[i] do
-					new = new or (state.found[one.id] == true and not known[one.id])
-				end
-				row.dot.Visible = new
-			end
-			drawPage(state)
-		elseif tab == "Mine" then
-			local parts = {}
-			for _, item in state.items do
-				table.insert(parts, `{item.id}{item.slot or "-"}L{item.level}`)
-			end
-			local now = table.concat(parts, ",") .. tostring(chosen)
-			if now ~= drawnMine then
-				drawnMine = now
-				clear(mine)
-				local sorted = table.clone(state.items)
-				table.sort(sorted, function(a: State.Item, b: State.Item)
-					local x, y = (a.pays or Economy.earns(a.kind, a.level)), (b.pays or Economy.earns(b.kind, b.level))
-					return if x ~= y then x > y else a.id < b.id
-				end)
-				for i, item in sorted do
-					local new = cell(item.kind, i, mine, `Lv {item.level}  {if item.slot then "IN BASE" else "stored"}`)
-					if item.id == chosen then
-						(new:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = Ui.White
-					end
-					new.Activated:Connect(function()
-						chosen, sure = item.id, false
-						if State.now then
-							draw(State.now)
-						end
-					end)
-				end
-			end
-			footer(state)
-		end
-	end
-
-	for i, zone in Zones.List do
-		local button = Ui.button(`Valley{i}`, "", UDim2.fromOffset(4, (i - 1) * 54 + 4), UDim2.fromOffset(202, 46), Vector2.zero, zone.color, list)
-		local name = Ui.text("Name", (string.gsub(zone.name, " Valley", "")), UDim2.fromOffset(12, 0), UDim2.new(1, -70, 1, 0), 22, button)
-		name.TextXAlignment = Enum.TextXAlignment.Left
-		local got = Ui.text("Got", "", UDim2.new(1, -58, 0, 0), UDim2.new(0, 50, 1, 0), 20, button)
-		local dot = Ui.box("Dot", UDim2.new(1, 2, 0, -2), UDim2.fromOffset(18, 18), Vector2.new(1, 0), Ui.Red, button, 9)
-		rows[i] = { button = button, edge = button:FindFirstChildOfClass("UIStroke") :: UIStroke, count = got, dot = dot }
-		button.Activated:Connect(function()
-			local state = State.now
-			if not state then
-				return
-			end
-			-- Leaving a page means you saw what was new on it
-			for _, one in Brainrots.ByHome[valley] do
-				if state.found[one.id] then
-					known[one.id] = true
-				end
-			end
-			valley = i
-			drawnAll = ""
-			draw(state)
-		end)
-	end
-	RunService.Heartbeat:Connect(function(dt)
-		if not (panel.frame.Visible and all.Visible) then
-			return
-		end
-		local time = os.clock()
-		for _, actor in actors do
-			actor.spin = math.max(0, actor.spin - dt * 1.4)
-			local jump = math.sin(actor.spin * math.pi) * 1.1
-			local turn = math.sin(time * 1.3 + actor.seed) * 0.35 + actor.spin * math.pi * 2
-			Rig.pose(actor.rig, CFrame.new(0, jump, 0) * CFrame.Angles(0, turn, 0), Rig.idle(time * 1.5 + actor.seed))
-		end
-	end)
-	for i, one in { { "All", "VALLEYS" }, { "Mine", "MY BRAINROTS" } } do
-		local button = Ui.button(one[1], one[2], UDim2.fromOffset((i - 1) * 172, 0), UDim2.fromOffset(if i == 1 then 162 else 236, 40), Vector2.zero, Ui.Cell, body, 21)
-		tabs[one[1]] = button
-		local function open()
-			tab = one[1]
-			if State.now then
-				draw(State.now)
-			end
-		end
-		button.Activated:Connect(open)
-		if one[1] == "Mine" then -- the Sell stand opens it here
-			openMine = open
-		end
-	end
-	place.Activated:Connect(function()
-		Ask:FireServer("place", chosen)
-	end)
-	sell.Activated:Connect(function()
-		if sure then
-			Ask:FireServer("sell", chosen)
-			chosen = nil
-		end
-		sure = not sure and chosen ~= nil
-		if State.now then
-			draw(State.now)
-		end
-	end)
-	best.Activated:Connect(function()
-		Ask:FireServer("best")
+	claim.Activated:Connect(function() Ask:FireServer("indexClaim",home) end)
+	all.Activated:Connect(function() Ask:FireServer("indexClaim",0) end)
+	bat.Activated:Connect(function()
+		local player = Players.LocalPlayer
+		local body,bag = player.Character,player:FindFirstChildOfClass("Backpack")
+		local human = body and body:FindFirstChildOfClass("Humanoid")
+		local tool = bag and bag:FindFirstChild("Bat")
+		if human and tool and tool:IsA("Tool") then human:EquipTool(tool) end
+		Panels.close()
 	end)
 	panel.draw = draw
 end
@@ -545,6 +429,7 @@ local function buildRebirth()
 		Ask:FireServer("rebirth")
 	end)
 	panel.draw = function(state)
+		if state.speedShown < Config.RebirthSpeed then Panels.close() return end
 		local price = Economy.rebirthPrice(state.rebirths)
 		local share = math.clamp(state.money / price, 0, 1)
 		local function nice(value: number): string
@@ -552,18 +437,8 @@ local function buildRebirth()
 		end
 		times.Text = `x{state.rebirths}`
 		more.Text = `{nice(Config.Rebirth.money ^ (state.rebirths + 1))}x MONEY`
-		local slots = Economy.slots(state.rebirths + 1) - Economy.slots(state.rebirths)
-		local floors = #Economy.floors(state.rebirths + 1) - #Economy.floors(state.rebirths)
-		local lines = {}
-		if floors > 0 then
-			table.insert(lines, "NEW FLOOR")
-		end
-		if slots > 0 then
-			table.insert(lines, `+{slots} SLOT{if slots == 1 then "" else "S"}`)
-		end
-		if state.rebirths < 10 then
-			table.insert(lines, "MORE SPEED + LUCK")
-		end
+		local lines = {"KEEP PLOT UPGRADES"}
+		if state.rebirths < 10 then table.insert(lines, "+3% SPEED • +5% LUCK") end
 		get.Text = table.concat(lines, "\n")
 		fill.Size = UDim2.fromScale(share, 1)
 		fill.Visible = share > 0.06
@@ -574,95 +449,70 @@ end
 
 -- THE SHOPS
 local SHOP_REACH = 11 -- studs from the middle of its circle
-local ROW = 116
-type Row = { key: string, title: string, count: number, icon: string?, now: (State.State, number) -> number }
-local function buildShop(name: string, title: string, icon: string, rows: { Row })
-	local panel = window(name, title, 600, 52 + #rows * ROW, Ui.Blue)
-	local frame, body = panel.frame, panel.body
-	frame.BackgroundColor3 = Color3.fromRGB(96, 226, 255)
-	frame.Size = UDim2.fromOffset(600, 52 + #rows * ROW)
-	body.Position, body.Size = UDim2.fromOffset(18, 42), UDim2.new(1, -36, 1, -58)
-	panel.studs = nil;
-	(frame:FindFirstChild("Title") :: Instance):Destroy()
-	-- A big title over the edge, with a light blue copy behind it
-	for i, shade in { Color3.fromRGB(96, 226, 255), Ui.White } do
-		local words = Ui.text(`Title{i}`, title, UDim2.fromOffset(20, -66 + i * 13), UDim2.new(1, -96, 0, 64), 60, frame, shade)
-		words.TextScaled = true
-	end
-	local draws = {}
-	for i, row in rows do
-		local box = Ui.box(row.key .. row.count, UDim2.fromOffset(0, (i - 1) * ROW), UDim2.new(1, 0, 0, ROW - 12), Vector2.zero, Ui.White, body, 8)
-		local fade = Instance.new("UIGradient")
-		fade.Color = ColorSequence.new(Color3.fromRGB(84, 214, 255), Color3.fromRGB(24, 84, 250))
-		fade.Rotation = 90
-		fade.Parent = box
-		-- One, two or three of the picture
-		local spots = if row.count == 1 then { { 24, 4, 92 } } elseif row.count == 5 then { { 2, 16, 72 }, { 64, 16, 72 } } else { { 34, -4, 62 }, { 2, 38, 62 }, { 66, 38, 62 } }
-		for _, spot in spots do
-			Ui.icon(row.icon or icon, UDim2.fromOffset(spot[1], spot[2]), UDim2.fromOffset(spot[3], spot[3]), box)
+local function buildUpgrades()
+	local panel=window("Upgrades","",966,581,Ui.Blue)
+	local head=themed(panel,"Upgrades",rgb(4,147,247))
+	local title=head:FindFirstChild("Label") :: TextLabel
+	title.Position=at(87,1)
+	Ui.icon("shoe",at(11,1),at(68,58),head)
+	local list=scroll(panel.body,0,7,930,510,885)
+	local draws={}
+	local specs = {
+		{"speed",1,"Speed","shoe",rgb(25,187,255)},
+		{"speed",10,"Speed","shoe",rgb(25,187,255)},
+		{"strength",1,"Strength","dumbbell",rgb(255,164,39)},
+		{"backpack",1,"Carry","backpack",rgb(58,248,157)},
+		{"strength",10,"Strength","dumbbell",rgb(255,164,39)},
+		{"speed",5,"Speed","shoe",rgb(25,187,255)},
+		{"strength",5,"Strength","dumbbell",rgb(255,164,39)},
+	} :: { {any} }
+	for i,spec in specs do
+		local key,count,name,icon,color=spec[1],spec[2],spec[3],spec[4],spec[5]
+		local row=box(list,6,6+(i-1)*125,904,114,ink)
+		local tile=box(row,12,10,95,94,color:Lerp(ink,.74))
+		Ui.icon(icon,at(6,4),at(80,80),tile)
+		label(tile,`+{count}`,44,60,50,30,22)
+		label(row,`+{count}\n{name}`,111,8,157,96,31,color)
+		local function value(x:number,c:Color3)
+			local field=box(row,x,27,159,61,rgb(10,15,27))
+			Ui.icon(icon,at(4,7),at(46,46),field)
+			return label(field,"",51,3,105,54,25,c)
 		end
-		local heading = Ui.text("Heading", `+{row.count} {row.title}`, UDim2.fromOffset(134, 4), UDim2.fromOffset(218, 32), 25, box)
-		local from = Ui.text("From", "", UDim2.fromOffset(122, 40), UDim2.fromOffset(98, 50), 34, box)
-		local arrow = Ui.group("Arrow", UDim2.fromOffset(242, 66), UDim2.fromOffset(44, 34), MIDDLE, box)
-		for k, bar in { { 0.36, 0.5, 0.72, 0.34, 0 }, { 0.76, 0.32, 0.52, 0.28, 45 }, { 0.76, 0.68, 0.52, 0.28, -45 } } do
-			local piece = Instance.new("Frame")
-			piece.Name = `Bar{k}`
-			piece.AnchorPoint = MIDDLE
-			piece.Position, piece.Size, piece.Rotation = UDim2.fromScale(bar[1], bar[2]), UDim2.fromScale(bar[3], bar[4]), bar[5]
-			piece.BackgroundColor3 = Ui.White
-			piece.BorderSizePixel = 0
-			piece.Parent = arrow
-		end
-		local to = Ui.text("To", "", UDim2.fromOffset(264, 40), UDim2.fromOffset(98, 50), 34, box)
-		local product = (Items.Products :: any)[row.key .. "10"]
-		local robux = product ~= nil
-		local plus: TextLabel? = nil
-		local buy = Ui.button("Buy", "", UDim2.new(1, -14, 0, if robux then 7 else 21), UDim2.fromOffset(188, if robux then 42 else 58), Vector2.new(1, 0), Ui.Green, box, if robux then 28 else 32)
-		buy.Activated:Connect(function()
-			Ask:FireServer("upgrade", row.key, row.count)
-		end)
-		if robux then
-			local new = Ui.button("Robux", `\u{E002} {product.robux}`, UDim2.new(1, -14, 1, -7), UDim2.fromOffset(188, 42), Vector2.new(1, 1), Color3.fromRGB(255, 84, 214), box, 28)
-			plus = Ui.text("Plus", "+10", UDim2.new(1, -66, 0, -10), UDim2.fromOffset(84, 26), 21, new)
-			new.Activated:Connect(function()
-				Ask:FireServer("buy", row.key .. "10")
-			end)
-			task.spawn(function() -- Roblox knows the real price
-				if product.id == 0 then
-					return
-				end
-				local ok, info = pcall(function()
-					return MarketplaceService:GetProductInfoAsync(product.id, Enum.InfoType.Product)
-				end)
-				if ok and info and info.PriceInRobux then
-					Ui.say(new, `\u{E002} {info.PriceInRobux}`)
-				end
+		local before=value(274,Ui.White)
+		label(row,"➜",434,25,51,62,39)
+		local after=value(487,color)
+		local buy=btn(row,"",667,if count==10 then 9 else 26,223,if count==10 then 44 else 62,lime,26)
+		buy.Activated:Connect(function() Ask:FireServer("upgrade",key,count) end)
+		if count==10 then
+			local product=(Items.Products :: any)[key.."10"]
+			local robux=btn(row,`\u{E002} {product.robux}`,667,61,223,43,rgb(187,31,243),23)
+			robux.Activated:Connect(function() Ask:FireServer("buy",key.."10") end)
+			task.spawn(function()
+				local ok,info=pcall(function() return MarketplaceService:GetProductInfoAsync(product.id,Enum.InfoType.Product) end)
+				if ok and info and info.PriceInRobux then Ui.say(robux,`\u{E002} {info.PriceInRobux}`) end
 			end)
 		end
-		table.insert(draws, function(state: State.State)
-			local level = (state :: any)[row.key]
-			local price = Economy.upgradesPrice(row.key, level, row.count)
-			local function show(at: number): string
-				local value = row.now(state, at)
-				return if value >= 10000 then Economy.short(value) else tostring(value)
+		table.insert(draws,function(state:State.State)
+			local level=(state :: any)[key]
+			local price=Economy.upgradesPrice(key,level,count)
+			local function show(n:number)
+				if key=="backpack" then return tostring(state.capacity+n-level) end
+				local amount=if key=="strength" then Economy.might(n) else Economy.shown(Economy.speed(n,state.rebirths)*state.speedFactor)
+				return Economy.short(math.floor(amount+.5))
 			end
-			from.Text = show(level)
-			to.Text = show(if price then level + row.count else level)
-			if row.key ~= "backpack" then -- each level adds more than the one before
-				heading.Text = `+{Economy.short(row.now(state, level + row.count) - row.now(state, level))} {row.title}`
-				if plus then
-					plus.Text = `+{Economy.short(row.now(state, level + 10) - row.now(state, level))}`
-				end
-			end
-			Ui.say(buy, if price then `${Economy.short(price)}` else "MAX")
-			buy.BackgroundColor3 = if price and state.money >= price then Ui.Green else Ui.Grey
+			before.Text=show(level)
+			after.Text=if price then show(level+count) else "MAX"
+			Ui.say(buy,if price then `${Economy.short(price)}` else "MAX")
+			buy.BackgroundColor3=if price and price<=state.money then lime else Ui.Grey
+			buy.Active=price~=nil
 		end)
 	end
-	panel.draw = function(state)
-		for _, f in draws do
-			f(state)
-		end
+	panel.draw=function(state)
+		for _,draw in draws do draw(state) end
 	end
+	panel.frame:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not panel.frame.Visible then list.CanvasPosition=zero end
+	end)
 end
 
 -- A window that looks like the shop in Barath's other game (see Front.luau)
@@ -677,8 +527,136 @@ local STORE = {
 	{ "juice", "Boost" }, { "helmet", "Boost" }, { "bat", "Boost" }, { "pack", "Bundle" }, { "money", "Forever" }, { "speed", "Forever" }, { "bag", "Forever" },
 	{ "vip", "Forever" }, { "cash", "Money" }, { "speed10", "Upgrade" }, { "strength10", "Upgrade" }, -- the limited brainrot is only sold where it stands in the safe zone
 }
-local function buildStore()
-	local panel, list, money = shopfront("Shop", "Shop", "basket")
+local function buildFeatured()
+	local Eggs = require(Shared:WaitForChild("Eggs"))
+	local panel = window("Shop","",1010,592,lime)
+	local head=themed(panel,"Shop",rgb(112,239,32))
+	local list=scroll(panel.body,0,3,974,524,1510)
+	local function jump(str:string,i:number,y:number)
+		btn(head,str,207+i*142,12,133,38,ink,19).Activated:Connect(function() list.CanvasPosition=Vector2.new(0,y) end)
+	end
+	jump("Featured",0,0)
+	jump("Luck",1,385)
+	jump("Skins",2,597)
+	jump("Codes",3,970)
+	btn(head,"More",775,12,128,38,Ui.Blue,19).Activated:Connect(function() Panels.show("MoreShop") end)
+	local function heading(text:string,y:number)
+		label(list,"—  "..text.."  —",0,y,954,55,37,Ui.Yellow)
+	end
+	heading("FEATURED",0)
+	local hero=box(list,9,59,940,318,rgb(10,89,52))
+	sheen(hero,rgb(5,56,42),rgb(19,141,71))
+	local border=hero:FindFirstChildOfClass("UIStroke")
+	if border then border.Color=Ui.Yellow border.Thickness=4 end
+	for i=0,29 do
+		local x=i*32
+		local y=8+14*math.abs(math.sin(math.pi*i/10))
+		local bulb=box(hero,x,y,11,11,({Ui.Red,Ui.Yellow,Ui.Money})[1+i%3])
+		Ui.round(bulb,7)
+	end
+	Ui.model("jingleegg",at(1,30),at(209,199),hero)
+	label(hero,"JINGLE EGG",195,24,355,54,44,Ui.Yellow)
+	label(hero,"Christmas collection",544,31,378,42,25)
+	for i,one in Eggs.List do
+		local card=box(hero,209+(i-1)*121,95-(i-1)*4,112,123+(i-1)*4,ink)
+		card.BackgroundTransparency=.38
+		Ui.model(one.id,at(2,1),at(108,92+(i-1)*4),card)
+		label(card,`{one.chance}%`,0,91+(i-1)*4,112,31,24,if i==6 then Ui.Yellow else Ui.White)
+	end
+	local buttons = {}
+	for i,key in Eggs.Packs do
+		local item = (Items.Products :: any)[key]
+		local x=12+231*(i-1)
+		local buy = btn(hero,"",x,235,220,55,if i==1 then Ui.Orange else lime,30)
+		label(hero,if item.eggs==1 then "1 Egg" else `{item.eggs} Eggs`,x,289,220,28,20)
+		local cost = item.robux
+		local function price()
+			local allowed = State.now and State.now.maySpin
+			Ui.say(buy,if allowed then `\u{E002} {cost}` else "Unavailable")
+			buy.Active = allowed==true
+		end
+		table.insert(buttons,price)
+		buy.Activated:Connect(function()
+			if State.now and State.now.maySpin then Ask:FireServer("buy",key) end
+		end)
+		task.spawn(function()
+			local ok,info=pcall(function() return MarketplaceService:GetProductInfoAsync(item.id,Enum.InfoType.Product) end)
+			if ok and info and info.PriceInRobux then cost=info.PriceInRobux price() end
+		end)
+	end
+	heading("LUCK",389)
+	for i,key in {"luck2","luck4"} do
+		local item=(Items.Products :: any)[key]
+		local row=box(list,10+(i-1)*477,451,461,133,if i==1 then rgb(30,107,78) else rgb(107,54,171))
+		Ui.model(item.icon,at(4,6),at(106,118),row)
+		label(row,item.name,110,7,178,42,31,Ui.Yellow)
+		label(row,`\u{E002} {item.robux}`,290,6,157,42,27)
+		label(row,item.about,102,52,352,31,19)
+		label(row,"COMING SOON",107,86,342,38,22,Ui.Money)
+	end
+	heading("BASE SKINS",600)
+	local rack=scroll(list,5,660,950,249,0)
+	rack.ScrollingDirection=Enum.ScrollingDirection.X
+	rack.CanvasSize=at(#Skins.List*201+10,0)
+	local skins={}
+	for i,skin in Skins.List do
+		local row=box(rack,6+(i-1)*201,5,190,220,skin.wall:Lerp(ink,.4))
+		label(row,skin.name,5,4,180,34,25)
+		Ui.icon("skin_"..skin.id,at(23,35),at(144,103),row)
+		label(row,`{skin.bonus}× Money`,3,138,184,28,19,Ui.Money)
+		local equip=btn(row,"",9,171,172,40,lime,21)
+		table.insert(skins,function(state:State.State)
+			local owned = state.skins[skin.id]
+			local active = state.skin==skin.id
+			local locked=skin.limited and not owned
+			equip.BackgroundColor3=if active or locked then Ui.Grey elseif owned then Ui.Blue else lime
+			Ui.say(equip,if active then "In use" elseif owned then "Equip" elseif locked then "Locked" else `${Economy.short(skin.price)}`)
+		end)
+		equip.Activated:Connect(function()
+			if State.now and State.now.skin~=skin.id then Ask:FireServer("skin",skin.id) end
+		end)
+	end
+	btn(list,"All skins",9,918,299,52,Ui.Blue,24).Activated:Connect(function() Panels.show("Skins") end)
+	btn(list,"Item shop",324,918,299,52,Ui.Orange,24).Activated:Connect(function() Panels.show("ItemShop") end)
+	btn(list,"Passes & boosts",639,918,310,52,Ui.Purple,24).Activated:Connect(function() Panels.show("MoreShop") end)
+	heading("CODES",993)
+	local code=box(list,9,1057,940,340,Ui.Purple)
+	sheen(code,rgb(126,37,201),rgb(224,104,254))
+	Ui.model("gift",at(16,29),at(284,278),code)
+	label(code,"Know a secret code?",289,23,647,72,46,Ui.Yellow)
+	label(code,"Type it in for free gifts!",290,93,638,55,34,lime)
+	local input=Instance.new("TextBox")
+	input.Name="Code"
+	input.PlaceholderText="Type code here"
+	input.PlaceholderColor3=rgb(78,74,97)
+	input.TextColor3=ink
+	input.BackgroundColor3=rgb(228,224,248)
+	input.FontFace=Ui.Font
+	input.TextSize=26
+	input.Text=""
+	input.ClearTextOnFocus=false
+	input.Position,input.Size=at(320,179),at(373,63)
+	input.Parent=code
+	Ui.round(input,7)
+	Ui.edge(input,5).ApplyStrokeMode=Enum.ApplyStrokeMode.Border
+	local redeem=btn(code,"Redeem",710,179,206,63,lime,30)
+	local status=label(code,"One use per player!",311,262,602,52,24)
+	local function submit()
+		if input.Text~="" then Ask:FireServer("redeem",input.Text) end
+	end
+	redeem.Activated:Connect(submit)
+	input.FocusLost:Connect(function(enter) if enter then submit() end end)
+	btn(list,"View all egg rewards",227,1420,500,56,Ui.Blue,26).Activated:Connect(function() Panels.show("Eggs") end)
+	panel.draw=function(state)
+		for _,f in buttons do f() end
+		for _,f in skins do f(state) end
+		status.Text=if state.claimed.HUSSMAS then "HUSSMAS redeemed • +$25,000" else "One use per player!"
+	end
+end
+
+local function buildStore(stand: boolean)
+	local keyName = if stand then "LuckyBlock" else "MoreShop"
+	local panel, list, money = shopfront(keyName, if stand then "Lucky Block" else "Shop", if stand then "luckyblock" else "basket")
 	local draws: { (State.State) -> () } = {}
 	local y = 4
 	-- A card whose button knows Roblox's own price
@@ -724,6 +702,15 @@ local function buildStore()
 		return row
 	end
 
+	if not stand then
+		for _, one in STORE do sells(one[1],one[2]) end
+		list.CanvasSize = UDim2.fromOffset(0,y)
+		panel.draw = function(state)
+			money.Text = `${Economy.short(state.money)}`
+			for _, action in draws do action(state) end
+		end
+		return
+	end
 	-- What can be in the block this week, with every chance, right under the price
 	local block = sells("block", "Random", 124)
 	local odds = Ui.group("Odds", UDim2.fromOffset(9, 160), UDim2.fromOffset(573, 112), Vector2.zero, block.face)
@@ -746,9 +733,6 @@ local function buildStore()
 			Ui.text("Chance", `{prize.chance}%`, UDim2.fromOffset(56, 84), UDim2.fromOffset(52, 24), 20, one, Ui.Yellow)
 		end
 	end
-	for _, one in STORE do
-		sells(one[1], one[2])
-	end
 	list.CanvasSize = UDim2.fromOffset(0, y)
 	panel.draw = function(state)
 		chances()
@@ -758,7 +742,7 @@ local function buildStore()
 		end
 	end
 	RunService.Heartbeat:Connect(function()
-		if open == "Shop" then
+		if open == "LuckyBlock" then
 			chances()
 		end
 	end)
@@ -831,6 +815,15 @@ local function buildItems()
 			end
 		end)
 	end
+	local luckRows: {Front.Row} = {}
+	for _, key in {"luck2","luck4"} do
+		local item = (Items.Products :: any)[key]
+		local row = Front.card({id=key,name=item.name,about=item.about,icon=item.icon,tier="Boost"},list)
+		row.stock("COMING SOON",Ui.Yellow)
+		row.price(tostring(item.robux),Front.Silver,"robux")
+		row.buy.Active, row.buy.AutoButtonColor, row.buy.Selectable = false,false,false
+		table.insert(luckRows,row)
+	end
 	local rows: { [string]: Front.Row } = {}
 	for _, goods in { Stock.Daily, Stock.Rare, Stock.Prizes } do
 		for _, good in goods do
@@ -876,6 +869,7 @@ local function buildItems()
 				row.price(`${Economy.short(price)}`, if state.money >= price then Front.Green else Front.Silver, "cash")
 			end
 		end
+		for _, boost in luckRows do put(boost) end
 		for _, good in Stock.Daily do
 			deal(good, 0)
 		end
@@ -908,142 +902,6 @@ local function buildItems()
 				day = Stock.day(now)
 				draw(State.now)
 			end
-		end
-	end)
-end
-
--- TRADE: first who, then what
-local function buildTrade()
-	local trading = false
-	local panel = tabbed("Trade", "TRADE", "trade", 900, 640, Color3.fromRGB(16, 92, 206), function()
-		if trading then
-			Ask:FireServer("trade", "stop")
-		end
-	end)
-	local body = panel.body
-	local people = Ui.group("People", UDim2.new(), UDim2.fromScale(1, 1), Vector2.zero, body)
-	local deal = Ui.group("Deal", UDim2.new(), UDim2.fromScale(1, 1), Vector2.zero, body)
-	deal.Visible = false
-	local names = Instance.new("ScrollingFrame")
-	names.Position, names.Size = UDim2.fromOffset(12, 12), UDim2.new(1, -24, 1, -24)
-	names.BackgroundTransparency = 1
-	names.BorderSizePixel = 0
-	names.CanvasSize = UDim2.new()
-	names.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	names.Parent = people
-	local function who()
-		clear(names)
-		local row = 0
-		for _, player in Players:GetPlayers() do
-			if player ~= Players.LocalPlayer then
-				local box = Ui.box("Player", UDim2.fromOffset(4, 4 + row * 70), UDim2.new(1, -20, 0, 60), Vector2.zero, Ui.White:Lerp(Ui.Blue, 0.55), names, 14)
-				Ui.text("Name", player.DisplayName, UDim2.fromOffset(16, 0), UDim2.new(1, -200, 1, 0), 26, box).TextXAlignment = Enum.TextXAlignment.Left
-				Ui.button("Ask", "ASK", UDim2.new(1, -10, 0.5, 0), UDim2.fromOffset(140, 44), Vector2.new(1, 0.5), Ui.Green, box, 24).Activated:Connect(function()
-					Ask:FireServer("tradeAsk", player.UserId)
-				end)
-				row += 1
-			end
-		end
-		if row == 0 then
-			Ui.text("Empty", "Nobody here yet!", UDim2.fromScale(0, 0.3), UDim2.fromScale(1, 0.2), 40, names)
-		end
-	end
-	panel.draw = function()
-		if not trading then
-			who()
-		end
-	end
-
-	local lists: { [string]: ScrollingFrame } = {}
-	local titles: { [string]: TextLabel } = {}
-	local BLUE, SOFT = Color3.fromRGB(16, 92, 206), Ui.Yellow
-	local hints: { [string]: TextLabel } = {}
-	for i, key in { "mine", "theirs" } do
-		local half = Ui.box("Half", UDim2.fromOffset(14, 14 + (i - 1) * 212), UDim2.fromOffset(594, 202), Vector2.zero, BLUE:Lerp(Ui.Ink, 0.35), deal, 16)
-		titles[key] = Ui.text("Title", "", UDim2.fromOffset(0, 4), UDim2.new(1, 0, 0, 28), 23, half)
-		lists[key] = grid(key, UDim2.fromOffset(6, 38), UDim2.new(1, -6, 0, 122), 86, half)
-		hints[key] = Ui.text("Hint", "", UDim2.fromOffset(0, 168), UDim2.new(1, 0, 0, 26), 19, half, SOFT)
-	end
-	Ui.icon("trade", UDim2.fromOffset(500, 190), UDim2.fromOffset(66, 62), deal).ZIndex = 3
-	Ui.text("Pick", "YOUR BRAINROTS", UDim2.fromOffset(616, 14), UDim2.fromOffset(250, 28), 23, deal, SOFT)
-	local bag = grid("Bag", UDim2.fromOffset(614, 46), UDim2.new(1, -618, 1, -146), 112, deal)
-	local ready = Ui.button("Ready", "READY", UDim2.new(0.5, 0, 1, -34), UDim2.new(1, -28, 0, 50), BOTMID, Ui.Green, deal, 32);
-	Ui.text("Final", "TRADES ARE FINAL!", UDim2.new(0, 0, 1, -30), UDim2.new(1, 0, 0, 24), 18, deal, SOFT)
-	ready.Activated:Connect(function()
-		Ask:FireServer("trade", "ready")
-	end)
-
-	local ask = Ui.box("Asked", UDim2.new(0.5, 0, 0, 80), UDim2.fromOffset(420, 120), TOPMID, Ui.Blue, Hud.gui, 16)
-	ask.Visible = false
-	local askWords = Ui.text("Words", "", UDim2.fromOffset(10, 8), UDim2.new(1, -20, 0, 44), 23, ask)
-	local asker = 0
-	Ui.button("Yes", "YES", UDim2.new(0, 20, 1, -12), UDim2.fromOffset(180, 48), Vector2.new(0, 1), Ui.Green, ask, 26).Activated:Connect(function()
-		ask.Visible = false
-		Ask:FireServer("tradeAsk", asker)
-	end)
-	Ui.button("No", "NO", UDim2.new(1, -20, 1, -12), UDim2.fromOffset(180, 48), Vector2.new(1, 1), Ui.Red, ask, 26).Activated:Connect(function()
-		ask.Visible = false
-	end);
-
-	(Remotes:WaitForChild("Trade") :: RemoteEvent).OnClientEvent:Connect(function(what: string, a: any, b: any)
-		if what == "asked" then
-			asker = a
-			askWords.Text = `{b} wants to trade!`
-			ask.Visible = true
-			Sounds.play("Win")
-			task.delay(25, function()
-				if asker == a then
-					ask.Visible = false
-				end
-			end)
-		elseif what == "end" then
-			trading = false
-			deal.Visible, people.Visible = false, true
-			if open == "Trade" then
-				Panels.close()
-			end
-			Hud.toast(a, if a == "Trade done!" then "big" else "info")
-		elseif what == "show" then
-			trading = true
-			ask.Visible = false
-			deal.Visible, people.Visible = true, false
-			Panels.show("Trade")
-			titles.mine.Text = if a.ready then "YOU ARE READY" else "YOUR OFFER"
-			titles.theirs.Text = if a.theirReady then `{a.name} IS READY` else `{string.upper(a.name)}'S OFFER`
-			titles.mine.TextColor3 = if a.ready then Ui.Money else Ui.White
-			titles.theirs.TextColor3 = if a.theirReady then Ui.Money else Ui.White
-			hints.mine.Text = if #a.mine == 0 then "TAP TO ADD" else "TAP TO TAKE BACK"
-			hints.theirs.Text = if #a.theirs == 0 then "WAITING..." elseif a.theirReady then "READY!" else "PICKING..."
-			local offered = {}
-			for _, key in { "mine", "theirs" } do
-				clear(lists[key])
-				for i = #a[key] + 1, Config.TradeSlots do -- empty places
-					local hole = Ui.box("Empty", UDim2.new(), UDim2.new(), Vector2.zero, BLUE:Lerp(Ui.Ink, 0.55), lists[key], 12)
-					hole.LayoutOrder = i
-				end
-				for i, item in a[key] do
-					local card = cell(item.kind, i, lists[key], `Lv {item.level}  ${Economy.rate((item.pays or Economy.earns(item.kind, item.level)))}/s`, true)
-					if key == "mine" then
-						offered[item.id] = true
-						card.Activated:Connect(function()
-							Ask:FireServer("trade", "offer", item.id)
-						end)
-					end
-				end
-			end
-			clear(bag)
-			local state = State.now
-			if state then
-				for _, item in state.items do
-					if not offered[item.id] and not item.fused and not Brainrots.ById[item.kind].bound then
-						cell(item.kind, -math.floor(math.log10((item.pays or Economy.earns(item.kind, item.level))) * 1000), bag, `Lv {item.level}  ${Economy.rate((item.pays or Economy.earns(item.kind, item.level)))}/s`, true).Activated:Connect(function()
-							Ask:FireServer("trade", "offer", item.id)
-						end)
-					end
-				end
-			end
-			Ui.say(ready, if a.swapping then `SWAPPING IN {Config.TradeSeconds}s...` elseif a.ready then "NOT READY" else "READY")
-			ready.BackgroundColor3 = if a.swapping then Ui.Yellow elseif a.ready then Ui.Grey else Ui.Green
 		end
 	end)
 end
@@ -1165,8 +1023,9 @@ local function buildSettings()
 	row("Sound", "Sound", 8, true, function()
 		Sounds.toggle()
 	end)
-	row("SlowMode", "Slow Mode", 76, false, function(on)
-		Runner.slow = on
+	Ui.text("StrengthWords","Strength",UDim2.fromOffset(8,76),UDim2.fromOffset(220,52),28,panel.body).TextXAlignment = Enum.TextXAlignment.Left
+	Ui.button("Strength","OPEN",UDim2.new(1,-6,0,80),UDim2.fromOffset(94,44),Vector2.new(1,0),Ui.Orange,panel.body,23).Activated:Connect(function()
+		Hud.onButton.Strength()
 	end)
 	Ui.text("PrizesWords", "7-Day Prizes", UDim2.fromOffset(8, 144), UDim2.fromOffset(220, 52), 28, panel.body).TextXAlignment = Enum.TextXAlignment.Left
 	Ui.button("Prizes", "OPEN", UDim2.new(1, -6, 0, 148), UDim2.fromOffset(94, 44), Vector2.new(1, 0), Ui.Green, panel.body, 23).Activated:Connect(function()
@@ -1174,27 +1033,282 @@ local function buildSettings()
 	end)
 end
 
+local function buildPlot()
+	local panel=window("Plot","",440,420,Ui.Orange)
+	local head=themed(panel,"Active",rgb(209,154,93))
+	panel.frame.AnchorPoint=Vector2.new(1,.5)
+	panel.frame.Position=UDim2.new(1,-112,.5,0)
+	local summary=head:FindFirstChild("Label") :: TextLabel
+	summary.Size=at(151,58)
+	local more=btn(head,"+1 EQUIP",169,10,198,42,Ui.Red,21)
+	local price=more:FindFirstChild("Words") :: TextLabel
+	more.Activated:Connect(function()
+		local state=State.now
+		if state and Config.BasePrices[state.baseLevel+1] then Ask:FireServer("expandPlot",state.baseLevel) end
+	end)
+	local list=scroll(panel.body,0,6,404,302,0)
+	btn(panel.body,"Unequip All",3,318,161,42,Ui.Orange,19).Activated:Connect(function() Ask:FireServer("storeAll") end)
+	btn(panel.body,"Equip Best",178,316,224,46,Ui.Green,27).Activated:Connect(function() Ask:FireServer("best") end)
+	local last=""
+	panel.draw=function(state)
+		local owned=table.clone(state.items)
+		local signature={tostring(state.bonus),tostring(state.baseLevel)}
+		local total=0
+		for _,item in owned do
+			if item.slot then total+=1 end
+			table.insert(signature,`{item.id}/{item.slot}/{item.level}/{item.kind}/{item.pays}`)
+		end
+		summary.Text=`{total}/{Economy.slots(state.baseLevel)} Active`
+		local cost=Config.BasePrices[state.baseLevel+1]
+		price.Text=if cost then `+1 EQUIP [${Economy.short(cost)}]` else "MAX EQUIPPED"
+		local stamp=table.concat(signature,";")
+		if stamp==last then return end
+		last=stamp
+		local pos=list.CanvasPosition
+		clear(list)
+		table.sort(owned,function(a,b)
+			if (a.slot~=nil)~=(b.slot~=nil) then return a.slot~=nil end
+			return a.id<b.id
+		end)
+		if #owned==0 then label(list,"Hatch an egg to meet your first brainrot!",6,6,376,92,19) end
+		list.CanvasSize=at(0,#owned*100+6)
+		for i,item in owned do
+			local info=Brainrots.ById[item.kind]
+			local row=box(list,5,5+(i-1)*100,382,90,rgb(49,48,59))
+			Ui.model(item.kind,at(0,4),at(79,82),row)
+			local rate=item.pays or Economy.earns(item.kind,item.level)
+			label(row,info.name,80,8,169,34,21,Ui.Yellow)
+			label(row,`(${Economy.rate(rate*state.bonus)}/s)`,80,44,169,32,21,Ui.Yellow)
+			local manual=item.slot and not info.best
+			local equip=btn(row,if item.slot then "Unequip" else "Equip",255,if manual then 7 else 23,119,42,if item.slot then Ui.Red else Ui.Green,20)
+			equip.Activated:Connect(function() Ask:FireServer("place",item.id) end)
+			if manual then
+				btn(row,`Lv {item.level} ↑ ${Economy.short(Economy.levelPrice(item.kind,item.level))}`,255,55,119,28,Ui.Orange,14).Activated:Connect(function()
+					Ask:FireServer("level",item.slot,item.id)
+				end)
+			end
+		end
+		list.CanvasPosition=pos
+	end
+	Hud.onButton.Plot=function() toggle("Plot") end
+end
+
+local function buildEggBag()
+	local panel = window("EggBag","",450,374,Ui.Orange)
+	local head = themed(panel,"Growing Eggs",rgb(201,145,88))
+	panel.frame.AnchorPoint=Vector2.new(1,.5)
+	panel.frame.Position=UDim2.new(1,-112,.5,0)
+	btn(panel.frame,">",-49,169,43,57,Ui.Red,27).Activated:Connect(Panels.close)
+	local title = head:FindFirstChild("Label") :: TextLabel
+	title.Size = at(228,59)
+	local grow = btn(head,"Grow All",247,10,134,42,Ui.Yellow,24)
+	local body = panel.body
+	local rows = scroll(body,0,6,414,270,0)
+	local hint = label(body,"",0,283,414,36,17,Ui.Yellow)
+	local last = ""
+	local clocks = {}
+	local function update()
+		local now = Workspace:GetServerTimeNow()
+		local count = 0
+		for _,entry in clocks do
+			local left = math.max(0,math.ceil(entry.ready-now))
+			local active = left==0 and not entry.locked
+			if active then count += 1 end
+			entry.timer.Text = if left>=3600 then `{left//3600}h {(left//60)%60}m` elseif left>=60 then `{left//60}m {left%60}s` elseif left>0 then `{left}s` elseif entry.locked then "Locked" else "Ready!"
+			entry.play.BackgroundColor3 = if active then lime else Ui.Grey
+		end
+		grow.BackgroundColor3 = if count>0 then Ui.Yellow else Ui.Grey
+	end
+	grow.Activated:Connect(function()
+		for _,entry in clocks do
+			if not entry.locked and entry.ready<=Workspace:GetServerTimeNow() then
+				Panels.close()
+				Ask:FireServer("openEgg",0)
+				return
+			end
+		end
+		Hud.toast("Grow All hatches ready, unlocked eggs.","info")
+	end)
+	panel.draw = function(state)
+		hint.Text = if #state.holding>0 then `{#state.holding} in bag • 3 to hold • E inside your plot` elseif state.instantUsed<10 then `{10-state.instantUsed} instant eggs left • Grow All opens ready eggs` else "Timers run offline • Grow All opens ready eggs"
+		local parts = {}
+		for _,egg in state.shells do table.insert(parts,`{egg.id}/{egg.locked}`) end
+		local key = "eggs"..table.concat(parts,";")
+		if key==last then return end
+		last = key
+		clear(rows)
+		table.clear(clocks)
+		rows.CanvasSize = at(0,#state.shells*83+8)
+		if #state.shells==0 then label(rows,"Bring home a mystery egg to grow it!",4,90,394,60,21) end
+		for i,egg in state.shells do
+			local row = box(rows,5,5+(i-1)*83,391,74,ink)
+			local art = if egg.rarity=="Fantastic" then "goldx_egg" elseif egg.rarity=="Secret" then "silvr_egg" else ({"shell_egg","shell_star","shell_diamond"})[1+egg.id%3]
+			Ui.model(art,at(3,4),at(68,66),row)
+			label(row,egg.rarity.." Mystery Egg",68,4,201,22,16,Brainrots.RarityById[egg.rarity].color)
+			local timer = label(box(row,74,31,192,36,Ui.Ink),"",0,0,192,36,24)
+			local play = btn(row,"▶",277,16,46,44,lime,23)
+			local lock = btn(row,if egg.locked then "Unlock" else "Lock",330,16,56,44,if egg.locked then Ui.Orange else Ui.Grey,14)
+			table.insert(clocks,{ready=egg.ready,timer=timer,play=play,locked=egg.locked})
+			lock.Activated:Connect(function() Ask:FireServer("lockEgg",egg.id) end)
+			play.Activated:Connect(function()
+				if egg.locked then Hud.toast("Unlock this egg first.","info") return end
+				if egg.ready>Workspace:GetServerTimeNow() then Hud.toast("Still growing!","info") return end
+				Panels.close()
+				Ask:FireServer("openEgg",egg.id)
+			end)
+		end
+		update()
+	end
+	local goals = window("Goals","GOALS",570,368,Ui.Purple)
+	local text = Ui.fit(Ui.text("Goal","",UDim2.fromOffset(0,3),UDim2.new(1,0,0,52),26,goals.body,Ui.Yellow),26)
+	local dailyLine = Ui.fit(Ui.text("Daily","",UDim2.fromOffset(0,65),UDim2.new(1,0,0,40),22,goals.body),22)
+	local bonus = Ui.fit(Ui.text("Friends","",UDim2.fromOffset(0,110),UDim2.new(1,0,0,36),20,goals.body,Ui.Money),20)
+	Ui.button("Prizes","7-DAY PRIZES",UDim2.fromOffset(6,175),UDim2.fromOffset(248,62),Vector2.zero,Ui.Green,goals.body,23).Activated:Connect(function() Panels.show("Prizes") end)
+	Ui.button("Strength","STRENGTH",UDim2.fromOffset(272,175),UDim2.fromOffset(248,62),Vector2.zero,Ui.Orange,goals.body,23).Activated:Connect(function() Hud.onButton.Strength() end)
+	Hud.onButton.Goals = function() toggle("Goals") end
+	Hud.onButton.EggBag = function() toggle("EggBag") end
+	task.spawn(function()
+		while goals.frame.Parent do
+			task.wait(.2)
+			if open=="EggBag" then update() end
+			local state = State.now
+			if not state or open~="Goals" then continue end
+			local daily = if state.dailyDate==Days.today(Workspace:GetServerTimeNow()) then state.dailyEggs else 0
+			if state.journey==0 then text.Text = "1/3   Bring home a race egg   +$25K"
+			elseif state.journey==1 then text.Text = "2/3   Upgrade Speed   +$75K"
+			elseif state.journey==2 then text.Text = `3/3   Bring home {math.min(5,state.instantUsed)}/5 eggs   +$150K`
+			else text.Text = "All 3 starter goals complete!" end
+			dailyLine.Text = if daily<3 then `Daily • Bring home {daily}/3 eggs for a helmet` else "Daily complete! New goal tomorrow"
+			bonus.Text = `Friend boost +{math.floor(state.friendBoost*100+.5)}%  •  Strength {Economy.short(Economy.might(state.strength))}`
+		end
+	end)
+end
+
+local function buildSale()
+	local lime = Color3.fromRGB(111,228,28)
+	local dark = Color3.fromRGB(30,31,44)
+	local panel = window("SellShop","SELL BRAINROTS",920,592,lime)
+	local body = panel.body
+	Ui.box("Backdrop",UDim2.fromOffset(-10,0),UDim2.new(1,20,1,6),Vector2.zero,dark,body,9)
+	local list = grid("Stored",UDim2.fromOffset(181,8),UDim2.new(1,-184,1,-100),158,body)
+	local empty = Ui.fit(Ui.text("Empty","Unequip a brainrot in Plot to sell it here.",UDim2.fromOffset(185,120),UDim2.fromOffset(670,80),23,body),23)
+	local function action(label:string,y:number,color:Color3)
+		return Ui.button(label,label,UDim2.fromOffset(6,y),UDim2.fromOffset(158,46),Vector2.zero,color,body,20)
+	end
+	Ui.text("Sort","Sort by",UDim2.fromOffset(0,14),UDim2.fromOffset(170,30),23,body)
+	local weight = action("Weight",56,Ui.Cell)
+	local value = action("Value",113,lime)
+	local all = action("Select All",183,Ui.Green)
+	local plot = action("Unequip",260,Ui.Orange)
+	local eggs = action("Eggs",318,Ui.Blue)
+	Ui.fit(Ui.text("Help","Only stored brainrots can be sold.",UDim2.fromOffset(7,373),UDim2.fromOffset(155,56),16,body,Ui.Yellow),16)
+	local total = Ui.fit(Ui.text("Total","",UDim2.new(0,8,1,-74),UDim2.fromOffset(596,66),27,body,Ui.Money),27)
+	local sell = Ui.button("Sell","Sell",UDim2.new(1,-12,1,-12),UDim2.fromOffset(238,56),Vector2.new(1,1),Ui.Grey,body,24)
+	local selected: {[number]:boolean} = {}
+	local cards = {}
+	local byWeight, last, confirm, quote = false,"",false,0
+	local ids = {}
+	local function update()
+		quote = 0
+		table.clear(ids)
+		for _,row in cards do
+			local on = selected[row.id]
+			row.box.BackgroundColor3 = if on then Color3.fromRGB(43,107,53) else Ui.Ink
+			row.check.Visible = on==true
+			if on then
+				table.insert(ids,row.id)
+				quote += row.price
+			end
+		end
+		total.Text = `{#ids} selected    •    Total value   ${Economy.short(quote)}`
+		sell.BackgroundColor3 = if #ids==0 then Ui.Grey elseif confirm then Ui.Red else lime
+		Ui.say(sell,if confirm then "Confirm sale?" else "Sell")
+		Ui.say(all,if #ids>0 and #ids==#cards then "Clear All" else "Select All")
+	end
+	local function draw(state: State.State)
+		local items, stamp = {}, {tostring(byWeight),tostring(state.bonus)}
+		for _,item in state.items do
+			local kind = Brainrots.ById[item.kind]
+			if item.slot or kind.limited or kind.bound then continue end
+			local pay = item.pays or Economy.earns(item.kind,item.level)
+			table.insert(items,{id=item.id,kind=item.kind,pay=pay,kg=Economy.kilos({item.kind})})
+			table.insert(stamp,`{item.id}-{item.kind}-{pay}`)
+		end
+		local key = table.concat(stamp,"/")
+		if key==last then return end
+		last,confirm = key,false
+		table.clear(cards)
+		clear(list)
+		empty.Visible = #items==0
+		weight.BackgroundColor3 = if byWeight then lime else Ui.Cell
+		value.BackgroundColor3 = if byWeight then Ui.Cell else lime
+		table.sort(items,function(a,b)
+			local x,y = if byWeight then a.kg else a.pay, if byWeight then b.kg else b.pay
+			return if x==y then a.id<b.id else x>y
+		end)
+		for i,item in items do
+			local price = math.floor(item.pay*Config.SellSeconds)
+			local box = Ui.button("Card","",UDim2.new(),UDim2.fromOffset(158,194),Vector2.zero,Ui.Ink,list)
+			box.LayoutOrder = i
+			Ui.model(item.kind,UDim2.fromOffset(9,25),UDim2.fromOffset(140,100),box)
+			local function line(str:string,y:number,color:Color3)
+				return Ui.fit(Ui.text("Line",str,UDim2.fromOffset(4,y),UDim2.fromOffset(150,22),18,box,color),18)
+			end
+			line(`{Economy.short(item.kg)} kg`,3,Ui.White)
+			line(Brainrots.ById[item.kind].name,123,Ui.White)
+			line(`${Economy.rate(item.pay*state.bonus)}/s`,146,Ui.Money)
+			line(`${Economy.short(price)}`,170,Ui.Yellow)
+			local check = Ui.text("Chosen","✓",UDim2.fromOffset(120,24),UDim2.fromOffset(34,32),28,box,Ui.Money)
+			table.insert(cards,{id=item.id,box=box,price=price,check=check})
+			box.Activated:Connect(function()
+				confirm = false
+				selected[item.id] = not selected[item.id]
+				update()
+			end)
+		end
+		update()
+	end
+	panel.draw = draw
+	panel.frame:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not panel.frame.Visible then
+			table.clear(selected)
+			confirm = false
+			update()
+		end
+	end)
+	weight.Activated:Connect(function() byWeight = true if State.now then draw(State.now) end end)
+	value.Activated:Connect(function() byWeight = false if State.now then draw(State.now) end end)
+	all.Activated:Connect(function()
+		confirm = false
+		local on = #ids<#cards
+		for _,row in cards do selected[row.id] = on end
+		update()
+	end)
+	plot.Activated:Connect(function() Panels.show("Plot") end)
+	eggs.Activated:Connect(function() Panels.show("EggBag") end)
+	sell.Activated:Connect(function()
+		if #ids==0 then return end
+		if not confirm then confirm = true update() return end
+		Ask:FireServer("sell",table.clone(ids),quote)
+		confirm = false
+		table.clear(selected)
+		update()
+	end)
+end
+
 function Panels.start()
+	buildSale()
+	buildEggBag()
+	buildPlot()
 	buildIndex()
 	buildAuras()
 	buildRebirth()
-	buildTrade()
-	local speed: { Row }, strength: { Row } = {}, {}
-	for _, count in { 1, 5, 10 } do
-		table.insert(speed, { key = "speed", title = "Speed", count = count, now = function(state: State.State, level: number)
-			return math.floor(Economy.shown(Economy.speed(level, state.rebirths)) + 0.5)
-		end })
-		table.insert(strength, { key = "strength", title = "Strength", count = count, now = function(_state: State.State, level: number)
-			return Economy.might(level)
-		end })
-	end
-	table.insert(strength, { key = "backpack", title = "Backpack", count = 1, icon = "backpack", now = function(state: State.State, level: number)
-		return state.capacity + level - state.backpack
-	end })
-	buildShop("SpeedShop", "SPEED UPGRADES", "shoe", speed)
-	buildShop("StrengthShop", "STRENGTH UPGRADES", "dumbbell", strength)
+
+	buildUpgrades()
 	-- Everything for Robux
-	buildStore()
+	buildFeatured()
+	buildStore(false)
+	buildStore(true)
 	-- And everything for game money
 	buildItems()
 	buildSkins()
@@ -1206,20 +1320,20 @@ function Panels.start()
 	Hud.onButton.Shop = function()
 		toggle("Shop")
 	end
-	for _, name in { "Rebirth", "Trade", "Index" } do
+	for _, name in { "Rebirth", "Index" } do
 		Hud.onButton[name] = function()
 			toggle(name)
 		end
 	end
-	for _, button in { "Speed", "Strength" } do
-		local shop = button .. "Shop"
-		Hud.onButton[button] = function() -- to the shop, and open it
-			Ask:FireServer("go", shop)
-			Panels.show(shop)
+	for _, button in { "Speed", "Strength", "Upgrades" } do
+		Hud.onButton[button] = function()
+			Ask:FireServer("go","Upgrades")
+			Panels.show("Upgrades")
 		end
 	end
 	State.watch(function(state)
 		if open then
+			if Runner.racing and open=="Upgrades" then Panels.close() return end
 			local draw = panels[open].draw
 			if draw then
 				draw(state)
@@ -1230,9 +1344,9 @@ function Panels.start()
 	local map = Workspace:WaitForChild("Map")
 	local zones: { [string]: BasePart } = {}
 	local prompts: { [string]: ProximityPrompt } = {}
-	local shops: { [string]: string } = { SpeedShop = "Buy speed", StrengthShop = "Buy strength", ItemShop = "Item shop", SellShop = "Sell brainrots" }
+	local shops: { [string]: string } = { Upgrades = "Upgrades", ItemShop = "Item shop", SellShop = "Sell brainrots" }
 	local function panelOf(name: string): string -- you sell in MY BRAINROTS
-		return if name == "SellShop" then "Index" else name
+		return name
 	end
 	for name, words in shops do
 		local zone = map:WaitForChild(name):WaitForChild("Zone") :: BasePart
@@ -1245,18 +1359,15 @@ function Panels.start()
 		prompt.ActionText, prompt.ObjectText = words, ""
 		prompt.KeyboardKeyCode = Enum.KeyCode.E
 		prompt.HoldDuration = 0.35
-		prompt.MaxActivationDistance = 14
+		prompt.MaxActivationDistance = if name=="Upgrades" then 9 else 14
 		prompt.RequiresLineOfSight = false
 		prompt.PromptShown:Connect(function()
-			Hud.offer(prompt, if name == "SellShop" then "HOLD TO\nSELL" else "HOLD TO\nSHOP")
+			Hud.offer(prompt, if name=="Upgrades" then "HOLD TO\nUPGRADE" elseif name == "SellShop" then "HOLD TO\nSELL" else "HOLD TO\nSHOP")
 		end)
 		prompt.PromptHidden:Connect(function()
 			Hud.offer(nil)
 		end)
 		prompt.Triggered:Connect(function()
-			if name == "SellShop" then
-				openMine()
-			end
 			Panels.show(panelOf(name))
 		end)
 		prompt.Parent = spot

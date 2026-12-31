@@ -14,6 +14,7 @@ s.data.egg, s.data.races, s.data.trainer, s.data.speed, s.data.huss = 0, 2, 1, 2
 for _, name in Config.Opening do s.data.tips[name] = true end
 s.data.prizeDay = 1e9
 s.data.gift = 1
+s.data.instantUsed = 10
 s.data.auras.spark, s.data.aura = true, "spark"
 s.data.items, s.data.blocks = {}, {}
 s.data.money = 0
@@ -22,13 +23,15 @@ w.server("Bases").show(s)
 s.dirty = true
 local item = s.data.items[1]
 w.run(15)
-s.data.blocks = {}
-check("nothing is explained that they can't pay for", not has("Level up your brainrots") and not has("Get stronger") and not has("backpack"))
+while #s.data.blocks > 0 do w.ask(p, "open") w.run(1.2) end
+w.run(12)
+s.data.items, s.data.money, s.dirty = { item }, 0, true
+w.run(1)
 s.data.money = E.levelPrice("egg", 1) s.dirty = true
 w.run(9)
-check("first how to upgrade a brainrot", has("Level up your brainrots") and arrow())
+check("first how to upgrade a brainrot", has("upgrade a brainrot") and arrow())
 w.run(20)
-check("it stays until they do it", has("Level up your brainrots"))
+check("it stays until they do it", has("upgrade a brainrot"))
 item.level, s.data.money, s.dirty = 2, 0, true
 w.run(2.5)
 check("done, so it's gone and never comes back", said() == "" and s.data.tips.level == true)

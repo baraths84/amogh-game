@@ -51,8 +51,8 @@ function PlazaView.start()
 	use(fuse:WaitForChild("Zone") :: BasePart, 0, "Fuse", "Fuse", "HOLD TO\nFUSE", 13, function()
 		Panels.show("Fuse")
 	end)
-	use(egg:WaitForChild("Stand") :: BasePart, 5, "Egg", "Look inside", "HOLD TO\nLOOK", 13, function()
-		Panels.show("Eggs") -- see EggShop.luau
+	use(egg:WaitForChild("Stand") :: BasePart, 5, "Lucky Block", "Look inside", "HOLD TO\nLOOK", 13, function()
+		Panels.show("LuckyBlock")
 	end)
 	use(friend:WaitForChild("Spot") :: BasePart, 3, "Invite", "Invite", "HOLD TO\nINVITE", 11, function()
 		local ok, may = pcall(function()
@@ -68,8 +68,9 @@ function PlazaView.start()
 		Panels.show("Prizes")
 	end)
 	label(friend, "Sub1").Text = `1 Friend = +{math.floor(Config.FriendBoost * 100 + 0.5)}% Money`
-	label(egg, "Sub1").Text = `\u{E002} {Items.Products.eggs1.robux}`
-	label(egg, "Sub2").Text = `{#Eggs.List} animals inside`
+	label(egg,"Words").Text = "Lucky Block"
+	label(egg, "Sub1").Text = `\u{E002} {Items.Products.block.robux}`
+	label(egg, "Sub2").Text = "View weekly rewards"
 	local week = (map:WaitForChild("Plaza"):WaitForChild("WeekBoard") :: any):WaitForChild("Sign"):WaitForChild("Words") :: TextLabel
 
 	-- The lanes and BACK TO BASE only matter in a race

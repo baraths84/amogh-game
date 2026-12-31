@@ -11,7 +11,7 @@ local Skins = require(Shared:WaitForChild("Skins"))
 local Stock = require(Shared:WaitForChild("Stock"))
 local Themes = require(Shared:WaitForChild("Themes"))
 
-export type Item = { id: number, kind: string, level: number, slot: number?, cash: number, fused: boolean? }
+export type Item = { id: number, kind: string, level: number, slot: number?, cash: number }
 export type Week = { id: number, money: number, home: number }
 export type Save = {
 	scale: number, -- how big the money numbers were when this was saved (Config.MoneyScale)
@@ -31,14 +31,15 @@ export type Save = {
 	moreHuss: number, -- extra husses for the next race, won on the court
 	peak: number, -- the most money a second they ever made. Item shop prices follow it.
 	stock: { day: number, bought: { [string]: number } }, -- what they bought in the item shop that day
-	rebirths: number,
+	rebirths: number, baseLevel: number,
 	best: number, -- farthest run, in meters
 	races: number,
 	wins: number,
 	nextId: number,
 	items: { Item },
+	incubating: { { kind: string, ready: number, id: number, locked: boolean? } }, nextNest: number, instantUsed: number, journey: number, dailyDate: number, dailyEggs: number,
 	holding: { string }, -- won in a race, but not carried into the base yet
-	found: { [string]: boolean },
+	found: { [string]: boolean }, claimed: {[string]:boolean},
 	tips: { [string]: boolean }, -- hints already shown
 	seen: number, -- when they last played
 	receipts: { [string]: number },
@@ -64,10 +65,10 @@ local Data = {}
 
 function Data.new(): Save
 	return {
-		scale = Config.MoneyScale, money = 0, earned = 0, speed = 0, strength = 0, backpack = 0, rebirths = 0,
-		skins = { classic = true }, skin = "classic", trails = {}, trail = "", auras = {}, aura = "", gift = Config.GiftAfter, gamesPaid = { day = 0, times = 0 }, moreHuss = 0, peak = 0, stock = { day = 0, bought = {} },
-		best = 0, races = 0, wins = 0, nextId = 1, items = {}, holding = {}, found = {}, tips = {}, seen = 0, receipts = {}, robux = 0,
-		paid = { speed = 0, strength = 0 }, boosts = { juice = 0, bat = 0 }, helmets = 0,
+		scale = Config.MoneyScale, money = 0, earned = 0, speed = 0, strength = 0, backpack = 0, rebirths = 0, baseLevel = 0,
+		skins = { classic = true, stealth = true }, skin = "classic", trails = {}, trail = "", auras = {}, aura = "", gift = Config.GiftAfter, gamesPaid = { day = 0, times = 0 }, moreHuss = 0, peak = 0, stock = { day = 0, bought = {} },
+		best = 0, races = 0, wins = 0, nextId = 1, items = {}, incubating = {}, nextNest = 1, instantUsed = 0, journey = 0, dailyDate = 0, dailyEggs = 0, holding = {}, found = {}, claimed = {}, tips = {}, seen = 0, receipts = {}, robux = 0,
+		paid = { speed = 0, strength = 0 }, boosts = { juice = 0, bat = 0, luck2 = 0, luck4 = 0 }, helmets = 0,
 		trainer = 0, huss = 0, hussTrained = 0, egg = 1, prizeDay = 0, prizes = 0, games = {}, wheelDay = 0, spins = 0, blocks = {}, week = { id = 0, money = 0, home = 0 }, waiting = {},
 	}
 end
@@ -142,8 +143,13 @@ function Data.clean(raw: any): Save
 		end
 	end
 	data.rebirths = math.floor(number(raw.rebirths, 1000))
+	data.baseLevel = if raw.baseLevel == nil then math.min(#Config.BasePrices, Economy.legacyExtra(data.rebirths)) else math.floor(number(raw.baseLevel, #Config.BasePrices))
 	data.best = number(raw.best, Config.TrackMeters)
 	data.races = math.floor(number(raw.races, 1e9))
+	data.journey = math.floor(number(raw.journey,3))
+	data.dailyDate = math.floor(number(raw.dailyDate,1e8))
+	data.dailyEggs = math.floor(number(raw.dailyEggs,3))
+	data.instantUsed = math.floor(number(raw.instantUsed, 10))
 	data.wins = math.floor(number(raw.wins, 1e9))
 	data.seen = number(raw.seen, 1e12)
 	data.trainer = math.floor(number(raw.trainer, Config.Trainer.most))
@@ -151,6 +157,7 @@ function Data.clean(raw: any): Save
 	data.hussTrained = number(raw.hussTrained, 1e9)
 	data.egg = if raw.egg == 1 then 1 elseif raw.egg == nil and (data.seen == 0 or data.races == 0) then 1 else 2 -- one each, ever
 	data.found = flags(raw.found)
+	data.claimed = flags(raw.claimed)
 	data.tips = flags(raw.tips)
 	if (raw.egg == nil and data.egg == 2) or data.tips.prizes then -- they played before there was an opening
 		for _, name in Config.Opening do
@@ -167,7 +174,7 @@ function Data.clean(raw: any): Save
 	data.spins = math.floor(number(raw.spins, 1e5))
 	if type(raw.blocks) == "table" then
 		for _, id in raw.blocks do
-			if Themes.ById[id] then
+			if id == "jingle" or Themes.ById[id] then
 				table.insert(data.blocks, id)
 			end
 		end
@@ -188,7 +195,7 @@ function Data.clean(raw: any): Save
 			end
 		end
 	end
-	local slots, taken, highest = Economy.slots(data.rebirths), {}, 0
+	local slots, taken, highest = Economy.slots(data.baseLevel), {}, 0
 	if type(raw.items) == "table" then
 		for _, item in raw.items do
 			if type(item) == "table" and Brainrots.ById[item.kind] and (#data.items < Economy.room(data.rebirths) or Brainrots.ById[item.kind].limited or Brainrots.ById[item.kind].bound) then
@@ -199,14 +206,23 @@ function Data.clean(raw: any): Save
 				else
 					taken[slot] = true
 				end
-				table.insert(data.items, { id = highest, kind = item.kind, level = math.max(1, math.floor(number(item.level, 500))), slot = slot, cash = cash(item.cash), fused = if item.fused == true then true else nil })
+				table.insert(data.items, { id = highest, kind = item.kind, level = math.max(1, math.floor(number(item.level, 500))), slot = slot, cash = cash(item.cash) })
 			end
 		end
 	end
 	data.nextId = highest + 1
+	if type(raw.incubating) == "table" then
+		for _, saved in raw.incubating do
+			if type(saved) == "table" and type(saved.kind) == "string" and Brainrots.ById[saved.kind] then
+				local ready = number(saved.ready, os.time() + 18001)
+				table.insert(data.incubating, {kind = saved.kind, locked = saved.locked == true, ready = ready, id = data.nextNest})
+				data.nextNest += 1
+			end
+		end
+	end
 	if type(raw.holding) == "table" then
 		for _, kind in raw.holding do
-			if Brainrots.ById[kind] and #data.holding < 20 then
+			if Brainrots.ById[kind] then
 				table.insert(data.holding, kind)
 			end
 		end

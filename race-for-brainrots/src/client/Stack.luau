@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local Brainrots = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Brainrots"))
 local Looks = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Looks"))
 local Rig = require(script.Parent.Rig)
 
@@ -44,7 +45,8 @@ function Stack.set(stack: Stack, kinds: { string }, from: Vector3?)
 		end
 	end
 	for i = #stack.rigs + 1, count do
-		stack.rigs[i] = Rig.new(Looks.get(kinds[i]), Workspace, Looks.fit(kinds[i], stack.tall, stack.tall * 1.35))
+		local shell = if Brainrots.ById[kinds[i]].rarity == "Fantastic" then kinds[i] else Looks.eggKey(kinds[i])
+		stack.rigs[i] = Rig.new(Looks.get(shell), Workspace, Looks.fit(shell, stack.tall, stack.tall * 1.35))
 		stack.rigs[i].folder.Name = stack.name
 		stack.kinds[i] = kinds[i]
 		stack.born[i] = if from then 0 else 9

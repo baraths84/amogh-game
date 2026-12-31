@@ -15,6 +15,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
+local Looks = require(Shared:WaitForChild("Looks"))
 local Items = require(Shared:WaitForChild("Items"))
 local Storms = require(Shared:WaitForChild("Storms"))
 local Round = require(script.Parent.Round)
@@ -36,6 +37,9 @@ local arrange: () -> ()
 local Hud = {}
 Hud.gui = nil :: any
 -- How to hold something: "Hold E", or the round button for fingers
+function Hud.touch(): boolean
+	return touch
+end
 function Hud.holds(): string
 	return if touch then "Hold the button" else "Hold E"
 end
@@ -44,7 +48,7 @@ function Hud.husses(): string
 	return if touch then "Tap HUSS" else "Press Q to HUSS"
 end
 function Hud.bats(): string
-	return if touch then "Tap BAT" else "Click"
+	return if touch then "Equip Bat and tap" else "Equip Bat and press F"
 end
 Hud.onButton = {} :: { [string]: () -> () }
 
@@ -60,8 +64,7 @@ local side: Frame, go: Frame, low: Frame
 local race: Frame, clock: TextLabel, place: TextLabel
 local huss: Round.Round
 local lineUp = function() end
-local cards: Frame, weight: TextLabel, speed: TextLabel, dash: TextButton, left: TextLabel, tell: TextButton, sprint: TextButton, hold: TextButton, bat: TextButton
-local batOn = false
+local cards: Frame, weight: TextLabel, speed: TextLabel, dash: TextButton, left: TextLabel, tell: TextButton, sprint: TextButton, hold: TextButton
 local pills: Frame
 local offered: ProximityPrompt? = nil
 local danger: Frame, dangerFill: Frame
@@ -275,6 +278,7 @@ end
 
 -- Big words in the middle: 3, 2, 1, GO, BONK
 function Hud.shout(words: string, color: Color3, seconds: number)
+	if race.Visible and words ~= "GO!" and not tonumber(words) then return end
 	center.Text, center.TextColor3, center.Visible = words, color, true
 	Ui.bounce(center)
 	local mine = words .. os.clock()
@@ -358,7 +362,7 @@ function Hud.carry(kinds: { string }, room: number)
 		Ui.round(card, 12)
 		Ui.edge(card, 3).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 		if kind then
-			Ui.model(kind, UDim2.fromScale(0.04, 0.02), UDim2.fromScale(0.92, 0.92), card)
+			Ui.model(Looks.eggKey(kind), UDim2.fromScale(0.04, 0.02), UDim2.fromScale(0.92, 0.92), card)
 			Ui.text("Toss", "X", UDim2.new(1, -24, 0, -6), UDim2.fromOffset(28, 28), 20, card, Color3.fromRGB(255, 120, 110))
 			card.Activated:Connect(function()
 				Ask:FireServer("toss", i)
@@ -382,7 +386,7 @@ function Hud.clock(seconds: number, total: number)
 		clock.TextColor3 = if seconds <= 10 then Color3.fromRGB(255, 120, 110) else Ui.White
 		if seconds <= 10 and seconds > 0 and os.clock() - lastTick > 0.5 then
 			lastTick = os.clock()
-			Ui.bounce(clock)
+
 			Sounds.play("Tick")
 		end
 	end
@@ -412,21 +416,18 @@ function Hud.standings(list: { Row })
 	end
 end
 
+function Hud.toggleCarry()
+	if race.Visible then cards.Visible = not cards.Visible end
+end
 function Hud.racing(on: boolean)
+	cards.Visible = false
 	race.Visible, side.Visible, go.Visible = on, not on, not on
 	dash.Visible, tell.Visible = on and touch and Runner.husses > 0, on and not touch and Runner.husses > 0
-	bat.Visible = on and batOn
 	sprint.Visible = on or touch -- phones can also hold it in the safe zone
 	hold.Visible = false
 	purse.Visible, low.Visible = not on, not on
 	goal.Visible = not on and goal:GetAttribute("On") == true
 	center.Visible = false
-end
-
--- The bat button is only there in races where you have one
-function Hud.bat(on: boolean)
-	batOn = on
-	bat.Visible = on and race.Visible
 end
 
 -- The power-ups that work right now, each with a bar that runs out
@@ -549,6 +550,12 @@ function Hud.start()
 			local size = gui.AbsoluteSize -- the screen without the bar at the top
 			if size.Y > 0 then
 				scale.Scale = math.clamp(math.min(size.X / 1280, size.Y / 720), 0.42, 1.5)
+				if cards and weight and speed then
+					local lift = math.ceil(76 / scale.Scale)
+					cards.Position = UDim2.new(0.5, 0, 1, -lift - 8)
+					weight.Position = UDim2.new(0.5, -170, 1, -lift - 112)
+					speed.Position = UDim2.new(0.5, 10, 1, -lift - 112)
+				end
 			end
 		end
 	end
@@ -641,8 +648,8 @@ function Hud.start()
 		local x = 60 + wide(pace, 200, 27) + 12
 		more.Position = UDim2.fromOffset(x, 26)
 		x += 42 + 16
-		bell.Position, muscle.Position = UDim2.fromOffset(x, -3), UDim2.fromOffset(x + 61, 2)
-		stronger.Position = UDim2.fromOffset(x + 61 + wide(muscle, 200, 27) + 12, 26)
+		bell.Position, muscle.Position = UDim2.fromOffset(0, -55), UDim2.fromOffset(60, -51)
+		stronger.Position = UDim2.fromOffset(72 + wide(muscle, 200, 22), -27)
 		invite.Position = UDim2.fromOffset(2 + wide(friends, 300, 14) + 10, 72)
 	end
 	pace:GetPropertyChangedSignal("TextBounds"):Connect(lineUp)
@@ -653,23 +660,43 @@ function Hud.start()
 	friends:GetPropertyChangedSignal("Text"):Connect(lineUp)
 	lineUp()
 
-	-- Left: four square buttons
-	side = Ui.group("Side", UDim2.new(0, 9, 0.5, 5), UDim2.fromOffset(TILE, TILE * 4 + 9), LEFT, gui)
-	for i, one: any in { { "Shop", "basket", Color3.fromRGB(252, 172, 66) }, { "Index", "book", Color3.fromRGB(148, 44, 232) }, { "Rebirth", "rebirth", Color3.fromRGB(62, 170, 240) }, { "Trade", "trade", Color3.fromRGB(240, 92, 40) } } do
-		local new = tile(one[1], one[1], one[2], (i - 1) * (TILE + 3), one[3], side)
-		if i == 1 then
-			local badge = Ui.box("New", UDim2.fromOffset(TILE + 8, -7), UDim2.fromOffset(42, 19), Vector2.new(1, 0), Color3.fromRGB(226, 48, 48), new, 6)
-			badge.ZIndex = 3
-			Ui.text("Words", "NEW!", UDim2.new(), UDim2.fromScale(1, 1), 12, badge)
-		end
+	-- Plaza navigation
+	side = Ui.group("Side",UDim2.new(0,14,.5,0),UDim2.fromOffset(164,176),LEFT,gui)
+	local function wideButton(name:string,picture:string,y:number,color:Color3)
+		local b = Ui.button(name,name,UDim2.fromOffset(0,y),UDim2.fromOffset(158,56),Vector2.zero,color,side,26)
+		Ui.round(b,6)
+		local words = b:FindFirstChild("Words") :: TextLabel
+		words.Position,words.Size = UDim2.fromOffset(46,0),UDim2.new(1,-50,1,0)
+		Ui.fit(words,26)
+		Ui.icon(picture,UDim2.fromOffset(6,7),UDim2.fromOffset(42,42),b)
+		b.Activated:Connect(function()
+			local act = Hud.onButton[name]
+			if act then act() end
+		end)
+		return b
 	end
-
-	-- Right: the race, with a shop on each side
-	local small = 66 -- the same size for all three
-	go = Ui.group("Go", UDim2.new(1, -12, 0.5, 28), UDim2.fromOffset(small, small * 3 + 18), Vector2.new(1, 0.5), gui)
-	tile("Speed", "Speed", "shoe", 0, Color3.fromRGB(246, 154, 56), go, small)
-	tile("Race", "Join Race", "flag", small + 9, Color3.fromRGB(134, 62, 30), go, small)
-	tile("Strength", "Strength", "dumbbell", small * 2 + 18, Color3.fromRGB(246, 154, 56), go, small)
+	wideButton("Shop","basket",0,Color3.fromRGB(128,224,32))
+	wideButton("Index","book",66,Color3.fromRGB(24,196,244))
+	local slow = Ui.button("SlowMode","",UDim2.fromOffset(0,134),UDim2.fromOffset(84,36),Vector2.zero,Ui.Panel,side)
+	local knob = Ui.box("Knob",UDim2.fromOffset(4,4),UDim2.fromOffset(36,28),Vector2.zero,Ui.Green,slow,5)
+	Ui.text("Mode","Slow Mode",UDim2.fromOffset(90,0),UDim2.fromOffset(110,36),18,slow)
+	slow.Activated:Connect(function()
+		Runner.slow = not Runner.slow
+		knob.Position = UDim2.fromOffset(if Runner.slow then 44 else 4,4)
+		slow.BackgroundColor3 = if Runner.slow then Color3.fromRGB(40,130,55) else Ui.Panel
+	end)
+	local rebirth = wideButton("Rebirth","rebirth",184,Ui.Purple)
+	rebirth.Visible = false
+	State.watch(function(state)
+		rebirth.Visible = state.speedShown >= Config.RebirthSpeed
+	end)
+	local small = 58
+	go = Ui.group("Go",UDim2.new(1,-14,.5,0),UDim2.fromOffset(small,268),Vector2.new(1,.5),gui)
+	tile("EggBag","Eggs","shell_egg",0,Ui.Red,go,small)
+	tile("Plot","Plot","egg",70,Ui.Orange,go,small)
+	tile("Upgrades","Upgrade","dumbbell",140,Ui.Purple,go,small)
+	tile("Race","Race","flag",210,Ui.Blue,go,small)
+	
 	local bigger = Instance.new("UIScale")
 	bigger.Parent = go
 	Hud.onButton.Race = function()
@@ -677,6 +704,18 @@ function Hud.start()
 	end
 
 	gear()
+	-- Stack speed and wallet at bottom left.
+	purse.AnchorPoint = Vector2.new(0,1)
+	purse.Size = UDim2.fromOffset(252,62)
+	money.TextXAlignment,income.TextXAlignment = Enum.TextXAlignment.Left,Enum.TextXAlignment.Left
+	Ui.fit(money,37)
+	Ui.fit(income,18)
+	pace.TextColor3 = Color3.fromRGB(55,240,219)
+	bell.Visible,muscle.Visible,stronger.Visible = true,true,false
+	muscle.TextColor3 = Color3.fromRGB(255,183,85)
+	Ui.fit(muscle,36)
+	Ui.fit(pace,36)
+	friends.Visible,invite.Visible = false,false
 
 	-- Disasters, only while they last: a square for each with its picture and how long it lasts
 	local events: { [string]: { box: TextButton, when: TextLabel, what: TextLabel } } = {}
@@ -732,7 +771,7 @@ function Hud.start()
 		end
 		for i, one in here do -- three next to each other, the rest above them
 			local event = events[one.storm.id]
-			event.box.Visible = true
+			event.box.Visible = not race.Visible and not quiet and Hud.free()
 			event.box.Position = corner + UDim2.fromOffset((i - 1) % 3 * -86, (i - 1) // 3 * -86)
 			event.what.Visible = #here == 1
 			local left = time(one.ends - now)
@@ -754,8 +793,9 @@ function Hud.start()
 				end
 			end
 		end
+		boosts.Visible = not race.Visible and not quiet and Hud.free()
 		local lines = {}
-		for _, key in { "juice", "bat" } do
+		for _, key in { "juice", "bat", "luck2", "luck4" } do
 			local left = state.boosts[key] - (os.clock() - state.boostsAt)
 			if left > 0 then
 				table.insert(lines, `{Items.BoostNames[key]} {time(left)}`)
@@ -804,7 +844,8 @@ function Hud.start()
 	flow.Parent = cards
 	weight = Ui.text("Weight", "0 kg", UDim2.new(0.5, -170, 1, -126), UDim2.fromOffset(160, 30), 26, race)
 	speed = Ui.text("Speed", "", UDim2.new(0.5, 10, 1, -126), UDim2.fromOffset(160, 30), 26, race, Color3.fromRGB(130, 220, 255))
-	live = { plate, clock, place, danger, standings, cards, weight, speed }
+	live = {plate,clock,place,danger}
+	standings.Visible, cards.Visible, weight.Visible, speed.Visible = false,false,false,false
 	-- Q and Shift. On a phone they stay clear of Roblox's jump button in the corner.
 	-- For fingers it's a round button with a guy who runs, for a keyboard a small line that says which key
 	huss = Round.new("Dash", "HUSS", gui, true)
@@ -832,15 +873,6 @@ function Hud.start()
 		if input == thumb then
 			thumb = nil
 			Runner.sprint(false)
-		end
-	end)
-	bat = Ui.button("Bat", "BAT", UDim2.new(), UDim2.fromOffset(110, 110), Vector2.new(1, 1), Ui.Red, gui, 24)
-	Ui.round(bat, 55)
-	bat.Visible = false
-	bat.Activated:Connect(function()
-		local act = Hud.onButton.Bat
-		if act then
-			act()
 		end
 	end)
 	pills = Ui.group("Powers", UDim2.new(0.5, 0, 0, 40), UDim2.fromOffset(640, 32), TOP, race)
@@ -932,20 +964,22 @@ function Hud.start()
 			dash.Visible, tell.Visible = has and touch, has and not touch
 			left.Text = if rest > 0 then string.format("%.1f", rest) else `x{Runner.husses}`
 			Ui.say(tell, if rest > 0 then string.format("HUSS!  %.1f", rest) else `Press Q to Huss  x{Runner.husses}`)
-			sprint.BackgroundColor3 = if now < Runner.sprintUntil then Ui.Green elseif now < Runner.sprintAt then Ui.Grey else Ui.Orange
+			sprint.BackgroundColor3 = if Runner.sprinting then Ui.Green else Ui.Orange
 		end
 	end)
 	-- Where things are for fingers, and where for a keyboard
 	arrange = function()
-		low.Position = UDim2.new(0, if touch then 240 else 14, 1, 0)
-		side.Position = UDim2.new(0, 9, 0.5, if touch then -44 else 5)
-		go.Position = UDim2.new(1, -12, 0.5, if touch then -72 else 28)
-		bigger.Scale = if touch then 88 / 66 else 1
+		local margin = if touch then 210 else 14
+		low.Position = UDim2.new(0,margin,1,-32)
+		purse.Position = UDim2.new(0,margin,1,-6)
+		side.Position = UDim2.new(0,14,.5,if touch then -94 else -24)
+		go.Position = UDim2.new(1, -12, 0.5, if touch then -90 else 0)
+		bigger.Scale = if touch then 1.08 else 1
 		-- In the corner, or as near as it gets to Roblox's jump button
 		corner = if touch then UDim2.new(1, -146, 1, -226) else UDim2.new(1, -11, 1, -12)
 		boosts.Position = UDim2.new(1, if touch then -336 else -270, 0, 8)
 		standings.Position = UDim2.new(0, 18, 0, if touch then 56 else 90)
-		for _, one in { sprint, bat } do -- big and round for a thumb, or just a small reminder of the key
+		for _, one in { sprint } do -- big and round for a thumb, or just a small reminder of the key
 			one.Size = if touch then UDim2.fromOffset(110, 110) else UDim2.fromOffset(172, 36)
 			Ui.round(one, if touch then 55 else 10);
 			(one:FindFirstChild("Words") :: TextLabel).TextSize = if touch then 23 else 18
@@ -953,8 +987,6 @@ function Hud.start()
 		dash.Position = UDim2.new(1, -17, 1, -222)
 		huss.scale.Scale = 0.68
 		sprint.Position = if touch then UDim2.new(1, -224, 1, -50) else UDim2.new(1, -20, 1, -172)
-		bat.Position = if touch then UDim2.new(1, -20, 1, -350) else UDim2.new(1, -20, 1, -216)
-		Ui.say(bat, if touch then "BAT" else "[Click] BAT")
 		Ui.say(sprint, if touch then "SPRINT" else "[Shift] SPRINT")
 		sprint.Visible = race.Visible or touch
 		hold.Visible = offered ~= nil and touch

@@ -156,7 +156,7 @@ function EggShop.start()
 		Ui.fit(name, 20)
 		Ui.text("Chance", `{one.chance}%`, UDim2.fromOffset(410, 8 + i * 32), UDim2.fromOffset(84, 30), 22, list)
 	end
-	Ui.fit(Ui.text("Rule", "Each earns 10% more than your best other brainrot. They can't be traded.", UDim2.fromOffset(12, 236), UDim2.new(1, -24, 0, 28), 16, list), 16)
+	Ui.fit(Ui.text("Rule", "Each earns 10% more than your best other brainrot.", UDim2.fromOffset(12, 236), UDim2.new(1, -24, 0, 28), 16, list), 16)
 	odds.Activated:Connect(function()
 		list.Visible = not list.Visible
 	end)
@@ -216,64 +216,29 @@ function EggShop.start()
 		end
 	end
 
-	-- What came out of them
-	local won = Ui.group("Won", UDim2.new(), UDim2.fromScale(1, 1), ZERO, body)
-	won.Visible = false
-	local heading = Ui.text("Title", "YOU GOT", UDim2.fromOffset(0, 14), UDim2.new(1, 0, 0, 60), 48, won)
-	line(heading, 5)
-	shade(heading, GOLD, 90)
-	local row = Ui.group("Row", UDim2.fromScale(0.5, 0.52), UDim2.fromOffset(960, 200), MIDDLE, won)
-	local flow = Instance.new("UIListLayout")
-	flow.FillDirection, flow.HorizontalAlignment, flow.VerticalAlignment = Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center
-	flow.Padding, flow.SortOrder = UDim.new(0, 12), Enum.SortOrder.LayoutOrder
-	flow.Parent = row
-	local fine = Ui.button("Fine", "NICE!", UDim2.new(0.5, 0, 1, -18), UDim2.fromOffset(240, 62), Vector2.new(0.5, 1), Ui.Green, won, 32)
-	local function back()
-		won.Visible, shop.Visible, odds.Visible, list.Visible = false, true, true, false
-	end
-	fine.Activated:Connect(back)
-	local round = 0
-	local function show(kinds: { string })
-		if Runner.racing then
-			Hud.toast(`{#kinds} new {if #kinds == 1 then "animal is" else "animals are"} in your base!`, "good")
-			return
+	local results = Panels.window("Rewards", "YOUR REWARDS", 870, 505, Ui.Purple)
+	local grid = Panels.grid("Rewards",UDim2.new(),UDim2.new(1,0,1,-64),148,results.body)
+	local fine = Ui.button("Done","DONE",UDim2.new(0.5,0,1,-3),UDim2.fromOffset(250,48),Vector2.new(0.5,1),Ui.Green,results.body,24)
+	fine.Activated:Connect(function() Panels.close() end)
+	local function show(kinds: {string})
+		Panels.clear(grid)
+		grid.CanvasPosition = Vector2.zero
+		local amounts: {[string]:number} = {}
+		local order = {}
+		for _,kind in kinds do
+			if not amounts[kind] then table.insert(order,kind) end
+			amounts[kind] = (amounts[kind] or 0) + 1
 		end
-		round += 1
-		local mine = round
-		Panels.show("Eggs")
-		shop.Visible, odds.Visible, list.Visible, won.Visible = false, false, false, true
-		for _, old in row:GetChildren() do
-			if old:IsA("GuiObject") then
-				old:Destroy()
-			end
+		for i,kind in order do
+			local card = Panels.cell(kind,i,grid,Brainrots.ById[kind].rarity)
+			Ui.text("Quantity",`×{amounts[kind]}`,UDim2.new(1,-65,0,1),UDim2.fromOffset(62,32),23,card,Ui.Yellow)
 		end
-		local many: { [string]: number } = {}
-		for _, kind in kinds do
-			many[kind] = (many[kind] or 0) + 1
-		end
-		task.spawn(function()
-			for i, one in Eggs.List do -- the rarest comes last
-				local count = many[one.id]
-				if count then
-					task.wait(0.35)
-					if mine ~= round or not won.Visible then
-						return
-					end
-					local card = Panels.cell(one.id, i, row, one.rarity)
-					card.Size = UDim2.fromOffset(148, 184)
-					if count > 1 then
-						Ui.text("Count", `x{count}`, UDim2.new(1, -66, 0, 2), UDim2.fromOffset(62, 34), 28, card, Ui.Yellow)
-					end
-					Ui.bounce(card)
-					Sounds.play(if i >= 5 then "Win" else "Pop")
-				end
-			end
-		end)
+		Ui.say(fine,`DONE • {#kinds} OPENED`)
+		Panels.show("Rewards")
+		Sounds.play("Win")
 	end;
 	(Remotes:WaitForChild("Race") :: RemoteEvent).OnClientEvent:Connect(function(what: string, kinds: any)
-		if what == "eggs" then
-			show(kinds)
-		end
+		if what == "batchOpened" or what=="grown" then show(kinds) end
 	end)
 	local wasOpen = false
 	panel.draw = function()
@@ -284,19 +249,19 @@ function EggShop.start()
 
 	-- The egg in the safe zone, and walking away from it closes the window
 	local stand = Workspace:WaitForChild("Map"):WaitForChild("LuckyEgg"):WaitForChild("Stand") :: BasePart
-	local egg = Rig.new(Looks.get("jingleegg"), Workspace, 1.75)
-	egg.folder.Name = "JingleEgg"
+	local egg = Rig.new(Looks.get("luckyblock"), Workspace, 1.55)
+	egg.folder.Name = "LuckyBlock"
 	local place = stand.CFrame * CFrame.new(0, 2, 0) * CFrame.Angles(0, math.pi, 0)
 	Rig.pose(egg, place, {})
 	RunService.Heartbeat:Connect(function()
 		local open = Panels.opened() == "Eggs"
 		if wasOpen and not open then
-			back()
+			shop.Visible, odds.Visible, list.Visible = true, true, false
 		end
 		wasOpen = open
 		local root = Runner.body()
 		local far = if root then (root.Position - stand.Position).Magnitude else 999
-		if open and (Runner.racing or (far > 34 and not won.Visible)) then
+		if (open and Runner.racing) or (Panels.opened()=="LuckyBlock" and (Runner.racing or far > 34)) then
 			Panels.close()
 		end
 		local time = os.clock()

@@ -12,7 +12,7 @@ for _, id in B.Top do
 end
 S.earn(s, 1000000)
 s.data.holding = { "egg", "fox" }
-S.deposit(s)
+S.deposit(s, 1) S.deposit(s, 1)
 check("money and brainrots count for the week", s.data.week.money >= 1000000 and s.data.week.home == 2 and s.data.week.id == first)
 local before = s.data.week.money
 w.server("Store") s.data.money += 1e9

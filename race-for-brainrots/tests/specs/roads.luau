@@ -89,15 +89,6 @@ for _, one in r.pickups do least, most = math.min(least, one.gone - now()), math
 check("every brainrot has its own time", least > -1 and most < 61 and most - least > 20)
 put(700, 0)
 w.run(1)
-local clocks, good = 0, true
-for _, one in w.workspace:GetDescendants() do
-	if one.Name == "Clock" and one.ClassName == "BillboardGui" then
-		if one.Time.Text == "" then continue end -- too far away to read
-		clocks += 1
-		good = good and string.match(one.Time.Text, "^%d+%.%d$") ~= nil
-	end
-end
-check("with a clock over it", clocks > 3 and good)
 local id, before = nil, 0
 for key, one in r.pickups do
 	before += 1

@@ -8,21 +8,13 @@ local Config = w.shared("Config")
 local gui = p.PlayerGui.Game
 
 check("a new player gets a base", w.workspace.Bases.Base1:GetAttribute("Owner") == 7 and s.plot == 1)
-check("all 4 bases stand there, also the empty ones", #w.workspace.Bases:GetChildren() == 4 and w.workspace.Bases.Base4.Sign.SurfaceGui.Words.Text == "Empty Base")
-check("yours is marked", w.workspace.Bases.Base1.Sign:FindFirstChild("Yours") ~= nil)
-check("the base has 10 open slots from the start", w.shared("Economy").slots(0) == 10 and w.workspace.Bases.Base1.Slots:FindFirstChild("Pad10") ~= nil and not w.workspace.Bases.Base1.Slots:FindFirstChild("Pad11"))
-check("the sign has their name", w.workspace.Bases.Base1.Sign.SurfaceGui.Words.Text == "Tester7's Base")
+check("all 4 bases stand there, also the empty ones", #w.workspace.Bases:GetChildren() == 4)
 local home = w.workspace.Bases.Base1.CollectMat.Position
-check("the very first time they stand in front of the race", math.abs(root.Position.X) < 2 and root.Position.Z > 25 and root.Position.Z < 50)
 check("and look into it", w.workspace.CurrentCamera.CFrame.LookVector.Z < -0.8)
 s.data.races, s.data.tips.prizes, s.dirty = 0, nil, true
 w.run(0.4)
 local arrow = w.workspace:FindFirstChild("Arrow")
 check("an arrow shows the way to the race", arrow ~= nil)
-local side = {}
-for _, one in gui.Side:GetChildren() do if one:IsA("TextButton") then table.insert(side, one.Name) end end
-check("on the left are Shop, Index, Rebirth, and Trade", table.concat(side, ",") == "Shop,Index,Rebirth,Trade")
-
 s.data.races, s.data.tips.prizes = 1, true
 root.Position = Vector3.new(0, 3, 6)
 w.run(0.3)
@@ -63,24 +55,16 @@ check("the results are on screen", gui:FindFirstChild("Results") ~= nil)
 check("the arrow points at the COLLECT ZONE", w.workspace:FindFirstChild("Arrow") ~= nil)
 check("nothing is in the base yet", #s.data.items == 0)
 local won = #s.data.holding
-local zone = (w.shared("Plots").place(1) * CFrame.new(w.shared("Plots").CollectZone)).Position
-root.Position = Vector3.new(zone.X, 3, zone.Z)
-w.run(1.5)
-check("walking into the COLLECT ZONE puts them in the base", #s.data.items == won and #s.data.holding == 0)
-check("the arrow is gone again, or leads to the free aura", not w.workspace:FindFirstChild("Arrow") or string.find(p.PlayerGui.Game.Goal.Words.Text, "aura") ~= nil)
-local slab = w.workspace.Bases.Base1.Slots.Slot1
-check("a brainrot stands on slot 1 with its name tag", slab:FindFirstChild("Rig") ~= nil and slab:FindFirstChild("Tag") ~= nil)
-w.run(5)
-local cash = s.data.items[1].cash
-check("it earns money", cash > 0)
-check("the green pad shows the money", string.find(w.workspace.Bases.Base1.Slots.Pad1.Money.Words.Text, "%$%d") ~= nil)
-local money = s.data.money
-local pad = w.workspace.Bases.Base1.Slots.Pad1.Position
-local had = s.data.items[1].cash
-root.Position = Vector3.new(pad.X, 4, pad.Z)
+root.CFrame = w.shared("Plots").place(1) * CFrame.new(0, 3, 0)
 w.run(0.5)
-check("stepping on the pad collects it", s.data.money > money and s.data.items[1].cash < had)
-
+while #s.data.holding > 0 do w.ask(p, "placeEgg", 1, #s.data.holding) w.run(1.1) end
+check("they place the eggs in their base", #s.data.incubating == won)
+for _, egg in s.data.incubating do egg.ready = 0 end
+w.ask(p, "openEgg", 0) w.run(1.5)
+check("and all of them hatch", #s.data.items == won and #s.data.incubating == 0)
+local money = s.data.money
+w.run(6)
+check("they earn money, straight into the wallet", s.data.money > money)
 -- The second race doesn't say the same again
 root.Position = Vector3.new(0, 3, 6)
 w.run(1)

@@ -1,6 +1,5 @@
 --!strict
--- On the very first visit: a big glowing egg falls from the sky, right through the roof of your base.
--- You hatch it, and out comes a brainrot that nobody can get any other way. Lucky blocks fall the same way.
+-- The mystery egg lands on the center of the carpet. Lucky blocks stay outside.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -14,8 +13,6 @@ local Looks = require(Shared:WaitForChild("Looks"))
 local Plots = require(Shared:WaitForChild("Plots"))
 local Hud = require(script.Parent.Hud)
 local Rig = require(script.Parent.Rig)
-local RoofView = require(script.Parent.RoofView)
-local Runner = require(script.Parent.Runner)
 local Scene = require(script.Parent.Scene)
 local Sounds = require(script.Parent.Sounds)
 local State = require(script.Parent.State)
@@ -24,9 +21,7 @@ local Ui = require(script.Parent.Ui)
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Ask = Remotes:WaitForChild("Ask") :: RemoteEvent
 local player = Players.LocalPlayer
-local FALL, HIGH, ROOF = 1.5, 130, 14 -- seconds from the sky to the ground, how high that is, and the height of a roof
--- That egg takes longer: first the sky, then a tiny egg far up that gets bigger and bigger
-local LONG, FAR, BEHIND, SKY = 3.2, 420, 190, 0.7
+local FALL, HIGH = 2.35, 130
 local RAINBOW = Ui.Rainbow
 
 local EggView = {}
@@ -35,6 +30,11 @@ EggView.busy = false -- while they look at what came out
 EggView.changed = nil :: (() -> ())?
 local egg: { rig: Rig.Rig, prompt: ProximityPrompt }? = nil
 
+local openAll: TextButton? = nil
+EggView.product = nil :: string?
+function EggView.present(): boolean
+	return egg ~= nil
+end
 local function changed()
 	if EggView.changed then
 		EggView.changed()
@@ -72,32 +72,15 @@ local function burst(at: Vector3)
 	end)
 end
 
--- Only the scene on the screen, and nobody walks off. It always ends, whatever happens.
-local movie = 0
-local function watch(on: boolean)
-	movie += 1
-	Hud.movie(on)
-	Runner.still = on
-	if on then
-		local mine = movie
-		task.delay(LONG + 5, function()
-			if movie == mine then
-				watch(false)
-			end
-		end)
-	end
-end
-
--- The big egg comes through the roof and lands on the carpet. A lucky block lands in the front
--- corner of the COLLECT ZONE, on the side where they aren't standing, so they see it.
 function EggView.drop(plot: number, block: string?)
 	local base = Plots.place(plot)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local inside = not block and RoofView.has(plot)
 	local side = if root and base:PointToObjectSpace(root.Position).X > 4 then -1 else 1
-	local spot = base * (if inside then CFrame.new(RoofView.Hole + Vector3.new(0, Plots.FloorTop + 0.16, 0)) else CFrame.new(side * 6, 0.3, Plots.CollectZone.Z + 2))
-	local rig = Rig.new(Looks.get(if block then "block_" .. block else "firstegg"), Workspace, if block then 1.3 else 1.45)
+	local spot = base * (if block then CFrame.new(side * 6, 0.3, Plots.CollectZone.Z + 2) else CFrame.new(0, Plots.FloorTop + 0.16, 0))
+	EggView.product = if block == "jingle" then "Jingle Egg" elseif block then "Lucky Block" else nil
+	local look = if block == "jingle" then "jingleegg" elseif block then "block_" .. block else "firstegg"
+	local rig = Rig.new(Looks.get(look), Workspace, if block then 1.3 else 1.45)
 	rig.folder.Name = if block then "LuckyBlock" else "BigEgg"
 	if not block then
 		local light = Instance.new("PointLight")
@@ -106,10 +89,10 @@ function EggView.drop(plot: number, block: string?)
 	end
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "Hatch"
-	prompt.ActionText, prompt.ObjectText = if block then "Open" else "Hatch", if block then "Lucky Block" else "Mystery Egg"
+	prompt.ActionText, prompt.ObjectText = if block then "Open" else "Hatch", EggView.product or "Mystery Egg"
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.HoldDuration = 0.8
-	prompt.MaxActivationDistance = if inside then 18 else 14
+	prompt.MaxActivationDistance = if block then 14 else 18
 	prompt.RequiresLineOfSight = false
 	prompt.Enabled = false
 	prompt.Parent = rig.spot
@@ -128,71 +111,43 @@ function EggView.drop(plot: number, block: string?)
 	prompt.PromptButtonHoldEnded:Connect(function()
 		holding = false
 	end)
-	prompt.Triggered:Connect(function()
-		if not asked then
-			asked = true
-			Ask:FireServer(if block then "open" else "hatch")
-			task.delay(3, function()
-				asked = false -- the message may have been lost
-			end)
-		end
-	end)
-	local fall, high = if inside then LONG else FALL, if inside then FAR else HIGH
-	local wait = if inside then SKY else 0 -- seconds of just looking up
-	-- How high it is, and how far behind the base: it comes in from far away
-	local function where(time: number): (number, number)
-		local share = math.clamp((time - wait) / fall, 0, 1)
-		local up = high * (1 - share * share)
-		return up, if inside then BEHIND * (up / high) ^ 1.3 else 0
+	local function request(all: boolean)
+		if egg ~= mine or asked or not prompt.Enabled then return end
+		local n = if State.now then #State.now.blocks else 0
+		if all and n < 2 then return end
+		asked = true
+		Ask:FireServer(if block then "open" else "hatch",all,n)
+		task.delay(3,function() asked = false end)
 	end
-	if not inside then
-		Sounds.play("Whoosh", 1, 0.6)
+	prompt.Triggered:Connect(function() request(false) end)
+	if block then
+		local button = Ui.button("OpenAll","OPEN ALL",UDim2.new(0.5,0,0.68,0),UDim2.fromOffset(244,54),Vector2.new(0.5,0.5),Ui.Orange,Hud.gui,24)
+		button.Visible = false
+		button.Activated:Connect(function() request(true) end)
+		openAll = button
 	end
+	Sounds.play("Whoosh", 1, 0.6)
 	local cracked = 0
-	local time, landed, crashed, whistled = 0, false, false, false
-	if inside then -- from outside: up at the sky, down with the egg, and after the crash into the base
-		watch(true)
-		local out, eye = Vector3.new(-18 * select(2, Plots.court(plot)), 27, -66), Vector3.new(0, 6.5, -25)
-		local hole, floor = RoofView.Hole + Vector3.new(0, 13.5, 0), RoofView.Hole + Vector3.new(0, 4.5, 0)
-		local crash = wait + fall * math.sqrt(1 - ROOF / high)
-		Scene.play(function(now)
-			if egg ~= mine or now > crash + 2.6 then
-				if egg == mine then
-					watch(false)
-				end
-				return nil
-			end
-			local since = now - crash
-			if since < 0 then
-				local up, back = where(now)
-				return base * CFrame.lookAt(out, RoofView.Hole + Vector3.new(0, math.max(up, 13.5), back))
-			end
-			local shake = math.max(0, 1 - since / 0.6) * 0.3 -- a soft one
-			local share = math.clamp((since - 0.7) / 0.8, 0, 1)
-			share = share * share * (3 - 2 * share)
-			return base * CFrame.lookAt(out:Lerp(eye, share) + Vector3.new(math.sin(now * 47) * shake, math.sin(now * 39) * shake, 0), hole:Lerp(floor, share))
-		end)
-	end
+	local time, landed = 0, false
+	local duration = if block then 1.5 else FALL
+	local lead = if block then 0 else 0.48
+	local focus = spot.Position + Vector3.new(0, HIGH + rig.height * 0.43, 0)
 	local loop: RBXScriptConnection
 	loop = RunService.PreRender:Connect(function(dt)
 		if egg ~= mine then
 			loop:Disconnect()
 			return
 		end
+		if block and openAll then
+			local state = State.now
+			local n = if state then #state.blocks else 0
+			local body = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			openAll.Visible = not asked and n > 1 and prompt.Enabled and Hud.free() and body ~= nil and body:IsA("BasePart") and (body.Position - spot.Position).Magnitude < 15
+			if openAll.Visible then Ui.say(openAll,`OPEN ALL ({n})`) end
+		end
 		time += dt
-		if inside and Runner.still and player:GetAttribute("Racing") then
-			watch(false)
-		end
-		local height, back = where(time)
-		if inside and not whistled and time > wait + fall * 0.45 then
-			whistled = true
-			Sounds.play("Whoosh", 1, 0.6)
-		end
-		if inside and not crashed and height < ROOF then
-			crashed = true
-			RoofView.smash(plot)
-			Sounds.play("Bonk", 1, 0.6)
-		end
+		local share = math.clamp((time - lead) / duration, 0, 1)
+		local height = HIGH * (1 - share * share)
 		if height <= 0 and not landed then
 			landed = true
 			Sounds.play("Land")
@@ -200,26 +155,51 @@ function EggView.drop(plot: number, block: string?)
 			EggView.where = spot.Position
 			changed()
 		end
-		local since = time - wait - fall
+		local since = time - lead - duration
 		if landed and since < 0.7 then
 			height = math.abs(math.sin(since / 0.7 * math.pi * 2)) * 3 * (1 - since / 0.7) -- two little hops
 		end
+		focus = spot.Position + Vector3.new(0, height + rig.height * 0.43, 0)
 		local shake = if holding then math.sin(time * 42) * 0.13 elseif landed then math.max(0, math.sin(time * 2.2)) ^ 6 * math.sin(time * 26) * 0.12 else 0
 		cracked = math.clamp(cracked + (if holding then dt / 0.7 else -dt * 2), 0, 1)
 		local flap = if landed then math.sin(time * 3) * 0.16 + (if holding then math.sin(time * 30) * 0.2 else 0) else 0.7
-		Rig.pose(rig, spot * CFrame.new(0, height, back) * CFrame.Angles(if landed then 0 else time * 1.5, 0, shake), {
+		Rig.pose(rig, spot * CFrame.new(0, height, 0) * CFrame.Angles(if landed then 0 else time * 1.5, 0, shake), {
 			armL = CFrame.Angles(0, 0, -flap), armR = CFrame.Angles(0, 0, flap),
 			crack = CFrame.new(0, 0, (1 - cracked) * 0.9), -- pushed out while they hatch it
-			comet = if landed then CFrame.new(0, -400, 0) else CFrame.new(0, math.sin(time * 30) * 0.4, back * 0.004),
+			comet = if landed then CFrame.new(0, -400, 0) else CFrame.new(0, math.sin(time * 30) * 0.4, 0),
 		})
 	end)
+	do
+		-- Use the very same position as the rig, including both little bounces.
+		local camera = Workspace.CurrentCamera
+		local previous = if camera then camera.CFrame else spot
+		local view = if camera then camera.ViewportSize else Vector2.new(16, 9)
+		local distance = math.clamp(0.75 * view.Y / math.max(1, view.X), 1, 1.8)
+		Scene.play(function(elapsed)
+			if egg ~= mine or player.Character ~= character then
+				return nil
+			end
+			local progress = math.clamp((time - lead) / duration, 0, 1)
+			local glide = progress * progress * (3 - 2 * progress)
+			local offset = Vector3.new(12, -10, -33):Lerp(Vector3.new(6, 4, -19), glide)
+			local eye = focus + base:VectorToWorldSpace(offset * distance)
+			local target = CFrame.lookAt(eye, focus)
+			local finish = (time - lead - duration - 0.75) / 0.55
+			if finish >= 1 or elapsed > lead + duration + 2 then
+				return nil
+			end
+			local t = math.max(0, finish)
+			return target:Lerp(previous, t * t * (3 - 2 * t))
+		end)
+	end
 end
 
 function EggView.clear()
+	if openAll then openAll:Destroy() openAll = nil end
+	EggView.product = nil
 	local old = egg
 	if old then
 		egg = nil
-		watch(false)
 		EggView.where = nil
 		Hud.offer(nil)
 		Rig.remove(old.rig)
@@ -227,7 +207,7 @@ function EggView.clear()
 end
 
 -- The server says it has hatched
-local function hatched(kindId: string)
+local function hatched(kindId: string, pays: number?)
 	local at = if egg then egg.rig.spot.Position else nil
 	EggView.busy = true
 	EggView.clear()
@@ -244,7 +224,7 @@ local function hatched(kindId: string)
 	rig.folder.Name = "Hatched"
 	Hud.caption({
 		{ words = if kind.limited then "LIMITED!" else string.upper(kind.rarity) .. "!", color = Ui.White, rainbow = true },
-		{ words = kind.name, color = Ui.White }, { words = `${Economy.rate(kind.income)}/s`, color = Ui.Money },
+		{ words = kind.name, color = Ui.White }, { words = `${Economy.rate(pays or kind.income)}/s`, color = Ui.Money },
 	})
 	-- From the front, beside the player, so that they aren't in the way
 	local character = player.Character
@@ -277,9 +257,13 @@ local function hatched(kindId: string)
 end
 
 function EggView.start()
-	(Remotes:WaitForChild("Race") :: RemoteEvent).OnClientEvent:Connect(function(what: string, kind: any)
+	(Remotes:WaitForChild("Race") :: RemoteEvent).OnClientEvent:Connect(function(what: string, kind: any, pays: number?)
 		if what == "hatched" then
-			hatched(kind)
+			hatched(kind,pays)
+		elseif what == "batchOpened" then
+			if egg then burst(egg.rig.spot.Position+Vector3.new(0,3,0)) end
+			EggView.clear()
+			changed()
 		end
 	end)
 end

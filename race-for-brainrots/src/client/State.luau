@@ -1,10 +1,10 @@
 --!strict
 -- The last thing the server said about this player. Read it, never change it.
-export type Item = { id: number, kind: string, level: number, slot: number?, pays: number?, fused: boolean? }
+export type Item = { id: number, kind: string, level: number, slot: number?, pays: number? }
 export type State = {
-	money: number, speed: number, strength: number, backpack: number, rebirths: number,
-	best: number, races: number, wins: number, items: { Item }, holding: { string }, found: { [string]: boolean },
-	tips: { [string]: boolean }, speedShown: number, runSpeed: number, capacity: number, income: number, bonus: number,
+	money: number, speed: number, strength: number, backpack: number, rebirths: number, baseLevel: number,
+	best: number, races: number, wins: number, items: { Item }, pendingEggs: number, claimed:{[string]:boolean}, shells: {{id:number, ready:number, locked:boolean?, rarity:string}}, journey:number, instantUsed:number, dailyDate:number, dailyEggs:number, holding: { string }, found: { [string]: boolean },
+	tips: { [string]: boolean }, speedFactor: number, speedShown: number, runSpeed: number, capacity: number, income: number, bonus: number,
 	trainer: number, huss: number, egg: number, prizeDay: number, prizes: number, games: { [string]: number },
 	wheelDay: number, spins: number, blocks: { string }, maySpin: boolean,
 	passes: { [string]: boolean }, plot: number, friendBoost: number,

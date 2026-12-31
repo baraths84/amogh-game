@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Days = require(Shared:WaitForChild("Days"))
 local Spins = require(Shared:WaitForChild("Spins"))
+local Eggs = require(Shared:WaitForChild("Eggs"))
 local Themes = require(Shared:WaitForChild("Themes"))
 local Bases = require(script.Parent.Bases)
 local Prizes = require(script.Parent.Prizes)
@@ -67,22 +68,39 @@ function Wheel.spin(session: Sessions.Session): boolean
 	return true
 end
 
--- Opens the oldest lucky block they have, with the chances of the week it was bought in
-function Wheel.open(session: Sessions.Session)
-	local id = session.data.blocks[1]
-	local theme = Themes.ById[id]
-	if session.race or not theme then
-		return
+-- The server owns the queue. A bulk request never consumes new receipts
+-- that came in after the player saw the button.
+function Wheel.open(session: Sessions.Session, all: any, expected: any)
+	local queue = session.data.blocks
+	if session.race or #queue == 0 then return end
+	local count = 1
+	if all == true then
+		if type(expected) ~= "number" or expected % 1 ~= 0 or expected < 2 or expected > #queue then return end
+		count = expected
 	end
-	table.remove(session.data.blocks, 1)
-	local kind = Themes.kind(theme, Themes.open(theme, random:NextNumber()))
-	Sessions.give(session, kind)
-	Bases.show(session)
+	local results: {string} = {}
+	for i = 1,count do
+		local id = queue[i]
+		if id == "jingle" then
+			table.insert(results, Eggs.open(random:NextNumber()))
+		else
+			local theme = Themes.ById[id]
+			if not theme then return end
+			table.insert(results, Themes.kind(theme, Themes.open(theme, random:NextNumber())))
+		end
+	end
+	local rest = {}
+	for i = count+1,#queue do table.insert(rest,queue[i]) end
+	session.data.blocks = rest
+	for _, kind in results do Sessions.give(session,kind) end
 	session.dirty = true
-	Remotes.Race:FireClient(session.player, "hatched", kind)
-	if Wheel.save then
-		task.spawn(Wheel.save, session)
+	Bases.show(session)
+	if #results == 1 then
+		Remotes.Race:FireClient(session.player,"hatched",results[1],Sessions.earns(session,results[1],1))
+	else
+		Remotes.Race:FireClient(session.player,"batchOpened",results)
 	end
+	if Wheel.save then task.spawn(Wheel.save,session) end
 end
 
 function Wheel.left(player: Player)

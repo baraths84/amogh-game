@@ -49,6 +49,15 @@ end
 
 -- Hands over a boost or helmets from the shop
 function Sessions.boost(session: Session, item: any)
+	if item.luck then
+		local boosts = session.data.boosts
+		if item.luck == 4 then
+			boosts.luck4 += boosts.luck2 + item.duration
+			boosts.luck2 = 0
+		else
+			boosts.luck2 += item.duration
+		end
+	end
 	for _, key in item.boosts or {} do
 		session.data.boosts[key] += Items.BoostSeconds
 	end
@@ -60,8 +69,9 @@ end
 -- Boosts run out while they play
 function Sessions.tick(session: Session, seconds: number)
 	local boosts = session.data.boosts
+	local paused = boosts.luck4 > 0
 	for key, left in boosts do
-		if left > 0 then
+		if left > 0 and not (paused and key == "luck2") then
 			boosts[key] = math.max(0, left - seconds)
 			if boosts[key] == 0 then
 				session.dirty = true
@@ -147,7 +157,7 @@ function Sessions.climb(session: Session)
 		return a > b
 	end)
 	local total = 0
-	for i = 1, math.min(#all, Economy.slots(data.rebirths)) do
+	for i = 1, math.min(#all, Economy.slots(data.baseLevel)) do
 		total += all[i]
 	end
 	local now = total * Sessions.bonus(session, true)
@@ -211,7 +221,7 @@ Sessions.bySlot = bySlot
 
 function Sessions.freeSlot(session: Session): number?
 	local used = bySlot(session)
-	for slot = 1, Economy.slots(session.data.rebirths) do
+	for slot = 1, Economy.slots(session.data.baseLevel) do
 		if not used[slot] then
 			return slot
 		end
@@ -299,18 +309,41 @@ function Sessions.take(session: Session, id: number): Data.Item?
 	return item
 end
 
--- Puts what they won into their base
-function Sessions.deposit(session: Session): number
-	local holding = session.data.holding
-	session.data.holding = {}
+-- Common, Uncommon, Legendary, Brainrot God, Secret, Fantastic
+local hatchSeconds = Config.HatchSeconds
+-- Eggs live outside the inventory until the deadline, so they cannot earn or trade.
+function Sessions.deposit(session: Session, index: number): number
+	local holding = {table.remove(session.data.holding,index)}
+	local now = workspace:GetServerTimeNow()
+	local timed = 0
 	for _, kind in holding do
-		Sessions.give(session, kind)
+		local order = Brainrots.RarityById[Brainrots.ById[kind].rarity].order
+		local data = session.data
+		local delaySeconds = hatchSeconds[order]
+		if data.instantUsed < 10 then
+			data.instantUsed += 1
+			delaySeconds = 0
+		else
+			timed += 1
+		end
+		table.insert(data.incubating, { kind = kind, id = data.nextNest, ready = now + delaySeconds })
+		data.nextNest += 1
 	end
 	if #holding > 0 then
 		Sessions.week(session).home += #holding
+		local data = session.data
+		local today = os.time() // 86400
+		if today > data.dailyDate then data.dailyDate, data.dailyEggs = today, 0 end
+		if data.dailyEggs < 3 then
+			data.dailyEggs = math.min(3,data.dailyEggs+#holding)
+			if data.dailyEggs == 3 then
+				data.helmets += 1
+				Sessions.note(session.player,"Daily goal complete! +1 helmet","good")
+			end
+		end
 		session.dirty = true
 	end
-	return #holding
+	return timed
 end
 
 -- Tells a player's own screen how things stand
@@ -319,14 +352,19 @@ function Sessions.push(session: Session)
 	local data = session.data
 	local items = {}
 	for _, item in data.items do
-		table.insert(items, { id = item.id, kind = item.kind, level = item.level, slot = item.slot, fused = item.fused, pays = if Brainrots.ById[item.kind].best then Sessions.earns(session, item.kind, item.level) else nil })
+		table.insert(items, { id = item.id, kind = item.kind, level = item.level, slot = item.slot, pays = if Brainrots.ById[item.kind].best then Sessions.earns(session, item.kind, item.level) else nil })
+	end
+	local shells = {}
+	for _, egg in data.incubating do
+		table.insert(shells, {id=egg.id, ready=egg.ready, locked=egg.locked, rarity=Brainrots.ById[egg.kind].rarity})
 	end
 	Remotes.State:FireClient(session.player, {
+		shells=shells, claimed=data.claimed, journey=data.journey, instantUsed=data.instantUsed, dailyDate=data.dailyDate, dailyEggs=data.dailyEggs,
 		money = data.money, speed = data.speed, strength = data.strength, backpack = data.backpack,
 		skins = data.skins, skin = data.skin, trails = data.trails, trail = data.trail, auras = data.auras, aura = data.aura, gift = data.gift, gamesPaid = data.gamesPaid, peak = data.peak, stock = data.stock,
-		rebirths = data.rebirths, best = data.best, races = data.races, wins = data.wins,
-		items = items, holding = data.holding, found = data.found, tips = data.tips,
-		speedShown = Economy.shown(Sessions.speed(session)), runSpeed = Sessions.running(session), capacity = Sessions.capacity(session),
+		rebirths = data.rebirths, baseLevel = data.baseLevel, best = data.best, races = data.races, wins = data.wins,
+		items = items, pendingEggs = #data.incubating, holding = data.holding, found = data.found, tips = data.tips,
+		speedFactor = Sessions.speed(session)/Economy.speed(data.speed,data.rebirths), speedShown = Economy.shown(Sessions.speed(session)), runSpeed = Sessions.running(session), capacity = Sessions.capacity(session),
 		income = Sessions.income(session), bonus = Sessions.bonus(session), passes = session.passes, friendBoost = session.friendBoost, plot = session.plot,
 		boosts = data.boosts, helmets = data.helmets, trainer = data.trainer, huss = data.huss, egg = data.egg, prizeDay = data.prizeDay, prizes = data.prizes, games = data.games,
 		wheelDay = data.wheelDay, spins = data.spins, blocks = data.blocks, maySpin = session.maySpin == true,

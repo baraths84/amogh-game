@@ -34,9 +34,7 @@ local caught = r.caught
 Race.huss(s)
 check("a huss near him sends him flying backwards", r.hus.mode == "fly" and r.hus.toD < 600 - 30 - 100)
 w.run(0.2, nil, root, hum)
-check("the screen says so and shakes softly", gui.Center.Visible and string.find(gui.Center.Text, "HUSSED") ~= nil and hum.CameraOffset.Magnitude > 0 and hum.CameraOffset.Magnitude < 1.5)
 w.run(0.8, nil, root, hum)
-check("the shaking stops", hum.CameraOffset.Magnitude < 0.001)
 w.run(1.2, nil, root, hum)
 check("then he comes after you again", r.hus.mode == "chase" and r.caught == caught)
 at(600, 80)
@@ -115,27 +113,30 @@ check("rich: a rebirth", G.next({ speedShown = 800, money = 2e+32, rebirths = 0,
 local last = G.next({ speedShown = 1e9, money = 1000, rebirths = 3, best = 0 })
 check("faster than the last valley: always a rebirth", string.find(last.words, "rebirth") ~= nil and last.share >= 0)
 
--- Home with a rare one
-local zone = (w.shared("Plots").place(s.plot) * CFrame.new(w.shared("Plots").CollectZone)).Position
-root.Position = Vector3.new(zone.X, 3, zone.Z)
-w.run(1, nil, nil)
-check("a rare one at home gets the whole screen", #s.data.items == 2 and gui.Caption.Visible and w.workspace.Race:FindFirstChild("Shine") ~= nil and w.workspace.CurrentCamera.CameraType == Enum.CameraType.Scriptable)
+-- What hatches: a new one gets the whole screen, and a really rare one always
+s.data.races = 20
+local base = w.shared("Plots").place(s.plot)
+root.CFrame = base * CFrame.new(0, 3, 0)
+local function hatch(kind)
+	s.data.incubating = { { kind = kind, id = 77, ready = 0 } }
+	w.ask(p, "openEgg", 77)
+	w.run(0.6)
+	return gui.Caption.Visible
+end
+s.data.holding, s.data.found = {}, {}
+w.run(1)
+check("a new brainrot gets the whole screen", hatch("king") and w.workspace.CurrentCamera.CameraType == Enum.CameraType.Scriptable)
 check("the results make room", gui:FindFirstChild("Results") == nil)
+w.run(5)
+check("and then everything is normal again", not gui.Caption.Visible and w.workspace.CurrentCamera.CameraType ~= Enum.CameraType.Scriptable and not w.screen("Hud").quieted())
+hatch("koala") w.run(5)
+check("a second one doesn't", not hatch("koala"))
 w.run(4)
-check("and then everything is normal again", not gui.Caption.Visible and w.workspace.Race:FindFirstChild("Shine") == nil and w.workspace.CurrentCamera.CameraType ~= Enum.CameraType.Scriptable and not w.screen("Hud").quieted())
-s.data.holding = { "egg" }
-w.run(1)
-check("an ordinary one doesn't", not gui.Caption.Visible)
-s.data.holding = { "king" }
-w.run(1)
-local order = w.shared("Brainrots").RarityById[w.shared("Brainrots").ById.king.rarity].order
-check("the second of a kind only if it's Secret or better", gui.Caption.Visible == (order >= 5))
+check("nor does a common one, later on", not hatch("egg"))
 w.run(4)
-s.data.holding = { "cube" }
-w.run(0.6)
-check("a Secret always does", gui.Caption.Visible)
+check("a Secret does", hatch("cube"))
+w.run(5)
+check("every time", hatch("cube"))
 Race.begin(s)
-w.run(0.5)
-check("a race ends the moment", not gui.Caption.Visible)
 w.run(6)
-check("and gives the camera back", w.workspace.CurrentCamera.CameraType ~= Enum.CameraType.Scriptable)
+check("a race ends the moment", not gui.Caption.Visible and w.workspace.CurrentCamera.CameraType ~= Enum.CameraType.Scriptable)

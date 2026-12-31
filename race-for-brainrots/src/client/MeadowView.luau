@@ -23,7 +23,7 @@ function MeadowView.start()
 	folder.Name = "Meadow"
 	folder.Parent = Workspace
 	local rigs: { { rig: Rig.Rig, kind: string, at: CFrame } } = {}
-	local shown = -1
+	local shown,used = -1,-1
 
 	local function clear()
 		for _, one in rigs do
@@ -43,7 +43,8 @@ function MeadowView.start()
 			end
 			return
 		end
-		if shown ~= state.races then
+		if shown ~= state.races or used ~= state.instantUsed then
+			used = state.instantUsed
 			clear()
 			shown = state.races
 		end
@@ -51,14 +52,15 @@ function MeadowView.start()
 			local spot = Meadow.list(player.UserId, state.races)[#rigs + 1]
 			local kind = Brainrots.ById[spot.kind]
 			local order = Brainrots.RarityById[kind.rarity].order
-			local rig = Rig.new(Looks.get(spot.kind), folder, Looks.fit(spot.kind, 6.6 + order * 0.9, 11))
+			local shell = Looks.eggKey(spot.kind)
+			local rig = Rig.new(Looks.get(shell), folder, Looks.fit(shell, 6.6 + order * 0.9, 11))
 			Rig.ground(rig, CFrame.new(spot.x, 0.12, -spot.d), rig.height * 0.8)
-			Displays.tag(spot.kind, kind.income * state.bonus, rig.height, rig.spot).MaxDistance = 230
+			Displays.trackTag(rig,kind.rarity,0)
 			table.insert(rigs, { rig = rig, kind = spot.kind, at = CFrame.new(spot.x, 0, -spot.d) })
 		end
 		local time = os.clock()
 		for i, one in rigs do
-			Rig.pose(one.rig, one.at * CFrame.Angles(0, math.pi + math.sin(time + i) * 0.5, 0), Acts.pose(one.rig, one.kind, time + i * 1.7))
+			Rig.pose(one.rig, one.at * CFrame.Angles(0, math.pi + math.sin(time + i) * 0.5, 0), Rig.idle(time + i * 1.7))
 		end
 	end)
 end

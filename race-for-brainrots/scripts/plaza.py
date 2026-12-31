@@ -354,9 +354,6 @@ def floor():
     for i in range(SIDE * 2 // size):
         for k in range(BACK // size):
             out.append(part("Tile", (-SIDE + size / 2 + i * size, -1, (k + 0.5) * size), (size, 2, size), (ICE, WHITE)[(i + k) % 2], solid=True, shadow=False))
-    for x in PLOTS:  # a black board beside each court
-        s = -1 if x > 0 else 1
-        out += [bit(x + s * 25, 6, 67, 8, 6, 0.8, "16161E", solid=True, name="Black"), bit(x + s * 22.6, 1.6, 67, 0.9, 3.2, 0.8, "16161E", name="Black"), bit(x + s * 27.4, 1.6, 67, 0.9, 3.2, 0.8, "16161E", name="Black")]
     for i in range(7):  # gold arrows to the way out
         z = 60 - i * 6
         out.append(part("Chevron", (0, 0.1, z), (1.5, 0.2, 3), "FFC928", shadow=False))

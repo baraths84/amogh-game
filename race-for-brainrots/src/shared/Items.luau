@@ -11,6 +11,8 @@ return {
 		vip = { id = 2135123981, name = "V.I.P", about = "Hide in the V.I.P rooms", robux = 149, badge = "V.I.P", icon = "crown", color = Color3.fromRGB(206, 142, 22) },
 	},
 	Products = {
+		luck2 = {id=0, disabled=true, name="2x Luck", about="15 minutes of race luck", robux=119, icon="shell_star", luck=2, duration=900},
+		luck4 = {id=0, disabled=true, name="4x Luck", about="Adds 15 min to your luck timer", robux=179, icon="shell_diamond", luck=4, duration=900},
 		-- Only this many exist, in all servers together (see src/server/Limited.luau)
 		limited = { id = 3756446458, name = "Cristallino Supremo", about = "Only 10 ever! $300M/s", robux = 199, kind = "supremo", stock = 10, badge = "1/10", icon = "supremo", color = Color3.fromRGB(150, 50, 200) },
 		-- A paid random item: only sold to players Roblox allows it for, with the odds next to the wheel
@@ -33,7 +35,7 @@ return {
 	},
 	-- Boosts only count down while you're in the game. Buying one again adds more time.
 	BoostSeconds = 600,
-	BoostNames = { juice = "Huss Juice", bat = "Golden Bat" } :: { [string]: string },
+	BoostNames = { luck2="2x Luck", luck4="4x Luck", juice = "Huss Juice", bat = "Golden Bat" } :: { [string]: string },
 	JuiceTimes = 1.5,
 	BatTimes = 2,
 	SpeedTimes = 1.15,

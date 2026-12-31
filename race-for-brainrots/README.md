@@ -1,4 +1,4 @@
-# Huss Valley for Brainrots
+# Huss Valley for Eggs
 
 A Roblox game. See [GUIDE.md](GUIDE.md) for what every part does and how to publish it.
 

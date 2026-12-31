@@ -27,6 +27,7 @@ Skins.List = {
 	{ id = "husatron", name = "Husatron", bonus = 4, price = 2e17, needs = 2600, wall = rgb(140, 88, 48), floor = rgb(214, 168, 112), trim = rgb(170, 112, 64), carpet = rgb(86, 50, 28), sign = rgb(112, 66, 34), glass = rgb(255, 226, 170), wallMade = "Wood", trimMade = "WoodPlanks", floorMade = "WoodPlanks" },
 	{ id = "rainbow", name = "Rainbow", bonus = 1, price = 0, limited = true, wall = rgb(255, 255, 255), floor = rgb(255, 250, 236), trim = rgb(255, 255, 255), carpet = rgb(160, 84, 236), sign = rgb(255, 92, 130), glass = rgb(220, 240, 255), wallMade = "SmoothPlastic", trimMade = "SmoothPlastic", floorMade = "SmoothPlastic" },
 	{ id = "party", name = "Party", bonus = 2, price = 0, limited = true, wall = rgb(104, 196, 255), floor = rgb(255, 250, 240), trim = rgb(255, 255, 255), carpet = rgb(255, 92, 158), sign = rgb(140, 84, 236), glass = rgb(255, 240, 180), wallMade = "Plastic", trimMade = "SmoothPlastic", floorMade = "SmoothPlastic" },
+	{ id="stealth", name="Stealth", bonus=1, price=0, wall=rgb(30,38,51), floor=rgb(49,58,66), trim=rgb(90,245,166), carpet=rgb(55,200,142), sign=rgb(20,29,38), glass=rgb(78,95,105), wallMade="Metal",trimMade="Metal",floorMade="Plastic" },
 } :: { Skin }
 Skins.ById = {} :: { [string]: Skin }
 for _, skin in Skins.List do
@@ -292,7 +293,7 @@ function Skins.decor(id: string, floors: number): { Piece }
 			place = CFrame.new(x, y, z) * CFrame.Angles(math.rad(rules.tx or 0), math.rad(rules.ty or 0), math.rad(rules.tz or 0)),
 		})
 	end
-	DECOR[id](put, Plots.FloorTop + floors * Plots.FloorHeight + 0.2)
+	DECOR[if id=="stealth" then "classic" else id](put, Plots.FloorTop + floors * Plots.FloorHeight + 0.2)
 	return out
 end
 
