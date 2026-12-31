@@ -120,7 +120,7 @@ end
 -- The whole view gives a little, and calms down again
 local shakeFrom, shakePower = -10, 0
 local function shake(power: number)
-	shakeFrom, shakePower = os.clock(), if GuiService.ReducedMotionEnabled then 0 else power
+	shakeFrom, shakePower = os.clock(), 0
 end
 local function shaking()
 	local since = os.clock() - shakeFrom
@@ -138,6 +138,7 @@ end
 
 -- Words that pop out of the world
 local function words(at: Vector3, text: string, color: Color3, size: number)
+	if running then return end
 	local spot = Instance.new("Part")
 	spot.Anchored, spot.CanCollide, spot.CanQuery, spot.CanTouch = true, false, false, false
 	spot.Transparency = 1
@@ -475,7 +476,7 @@ local function addPrompt(one: Pickup, rig: Rig.Rig, order: number)
 	spot.Parent = rig.spot
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "PickUp"
-	prompt.ActionText = "Pick up"
+	prompt.ActionText = "Pick up egg"
 	prompt.ObjectText = ""
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.HoldDuration = Config.HoldSeconds[order]
@@ -497,7 +498,7 @@ local function addPrompt(one: Pickup, rig: Rig.Rig, order: number)
 		if state and #carry >= state.capacity then
 			if os.clock() - fullAt > 1 then
 				fullAt = os.clock()
-				Hud.toast("Your backpack is full! Tap one to toss it", "bad")
+				Hud.toast("Bag full! Tap Eggs [3] to drop one.", "bad")
 			end
 		elseif not Runner.flying then
 			Runner.grabbing = true
@@ -520,15 +521,14 @@ end
 local function showPickup(one: Pickup)
 	local kind = Brainrots.ById[one.kind]
 	local order = Brainrots.RarityById[kind.rarity].order
-	local rig = Rig.new(Looks.get(one.kind), folder, Looks.fit(one.kind, 6.6 + order * 0.9, 11)) -- rarer is bigger
+	local shell = Looks.eggKey(one.kind)
+	local rig = Rig.new(Looks.get(shell), folder, Looks.fit(shell, 6.6 + order * 0.9, 11)) -- rarer is bigger
 	Rig.pose(rig, CFrame.new(one.x, 0, -one.d) * CFrame.Angles(0, math.pi, 0), {})
 	Rig.ground(rig, CFrame.new(one.x, 0.12, -one.d), rig.height * 0.8, true)
 	one.rig = rig
-	local tag = Displays.tag(one.kind, kind.income * (if State.now then State.now.bonus else 1), rig.height, rig.spot)
-	tag.MaxDistance = 130
-	if not one.mine then -- also how long a dropped one lies there
-		one.clock, one.shown = Displays.clock(rig.height, rig.spot), nil
-	end
+	one.shown=nil
+	one.clock=Displays.trackTag(rig,kind.rarity,#mine.kinds)
+	one.shown=nil
 	if not tour then
 		addPrompt(one, rig, order)
 	end
@@ -537,7 +537,7 @@ local function showPickup(one: Pickup)
 		ring.Shape = Enum.PartType.Cylinder
 		ring.Anchored, ring.CanCollide, ring.CanQuery, ring.CanTouch, ring.CastShadow = true, false, false, false, false
 		ring.Material = Enum.Material.Neon
-		ring.Color = Brainrots.RarityById[kind.rarity].color
+		ring.Color = if kind.rarity == "Fantastic" then Color3.fromRGB(255,202,38) else Brainrots.RarityById[kind.rarity].color
 		ring.Transparency = 0.35
 		ring.Size = Vector3.new(0.15, 10, 10)
 		ring.CFrame = CFrame.new(one.x, 0.25, -one.d) * CFrame.Angles(0, 0, math.pi / 2)
@@ -572,16 +572,16 @@ local function drawPickups(root: BasePart, time: number)
 			else
 				Rig.outline(one.rig :: Rig.Rig, gap)
 			end
-			local clock = one.clock
-			if clock and gap < 140 then
-				local tenths = math.max(0, math.floor((one.gone - now) * 10))
-				if tenths ~= one.shown then
-					one.shown = tenths
-					clock.Text = string.format("%.1f", tenths / 10)
+			if one.clock and one.gone<math.huge then
+				local left=math.max(0,math.ceil(one.gone-now))
+				if one.shown~=left then
+					one.shown=left
+					one.clock.Text=string.format("%d:%02d",left//60,left%60)
+					one.clock.TextColor3=if left<=5 then Color3.fromRGB(255,78,61) else Ui.White
 				end
 			end
 			if one.rig and gap < 110 then
-				local pose = Acts.pose(one.rig :: Rig.Rig, one.kind, time + one.id)
+				local pose = Rig.idle(time + one.id)
 				Rig.pose(one.rig :: Rig.Rig, CFrame.new(one.x, 0, -one.d) * CFrame.Angles(0, math.pi + math.sin(time + one.id) * 0.5, 0), pose)
 			end
 		elseif one.rig then
@@ -853,6 +853,7 @@ local function addPickup(one: any)
 end
 
 function EVENTS.start(info: any)
+	Looks.shuffleEggs()
 	stop()
 	Hud.caption(nil)
 	Talk.say("", 0) -- what was being said at home
@@ -893,9 +894,7 @@ function EVENTS.start(info: any)
 	if portal then
 		portal.LocalTransparencyModifier = 1 -- so you can see him through the entrance
 	end
-	if State.now and not first and not tour then
-		tips(State.now)
-	end
+	
 	Ask:FireServer("tip", "race")
 	task.spawn(function()
 		local mineStart = start
@@ -932,7 +931,7 @@ function EVENTS.start(info: any)
 				if running and start == mineStart then
 					local rarity = Brainrots.RarityById[Brainrots.ById[rare.kind].rarity]
 					local far = Economy.meters(-rare.d)
-					Hud.alert(`A {string.upper(rarity.id)} SPAWNED\nIN {string.upper((Zones.at(far)).name)}!`, rarity.color)
+					Hud.alert(`A {string.upper(rarity.id)} MYSTERY EGG SPAWNED\nIN {string.upper((Zones.at(far)).name)}!`, rarity.color)
 					Sounds.play("Win", 1, 0.7)
 				end
 			end
@@ -980,7 +979,7 @@ function EVENTS.jump(info: any)
 			end, true)
 		end
 		local rarity = Brainrots.RarityById[Brainrots.ById[Config.Glance.kind].rarity]
-		Hud.alert(`A {string.upper(rarity.id)} SPAWNED\nIN THIS BIOME!`, rarity.color)
+		Hud.alert(`A {string.upper(rarity.id)} MYSTERY EGG SPAWNED\nIN THIS BIOME!`, rarity.color)
 		Sounds.play("Win", 1, 0.7)
 	end
 	local mineStart = start
@@ -989,7 +988,6 @@ function EVENTS.jump(info: any)
 			Runner.held = false
 			Sounds.play("Go")
 			Hud.shout("GET IT!", Ui.Money, 1)
-			Talk.say("Whoa, a FANTASTIC! Go get it!", 4)
 		end
 	end)
 end
@@ -1006,7 +1004,7 @@ function EVENTS.took(by: number, id: number)
 	if by == 0 then
 		grabbedAt = Vector3.new(one.x, 0.5, -one.d)
 		Sounds.play("Grab", 1, 1 + #carry * 0.08)
-		words(Vector3.new(one.x, 6, -one.d), Brainrots.ById[one.kind].name, color, 2.4)
+		words(Vector3.new(one.x, 6, -one.d), "Mystery Egg", color, 2.4)
 	elseif bots[by] then
 		table.insert(bots[by].carry, one.kind)
 		Stack.set(bots[by].stack, bots[by].carry, Vector3.new(one.x, 0.5, -one.d))
@@ -1098,7 +1096,7 @@ end
 
 -- A lost brainrot tumbles away and is gone
 local function tumble(kind: string, from: Vector3)
-	local rig = Rig.new(Looks.get(kind), folder, 0.6)
+	local rig = Rig.new(Looks.get(Looks.eggKey(kind)), folder, 0.6)
 	local started = os.clock()
 	local side = (math.random() - 0.5) * 40
 	local loop: RBXScriptConnection
@@ -1132,9 +1130,9 @@ function EVENTS.caught(lost: { string }, d: number, x: number, toD: number, toX:
 	end)
 	Sounds.play("Whoosh", 1, 0.8)
 	if saved then
-		Hud.toast("Your helmet saved your brainrots! Run!", "good")
+		Hud.toast("Your helmet saved your eggs! Run!", "good")
 	elseif #lost > 0 then
-		Hud.toast(if #lost == 1 then `{Brainrots.ById[lost[1]].name} is gone! Run!` else `All {#lost} brainrots are gone! Run!`, "bad")
+		Hud.toast(if #lost == 1 then `Your egg is gone! Run!` else `All {#lost} eggs are gone! Run!`, "bad")
 	else
 		Hud.toast("You got bonked! Run!", "bad")
 	end
@@ -1238,7 +1236,6 @@ function EVENTS.caughtBot(who: number, count: number, toD: number, toX: number)
 		Sounds.play("Bonk", 0.5)
 		words(at + Vector3.new(0, 5, 0), "BONK!", Ui.Red, 4)
 	end
-	Hud.toast(`{bot.friend.name} got bonked!`, "info")
 end
 
 -- A bot ran back out with its brainrots
@@ -1257,7 +1254,6 @@ function EVENTS.botHome(who: number, first: boolean)
 		Rig.remove(bot.rig)
 		bot.rig = nil
 	end
-	Hud.toast(if first then `{bot.friend.name} was first back to base and got ${Config.HomeBonus}!` else `{bot.friend.name} is back at base`, if first then "bad" else "info")
 end
 
 -- Your bat hit one of them: off they go, and what they carried is yours to take
@@ -1280,7 +1276,6 @@ function EVENTS.batted(who: number, toD: number, toX: number, dropped: { any })
 	Sounds.play("Bonk", 1, 1.05 + math.random() * 0.2)
 	Sounds.play("Land", 0.5, 1.3)
 	if #dropped > 0 then
-		Hud.toast(`{bot.friend.name} dropped {#dropped} brainrot{if #dropped > 1 then "s" else ""}! Grab {if #dropped > 1 then "them" else "it"}!`, "good")
 	end
 end
 
@@ -1314,7 +1309,7 @@ function EVENTS.struck(who: number, toD: number, toX: number, left: { string }, 
 	Runner.fling(toD, toX, function()
 		Sounds.play("Land", 0.6, 1.3)
 	end)
-	Hud.toast(`{if bot then bot.friend.name else "A racer"} bonked you! Grab your brainrot back!`, "bad")
+	Hud.toast(`{if bot then bot.friend.name else "A racer"} bonked you! Grab your egg back!`, "bad")
 end
 
 -- The shield took it. who is 0 if it was the Husatron.
@@ -1343,6 +1338,8 @@ function EVENTS.power(id: number, kind: string)
 end
 
 EVENTS.powers = FunView.add
+EVENTS.snare = FunView.snare
+EVENTS.snareEnd = FunView.snareEnd
 
 function EVENTS.tossed(kind: string, d: number, x: number)
 	tumble(kind, Vector3.new(x, 4, -d))
@@ -1412,7 +1409,7 @@ function EVENTS.finish(info: any)
 	stop()
 	Sounds.play(if info.place <= 3 then "Win" else "Go")
 	RaceView.results(info, names)
-	Stack.set(mine, info.kinds) -- still on your head until you're in the COLLECT ZONE
+	Stack.clear(mine)
 	lookAhead()
 end
 
@@ -1428,11 +1425,11 @@ end
 function EVENTS.left(list: { string }, bonus: number)
 	stop()
 	Sounds.play("Win")
-	Stack.set(mine, list)
+	Stack.clear(mine)
 	if bonus > 0 then
 		Hud.toast(`FIRST ONE BACK! +${bonus}`, "good")
 	end
-	Hud.toast(if #list > 0 then `You got out with {#list} brainrot{if #list > 1 then "s" else ""}!` else "You left the race", if #list > 0 then "big" else "info")
+	Hud.toast(if #list > 0 then `You got out with {#list} egg{if #list > 1 then "s" else ""}!` else "You left the race", if #list > 0 then "big" else "info")
 	lookAhead()
 end
 
@@ -1453,12 +1450,17 @@ local function celebrate(kind: string, slot: number?)
 	shine.CanCollide, shine.CanQuery, shine.CanTouch = false, false, false
 	shine.Size = Vector3.new(1, 1, 1)
 	if slot then
-		local spot, base = Plots.spot(slot), Plots.place(state.plot)
-		local stands = spot.slot + Vector3.new(0, 3, 0)
-		at = (base * CFrame.new(stands)).Position
+		local base = Plots.place(state.plot)
+		local index = slot
+		local function target(): Vector3
+			return (base * Plots.roam(index,Economy.slots(state.baseLevel),Workspace:GetServerTimeNow())).Position + Vector3.new(0,3,0)
+		end
+		at = target()
 		Scene.play(function(time)
-			local turn = (time - 1.6) * 0.16 -- slowly around it
-			return if time > 3.2 or not Hud.quieted() then nil else base * CFrame.lookAt(Vector3.new(-spot.side * 7, stands.Y + 3, stands.Z - 8 + turn * 14), stands)
+			at = target()
+			if time > 3.2 or not Hud.quieted() then return nil end
+			shine.Position = at
+			return CFrame.lookAt(Vector3.new(base.Position.X,8,at.Z-9),at)
 		end)
 	end
 	shine.Position = at
@@ -1479,17 +1481,29 @@ local function celebrate(kind: string, slot: number?)
 	end)
 end
 
-function EVENTS.home(list: { string }, star: string?, slot: number?)
+function EVENTS.home(count: number)
 	Stack.clear(mine)
-	Sounds.play("Win")
-	if star then
-		celebrate(star, slot)
+	RaceView.closeResults()
+	if count == 0 then Hud.toast("Ready! Press E by the egg to hatch.","good") return end
+	Sounds.play("Pop")
+	Hud.toast(if count == 1 then "Egg timer started!" else `{count} egg timers started!`, "info")
+end
+
+local nextReveal = 0
+function EVENTS.eggReady(kind: string, slot: number?, kept: boolean)
+	local one = Brainrots.ById[kind]
+	if not one then return end
+	local order = Brainrots.RarityById[one.rarity].order
+	if not running and State.now and slot and order >= 5 and os.clock() >= nextReveal and not Hud.quieted() then
+		nextReveal = os.clock() + 3.5
+		celebrate(kind, slot)
 	end
-	for i, kind in list do
-		task.delay((i - 1) * 0.25, function()
-			local one = Brainrots.ById[kind]
-			Hud.toast(`{one.name}  +${Economy.short(one.income * (if State.now then State.now.bonus else 1))}/s`, "good")
-		end)
+	if kept then
+		local rate = Economy.short(one.income * (if State.now then State.now.bonus else 1))
+		local suffix = if slot then `+${rate}/s` else "In storage"
+		Hud.toast(`Hatched {one.name} • {suffix}`, "good")
+	else
+		Hud.toast(`Hatched {one.name} • Sold because storage is full`, "info")
 	end
 end
 
@@ -1537,7 +1551,7 @@ function RaceView.results(info: any, names: { [number]: string })
 		Ui.box("Fill", UDim2.new(), UDim2.fromScale(math.max(0.04, goal.share), 1), Vector2.zero, Ui.Green, bar, 8)
 		Ui.text("Detail", goal.detail, UDim2.new(), UDim2.fromScale(1, 1), 18, bar).ZIndex = 3
 	end
-	local close = Ui.button("Ok", if #info.kinds > 0 then `NICE! {#info.kinds} BRAINROT{if #info.kinds > 1 then "S" else ""}` else "OK", UDim2.new(0.5, 0, 1, -14), UDim2.fromOffset(320, 50), Vector2.new(0.5, 1), Ui.Green, new, 26)
+	local close = Ui.button("Ok", if #info.kinds > 0 then `NICE! {#info.kinds} EGG{if #info.kinds > 1 then "S" else ""}` else "OK", UDim2.new(0.5, 0, 1, -14), UDim2.fromOffset(320, 50), Vector2.new(0.5, 1), Ui.Green, new, 26)
 	close.Activated:Connect(function()
 		new:Destroy()
 	end)
@@ -1597,6 +1611,7 @@ function RaceView.begin()
 		local head = character and character:FindFirstChild("Head") :: BasePart?
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if character then
+			Hud.gui:SetAttribute("RaceEggs",#mine.kinds)
 			Hands.hold(character, #mine.rigs > 0)
 		end
 		if head and root and #mine.rigs > 0 then -- turned like the body, because heads nod
@@ -1604,11 +1619,83 @@ function RaceView.begin()
 			Stack.place(mine, CFrame.new(up) * root.CFrame.Rotation, os.clock(), dt)
 		end
 	end))
-	-- Someone who left during a race and came back still carries what they won
-	State.watch(function(state)
-		if not running then
-			Stack.set(mine, state.holding)
+	local input=game:GetService("UserInputService")
+	local action=Ui.button("EggAction","Place Egg",UDim2.new(.5,0,1,-155),UDim2.fromOffset(235,49),Vector2.new(.5,1),Ui.Green,Hud.gui,22)
+	local caption=action:FindFirstChild("Words") :: TextLabel
+	action.Visible=false
+	local held:Rig.Rig?=nil
+	local shownKind:string?=nil
+	local previous=0
+	local cooldown=0
+	local nestId:number?=nil
+	local function useEgg()
+		local state=State.now
+		if not action.Visible or not state or not Hud.free() or Hud.quieted() or Runner.racing or os.clock()<cooldown then return end
+		cooldown=os.clock()+.32
+		if nestId then
+			Ask:FireServer("openEgg",nestId)
+		else
+			Ask:FireServer("placeEgg",Hud.gui:GetAttribute("HeldEgg"),#state.holding)
 		end
+	end
+	action.Activated:Connect(useEgg)
+	input.InputBegan:Connect(function(key,used)
+		if not used and (key.KeyCode==Enum.KeyCode.E or key.KeyCode==Enum.KeyCode.ButtonX) then useEgg() end
+	end)
+	RunService.PreRender:Connect(function()
+		local state=State.now
+		local char=Players.LocalPlayer.Character
+		local root=char and char:FindFirstChild("HumanoidRootPart")
+		local hand=char and (char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm"))
+		local available=state and root and hand and not Runner.racing and not Players.LocalPlayer:GetAttribute("Racing")
+		local count=if available and state then #state.holding else 0
+		if count~=previous then
+			Hud.gui:SetAttribute("HeldEgg",if count>previous then previous+1 else 0)
+			previous=count
+		end
+		local index=Hud.gui:GetAttribute("HeldEgg") or 0
+		local kind=if available and state then state.holding[index] else nil
+		if kind~=shownKind then
+			if held then Rig.remove(held) held=nil end
+			shownKind=kind
+			if kind and char then
+				local human=char:FindFirstChildOfClass("Humanoid")
+				if human then human:UnequipTools() end
+				local shell=Looks.eggKey(kind)
+				held=Rig.new(Looks.get(shell),Workspace,Looks.fit(shell,2.25,2.65))
+			end
+		end
+		action.Visible=false
+		nestId=nil
+		if not available or not state or not root or not root:IsA("BasePart") then return end
+		if held and hand and hand:IsA("BasePart") then
+			local at=hand.Position+root.CFrame.LookVector*1.12+Vector3.new(0,-held.height*.38,0)
+			Rig.pose(held,CFrame.new(at)*root.CFrame.Rotation,{})
+		end
+		if not Hud.free() or Hud.quieted() or state.egg==1 or os.clock()<cooldown then return end
+		local p=Plots.place(state.plot):PointToObjectSpace(root.Position)
+		if math.abs(p.X)>=Plots.Width/2 or math.abs(p.Z)>=Plots.Depth/2 or p.Y<0 or p.Y>11 then return end
+		if not held then
+			local bases=Workspace:FindFirstChild("Bases")
+			local base=bases and bases:FindFirstChild(`Base{state.plot}`)
+			local group=base and base:FindFirstChild("Incubating")
+			if not group then return end
+			local now=Workspace:GetServerTimeNow()
+			local limit=9
+			for _,pad in group:GetChildren() do
+				if pad:IsA("BasePart") and not pad:GetAttribute("Locked") and (pad:GetAttribute("Ready") or math.huge)<=now then
+					local distance=(pad.Position-root.Position).Magnitude
+					if distance<limit then
+						limit=distance
+						nestId=tonumber(string.sub(pad.Name,5))
+					end
+				end
+			end
+			if not nestId then return end
+		end
+		local prefix=if input.TouchEnabled then "" elseif input.GamepadEnabled then "[X] " else "[E] "
+		caption.Text=prefix..(if held then "Place Egg" else "Hatch Egg")
+		action.Visible=true
 	end)
 end
 

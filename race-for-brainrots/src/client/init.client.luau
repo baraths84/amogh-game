@@ -6,6 +6,7 @@ local StarterGui = game:GetService("StarterGui")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Plots = require(Shared:WaitForChild("Plots"))
 local Zones = require(Shared:WaitForChild("Zones"))
@@ -143,10 +144,10 @@ local function cheapest(state: State.State): (State.Item?, number)
 	return best, price
 end
 local function strengthShop(): Vector3
-	return (Workspace :: any).Map.StrengthShop.Zone.Position
+	return (Workspace :: any).Map.Upgrades.Zone.Position
 end
 local LESSONS: { Lesson } = {
-	{ id = "level", words = "Level up your brainrots with the orange buttons, and they make more money!", now = function(state)
+	{ id = "level", words = "Tap Plot to upgrade a brainrot and earn more!", now = function(state)
 		local _, price = cheapest(state)
 		return state.money >= price
 	end, done = function(state)
@@ -157,8 +158,7 @@ local LESSONS: { Lesson } = {
 		end
 		return false
 	end, where = function(state)
-		local item = cheapest(state)
-		return if item then (Plots.place(state.plot) * CFrame.new(Plots.spot(item.slot :: number).slot)).Position else nil
+		return Plots.place(state.plot).Position
 	end },
 	{ id = "strength", words = "Brainrots are heavy. Get stronger, so they don't slow you down!", now = function(state)
 		return state.money >= (Economy.upgradePrice("strength", state.strength) or math.huge)
@@ -174,11 +174,22 @@ local LESSONS: { Lesson } = {
 		return state.races >= 4
 	end },
 	{ id = "rebirth", words = "You can REBIRTH! You start over, but from now on you earn way more money.", now = function(state)
-		return state.rebirths == 0 and state.money >= Economy.rebirthPrice(0)
+		return state.rebirths == 0 and state.speedShown >= Config.RebirthSpeed and state.money >= Economy.rebirthPrice(0)
 	end },
 }
 local LESSON_SECONDS = 60 -- then he gives up on it
 local lesson: Lesson? = nil
+local function towardGate(state:State.State, target:Vector3):Vector3
+	local root=Runner.body()
+	local here=Plots.place(state.plot)
+	if root and #state.holding==0 and state.egg~=1 then
+		local p=here:PointToObjectSpace(root.Position)
+		if math.abs(p.X)<26 and p.Z > -47 and p.Z<32 then
+			return here:PointToWorldSpace(Vector3.new(0,1,-46))
+		end
+	end
+	return target
+end
 local function guide()
 	local state = State.now
 	if not state then
@@ -189,10 +200,10 @@ local function guide()
 		end
 		Hud.goal(nil)
 	elseif Opening.race then
-		Arrow.to(entry.Position)
+		Arrow.to(towardGate(state,entry.Position))
 		teach("Race again! Follow the arrow and walk in!")
 	elseif Opening.speed then
-		Arrow.to((Workspace :: any).Map.SpeedShop.Zone.Position)
+		Arrow.to(towardGate(state,(Workspace :: any).Map.Upgrades.Zone.Position))
 		teach("Follow the arrow and upgrade your speed!")
 	elseif Opening.court then
 		Arrow.to(TrainerView.where)
@@ -205,18 +216,23 @@ local function guide()
 		teach(nil)
 	elseif EggView.where then
 		Arrow.to(EggView.where)
-		teach(`{Hud.holds()} to open your Lucky Block!`, "Open your Lucky Block!")
+		local product = EggView.product or "Lucky Block"
+		teach(`{Hud.holds()} to open your {product}!`, `Open your {product}!`)
 	elseif player:GetAttribute("Trained") and not Opening.after then -- the words over the treadmill are enough
 		Arrow.to(nil)
 		Hud.goal(nil)
 	elseif #state.holding > 0 then
-		teach("Walk into the green zone to put it in your base!", "Take them to your base!")
-		Arrow.to((Plots.place(state.plot) * CFrame.new(Plots.CollectZone)).Position)
+		local held=(Hud.gui:GetAttribute("HeldEgg") or 0)>0
+		teach(if held then "Walk into your plot and press E to place your egg!" else "Use slot 3 to hold an egg, then place it in your plot!")
+		Arrow.to((Plots.place(state.plot)*CFrame.new(0,1,-20)).Position)
+	elseif state.pendingEggs > 0 and state.races == 1 and not state.tips.storm then
+		Arrow.to(nil)
+		Hud.goal("Stand by your ready egg and press E to hatch!",true)
 	elseif new(state) and state.tips.prizes and VoltView.owes(state) and VoltView.where then
 		Arrow.to(VoltView.where)
 		Hud.goal("Get your FREE aura!", true)
 	elseif (state.races < 2 and not state.tips.prizes) or Opening.after then
-		Arrow.to(entry.Position)
+		Arrow.to(towardGate(state,entry.Position))
 		if state.tips.prizes then
 			Talk.task(nil)
 			Hud.goal("Race to get more of these!", true)
@@ -228,10 +244,10 @@ local function guide()
 		Talk.task(lesson.words)
 		Hud.goal(nil)
 	elseif upgrade(state) == "speed" then
-		Arrow.to((Workspace :: any).Map.SpeedShop.Zone.Position)
+		Arrow.to(towardGate(state,(Workspace :: any).Map.Upgrades.Zone.Position))
 		remind(state, "speed", "More speed helps you travel to harder zones and get their brainrots!", "Upgrade your speed!")
 	elseif upgrade(state) == "strength" then
-		Arrow.to((Workspace :: any).Map.StrengthShop.Zone.Position)
+		Arrow.to(towardGate(state,(Workspace :: any).Map.Upgrades.Zone.Position))
 		remind(state, "strength", "More strength helps you carry more brainrots without getting slower!", "Upgrade your strength!")
 	elseif upgrade(state) == "trainer" and TrainerView.where then
 		Arrow.to(TrainerView.where)
@@ -257,7 +273,7 @@ task.spawn(function() -- he walks, so the arrow has to follow him
 	while true do
 		task.wait(0.3)
 		local state = State.now
-		if state and new(state) and VoltView.owes(state) then
+		if state and ((new(state) and VoltView.owes(state)) or Opening.race or Opening.speed or Opening.after) then
 			guide()
 		end
 	end

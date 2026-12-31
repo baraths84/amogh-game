@@ -89,7 +89,7 @@ local STEPS: { [string]: () -> () } = {
 			else
 				RoofView.mend()
 				if (State.now :: State.State).egg ~= 1 then
-					Talk.say("Jinglini Monkini! He makes you money every second.", 4)
+					Talk.say("Jinglini Monkini! His income goes straight to your wallet!", 4)
 				end
 			end
 			if (State.now :: State.State).egg == 1 then
@@ -125,11 +125,11 @@ local STEPS: { [string]: () -> () } = {
 		})
 		Sounds.play("Bonk", 1, 0.6)
 		Sounds.play("Win")
-		local spot = Plots.spot(hit.slot)
-		local base = Plots.place((State.now :: State.State).plot)
-		local at = spot.slot + Vector3.new(0, 3, 0)
+		local state = State.now :: State.State
+		local base = Plots.place(state.plot)
 		Scene.play(function(time)
-			return if time > 3.6 then nil else base * CFrame.lookAt(Vector3.new(-spot.side * 7, at.Y + 3.5, at.Z - 8), at)
+			local at = Plots.roam(hit.slot,Economy.slots(state.baseLevel),Workspace:GetServerTimeNow()).Position + Vector3.new(0,3,0)
+			return if time > 3.6 then nil else base * CFrame.lookAt(Vector3.new(0,7,at.Z-9),at)
 		end)
 		wait(3.8, never)
 		Hud.caption(nil)
@@ -139,7 +139,7 @@ local STEPS: { [string]: () -> () } = {
 	-- Don Voltino runs over with a free aura
 	aura = function()
 		RaceView.closeResults()
-		Ask:FireServer("collect") -- the money flies in
+		 -- the money flies in
 		if VoltView.owes(State.now :: State.State) then
 			VoltView.visit(true, "WAIT UP!")
 			wait(5, function()
@@ -202,7 +202,7 @@ local STEPS: { [string]: () -> () } = {
 	-- to the real shop, and they buy it there.
 	speed = function()
 		RaceView.closeResults()
-		Ask:FireServer("collect")
+		
 		local zone = Zones.at(Config.Glance.meters)
 		local before = (State.now :: State.State).speed
 		local function bought(): boolean
@@ -217,7 +217,7 @@ local STEPS: { [string]: () -> () } = {
 		wait(60, bought)
 		if bought() then
 			wait(8, function() -- they may want more of it
-				return Panels.opened() ~= "SpeedShop"
+				return Panels.opened() ~= "Upgrades"
 			end)
 		end
 		Opening.speed = false
@@ -226,7 +226,7 @@ local STEPS: { [string]: () -> () } = {
 			return -- it comes back after the race
 		end
 		mark("speed")
-		if Panels.opened() == "SpeedShop" then
+		if Panels.opened() == "Upgrades" then
 			Panels.close()
 		end
 		if bought() then
@@ -250,7 +250,7 @@ local STEPS: { [string]: () -> () } = {
 			if (State.now :: State.State).money >= price then
 				break
 			end
-			Ask:FireServer("collect")
+			
 			wait(3, function()
 				return (State.now :: State.State).money >= price
 			end)
@@ -315,6 +315,7 @@ local STEPS: { [string]: () -> () } = {
 -- How many races they need to have behind them
 local NEEDS: { [string]: number } = { egg = 0, aura = 1, storm = 1, glance = 1, dream = 2, speed = 2, court = 2, bye = 2, prizes = 2 }
 local function left(state: State.State): string?
+	if state.races == 1 and state.pendingEggs > 0 and not state.tips.storm then return nil end
 	for _, name in Config.Opening do
 		if (name == "egg" and state.egg == 1) or (not did[name] and not state.tips[name]) then -- the egg comes until it's hatched
 			local needs = NEEDS[name]
@@ -358,7 +359,7 @@ end
 function Opening.start()
 	local function try()
 		local state = State.now
-		if not state or Opening.busy or not left(state) or not free(state) then
+		if not state or Panels.opened() or Opening.busy or EggView.present() or EggView.busy or not left(state) or not free(state) then
 			return
 		end
 		Opening.busy = true
@@ -391,17 +392,11 @@ function Opening.start()
 		while true do
 			task.wait(1.5)
 			local state = State.now
-			if state and not pending(state) and not Opening.busy and not EggView.busy and free(state) and state.blocks[1] and Panels.opened() ~= "Trade" then
+			if state and state.egg ~= 1 and not Opening.busy and not EggView.busy and free(state) and state.blocks[1] and (not Panels.opened() or Panels.opened()=="Shop" or Panels.opened()=="Eggs" or Panels.opened()=="LuckyBlock") and not Hud.quieted() then
 				Panels.close()
-				local many = #state.blocks
-				EggView.drop(state.plot, state.blocks[1])
-				while not racing() and (#(State.now :: State.State).blocks >= many or EggView.busy) do
-					if #(State.now :: State.State).blocks > many then
-						many = #(State.now :: State.State).blocks -- bought another one meanwhile
-					end
-					task.wait(0.1)
-				end
-				EggView.clear()
+				EggView.drop(state.plot,state.blocks[1])
+				while not racing() and (EggView.present() or EggView.busy) do task.wait(0.1) end
+				if racing() then EggView.clear() end
 				continue
 			end
 			if state and not pending(state) and not Opening.busy and free(state) and not Panels.opened() and ready(state) then

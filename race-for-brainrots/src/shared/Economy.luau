@@ -145,7 +145,7 @@ function Economy.fuse(kinds: { string }): (string?, number)
 	local sum, best, bonus = 0, "", 0
 	for _, kind in kinds do
 		local one = Brainrots.ById[kind]
-		if not one or one.limited or one.bound then
+		if not one or one.limited or one.bound or kind~=kinds[1] then
 			return nil, 0
 		end
 		local plain = Storms.split(kind)
@@ -173,28 +173,18 @@ function Economy.levelPrice(kind: string, level: number): number
 	return math.max(1, round(Brainrots.ById[kind].income * Config.Level.first * Config.Level.growth ^ (level - 1)))
 end
 
--- How many slots are open on each floor after this many rebirths
-function Economy.floors(rebirths: number): { number }
-	local out = { Config.FirstFloorSlots }
-	local left = rebirths
-	while left > 0 do
-		table.insert(out, Config.WholeSideSlots + math.min(left - 1, Config.DoorSideSlots))
-		left -= 1 + Config.DoorSideSlots
-	end
-	return out
+function Economy.slots(level: number): number
+	return Config.FirstFloorSlots + math.clamp(level, 0, #Config.BasePrices)
 end
 
-function Economy.slots(rebirths: number): number
-	local total = 0
-	for _, open in Economy.floors(rebirths) do
-		total += open
-	end
-	return total
+-- Preserve storage capacity for saves from the old multi-storey layout.
+function Economy.legacyExtra(rebirths: number): number
+	local tail = rebirths % 4
+	return math.floor(rebirths/4)*8 + (if tail > 0 then 4 + tail else 0)
 end
 
--- How many brainrots fit in base and storage together
 function Economy.room(rebirths: number): number
-	return math.max(Config.MaxItems, Economy.slots(rebirths) + Config.SpareItems)
+	return math.max(Config.MaxItems, Config.FirstFloorSlots + Economy.legacyExtra(rebirths) + Config.SpareItems)
 end
 
 function Economy.rebirthPrice(rebirths: number): number

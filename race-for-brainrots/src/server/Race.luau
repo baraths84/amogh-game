@@ -111,7 +111,9 @@ local function spawnAt(race: Race, d: number): Racers.Pickup
 		end
 	end
 	local luck = Config.Rebirth.luck * math.min(race.session.data.rebirths, 10)
-	local kind = Economy.find(near / Config.StudsPerMeter, luck, roller(race))
+	local boosts = race.session.data.boosts
+	local factor = if boosts.luck4 > 0 then 4 elseif boosts.luck2 > 0 then 2 else 1
+	local kind = Economy.find(near / Config.StudsPerMeter, (1+luck)*factor-1, roller(race))
 	for _, storm in Race.storms do
 		if roller(race)() < 0.15 then
 			kind = Storms.turn(kind, storm) or kind
@@ -164,10 +166,6 @@ function Race.begin(session: Sessions.Session): boolean
 	local player = session.player
 	if session.race or not rootOf(player) then
 		return false
-	end
-	if #session.data.holding > 0 then -- nothing gets lost by racing again right away
-		Sessions.deposit(session)
-		Bases.show(session)
 	end
 	local now = Workspace:GetServerTimeNow()
 	local random = Random.new(math.floor(now * 1000) % 2 ^ 31 + player.UserId % 1000)
@@ -250,7 +248,7 @@ function Race.begin(session: Sessions.Session): boolean
 	for _, one in fun.powers do
 		table.insert(powers, one)
 	end
-	Remotes.Race:FireClient(player, "start", { start = start, pickups = pickups, bots = bots, first = race.first, jumps = if glance then Config.Glance.runs else nil, seconds = race.seconds, husses = husses, hussSeconds = hussSeconds, surprise = surprise, bat = fun.on, special = fun.special, powers = powers })
+	Remotes.Race:FireClient(player, "start", { start = start, pickups = pickups, bots = bots, first = race.first, jumps = if glance then Config.Glance.runs else nil, seconds = race.seconds, husses = husses, hussSeconds = hussSeconds, surprise = surprise, bat = true, special = fun.special, powers = powers })
 	return true
 end
 
@@ -350,7 +348,7 @@ end
 local function gift(race: Race)
 	if race.first and #race.carry == 0 then
 		table.insert(race.carry, Config.First.kind)
-		Sessions.note(race.session.player, `{Brainrots.ById[Config.First.kind].name} followed you home!`, "good")
+		Sessions.note(race.session.player, `A mystery egg followed you home!`, "good")
 	end
 end
 
@@ -422,12 +420,11 @@ function Race.huss(session: Sessions.Session)
 	end
 end
 
--- Shift: a short sprint, which has to recharge
-function Race.sprint(session: Sessions.Session)
+-- Sprint is held until release. Allow normal network latency on release.
+function Race.sprint(session: Sessions.Session, active: any)
 	local race = session.race :: Race?
-	local now, rules = Workspace:GetServerTimeNow(), Config.Sprint
-	if race and now >= race.sprintUntil + rules.wait - 1 then
-		race.sprintUntil = now + rules.seconds + 0.5
+	if race and type(active)=="boolean" then
+		race.sprintUntil = if active then math.huge else Workspace:GetServerTimeNow()+0.35
 	end
 end
 
@@ -482,6 +479,52 @@ function Race.truck(session: Sessions.Session, n: any)
 	Guard.moved(race.guard, toD, toX, now + rules.FlingSeconds + 1.2)
 end
 
+local function hasGear(player: Player, name: string): boolean
+	local character = player.Character
+	local gear = character and character:FindFirstChild(name)
+	return gear ~= nil and gear:IsA("Tool") and gear:GetAttribute("RaceGear") == name
+end
+
+function Race.trap(session: Sessions.Session)
+	local race = session.race :: Race?
+	local now = Workspace:GetServerTimeNow()
+	if not race or race.over or now < race.start or now < race.flungUntil or not hasGear(session.player, "Trap") then return end
+	local fun = race.fun
+	if now < fun.nextTrap then return end
+	fun.nextTrap = now + 1.5
+	if fun.trapsLeft <= 0 then
+		Sessions.note(session.player, "Traps refill next race!", "info")
+		return
+	end
+	local id = 4 - fun.trapsLeft
+	fun.trapsLeft -= 1
+	local x, d = race.guard.x, race.guard.d
+	table.insert(fun.traps, { id = id, x = x, d = d, expires = now + 15 })
+	Remotes.Race:FireClient(session.player, "snare", id, x, d, fun.trapsLeft)
+end
+
+local function tickTraps(race: Race, now: number)
+	local fun = race.fun
+	for i = #fun.traps, 1, -1 do
+		local trap = fun.traps[i]
+		local hit = false
+		if now < trap.expires then
+			for who, bot in race.bots do
+				if bot.state == "run" and now >= bot.safeUntil and (bot.d - trap.d)^2 + (bot.x - trap.x)^2 <= 36 then
+					bot.state, bot.busyUntil, bot.pace = "trip", now + 2.5, 0.2
+					if fun.swing and fun.swing.who == who then fun.swing = nil end
+					hit = true
+					break
+				end
+			end
+		end
+		if hit or now >= trap.expires then
+			table.remove(fun.traps, i)
+			Remotes.Race:FireClient(race.session.player, "snareEnd", trap.id, hit)
+		end
+	end
+end
+
 -- A swing of their bat
 function Race.bat(session: Sessions.Session)
 	local race = session.race :: Race?
@@ -489,6 +532,7 @@ function Race.bat(session: Sessions.Session)
 	if not race or race.over or now < race.start or now < race.flungUntil then
 		return
 	end
+	if not hasGear(session.player, "Bat") then return end
 	local rules, guard = Config.Bat, race.guard
 	local hit = Fun.swing(race.fun, now, guard.d, guard.x, Race.carrySpeed(race), session.data.boosts.bat > 0, race.bots)
 	for _, who in hit or {} do
@@ -804,6 +848,7 @@ local function step(race: Race, now: number, dt: number)
 			Remotes.Race:FireClient(session.player, "swap", gone, new)
 		end
 	end
+	tickTraps(race, now)
 	-- Power-ups, and the racers who swing back
 	local fun = race.fun
 	if fun.on and now >= race.flungUntil then

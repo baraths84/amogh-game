@@ -5,11 +5,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Bases = require(script.Parent.Bases)
 local Sessions = require(script.Parent.Sessions)
-local Trades = require(script.Parent.Trades)
+
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local REACH = 45 -- studs from the machine
@@ -17,7 +18,7 @@ local REACH = 45 -- studs from the machine
 local Fuse = {}
 
 function Fuse.fuse(session: Sessions.Session, ids: any)
-	if type(ids) ~= "table" or session.race or Trades.busy(session.player) then
+	if type(ids) ~= "table" or session.race then
 		return
 	end
 	local root = session.player.Character and session.player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -46,6 +47,11 @@ function Fuse.fuse(session: Sessions.Session, ids: any)
 	end
 	for id in used do
 		Sessions.take(session, id)
+	end
+	local chance = Brainrots.RarityById[Brainrots.ById[kinds[1]].rarity].order * 5
+	if level<500 and Random.new():NextInteger(1,100)<=chance then
+		level += 1
+		Sessions.note(session.player,"Lucky fusion! +1 level","good")
 	end
 	Sessions.give(session, result, level)
 	Bases.show(session)

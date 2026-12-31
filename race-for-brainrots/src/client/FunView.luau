@@ -23,6 +23,14 @@ type Power = { id: number, kind: string, d: number, x: number, rig: Rig.Rig? }
 
 local FunView = {}
 FunView.on = false -- has a bat in this race
+local trapsRemaining = 3
+local snares: { [number]: Model } = {}
+local function equipped(name: string): boolean
+	local character = Players.LocalPlayer.Character
+	local tool = character and character:FindFirstChild(name)
+	return tool ~= nil and tool:IsA("Tool") and tool:GetAttribute("RaceGear") == name
+end
+
 local SWING = 0.3 -- seconds one swing takes
 local folder: Instance
 local powers: { [number]: Power } = {}
@@ -89,10 +97,11 @@ function FunView.begin(info: any, where: Instance)
 	FunView.stop()
 	folder = where
 	FunView.on = info.bat == true
+	trapsRemaining = 3
 	for _, one in info.powers or {} do
 		powers[one.id] = { id = one.id, kind = one.kind, d = one.d, x = one.x, rig = nil } :: any
 	end
-	Hud.bat(FunView.on)
+	readyAt, swungAt = 0, -10
 	special(info.special)
 end
 
@@ -122,7 +131,8 @@ function FunView.stop()
 		oldJump.human.JumpHeight, oldJump.human.JumpPower = oldJump.height, oldJump.power
 		oldJump = nil
 	end
-	Hud.bat(false)
+	for _, snare in snares do snare:Destroy() end
+	table.clear(snares)
 	Hud.powers({})
 end
 
@@ -156,7 +166,7 @@ function FunView.shieldGone()
 end
 
 function FunView.swing()
-	if not FunView.on or not Runner.racing or Runner.held or Runner.flying or now() < readyAt then
+	if not equipped("Bat") or not FunView.on or not Runner.racing or Runner.held or Runner.flying or now() < readyAt then
 		return
 	end
 	swungAt = now()
@@ -183,7 +193,7 @@ end
 
 -- A bat drawn along Y with its handle at the bottom, at 0
 function FunView.makeBat(gold: boolean, size: number): Rig.Rig
-	return Rig.new(Looks.get(if gold then "goldenbat" else "woodbat"), folder, size)
+	return Rig.new(Looks.get(if gold then "goldenbat" else "woodbat"), if FunView.on then folder else Workspace, size)
 end
 
 -- Where a bat is while it is swung: from behind the right shoulder all the way round to the left.
@@ -242,7 +252,7 @@ function FunView.draw(root: BasePart, time: number)
 	if not FunView.on then
 		return
 	end
-	drawBat(root)
+	if equipped("Bat") then drawBat(root) else dropBat() end
 	drawPowers(-root.Position.Z, time)
 	local clock = now()
 	local list: { { name: string, color: Color3, left: number } } = {}
@@ -285,15 +295,195 @@ function FunView.draw(root: BasePart, time: number)
 	end
 end
 
-function FunView.start()
-	Hud.onButton.Bat = FunView.swing
-	UserInputService.InputBegan:Connect(function(input, used)
-		if not used and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == Enum.KeyCode.F or input.KeyCode == Enum.KeyCode.ButtonX) then
-			FunView.swing()
+function FunView.snare(id: number, x: number, d: number, left: number)
+	if not FunView.on then return end
+	trapsRemaining = left
+	local model = Instance.new("Model")
+	model.Name = "Snare"
+	local center = CFrame.new(x, 0.24, -d)
+	for k = 0, 11 do
+		local segment = glow("Arc", Enum.PartType.Block, Vector3.new(3.02, 0.24, 0.54), if k % 2 == 0 then Ui.Yellow else Ui.Red, Enum.Material.Neon, 0)
+		segment.CFrame = center * CFrame.Angles(0, k * math.pi / 6, 0) * CFrame.new(0, 0, 5.62)
+		segment.Parent = model
+	end
+	for _, turn in { -0.78, 0.78 } do
+		local mark = glow("Mark", Enum.PartType.Block, Vector3.new(5, 0.2, 0.68), Ui.Red, Enum.Material.Neon, 0.1)
+		mark.CFrame = center * CFrame.Angles(0, turn, 0)
+		mark.Parent = model
+	end
+	model.Parent = folder
+	snares[id] = model
+	Hud.toast(`Trap set! {left} left`, "info")
+end
+
+function FunView.snareEnd(id: number, hit: boolean)
+	local model = snares[id]
+	if model then
+		model:Destroy()
+		snares[id] = nil
+		if hit then
+			Sounds.play("Pop")
+			Hud.toast("Caught a racer!", "good")
+		end
+	end
+end
+
+-- Tool slots use the same bat models that are held during the race.
+local function hotbar(player: Player)
+	local bar = Ui.group("RaceInventory", UDim2.new(0.5,0,1,-8), UDim2.fromOffset(238,68), Vector2.new(0.5,1), Hud.gui)
+	local scale = Instance.new("UIScale")
+	scale.Parent = bar
+	local function choose(name: string)
+		if name == "EggBag" then
+			if Runner.racing then
+				Hud.toggleCarry()
+			elseif Hud.free() and not Hud.quieted() then
+				local state=State.now
+				if state and #state.holding>0 then
+					local i=(Hud.gui:GetAttribute("HeldEgg") or 0)+1
+					Hud.gui:SetAttribute("HeldEgg",if i>#state.holding then 0 else i)
+				else
+					require(script.Parent.Panels).show("EggBag")
+				end
+			end
+			return
+		end
+		local character = player.Character
+		local bag = player:FindFirstChildOfClass("Backpack")
+		local human = character and character:FindFirstChildOfClass("Humanoid")
+		if not human or not bag then return end
+		Hud.gui:SetAttribute("HeldEgg",0)
+		if equipped(name) then
+			human:UnequipTools()
+			return
+		end
+		local tool = bag:FindFirstChild(name)
+		if tool and tool:IsA("Tool") and tool:GetAttribute("RaceGear") == name then
+			human:EquipTool(tool)
+		end
+	end
+	local borders: {[string]: UIStroke} = {}
+	local function slot(name: string, n: number): TextButton
+		local button = Instance.new("TextButton")
+		button.Name = name
+		button.Position = UDim2.fromOffset((n-1)*82,0)
+		button.Size = UDim2.fromOffset(74,68)
+		button.BackgroundColor3 = Color3.fromRGB(32,36,55)
+		button.Text = ""
+		button.Parent = bar
+		Ui.round(button,12)
+		local stroke = Ui.edge(button,3)
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		borders[name] = stroke
+		Ui.text("Key", tostring(n), UDim2.fromOffset(3,2), UDim2.fromOffset(14,16), 14, button, Ui.White).ZIndex = 3
+		button.Activated:Connect(function() choose(name) end)
+		return button
+	end
+	local batSlot, trapSlot = slot("Bat",1), slot("Trap",2)
+	local eggSlot = slot("EggBag",3)
+	Ui.model("shell_egg", UDim2.fromOffset(12,0), UDim2.fromOffset(50,50),eggSlot)
+	local eggLabel = Ui.fit(Ui.text("EggCount","Eggs ×0",UDim2.fromOffset(2,48),UDim2.fromOffset(70,18),14,eggSlot,Ui.White),14)
+	local badge = Ui.box("Ready",UDim2.fromOffset(69,4),UDim2.fromOffset(23,23),Vector2.new(.5,.5),Ui.Red,eggSlot,12)
+	Ui.text("Alert","!",UDim2.new(),UDim2.fromScale(1,1),17,badge)
+	local wood = Ui.model("woodbat", UDim2.fromOffset(11,0), UDim2.fromOffset(52,52), batSlot)
+	local gold = Ui.model("goldenbat", UDim2.fromOffset(11,0), UDim2.fromOffset(52,52), batSlot)
+	wood.Rotation, gold.Rotation = 38,38
+	local batName = Ui.text("Gear", "Bat", UDim2.fromOffset(1,48), UDim2.fromOffset(72,18), 14, batSlot, Ui.White)
+	local count = Ui.text("Gear", "Trap ×3", UDim2.fromOffset(1,48), UDim2.fromOffset(72,18), 14, trapSlot, Ui.White)
+	for i = 0,11 do
+		local a = i * math.pi/6
+		local arc = Ui.box("Ring", UDim2.fromOffset(37+19*math.cos(a),26+17*math.sin(a)), UDim2.fromOffset(5,9), Vector2.new(0.5,0.5), if i%2==0 then Ui.Red else Ui.Yellow, trapSlot, 2)
+		arc.Rotation = i*30
+	end
+	for _, turn in {-45,45} do
+		Ui.box("Mark", UDim2.fromOffset(37,26), UDim2.fromOffset(22,5), Vector2.new(0.5,0.5), Ui.Red, trapSlot, 2).Rotation = turn
+	end
+	local function refresh()
+		bar.Visible = Hud.free() and not Hud.quieted()
+		local parentScale = Hud.gui:FindFirstChildOfClass("UIScale")
+		local factor = if parentScale then parentScale.Scale else 1
+		scale.Scale = math.clamp(factor,0.76,1) / factor
+		bar.Position = UDim2.new(0.5,0,1,-6/factor)
+		local state = State.now
+		local carried = if Runner.racing then Hud.gui:GetAttribute("RaceEggs") or 0 elseif state then #state.holding else 0
+		local total = carried + (if state then state.pendingEggs else 0)
+		local ready = false
+		if state then
+			for _,shell in state.shells do
+				if not shell.locked and shell.ready <= Workspace:GetServerTimeNow() then ready = true break end
+			end
+		end
+		local index=Hud.gui:GetAttribute("HeldEgg") or 0
+		eggLabel.Text = if not Runner.racing and index>0 then `Held {index}/{carried}` else `Eggs ×{total}`
+		badge.Visible = ready
+		eggSlot.BackgroundColor3 = if ready then Color3.fromRGB(27,125,81) else Color3.fromRGB(32,36,55)
+		local boosted = goldNow()
+		wood.Visible, gold.Visible = not boosted, boosted
+		batName.Text = if boosted then "Gold Bat" else "Bat"
+		batName.TextColor3 = if boosted then Ui.Yellow else Ui.White
+		count.Text = if FunView.on then `Trap ×{trapsRemaining}` else "Trap ×3"
+		for name, border in borders do
+			border.Color = if equipped(name) then Ui.Yellow else Color3.fromRGB(103,118,155)
+		end
+	end
+	refresh()
+	task.spawn(function()
+		while bar.Parent do
+			task.wait(0.12)
+			refresh()
 		end
 	end)
-	Players.LocalPlayer.CharacterAdded:Connect(function()
-		oldJump = nil -- a new body jumps as usual
+	UserInputService.InputBegan:Connect(function(input, used)
+		if used or not bar.Visible then return end
+		if input.KeyCode == Enum.KeyCode.Three then choose("EggBag") end
+		if input.KeyCode == Enum.KeyCode.One or input.KeyCode == Enum.KeyCode.ButtonL1 then choose("Bat") end
+		if input.KeyCode == Enum.KeyCode.Two or input.KeyCode == Enum.KeyCode.ButtonR1 then choose("Trap") end
+	end)
+end
+
+function FunView.start()
+	local player = Players.LocalPlayer
+	hotbar(player)
+	game:GetService("RunService").PreRender:Connect(function()
+		if FunView.on then return end
+		local root = Runner.body()
+		if root and equipped("Bat") then drawBat(root) else dropBat() end
+	end)
+	local warned = -10
+	local wired: {[Tool]: boolean} = setmetatable({}, {__mode = "k"}) :: any
+	local function use()
+		if not equipped("Bat") and not equipped("Trap") then return end
+		if not FunView.on or not Runner.racing then
+			if os.clock()-warned>1.5 then
+				warned = os.clock()
+				Hud.toast("You cannot use gears in the Safe Zone","bad")
+			end
+			return
+		end
+		if Runner.held or Runner.flying then return end
+		if equipped("Bat") then
+			FunView.swing()
+		else
+			Ask:FireServer("trap")
+		end
+	end
+	local function hook(item: Instance)
+		if item:IsA("Tool") and not wired[item] then
+			wired[item] = true
+			item.Activated:Connect(function()
+				if item.Parent == player.Character and item:GetAttribute("RaceGear") then use() end
+			end)
+		end
+	end
+	local function bind(character: Model)
+		oldJump = nil
+		character.ChildAdded:Connect(hook)
+		for _, item in character:GetChildren() do hook(item) end
+	end
+	player.CharacterAdded:Connect(bind)
+	if player.Character then bind(player.Character) end
+	UserInputService.InputBegan:Connect(function(input, used)
+		if not used and (input.KeyCode == Enum.KeyCode.F or input.KeyCode == Enum.KeyCode.ButtonX) then use() end
 	end)
 end
 

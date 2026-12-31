@@ -8,7 +8,9 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
 local Brainrots = require(Shared:WaitForChild("Brainrots"))
+local Plots = require(Shared:WaitForChild("Plots"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Looks = require(Shared:WaitForChild("Looks"))
 local Storms = require(Shared:WaitForChild("Storms"))
@@ -26,8 +28,7 @@ local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEna
 local MOST, REACH = if phone then 30 else 80, if phone then 110 else 220
 local PER_LOOK = 8 -- new ones at a time, so nothing stutters
 
-type Board = { part: BasePart, price: TextLabel, levels: TextLabel, prompt: ProximityPrompt }
-type Shown = { slab: BasePart, kind: string, rig: Rig.Rig, at: CFrame, seed: number, board: Board? }
+type Shown = { slab: BasePart, kind: string, rig: Rig.Rig, at: CFrame, seed: number, index: number, capacity: number, flying: boolean }
 
 local Displays = {}
 local shown: { [BasePart]: Shown } = {}
@@ -57,6 +58,105 @@ local function tag(kind: string, income: number, height: number, parent: BasePar
 	return gui
 end
 Displays.tag = tag
+function Displays.eggTag(height: number, parent: BasePart, rarity: string, timed: boolean?): BillboardGui
+	local fantastic, secret = rarity == "Fantastic", rarity == "Secret"
+	local title = if fantastic then "Fantastic Mystery Egg" elseif secret then "Secret Mystery Egg" else "Mystery Egg"
+	local color = if fantastic then Color3.fromRGB(255,209,48) elseif secret then Color3.fromRGB(221,239,255) else Ui.Yellow
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Mystery"
+	gui.Size = if timed then UDim2.fromScale(4.7,1.75) else UDim2.fromScale(if fantastic or secret then 13 else 7,1.45)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, height + 1.35, 0)
+	gui.LightInfluence = 0
+	local label = Ui.text("Title", title, UDim2.new(), UDim2.fromScale(1, if timed then 0.5 else 1), 20, gui, color)
+	label.TextScaled = true
+	if fantastic then
+		local at = Instance.new("Attachment")
+		at.Position = Vector3.new(0, height * 0.5, 0)
+		at.Parent = parent
+		local light = Instance.new("PointLight")
+		light.Brightness, light.Range, light.Color = 1.1, height * 1.6, color
+		light.Parent = at
+		local dust = Instance.new("ParticleEmitter")
+		dust.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		dust.Color = ColorSequence.new(Color3.fromRGB(255,249,160), Color3.fromRGB(255,163,10))
+		dust.LightEmission = 1
+		dust.Lifetime = NumberRange.new(0.65,1.15)
+		dust.Rate = if timed then 18 else 34
+		dust.Speed = NumberRange.new(height * 0.38, height * 0.78)
+		dust.SpreadAngle = Vector2.new(180,180)
+		dust.RotSpeed = NumberRange.new(-95,95)
+		dust.Size = NumberSequence.new({NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(0.6,height*0.24),NumberSequenceKeypoint.new(1,0)})
+		dust.Parent = at
+	end
+	gui.Parent = parent
+	return gui
+end
+
+function Displays.trackTag(rig:Rig.Rig,rarity:string,carried:number):TextLabel
+	local gui=Displays.eggTag(rig.height,rig.spot,rarity)
+	gui.Size=UDim2.fromScale(if rarity=="Fantastic" or rarity=="Secret" then 12 else 8,2.55)
+	gui.MaxDistance=55
+	gui.StudsOffsetWorldSpace=Vector3.new(0,rig.height+1.7,0)
+	local title=gui:FindFirstChild("Title") :: TextLabel
+	title.Size=UDim2.fromScale(1,.54)
+	local text=""
+	local clock=Ui.text("DespawnTime",text,UDim2.fromScale(0,.54),UDim2.fromScale(1,.46),21,gui,Ui.White)
+	clock.TextScaled=true
+	return clock
+end
+
+-- A nest stays visible until the server awards its brainrot.
+local function watchNests(bases: Instance)
+	type Nest = { rig: Rig.Rig, clock: TextLabel, size: number, last: Vector3? }
+	local active: {[BasePart]: Nest} = {}
+	local function refresh()
+		local now = Workspace:GetServerTimeNow()
+		for pad, entry in active do
+			if not pad:IsDescendantOf(bases) or pad:GetAttribute("Diameter") ~= entry.size then
+				Rig.remove(entry.rig)
+				active[pad] = nil
+			end
+		end
+		for _, base in bases:GetChildren() do
+			local group = base:FindFirstChild("Incubating")
+			if not group then continue end
+			for _, pad in group:GetChildren() do
+				if not pad:IsA("BasePart") then continue end
+				local kind, size, ready = pad:GetAttribute("Species"), pad:GetAttribute("Diameter"), pad:GetAttribute("Ready")
+				if not kind or not size or not ready then continue end
+				local entry = active[pad]
+				if not entry then
+					local shell = Looks.eggKey(kind)
+					local rig = Rig.new(Looks.get(shell), pad, Looks.fit(shell, size, size * 0.95))
+					local gui = Displays.eggTag(rig.height, rig.spot, Brainrots.ById[kind].rarity, true)
+					gui.MaxDistance = 84
+					gui.AlwaysOnTop = true
+					gui.Size = UDim2.fromScale(4.8,2.1)
+					gui.StudsOffsetWorldSpace = Vector3.new(0,rig.height+1.65,0)
+					local clock = Ui.text("Countdown", "", UDim2.fromScale(0,0.5), UDim2.fromScale(1,0.5), 20, gui, Ui.White)
+					clock.TextScaled = true
+					entry = {rig = rig, clock = clock, size = size, last = nil}
+					active[pad] = entry
+				end
+				local left = math.max(0, math.ceil(ready - now))
+				entry.clock.Text = if left > 0 then (if left >= 3600 then string.format("%d:%02d:%02d", math.floor(left/3600), math.floor(left/60)%60, left%60) else string.format("%d:%02d", math.floor(left/60), left%60)) elseif pad:GetAttribute("Locked") then "Locked" else "Ready!"
+				entry.clock.TextColor3 = if left>0 then Ui.White elseif pad:GetAttribute("Locked") then Ui.Yellow else Ui.Money
+				local page = pad:GetAttribute("Page")
+				if page and page ~= "" then entry.clock.Text ..= "  ·  " .. page end
+				if entry.last ~= pad.Position then
+					entry.last = pad.Position
+					Rig.pose(entry.rig, CFrame.new(pad.Position + Vector3.new(0,0.09,0)), {})
+				end
+			end
+		end
+	end
+	task.spawn(function()
+		while bases.Parent do
+			refresh()
+			task.wait(0.25)
+		end
+	end)
+end
 
 -- A little red clock with the seconds something has left, over its tag
 function Displays.clock(height: number, parent: BasePart): TextLabel
@@ -96,30 +196,10 @@ function Displays.clock(height: number, parent: BasePart): TextLabel
 	return label
 end
 
-local function padWords(pad: BasePart, words: string)
-	local gui = pad:FindFirstChild("Money")
-	if not gui then
-		local new = Instance.new("SurfaceGui")
-		new.Name = "Money"
-		new.Face = Enum.NormalId.Top
-		new.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-		new.PixelsPerStud = 30
-		new.LightInfluence = 0
-		local label = Ui.text("Words", "", UDim2.fromScale(0.04, 0.25), UDim2.fromScale(0.92, 0.5), 40, new)
-		label.TextScaled = true
-		new.Parent = pad
-		gui = new
-	end
-	((gui :: Instance):FindFirstChild("Words") :: TextLabel).Text = words
-end
-
 local function drop(slab: BasePart)
 	local old = shown[slab]
 	if old then
 		Rig.remove(old.rig)
-		if old.board then
-			old.board.part:Destroy()
-		end
 		shown[slab] = nil
 		local label = slab:FindFirstChild("Tag")
 		if label then
@@ -128,97 +208,32 @@ local function drop(slab: BasePart)
 	end
 end
 
--- The orange button in front of a brainrot of yours. Tap it, or hold E.
-local function board(slab: BasePart, inward: number): Board
-	local side, index = slab:GetAttribute("Side") :: number? or 1, slab:GetAttribute("Index") :: number
-	local new = Instance.new("Part")
-	new.Name = "LevelButton"
-	new.Anchored, new.CanCollide, new.CanTouch, new.CastShadow = true, false, false, false
-	new.Material = Enum.Material.SmoothPlastic
-	new.Size = Vector3.new(6.8, 2.5, 0.5)
-	-- On the edge of the slot by the carpet, leaning back so you can read it from above
-	new.CFrame = slab.CFrame * CFrame.new(-side * 3.5, 1.2, 0) * CFrame.Angles(0, inward, 0) * CFrame.Angles(0.6, 0, 0)
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Front
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 40
-	gui.LightInfluence = 0
-	local function label(name: string, x: number, y: number, wide: number, tall: number, color: Color3): TextLabel
-		local text = Ui.text(name, "", UDim2.fromScale(x, y), UDim2.fromScale(wide, tall), 40, gui, color)
-		text.TextScaled = true
-		return text
+local function walk(one: Shown, now: number)
+	local route = one.at * Plots.roam(one.index, one.capacity, now)
+	local phase = now * 4.5 + one.seed
+	local pose = Rig.idle(phase * 0.55)
+	if one.flying then
+		route *= CFrame.new(0,1.35+0.44*math.sin(phase*0.54),0)
+		pose.armL = CFrame.Angles(0,0,-0.6-math.sin(phase*1.5)*0.55)
+		pose.armR = CFrame.Angles(0,0,0.6+math.sin(phase*1.5)*0.55)
+	else
+		for joint, turn in Rig.run(phase,0.52) do pose[joint] = turn end
 	end
-	-- An arrow up
-	for _, one in { { 0.115, 0.56, 9, 52, 0 }, { 0.075, 0.36, 9, 36, 45 }, { 0.155, 0.36, 9, 36, -45 } } do
-		local bar = Instance.new("Frame")
-		bar.Name = "Arrow"
-		bar.AnchorPoint = Vector2.new(0.5, 0.5)
-		bar.Position, bar.Size = UDim2.fromScale(one[1], one[2]), UDim2.fromOffset(one[3], one[4])
-		bar.Rotation = one[5]
-		bar.BorderSizePixel = 0
-		bar.BackgroundColor3 = Ui.White
-		bar.Parent = gui
-	end
-	local cost = label("Price", 0.22, 0.04, 0.75, 0.52, Ui.White)
-	local levels = label("Levels", 0.22, 0.57, 0.75, 0.36, Ui.Money)
-	gui.Parent = new
-	local function buy()
-		Ask:FireServer("level", index)
-	end
-	local click = Instance.new("ClickDetector")
-	click.MaxActivationDistance = 22
-	click.MouseClick:Connect(buy)
-	click.Parent = new
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = "Level"
-	prompt.ActionText = "Level up"
-	prompt.KeyboardKeyCode = Enum.KeyCode.E
-	prompt.HoldDuration = 0.3
-	prompt.MaxActivationDistance = 8
-	prompt.RequiresLineOfSight = false
-	prompt.PromptShown:Connect(function()
-		Hud.offer(prompt, "HOLD TO\nLEVEL UP")
-	end)
-	prompt.PromptHidden:Connect(function()
-		Hud.offer(nil)
-	end)
-	prompt.Triggered:Connect(buy)
-	prompt.Parent = new
-	new.Parent = slab
-	return { part = new, price = cost, levels = levels, prompt = prompt }
-end
-
--- Writes the price on it. Orange if you can pay it, brown if not.
-local function price(one: Shown)
-	local on = one.board
-	if not on then
-		return
-	end
-	local level = one.slab:GetAttribute("Level") :: number? or 1
-	local cost = Economy.levelPrice(one.kind, level)
-	local state = State.now
-	on.price.Text = `${Economy.short(cost)}`
-	on.levels.Text = `Level {level} > Level {level + 1}`
-	on.prompt.ObjectText = on.levels.Text
-	on.part.Color = if state and state.money >= cost then Color3.fromRGB(255, 150, 30) else Color3.fromRGB(150, 104, 66)
+	Rig.pose(one.rig,route,pose)
 end
 
 local function stand(slab: BasePart, kind: string)
 	local index = slab:GetAttribute("Index") :: number
-	-- Rarer ones are bigger, and all of them fit between the slots
 	local order = Brainrots.RarityById[Brainrots.ById[kind].rarity].order
-	local rig = Rig.new(Looks.get(kind), slab, Looks.fit(kind, 6.4 + order * 0.45, 9))
-	-- They look across the carpet, toward whoever walks in
-	local inward = if (slab:GetAttribute("Side") :: number? or 1) > 0 then math.pi / 2 else -math.pi / 2
-	local at = slab.CFrame * CFrame.new(0, 0.2, 0) * CFrame.Angles(0, inward, 0)
-	shown[slab] = { slab = slab, kind = kind, rig = rig, at = at, seed = index * 1.7 }
-	Rig.pose(rig, at, {})
-	Rig.ground(rig, at, math.min(6.8, Looks.get(kind).wide * rig.height / Looks.get(kind).height * 0.85))
-	tag(kind, slab:GetAttribute("Income") :: number? or 0, rig.height, slab, slab:GetAttribute("Level") :: number?)
-	if not Brainrots.ById[kind].best and slab.Parent and slab.Parent.Parent and slab.Parent.Parent:GetAttribute("Owner") == Players.LocalPlayer.UserId then
-		shown[slab].board = board(slab, inward)
-		price(shown[slab])
-	end
+	local rig = Rig.new(Looks.get(kind), slab, Looks.fit(kind,4.6+order*0.31,6.1))
+	local plain = Storms.split(kind)
+	local fly = ({bee=true,phoenix=true,ghost=true,owl=true,parrot=true,crow=true,ufo=true,dragon=true,eggphoenix=true,eggriffin=true,balloon=true,cloud=true}) :: {[string]:boolean}
+	local one: Shown = {slab=slab, kind=kind, rig=rig, at=CFrame.new(slab.Position.X,0,slab.Position.Z), seed=index*1.7, index=index, capacity=slab:GetAttribute("Capacity") :: number, flying=fly[plain]==true}
+	shown[slab] = one
+	walk(one,Workspace:GetServerTimeNow())
+	local gui = tag(kind,slab:GetAttribute("Income") or 0,rig.height,rig.spot,slab:GetAttribute("Level"))
+	gui.Size = UDim2.fromScale(5.4,2.25)
+	gui.MaxDistance = 32
 end
 
 -- Draws the ones that came near and takes away the ones that are far now
@@ -252,56 +267,22 @@ local function look(from: Vector3)
 end
 
 local function draw(slab: BasePart)
-	local kind = slab:GetAttribute("Kind") :: string?
-	local index = slab:GetAttribute("Index") :: number
 	local old = shown[slab]
-	if old and old.kind ~= kind then
+	if not old then return end
+	local kind = slab:GetAttribute("Kind")
+	if old.kind ~= kind then
 		drop(slab)
-		if kind then
-			stand(slab, kind)
-		end
-	elseif old then -- the same one, but it may earn more now
-		local label = slab:FindFirstChild("Tag")
-		local income = slab:GetAttribute("Income") :: number? or 0
-		if label then
-			local lines = label:GetChildren()
-			local words = `${Economy.rate(income)}/s`
-			local last = lines[#lines] :: TextLabel
-			local second = lines[#lines - 1] :: TextLabel
-			local name = rank(old.kind, slab:GetAttribute("Level") :: number? or 1)
-			if second.Text ~= name then
-				second.Text = name
-				if old.board then
-					Sounds.play("Win", 0.6, 1.2)
-				end
-			end
-			if last.Text ~= words then
-				last.Text = words
-			end
-		end
+		if kind then stand(slab,kind) end
+		return
 	end
-	if shown[slab] then
-		price(shown[slab])
+	local gui = old.rig.spot:FindFirstChild("Tag")
+	if gui then
+		local lines = gui:GetChildren()
+		local level = lines[2] :: TextLabel
+		local pay = lines[3] :: TextLabel
+		level.Text = rank(old.kind, slab:GetAttribute("Level") or 1)
+		pay.Text = `${Economy.rate(slab:GetAttribute("Income") or 0)}/s`
 	end
-	local pad = slab.Parent and slab.Parent:FindFirstChild(`Pad{index}`) :: BasePart?
-	if pad then
-		local money = slab:GetAttribute("Money") :: number?
-		padWords(pad, if money and money >= 1 then `${Economy.short(money)}` else "")
-	end
-end
-
-local function lock(slab: BasePart)
-	local index, rebirths = slab:GetAttribute("Index") :: number, 0
-	while Economy.slots(rebirths) < index do
-		rebirths += 1
-	end
-	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromScale(6, 1.6)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, 2.4, 0)
-	gui.MaxDistance = 60
-	local label = Ui.text("Words", `Rebirth {rebirths}`, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 20, gui, Ui.Yellow)
-	label.TextScaled = true
-	gui.Parent = slab
 end
 
 local function onSlab(slab: BasePart)
@@ -309,7 +290,6 @@ local function onSlab(slab: BasePart)
 		return
 	end
 	if not slab:GetAttribute("Open") then
-		lock(slab)
 		return
 	end
 	local waiting = false
@@ -355,6 +335,11 @@ local function onBase(base: Instance)
 	elseif owner == Players.LocalPlayer.UserId then
 		task.spawn(mark, base)
 	end
+	if owner ~= Players.LocalPlayer.UserId then
+		local board = base:FindFirstChild("UpgradeBase")
+		local prompt = board and board:FindFirstChild("Expand")
+		if prompt and prompt:IsA("ProximityPrompt") then prompt.Enabled = false end
+	end
 	local slots = base:WaitForChild("Slots")
 	for _, slab in slots:GetChildren() do
 		onSlab(slab :: BasePart)
@@ -365,12 +350,8 @@ local function onBase(base: Instance)
 end
 
 function Displays.start()
-	State.watch(function()
-		for _, one in shown do
-			price(one)
-		end
-	end)
 	local bases = Workspace:WaitForChild("Bases")
+	watchNests(bases)
 	bases.ChildAdded:Connect(onBase)
 	for _, base in bases:GetChildren() do
 		task.spawn(onBase, base)
@@ -378,9 +359,9 @@ function Displays.start()
 	-- The shopkeepers
 	local map = Workspace:WaitForChild("Map")
 	local keepers: { { rig: Rig.Rig, at: CFrame } } = {}
-	for i, name in { "SpeedShop", "StrengthShop", "ItemShop", "SellShop" } do
+	for i, name in { "ItemShop", "SellShop", "Upgrades" } do
 		local spot = map:WaitForChild(name):WaitForChild("Keeper") :: BasePart
-		local rig = Rig.new(Looks.racer(({ 1, 9, 5, 3 })[i]), Workspace, 1.35)
+		local rig = Rig.new(Looks.racer(({ 5, 3, 1 })[i]), Workspace, 1.35)
 		table.insert(keepers, { rig = rig, at = spot.CFrame * CFrame.Angles(0, math.pi, 0) })
 	end
 	local lookAt = 0
@@ -398,7 +379,7 @@ function Displays.start()
 			local far = (one.at.Position - from).Magnitude
 			Rig.outline(one.rig, far)
 			if far < MOVING then
-				Rig.pose(one.rig, one.at, Acts.pose(one.rig, one.kind, time + one.seed))
+				walk(one,Workspace:GetServerTimeNow())
 			end
 		end
 		for i, keeper in keepers do

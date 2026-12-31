@@ -1,6 +1,7 @@
 --!strict
 -- Every number that decides how the game plays. Change them here, nowhere else.
 local Config = {
+	HatchSeconds = {30,120,300,600,3600,18000},
 	GameName = "HUSS VALLEY FOR BRAINROTS", -- on the sign over the way out (scripts/plaza.py reads it from here)
 	-- The race
 	PageBonus = 0.02, -- more money for every valley whose brainrots you found all of, forever
@@ -82,9 +83,8 @@ local Config = {
 	EasySpeed = 80,
 	TopSpeed = 130,
 	MinSpeedShare = 0.35, -- never slower than this, however much you carry
-	-- SPRINT, on Shift: everyone has it. In a race it lasts a moment and then has to
-	-- recharge. In the safe zone you can hold it as long as you like.
-	Sprint = { times = 1.25, seconds = 2, wait = 4, home = 1.6 },
+	-- Hold to sprint anywhere. The separate Q dash still uses charges.
+	Sprint = { times = 1.25, home = 1.6 },
 	-- THE HUSS, on Q: a burst sideways (or forward if you run straight), and then you run
 	-- a lot faster for a while. Beginners have one per race. The huss trainer gives more.
 	DashStuds = 28,
@@ -218,9 +218,8 @@ local Config = {
 		Calls = { "TUNG!", "TUNG TUNG!", "TUNG TUNG TUNG!" }, -- what he shouts
 	},
 
-	-- Your base. Floor 1 has 10 slots, all open from the start. Rebirth 1 opens floor 2
-	-- with one side of 5; the next three rebirths each open a slot on the side with the
-	-- door. Rebirth 5 opens floor 3 the same way, and so on without an end.
+	-- Ground-level plots. One extra display per cash upgrade.
+	BasePrices = {250000, 750000, 2000000, 5000000, 12000000, 30000000, 70000000, 150000000, 350000000, 800000000},
 	FirstFloorSlots = 10,
 	WholeSideSlots = 5,
 	DoorSideSlots = 3,
@@ -248,13 +247,12 @@ local Config = {
 		growth = 10, -- each one costs this many times more than the last...
 		laterFrom = 8, -- ...and from this many on, it gets very hard
 		laterGrowth = 20,
-		money = 1.5, -- 1.5x money each time
+		money = 2.25, -- per rebirth
 		speed = 0.03, -- +3% speed each, up to 10
 		luck = 0.05, -- +5% better finds each, up to 10
 	},
 
-	TradeSlots = 6,
-	TradeSeconds = 5, -- both sides must stay ready this long
+	RebirthSpeed = 5000,
 
 	Music = { 14145627857, 14145625743, 14145620056, 14145620741, 14145622615, 14145623221 },
 	MusicVolume = 0.22,

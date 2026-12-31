@@ -73,7 +73,7 @@ v3.__index = function(self, key)
 end
 v3.__add = function(a, b) return Vector3.new(a.X + b.X, a.Y + b.Y, a.Z + b.Z) end
 v3.__sub = function(a, b) return Vector3.new(a.X - b.X, a.Y - b.Y, a.Z - b.Z) end
-v3.__mul = function(a, n) return Vector3.new(a.X * n, a.Y * n, a.Z * n) end
+v3.__mul = function(a, n) if type(a) == "number" then a, n = n, a end if type(n) ~= "number" then return Vector3.new(a.X * n.X, a.Y * n.Y, a.Z * n.Z) end return Vector3.new(a.X * n, a.Y * n, a.Z * n) end
 Vector3.zero = Vector3.new()
 Vector3.xAxis, Vector3.zAxis = Vector3.new(1, 0, 0), Vector3.new(0, 0, 1)
 Vector3.one = Vector3.new(1, 1, 1)
@@ -146,7 +146,7 @@ function Vector2.new(x, y) return setmetatable({ X = x or 0, Y = y or 0 }, v2) e
 v2.__index = function(self, key) local m = math.sqrt(self.X ^ 2 + self.Y ^ 2) return if key == "Magnitude" then m elseif key == "Unit" then Vector2.new(self.X / m, self.Y / m) else nil end
 v2.__add = function(a, b) return Vector2.new(a.X + b.X, a.Y + b.Y) end
 v2.__sub = function(a, b) return Vector2.new(a.X - b.X, a.Y - b.Y) end
-v2.__mul = function(a, n) return Vector2.new(a.X * n, a.Y * n) end
+v2.__mul = function(a, n) if type(a) == "number" then a, n = n, a end return Vector2.new(a.X * n, a.Y * n) end
 v2.__div = function(a, n) return Vector2.new(a.X / n, a.Y / n) end
 v2.__unm = function(a) return Vector2.new(-a.X, -a.Y) end
 v2.__eq = function(a, b) return a.X == b.X and a.Y == b.Y end
@@ -170,6 +170,7 @@ end
 function Color3.new(r, g, b) return setmetatable({ r, g, b }, color) end
 function Color3.fromHSV(h, s, v) return Color3.new(h, s, v) end
 function Color3.fromRGB(r, g, b) return Color3.new(r / 255, g / 255, b / 255) end
+function Color3.fromHex(h) return Color3.fromRGB(tonumber(string.sub(h,1,2),16), tonumber(string.sub(h,3,4),16), tonumber(string.sub(h,5,6),16)) end
 local pass = { new = function(...) return { ... } end }
 local Enum = setmetatable({}, { __index = function(_, group)
 	if not ENUMS[group] then error(`Roblox has no Enum.{group}`) end
@@ -203,7 +204,7 @@ local function Signal()
 	return signal
 end
 
-local EVENTS = { "Activated", "MouseClick", "InputBegan", "InputEnded", "AttributeChanged", "CharacterAdded", "PlayerAdded",
+local EVENTS = { "FocusLost", "Focused", "Equipped", "Unequipped", "ChildAdded", "ChildRemoved", "Activated", "MouseClick", "InputBegan", "InputEnded", "AttributeChanged", "CharacterAdded", "PlayerAdded",
 	"PlayerRemoving", "OnServerEvent", "OnClientEvent", "WindowFocusReleased", "Completed", "PreSimulation", "PreRender",
 	"PromptGamePassPurchaseFinished", "PromptProductPurchaseFinished", "JumpRequest", "Triggered", "PromptShown", "PromptHidden", "PromptButtonHoldBegan", "PromptButtonHoldEnded", "MouseEnter", "MouseLeave", "Idled", "MenuClosed", "Destroying", "DescendantAdded", "ChildAdded", "ChildRemoved", "Heartbeat" }
 local function typeof(value) return if getmetatable(value) == v3 then "Vector3" else type(value) end
@@ -220,7 +221,7 @@ local function member(class, key)
 	end
 	return nil
 end
-local OURS = { source = true, state = true, stops = true, plays = true, localPlayer = true, kicked = true, zero = true, ClassName = true, Name = true, Parent = true }
+local OURS = { source = true, bagOf = true, state = true, stops = true, plays = true, localPlayer = true, kicked = true, zero = true, ClassName = true, Name = true, Parent = true }
 local KINDS = { number = "number", boolean = "boolean", string = "string", Vector3 = v3, Vector2 = v2, UDim2 = ud, Color3 = color, CFrame = cf, ColorSequence = "ColorSequence", NumberSequence = "NumberSequence" }
 local function verify(class, key, value)
 	if OURS[key] or not API[class] then return end
@@ -245,6 +246,7 @@ local SCREEN = { size = Vector2.new(1280, 720) }
 function Instance.new(class, name)
 	local self = setmetatable({ props = { ClassName = class, Name = name or class }, kids = {}, attrs = {}, events = {} }, meta)
 	if PARTS[class] then self.props.Position, self.props.CFrame, self.props.Size = Vector3.zero, CFrame.new(0, 0, 0), Vector3.new(4, 1, 2) end
+	if class == "ScrollingFrame" then self.props.CanvasPosition = Vector2.zero end
 	if class == "ScreenGui" then self.props.AbsoluteSize = SCREEN.size end
 	if class == "UIStroke" then self.props.Enabled = true end
 	if string.find(class, "^Text") or class == "Frame" or class == "ScrollingFrame" then self.props.Visible, self.props.Text = true, "" end
@@ -278,7 +280,10 @@ meta.__newindex = function(self, key, value)
 			if value.events.ChildAdded then value.events.ChildAdded:Fire(self) end
 		end
 	end
+	local had = self.props[key]
 	self.props[key] = value
+	local watch = rawget(self, "watch")
+	if watch and watch[key] and had ~= value then watch[key]:Fire() end
 	if PARTS[self.props.ClassName] then -- where it is and how it's turned go together
 		if key == "CFrame" then self.props.Position = value.Position end
 		if key == "Position" then self.props.CFrame = cframe(value, self.props.CFrame.r) end
@@ -308,6 +313,14 @@ function methods:FindFirstChildOfClass(class)
 	end
 	return nil
 end
+function methods:FindFirstChildWhichIsA(class, deep)
+	for _, kid in self.kids do
+		if kid:IsA(class) then return kid end
+		local found = deep and methods.FindFirstChildWhichIsA(kid, class, true)
+		if found then return found end
+	end
+	return nil
+end
 function methods:WaitForChild(name, timeout)
 	return self:FindFirstChild(name) or (not timeout and error(`{self.Name} never gets a child called {name}`)) or nil
 end
@@ -322,7 +335,16 @@ end
 function methods:GetAttribute(key) return self.attrs[key] end
 function methods:InputHoldBegin() self.PromptButtonHoldBegan:Fire() end
 function methods:InputHoldEnd() self.PromptButtonHoldEnded:Fire() end
-function methods:GetPropertyChangedSignal() return Signal() end
+function methods:GetPropertyChangedSignal(name)
+	local watch = rawget(self, "watch") or {}
+	rawset(self, "watch", watch)
+	watch[name] = watch[name] or Signal()
+	return watch[name]
+end
+function methods:EquipTool(tool) self:UnequipTools() tool.Parent = self.Parent end
+function methods:UnequipTools()
+	for _, one in self.Parent:GetChildren() do if one.ClassName == "Tool" then one.Parent = self.Parent.bagOf end end
+end
 function methods:GetAttributeChangedSignal(name)
 	local signal = Signal()
 	self.AttributeChanged:Connect(function(key) if key == name then signal:Fire() end end)

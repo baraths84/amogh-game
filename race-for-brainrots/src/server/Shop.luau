@@ -184,53 +184,33 @@ function Shop.wear(session: Sessions.Session)
 	new.Parent = root
 end
 
--- Starts over with money and upgrades, for 1.5x money forever. Brainrots stay.
+-- Starts over with money and upgrades, for 2.25x money per rebirth. Brainrots stay.
 function Shop.rebirth(session: Sessions.Session)
 	if session.race then
 		return
 	end
 	local data = session.data
+	if Economy.shown(Sessions.speed(session)) < Config.RebirthSpeed then
+		Sessions.note(session.player,"Reach 5,000 Speed to rebirth.","info")
+		return
+	end
 	local price = Economy.rebirthPrice(data.rebirths)
 	if data.money < price then
 		poor(session, price)
 		return
 	end
-	local before = Economy.slots(data.rebirths)
 	data.rebirths += 1
 	data.money, data.speed, data.strength, data.backpack = 0, data.paid.speed, data.paid.strength, 0 -- what Robux paid for stays
-	-- Fill the new slots with the best of what's in storage
-	local spare: { Data.Item } = {}
-	for _, item in data.items do
-		item.cash = 0
-		if not item.slot then
-			table.insert(spare, item)
-		end
-	end
-	table.sort(spare, function(a, b)
-		return Sessions.earns(session, a.kind, a.level) > Sessions.earns(session, b.kind, b.level)
-	end)
-	for i = 1, math.min(#spare, Economy.slots(data.rebirths) - before) do
-		spare[i].slot = Sessions.freeSlot(session)
-	end
+	for _, item in data.items do item.cash = 0 end
 	session.dirty = true
-	Bases.build(session)
 	Bases.show(session)
-	local slots = Economy.slots(data.rebirths) - before
-	local text = `Rebirth {data.rebirths}! {Config.Rebirth.money}x money`
-	if slots > 1 then
-		text ..= `, and a new floor with {slots} slots!`
-	elseif slots == 1 then
-		text ..= ", and a new slot!"
-	else
-		text ..= "!"
-	end
-	Sessions.note(session.player, text, "big")
+	Sessions.note(session.player, `Rebirth {data.rebirths}! {Config.Rebirth.money}x money • Base upgrades kept`, "big")
 end
 
 -- One level up for the brainrot on this slot of their own base
-function Shop.level(session: Sessions.Session, slot: any)
+function Shop.level(session: Sessions.Session, slot: any, expected: any)
 	local item = if type(slot) == "number" and not session.race then Sessions.bySlot(session)[slot] else nil
-	if not item then
+	if not item or (expected ~= nil and item.id ~= expected) then
 		return
 	end
 	if Brainrots.ById[item.kind].best then
@@ -274,7 +254,7 @@ function Shop.best(session: Sessions.Session)
 		local x, y = Sessions.earns(session, a.kind, a.level), Sessions.earns(session, b.kind, b.level)
 		return if x ~= y then x > y else a.id < b.id
 	end)
-	local slots = Economy.slots(session.data.rebirths)
+	local slots = Economy.slots(session.data.baseLevel)
 	for i, item in items do
 		Sessions.cashIn(session, item)
 		item.slot = if i <= slots then i else nil
@@ -283,19 +263,29 @@ function Shop.best(session: Sessions.Session)
 	Bases.show(session)
 end
 
-function Shop.sell(session: Sessions.Session, id: any)
-	local one = if type(id) == "number" then (Sessions.item(session, id)) else nil
-	if one and Brainrots.ById[one.kind].limited then
-		Sessions.note(session.player, if Brainrots.ById[one.kind].bound then "You only get one of these, so it can't be sold!" else "Only 10 of these exist, so it can't be sold!", "info")
+-- A sale is all or nothing. The server validates every selected item and the quoted total.
+function Shop.sell(session: Sessions.Session, ids: any, quote: any)
+	if session.race or type(ids)~="table" or type(quote)~="number" then return end
+	local list, seen = {}, {}
+	local total = 0
+	for _,id in ids do
+		if type(id)~="number" or id%1~=0 or seen[id] then return end
+		local item = Sessions.item(session,id)
+		if not item or item.slot then return end
+		local info = Brainrots.ById[item.kind]
+		if info.limited or info.bound then return end
+		seen[id] = true
+		table.insert(list,id)
+		total += math.floor(Sessions.earns(session,item.kind,item.level)*Config.SellSeconds)
+	end
+	if #list==0 or total~=quote then
+		Sessions.note(session.player,"Values changed. Review your selection.","info")
 		return
 	end
-	local item = if one then Sessions.take(session, one.id) else nil
-	if item then
-		local price = Sessions.earns(session, item.kind, item.level) * Config.SellSeconds
-		Sessions.earn(session, price)
-		Sessions.note(session.player, `Sold {Brainrots.ById[item.kind].name} for ${Economy.short(price)}`, "good")
-		Bases.show(session)
-	end
+	for _,id in list do Sessions.take(session,id) end
+	Sessions.earn(session,total)
+	Sessions.note(session.player,`Sold {#list} for ${Economy.short(total)}`,"good")
+	Bases.show(session)
 end
 
 return Shop

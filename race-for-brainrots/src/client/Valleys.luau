@@ -67,7 +67,7 @@ local function signs()
 	local arches = Workspace:WaitForChild("Map"):WaitForChild("Track"):WaitForChild("Arches", 20)
 	for i, zone in Zones.List do
 		local board = arches and arches:WaitForChild(`Advice{i}`, 20)
-		local words = board and board:FindFirstChild("Words", true) :: TextLabel?
+		local words = board and board:FindFirstChildWhichIsA("TextLabel", true)
 		if words then
 			State.watch(function(state)
 				words.TextColor3 = if state.speedShown >= zone.speed then Ui.Money else Color3.fromRGB(255, 120, 110)

@@ -93,6 +93,17 @@ end
 -- A new player's free lucky block, after their first few minutes
 function Prizes.gift(session: Sessions.Session, seconds: number)
 	local data = session.data
+	if data.egg ~= 1 and not session.race then
+		local reward = 0
+		if data.journey == 0 and data.instantUsed >= 1 then reward = 25000
+		elseif data.journey == 1 and data.speed > 0 then reward = 75000
+		elseif data.journey == 2 and data.instantUsed >= 5 then reward = 150000 end
+		if reward > 0 then
+			data.journey += 1
+			Sessions.earn(session,reward)
+			Sessions.note(session.player,`Goal {data.journey}/3 complete! +${Economy.short(reward)}`,"good")
+		end
+	end
 	if data.gift <= 0 or data.egg == 1 then
 		return
 	end

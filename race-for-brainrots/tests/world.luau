@@ -150,6 +150,9 @@ local function newWorld(records, options)
 		humanoid.JumpHeight, humanoid.JumpPower = 7.2, 50
 		humanoid.MoveDirection, humanoid.WalkSpeed, humanoid.Parent = Vector3.zero, 16, character
 		player.Character = character
+		character.bagOf = player:FindFirstChild("Backpack")
+		Instance.new("Part", "RightHand").Parent = character
+		character.RightHand.Position = Vector3.new(x + 1.5, 2.5, z)
 		character.Parent = workspace
 		player.CharacterAdded:Fire(character)
 		return character.HumanoidRootPart, humanoid
@@ -158,6 +161,7 @@ local function newWorld(records, options)
 		local player = Instance.new("Player", "P" .. userId)
 		player.UserId, player.DisplayName = userId, "Tester" .. userId
 		Instance.new("PlayerGui", "PlayerGui").Parent = player
+		Instance.new("Backpack", "Backpack").Parent = player
 		player.Parent = players
 		players.PlayerAdded:Fire(player)
 		local root, humanoid = world.body(player, x or 0, z or 84)

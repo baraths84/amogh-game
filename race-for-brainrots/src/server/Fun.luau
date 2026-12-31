@@ -14,6 +14,8 @@ export type Fun = {
 	special: string?, -- golden, moon or power
 	powers: { [number]: Power }, nextPower: number,
 	coming: { { at: number, d: number } },
+	traps: { { id: number, d: number, x: number, expires: number } },
+	trapsLeft: number, nextTrap: number,
 	batAt: number, -- when they can swing again
 	giantUntil: number, magnetUntil: number, shieldUntil: number,
 	pullAt: number,
@@ -51,7 +53,7 @@ function Fun.new(on: boolean, races: number, start: number, sure: string?, roll:
 		special = sure or list[1 + math.floor(roll() * #list) % #list].id
 	end
 	local fun: Fun = {
-		on = on, special = special, powers = {}, nextPower = 1, coming = {}, batAt = 0, giantUntil = 0, magnetUntil = 0, shieldUntil = 0, pullAt = 0,
+		on = on, special = special, powers = {}, nextPower = 1, coming = {}, traps = {}, trapsLeft = 3, nextTrap = 0, batAt = 0, giantUntil = 0, magnetUntil = 0, shieldUntil = 0, pullAt = 0,
 		backAt = start + Config.Bat.BackFirst, backs = 0, swing = nil, lastD = Config.StartD, hits = 0,
 	}
 	if on then
@@ -89,7 +91,7 @@ end
 
 -- Everyone a swing hits, nearest first. The giant bat hits all of them.
 function Fun.swing(fun: Fun, now: number, d: number, x: number, speed: number, golden: boolean, bots: { Racers.Racer }): { number }?
-	if not fun.on or now < fun.batAt then
+	if now < fun.batAt then
 		return nil
 	end
 	local rules, giant = Config.Bat, now < fun.giantUntil

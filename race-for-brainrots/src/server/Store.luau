@@ -41,7 +41,7 @@ end
 function Store.ask(session: Sessions.Session, key: any)
 	local pass, product = (Items.Passes :: any)[key], (Items.Products :: any)[key]
 	local item = pass or product
-	if item and item.id == 0 then
+	if item and (item.disabled or item.id == 0) then
 		Sessions.note(session.player, `{item.name} isn't on sale yet`, "info")
 		return
 	end
@@ -95,7 +95,7 @@ function Store.start()
 		if not receipts[receipt.PurchaseId] then
 			local bought: any = nil
 			for _, product in Items.Products :: any do
-				if product.id ~= 0 and product.id == receipt.ProductId then
+				if not product.disabled and product.id ~= 0 and product.id == receipt.ProductId then
 					bought = product
 				end
 			end
@@ -112,13 +112,9 @@ function Store.start()
 				Sessions.give(session, bought.kind)
 				Bases.show(session)
 			elseif bought.eggs then
-				local kinds = {}
-				for i = 1, bought.eggs do
-					kinds[i] = Eggs.open(random:NextNumber())
-					Sessions.give(session, kinds[i])
+				for _ = 1, bought.eggs do
+					table.insert(session.data.blocks,"jingle")
 				end
-				Bases.show(session)
-				Remotes.Race:FireClient(player, "eggs", kinds)
 			elseif bought.block then
 				table.insert(session.data.blocks, session.blockWeek or Themes.at(os.time()).id)
 			elseif bought.restock then
@@ -127,7 +123,7 @@ function Store.start()
 				local data = session.data :: any
 				data[bought.which] += 10
 				data.paid[bought.which] += 10
-			elseif bought.boosts or bought.helmets or bought.spins then
+			elseif bought.luck or bought.boosts or bought.helmets or bought.spins then
 				Sessions.boost(session, bought)
 			else
 				-- Not counted as earned, so Robux can't buy a place on the leaderboard

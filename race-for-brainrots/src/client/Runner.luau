@@ -25,7 +25,7 @@ Runner.speed = 0 -- right now, for the screen
 Runner.husses = 0 -- left in this race
 Runner.hussUntil = 0 -- while a huss lasts
 Runner.hussFor = 1 -- and how many seconds one does
-Runner.sprintUntil, Runner.sprintAt = 0, 0 -- how long this sprint lasts, and when the next one can start
+Runner.sprinting = false
 Runner.flying = false -- being flung
 Runner.slow = false -- Slow Mode: a normal walk around the bases, however fast you are
 Runner.times = 1 -- slow motion
@@ -180,7 +180,8 @@ function Runner.fling(toD: number, toX: number, done: () -> ())
 end
 
 function Runner.reset(husses: number, seconds: number)
-	pace, boostUntil, dashUntil, Runner.hussUntil, Runner.sprintUntil, Runner.sprintAt = 0, 0, 0, 0, 0, 0
+	pace, boostUntil, dashUntil, Runner.hussUntil = 0, 0, 0, 0
+	Runner.sprinting = false
 	Runner.husses, hussSeconds, Runner.hussFor = husses, seconds, seconds
 	Runner.turboUntil, jumpAt = 0, 0
 	Runner.grabbing, Runner.saving, Runner.times = false, false, 1
@@ -211,6 +212,7 @@ function Runner.start()
 			sprinting = false
 		end
 	end)
+	UserInputService.WindowFocusReleased:Connect(function() sprinting = false end)
 	RunService.PreSimulation:Connect(function(dt)
 		if push and (os.clock() >= dashUntil or Runner.flying) then
 			push:Destroy()
@@ -285,14 +287,13 @@ function Runner.start()
 		elseif grounded and over(slow, root.Position) then
 			speed *= Config.SlowTimes
 		end
-		if sprinting and way.Magnitude > 0.1 and now >= Runner.sprintAt and now >= Runner.hussUntil then
-			Runner.sprintUntil = now + Config.Sprint.seconds
-			Runner.sprintAt = Runner.sprintUntil + Config.Sprint.wait
-			Ask:FireServer("sprint")
+		if Runner.sprinting ~= sprinting then
+			Runner.sprinting = sprinting
+			Ask:FireServer("sprint",sprinting)
 		end
 		if now < Runner.hussUntil then
 			speed *= Config.Huss.times
-		elseif now < Runner.sprintUntil then
+		elseif sprinting then
 			speed *= Config.Sprint.times
 		end
 		if Runner.grabbing then
