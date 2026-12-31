@@ -69,7 +69,7 @@ market.ProcessReceipt({ PlayerId = 10, PurchaseId = "ten", ProductId = 333 })
 check("only once", b.data.speed == 12)
 b.data.money = 2e+14
 w5.server("Shop").rebirth(b)
-check("and a rebirth keeps it", b.data.rebirths == 1 and b.data.speed == 10)
+check("and a rebirth keeps it", b.data.rebirths == 1 and w5.shared("Economy").might(b.data.speed) >= 2000 and b.data.speed <= 12)
 check("an unknown product isn't taken", market.ProcessReceipt({ PlayerId = 10, PurchaseId = "x", ProductId = 999 }) == Enum.ProductPurchaseDecision.NotProcessedYet)
 -- Boosts
 local store5 = w5.server("Sessions")

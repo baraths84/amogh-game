@@ -1035,7 +1035,7 @@ local function buildTrade()
 			local state = State.now
 			if state then
 				for _, item in state.items do
-					if not offered[item.id] then
+					if not offered[item.id] and not item.fused and not Brainrots.ById[item.kind].bound then
 						cell(item.kind, -math.floor(math.log10((item.pays or Economy.earns(item.kind, item.level))) * 1000), bag, `Lv {item.level}  ${Economy.rate((item.pays or Economy.earns(item.kind, item.level)))}/s`, true).Activated:Connect(function()
 							Ask:FireServer("trade", "offer", item.id)
 						end)

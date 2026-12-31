@@ -319,7 +319,7 @@ function Sessions.push(session: Session)
 	local data = session.data
 	local items = {}
 	for _, item in data.items do
-		table.insert(items, { id = item.id, kind = item.kind, level = item.level, slot = item.slot, pays = if Brainrots.ById[item.kind].best then Sessions.earns(session, item.kind, item.level) else nil })
+		table.insert(items, { id = item.id, kind = item.kind, level = item.level, slot = item.slot, fused = item.fused, pays = if Brainrots.ById[item.kind].best then Sessions.earns(session, item.kind, item.level) else nil })
 	end
 	Remotes.State:FireClient(session.player, {
 		money = data.money, speed = data.speed, strength = data.strength, backpack = data.backpack,

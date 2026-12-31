@@ -110,9 +110,9 @@ w.run(1)
 local card = gui:FindFirstChild("Results")
 check("the results show what you're closest to", card ~= nil and card.Next.What.Text ~= "" and string.find((card.Next:FindFirstChild("Detail") or card.Next.Bar.Detail).Text, "/") ~= nil)
 local G = w.shared("Goals")
-check("slow: the next valley", string.find(G.next({ speedShown = 800, money = 0, rebirths = 0 }).words, "Desert") ~= nil)
-check("rich: a rebirth", G.next({ speedShown = 800, money = 2e+32, rebirths = 0 }).words == "You can rebirth now!")
-local last = G.next({ speedShown = 1e9, money = 1000, rebirths = 3 })
+check("slow: the next valley", string.find(G.next({ speedShown = 800, money = 0, rebirths = 0, best = 0 }).words, "Lava") ~= nil)
+check("rich: a rebirth", G.next({ speedShown = 800, money = 2e+32, rebirths = 0, best = 0 }).words == "You can rebirth now!")
+local last = G.next({ speedShown = 1e9, money = 1000, rebirths = 3, best = 0 })
 check("faster than the last valley: always a rebirth", string.find(last.words, "rebirth") ~= nil and last.share >= 0)
 
 -- Home with a rare one

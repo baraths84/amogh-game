@@ -503,7 +503,7 @@ def bush(x, z, s=1.0):
 def stands():
     """Everything you can use, in the places of the pictures"""
     wall = SIDE - 9
-    return [folder("Boards", board("Robux", "Robux Spent", "FFD23F", "C0602A", robux_icon, 94) + board("Money", "Top Money", "8DF25A", "1F7A38", cash_icon, 116) + board("Speed", "Top Speed", "7FE0FF", "2348B8", shoe_icon, 138)),
+    return [folder("Boards", board("Robux", "Robux Spent", "FFD23F", "C0602A", robux_icon, 94) + board("Money", "Money / Second", "8DF25A", "1F7A38", cash_icon, 116) + board("Speed", "Top Speed", "7FE0FF", "2348B8", shoe_icon, 138)),
             stall("SpeedShop", "Speed", "7DF26A", "3FB552", "speed", wall, 20, -90), stall("SellShop", "Sell", "FFD84A", "E0384A", "sell", wall, 41.5, -90),
             stall("StrengthShop", "Strength", "FF5A5A", "E0384A", "strength", wall, 63, -90), wheel(SIDE - 7, 90, -90),
             fuse(-SIDE + 9, 63, 90), limited(-SIDE + 12, 38, 90), feather_egg(-SIDE + 20, 15, 45), friend(-110, 16, 0), gift(-90, 15, 0),

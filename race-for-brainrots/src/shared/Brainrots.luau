@@ -2,7 +2,7 @@
 -- Every brainrot in the game: name, rarity, income a second,
 -- weight, and the number of the valley it lives in (see Zones.luau).
 -- How each one looks is in Looks.luau or MoreLooks.luau, under the same id.
-export type Kind = { id: string, name: string, rarity: string, income: number, weight: number, home: number, limited: boolean?, bound: boolean?, best: number? } -- bound: can't be traded
+export type Kind = { id: string, name: string, rarity: string, income: number, weight: number, home: number, limited: boolean?, bound: boolean?, slow: boolean?, best: number? } -- bound: can't be traded
 export type Rarity = { id: string, color: Color3, order: number }
 
 local Config = require(script.Parent:WaitForChild("Config"))
@@ -193,7 +193,7 @@ function Brainrots.complete(found: { [string]: boolean }, home: number): boolean
 end
 
 -- The one on the pedestal in the safe zone. Only for sale, so it isn't on the track or in the index.
-Brainrots.ById.supremo = { id = "supremo", name = "Cristallino Supremo", rarity = "Fantastic", income = 3e8, weight = 1, home = 27, limited = true }
+Brainrots.ById.supremo = { id = "supremo", name = "Cristallino Supremo", rarity = "Fantastic", income = 3e8, weight = 1, home = 27, limited = true, slow = true }
 -- From the egg on the very first visit. One for each player, and there is no other way to get it.
 Brainrots.ById.jester = { id = "jester", name = "Jinglini Monkini", rarity = "Legendary", income = 6000, weight = 1, home = 1, limited = true, bound = true }
 -- What came out of that egg before file 12. Saves can still have it.
@@ -208,7 +208,7 @@ for _, theme in Themes.List do
 	Brainrots.ById[id] = { id = id, name = theme.wheel, rarity = "Secret", income = Themes.WheelIncome, weight = 1, home = 1, bound = true }
 	for n, prize in theme.block do
 		id = Themes.kind(theme, n)
-		Brainrots.ById[id] = { id = id, name = prize.name, rarity = Themes.Rarity[n], income = Themes.Income[n], weight = 1.2, home = 1, bound = true }
+		Brainrots.ById[id] = { id = id, name = prize.name, rarity = Themes.Rarity[n], income = Themes.Income[n], weight = 1.2, home = 1, bound = true, slow = Themes.Income[n] >= 1e8 }
 	end
 end
 -- From the Jingle Egg. best: what they earn is that many times what your best other one earns.

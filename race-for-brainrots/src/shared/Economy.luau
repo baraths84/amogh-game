@@ -139,9 +139,10 @@ function Economy.trainerPrice(level: number): number?
 	return if level >= Config.Trainer.most then nil else round(Config.Trainer.first * Config.Trainer.growth ^ level)
 end
 
--- What the Fuse Machine makes of these: the cheapest one that earns more than all of them together,
--- and what that costs. It keeps the best mutation and trait among them. nil if there is no such one.
-function Economy.fuse(kinds: { string }): (string?, number)
+-- What can come out of the Fuse Machine for these, in the order of Config.Fuse.ways, and what it
+-- costs. It keeps the best mutation and trait among them. nil if nothing earns more than all of
+-- them together. The second one is what players get where Roblox doesn't allow chances.
+function Economy.fuse(kinds: { string }): ({ string }?, number)
 	local sum, best, bonus = 0, "", 0
 	for _, kind in kinds do
 		local one = Brainrots.ById[kind]
@@ -155,22 +156,58 @@ function Economy.fuse(kinds: { string }): (string?, number)
 			best, bonus = kind, one.income / income
 		end
 	end
-	local result: Brainrots.Kind? = nil
-	for _, one in Brainrots.List do
-		if one.income > sum and (not result or one.income < result.income) then
-			result = one
-		end
-	end
-	if not result or #kinds < Config.Fuse.needs then
+	if #kinds < Config.Fuse.needs then
 		return nil, 0
 	end
-	local id = result.id .. string.sub(best, #Storms.split(best) + 1)
-	return id, math.max(1, round(Brainrots.ById[id].income * Config.Fuse.seconds))
+	local ending = string.sub(best, #Storms.split(best) + 1)
+	local out = {}
+	for i, way in Config.Fuse.ways do
+		local pick: Brainrots.Kind? = nil
+		for _, one in Brainrots.List do
+			if way.worse then -- the best of the ones below, or else the smallest of all
+				if one.income <= sum * way.times and (not pick or one.income > pick.income) then
+					pick = one
+				end
+			elseif one.income > sum * way.times and (not pick or one.income < pick.income) then
+				pick = one
+			end
+		end
+		if not pick then
+			for _, one in Brainrots.List do -- nothing earns that much, so it's the best there is
+				if not pick or (if way.worse then one.income < pick.income else one.income > pick.income) then
+					pick = one
+				end
+			end
+		end
+		out[i] = (pick :: Brainrots.Kind).id .. ending
+	end
+	if Brainrots.ById[(Storms.split(out[2]))].income <= sum then
+		return nil, 0
+	end
+	return out, math.max(1, round(Brainrots.ById[out[2]].income * Config.Fuse.seconds))
+end
+
+-- Which of the ways it is, for a random number from 0 to 1
+function Economy.fuseWay(share: number): number
+	local at = share * 100
+	for i, way in Config.Fuse.ways do
+		at -= way.chance
+		if at < 0 then
+			return i
+		end
+	end
+	return #Config.Fuse.ways
+end
+
+-- The level after a Speed or Strength Boost
+function Economy.boosted(level: number): number
+	local shown = Economy.might(level)
+	return math.max(level + 1, Economy.levelFor(shown + math.max(Config.Boost.least, shown * Config.Boost.share), level, 1e6, Economy.might))
 end
 
 -- What the next level costs. There is no last one.
 function Economy.levelPrice(kind: string, level: number): number
-	return math.max(1, round(Brainrots.ById[kind].income * Config.Level.first * Config.Level.growth ^ (level - 1)))
+	return math.max(1, round(Brainrots.ById[kind].income * (if Brainrots.ById[kind].slow then Config.Level.slow else 1) * Config.Level.first * Config.Level.growth ^ (level - 1)))
 end
 
 -- How many slots are open on each floor after this many rebirths

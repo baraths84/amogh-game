@@ -1,6 +1,8 @@
 --!strict
--- The Fuse Machine: three of your brainrots go in, and one that earns more than all three together
--- comes out. What comes out is never a surprise: the window shows it before you press FUSE.
+-- The Fuse Machine: three of your brainrots go in, and one comes out. It can earn
+-- less or more than they did. The window shows all four and their chances before you press FUSE.
+-- Money can be bought with Robux, so Roblox counts this as a paid random item: where those aren't
+-- allowed, there is no chance in it and you always get the BETTER one.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -15,6 +17,7 @@ local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local REACH = 45 -- studs from the machine
 
 local Fuse = {}
+local random = Random.new()
 
 function Fuse.fuse(session: Sessions.Session, ids: any)
 	if type(ids) ~= "table" or session.race or Trades.busy(session.player) then
@@ -36,8 +39,8 @@ function Fuse.fuse(session: Sessions.Session, ids: any)
 		table.insert(kinds, item.kind)
 		level = math.min(level, item.level)
 	end
-	local result, price = Economy.fuse(kinds)
-	if not result then
+	local ways, price = Economy.fuse(kinds)
+	if not ways then
 		return
 	end
 	if not Sessions.pay(session, price) then
@@ -47,9 +50,14 @@ function Fuse.fuse(session: Sessions.Session, ids: any)
 	for id in used do
 		Sessions.take(session, id)
 	end
-	Sessions.give(session, result, level)
+	local way = if session.maySpin then Economy.fuseWay(random:NextNumber()) else 2
+	local result = ways[way]
+	local item = Sessions.give(session, result, level)
+	if item then
+		item.fused = session.maySpin -- came out by chance, so it can't be traded
+	end
 	Bases.show(session)
-	Remotes.Race:FireClient(session.player, "fused", result)
+	Remotes.Race:FireClient(session.player, "fused", result, way)
 end
 
 return Fuse

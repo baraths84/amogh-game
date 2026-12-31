@@ -138,7 +138,7 @@ function Trades.act(session: Sessions.Session, what: any, id: any)
 			table.remove(side.offer, at)
 		elseif #side.offer < Config.TradeSlots and Sessions.item(session, id) then
 			local item = Sessions.item(session, id) :: Data.Item
-			if Brainrots.ById[item.kind].bound then
+			if Brainrots.ById[item.kind].bound or item.fused then
 				Sessions.note(session.player, "This one can't be traded. It stays with you!", "info")
 				return
 			end

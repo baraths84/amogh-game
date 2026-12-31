@@ -204,6 +204,7 @@ local function newWorld(records, options)
 			steps.PreRender:Fire(dt)
 		end
 	end
+	world.shared("Config").Gate.on = options ~= nil and options.walls == true -- most tests run anywhere
 	if not options or not options.selling then -- most tests want to see what happens before there are numbers
 		for _, item in world.shared("Items").Products do item.id = 0 end
 		for _, item in world.shared("Items").Passes do item.id = 0 end

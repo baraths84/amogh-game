@@ -72,7 +72,7 @@ for _ = 1, 40 do
 	bot.d, bot.x, bot.state, bot.want, bot.tripAt, bot.homeAt = road - 60, 0, "run", nil, math.huge, math.huge
 	local t = now() + math.random() * 100
 	for k = 1, 300 do
-		Racers.step(bot, t + k / 15, 1 / 15, {}, false, math.random, function() end)
+		Racers.step(bot, t + k / 15, 1 / 15, {}, false, math.random, math.huge, function() end)
 		local bonk = false
 		for lane = 1, 2 do
 			local one = Trucks.on(3, lane, t + k / 15)

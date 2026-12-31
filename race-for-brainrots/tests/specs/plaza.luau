@@ -19,12 +19,21 @@ s.data.egg, s.data.races = 2, 9
 -- What the machine makes
 for _, one in B.List do
 	local out, price = E.fuse({ one.id, one.id, one.id })
-	if out then check("three " .. one.id .. " become something better", B.ById[out].income > one.income * 3 and price > 0) end
+	if out then
+		local sum = one.income * 3
+		check("three " .. one.id .. " can become something worse or better", #out == 4 and B.ById[out[1]].income <= sum * 0.5 + 200 and B.ById[out[2]].income > sum and B.ById[out[3]].income >= B.ById[out[2]].income and B.ById[out[4]].income >= B.ById[out[3]].income and price > 0)
+	end
+end
+do
+	local sum, seen = 0, { 0, 0, 0, 0 }
+	for _, way in C.Fuse.ways do sum += way.chance end
+	for i = 0, 9999 do seen[E.fuseWay(i / 10000)] += 1 end
+	check("the chances add up to 100, and are the real ones", sum == 100 and seen[1] == 5000 and seen[2] == 3000 and seen[3] == 1600 and seen[4] == 400)
 end
 check("two are not enough", E.fuse({ "egg", "egg" }) == nil)
 check("a limited one stays out", E.fuse({ "egg", "egg", "supremo" }) == nil and E.fuse({ "egg", "egg", "jester" }) == nil)
-check("a mutation stays", string.find(E.fuse({ "egg", "egg+lava", "egg" }), "+lava", 1, true) ~= nil)
-check("and a trait", string.find(E.fuse({ "egg~cool", "egg+lava~cool", "egg" }), "+lava~cool", 1, true) ~= nil)
+check("a mutation stays", string.find(E.fuse({ "egg", "egg+lava", "egg" })[1], "+lava", 1, true) ~= nil)
+check("and a trait", string.find(E.fuse({ "egg~cool", "egg+lava~cool", "egg" })[4], "+lava~cool", 1, true) ~= nil)
 local S = w.server("Sessions")
 s.data.items = {}
 for _ = 1, 4 do S.give(s, "egg") end
@@ -49,10 +58,12 @@ local function cells() local out = {} for _, one in body.Bag:GetChildren() do if
 check("with all your brainrots", #cells() == 4)
 for _ = 1, 3 do cells()[1].Activated:Fire() end
 w.run(0.2)
-check("it shows what you get", body.Result:FindFirstChild("Cell") ~= nil and #cells() == 1)
+check("without chances there is only the better one", body.Result2.Visible and not body.Result1.Visible and body.Chance2.Text == "100%")
+s.maySpin = true s.dirty = true w.run(0.5)
+check("it shows all four with their chances", body.Result1:FindFirstChild("Cell") ~= nil and body.Result4:FindFirstChild("Cell") ~= nil and #cells() == 1 and body.Chance1.Text == "50%" and body.Chance4.Text == "4%")
 local wanted = E.fuse({ "egg", "egg", "egg" })
 body.Fuse.Activated:Fire() w.run(0.5)
-check("three went in and one came out", #s.data.items == 2 and s.data.items[2].kind == wanted)
+check("three went in and one came out", #s.data.items == 2 and table.find(wanted, s.data.items[2].kind) ~= nil and s.data.items[2].fused == true)
 check("the window closes", not gui.Fuse.Visible)
 w.run(4)
 prompt(map.Fuse, "Fuse").Triggered:Fire(p) w.run(0.2)
@@ -145,7 +156,7 @@ local boards = map.Boards
 check("Robux Spent shows it", #boards.Robux.Rows:GetChildren() == 3 and boards.RobuxTitle.Sign.Words.Text == "Robux Spent")
 local seen = {}
 for _ = 1, 4 do seen[boards.MoneyTitle.Sign.Words.Text] = true seen[boards.SpeedTitle.Sign.Words.Text] = true w.run(14) end
-check("the other two take turns with this week", seen["Top Money"] and seen["Week Money"] and seen["Top Speed"] and seen["Week Brainrots"])
+check("the other two take turns with this week", seen["Money / Second"] and seen["Week Money"] and seen["Top Speed"] and seen["Week Brainrots"])
 -- The x2 button on the court
 s.data.trainer, s.data.huss, s.data.hussTrained = 1, 3, 0
 root.CFrame = Plots.court(s.plot) * CFrame.new(0, 3, 0)

@@ -27,6 +27,7 @@ local Panels = require(script.Parent.Panels)
 local Storms = require(Shared:WaitForChild("Storms"))
 local Traits = require(Shared:WaitForChild("Traits"))
 local Rig = require(script.Parent.Rig)
+local WallView = require(script.Parent.WallView)
 local Acts = require(script.Parent.Acts)
 local Runner = require(script.Parent.Runner)
 local Scene = require(script.Parent.Scene)
@@ -791,6 +792,7 @@ end
 
 local function stop()
 	running, first, tour, glance = false, false, false, false
+	WallView.stop()
 	RaceView.pointing = nil
 	Talk.task(nil)
 	slowMotion(false)
@@ -886,6 +888,7 @@ function EVENTS.start(info: any)
 	setCarry({})
 	Hud.racing(true)
 	FunView.begin(info, folder)
+	WallView.begin()
 	lining = true
 	if not portal then
 		portal = Workspace:WaitForChild("Map"):WaitForChild("Gate"):WaitForChild("Portal") :: BasePart
@@ -946,6 +949,7 @@ function EVENTS.jump(info: any)
 		return
 	end
 	glance, start, seconds, best = true, info.start, info.seconds, 0
+	WallView.stop()
 	Runner.reset(info.husses, info.hussSeconds)
 	Runner.racing = true
 	for i, one in info.bots do
@@ -1054,6 +1058,11 @@ function EVENTS.vip(who: number, room: number)
 	Sounds.play("Win")
 	local bot = bots[who]
 	Hud.toast(if bot then `V.I.P! The Husatron is after {bot.friend.name} now!` else "V.I.P! The Husatron leaves you alone!", "big")
+end
+
+-- The test menu goes past closed valleys
+function EVENTS.open()
+	WallView.stop()
 end
 
 function EVENTS.vipOnly()
@@ -1370,8 +1379,8 @@ function RaceView.dream()
 	local rig = Rig.new(Looks.get(kind.id), Workspace, Looks.fit(kind.id, 7, 7.5))
 	rig.folder.Name = "Dream"
 	local rarity = Brainrots.RarityById[kind.rarity]
-	Hud.aim(kind.name, rarity.color, `Speed {Economy.short(speed)} / {Economy.short(zone.speed)}`, speed / zone.speed)
-	Talk.say(`Too slow! You need {Economy.short(zone.speed)} speed for this one.`, DREAM_SECONDS - 0.5)
+	Hud.aim(kind.name, rarity.color, `Speed {Economy.short(speed)} / {Economy.short(zone.needs)}`, speed / zone.needs)
+	Talk.say(`Too slow! You need {Economy.short(zone.needs)} speed for this one.`, DREAM_SECONDS - 0.5)
 	local shine = Instance.new("PointLight")
 	shine.Color, shine.Range, shine.Brightness = rarity.color, 26, 1.4
 	shine.Parent = rig.spot

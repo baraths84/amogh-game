@@ -31,6 +31,7 @@ export type Racer = {
 	tripAt: number,
 	pace: number, -- builds up while running
 	homeAt: number, -- when it turns around and runs home with what it has
+	backUntil: number, -- until when it walks back from a closed valley
 	told: boolean, -- the player knows it is home
 	fromD: number, fromX: number, toD: number, toX: number, -- while being flung
 }
@@ -53,7 +54,7 @@ function Racers.new(index: number, playerSpeed: number, strength: number, room: 
 		aim = lane, want = nil, thinkAt = 0, tripAt = 12 + roll() * 25, pace = 0.3,
 		-- The first one always goes home, so there is always someone to beat
 		homeAt = if index == 1 or roll() < Config.BotsHome.share then Config.BotsHome.from + roll() * (Config.BotsHome.to - Config.BotsHome.from) else math.huge,
-		told = false, fromD = 0, fromX = 0, toD = 0, toX = 0,
+		backUntil = 0, told = false, fromD = 0, fromX = 0, toD = 0, toX = 0,
 	}
 end
 
@@ -79,7 +80,7 @@ end
 
 -- Moves one racer by dt. grab is called when it reaches a brainrot. chased is
 -- true while the Husatron is after this one and close.
-function Racers.step(racer: Racer, now: number, dt: number, pickups: { [number]: Pickup }, chased: boolean, roll: () -> number, grab: (Racer, Pickup) -> ())
+function Racers.step(racer: Racer, now: number, dt: number, pickups: { [number]: Pickup }, chased: boolean, roll: () -> number, wall: number, grab: (Racer, Pickup) -> ())
 	if racer.state == "home" then
 		return
 	elseif racer.state == "flung" then
@@ -96,7 +97,11 @@ function Racers.step(racer: Racer, now: number, dt: number, pickups: { [number]:
 		end
 		racer.state = "run"
 	end
-	local way = if now >= racer.homeAt and #racer.carry > 0 then -1 else 1
+	-- The valley they can't get into is closed for the bots too. They turn back there and look around.
+	if racer.d > wall - 14 and wall > 0 and now >= racer.backUntil then
+		racer.backUntil = now + 2 + roll() * 6
+	end
+	local way = if (now >= racer.homeAt and #racer.carry > 0) or now < racer.backUntil then -1 else 1
 	local finish = Config.TrackMeters * Config.StudsPerMeter - 24
 	if racer.d >= finish and way == 1 then
 		return -- made it to the end, and enjoys the view
@@ -129,7 +134,7 @@ function Racers.step(racer: Racer, now: number, dt: number, pickups: { [number]:
 	local side = math.clamp(target - racer.x, -speed * dt * 0.7, speed * dt * 0.7)
 	racer.x = math.clamp(racer.x + side, -58, 58)
 	racer.d = math.min(finish, racer.d + way * math.sqrt(math.max(0, (speed * dt) ^ 2 - side ^ 2)))
-	if way == -1 and racer.d < Config.StartD - 7 then
+	if way == -1 and now >= racer.homeAt and #racer.carry > 0 and racer.d < Config.StartD - 7 then
 		racer.state = "home"
 		racer.safeUntil = math.huge
 		return

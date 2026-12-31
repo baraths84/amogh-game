@@ -12,7 +12,7 @@ local Config = {
 	Lanes = { 10, -10, 20, -20, 30 }, -- where the bots stand. You get the middle.
 	-- What a new player sees, once. The big egg falls first, at their base. After the first race,
 	-- once their brainrot is in the base: the rarest brainrot over their head, and the 7-day prizes.
-	Version = "FILE 18", -- shown in the TEST menu
+	Version = "FILE 19", -- shown in the TEST menu
 	-- egg, and then their first race. Back home: money and a first speed level, meteors that make
 	-- their new brainrot better, Don Voltino's free aura, a short look at a far valley (that's
 	-- the second race), the best brainrot there is, their basketball court, and the 7-day prizes.
@@ -39,11 +39,11 @@ local Config = {
 	-- Their second race starts like any other. After `runs` seconds everyone in it is teleported
 	-- to a valley far away, for `seconds`. Nothing from there can be kept.
 	Glance = { runs = 3.5, seconds = 10, wait = 2.2, meters = 620, kind = "king", ahead = 230, comes = 1.2, hits = 5 }, -- ahead: studs to the brainrot. Seconds until the Husatron comes, and until he hits
-	-- Now and then one that is really rare turns up in a valley that is still too hard for them,
-	-- and the whole screen says so. least: the first valley for it. beyond: how many past the last one they're fast enough for.
+	-- Now and then one that is really rare turns up in the farthest valley they can get into, and
+	-- the whole screen says so. least: the first valley for it.
 	Surprises = {
-		{ rarity = "Fantastic", chance = 1 / 50, beyond = 3, least = 7 },
-		{ rarity = "Secret", chance = 1 / 30, beyond = 2, least = 7 },
+		{ rarity = "Fantastic", chance = 1 / 50, least = 18 },
+		{ rarity = "Secret", chance = 1 / 30, least = 11 },
 	},
 	StudsPerMeter = 8,
 	TrackMeters = 2700,
@@ -102,9 +102,20 @@ local Config = {
 	-- The purple x2 button on the court. In seconds: how long until it first comes, how long between
 	-- two of them, how long it stays, and how long your huss then trains twice as fast.
 	Double = { first = 3, every = 7, shows = 4, seconds = 8 },
-	-- The Fuse Machine: three brainrots become one that earns more than all three together. It
-	-- costs so many seconds of what the new one earns.
-	Fuse = { needs = 3, seconds = 90 },
+	-- The Fuse Machine: three brainrots become one, and nobody knows which. It costs so many seconds
+	-- of what the BETTER one earns. chance: out of 100. times: it earns more than this many times all
+	-- three together, and with worse it earns no more than that.
+	Fuse = { needs = 3, seconds = 90, ways = {
+		{ name = "WORSE", chance = 50, times = 0.5, worse = true },
+		{ name = "BETTER", chance = 30, times = 1, worse = false },
+		{ name = "GREAT", chance = 16, times = 2, worse = false },
+		{ name = "JACKPOT", chance = 4, times = 5, worse = false },
+	} },
+	-- You only get into a valley with the speed on its sign, or a little less. less: that much.
+	-- new: this many valleys you have never been in open at a time, so nobody buys a way to the end.
+	-- op: from this valley on it's opLess and opNew. share: never more than this part of what the sign says.
+	Gate = { on = true, less = 2000, op = 10, opLess = 5000, share = 0.4, new = 3, opNew = 1 },
+	Boost = { least = 2000, share = 0.2 }, -- what a Speed or Strength Boost gives: this much, or this part of what you have
 	Winter = true, -- snow along the track and Christmas on the bases. false takes both away
 	-- What a game on the court pays: up to so many seconds of the most money you've ever made a
 	-- second, for the points in GamePar or more. Only a few times a day, or it would be better
@@ -115,7 +126,8 @@ local Config = {
 	Games = { "bats", "row", "snake", "memory", "whack" }, -- what you can play on it, see Client > Arcade
 	-- Leveling up a brainrot: each level multiplies what it earns. The first one costs this
 	-- many seconds of its income, and the price climbs faster than what it earns.
-	Level = { times = 1.5, first = 120, growth = 3 },
+	-- slow: leveling up the ones that earn far more than all others costs so many times more.
+	Level = { times = 1.5, first = 120, growth = 3, slow = 30 },
 
 	-- THE HUSS SOUND: the number of the one Barath uploaded to Roblox. To change it, put another here.
 	HussSound = 102579593338204,

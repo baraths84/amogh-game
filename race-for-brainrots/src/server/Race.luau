@@ -59,6 +59,8 @@ export type Race = {
 	flungTo: number?, -- where they should be when they land
 	safeUntil: number,
 	vipUntil: number, -- the Husatron leaves them alone until then
+	wall: number, -- studs to the first valley they are too slow for...
+	open: boolean, -- ...unless the test menu took them past it
 	vipTold: number, -- when the door may say again that it is V.I.P only
 	vips: { [number]: boolean }, -- V.I.P rooms they have been in
 	swapAt: number, -- when to look again for brainrots whose time is up
@@ -189,7 +191,7 @@ function Race.begin(session: Sessions.Session): boolean
 	local race: Race = {
 		session = session, start = start, seconds = seconds, first = first, missed = false, slowAt = nil, glance = glance, jumpAt = if glance then start + Config.Glance.runs else nil, from = from, pickups = {}, coming = {}, nextPickup = 1, bots = {},
 		hus = Husatron.new(start, Sessions.running(session, true)), guard = Guard.new(from, 0), carry = {}, best = 0, bestAt = start, caught = 0, near = false, closes = 0, closeAt = 0,
-		flungUntil = 0, safeUntil = 0, vipUntil = 0, vips = {}, vipTold = 0, swapAt = start, boostUntil = 0, husses = husses, hussSeconds = hussSeconds, hussUntil = 0, sprintUntil = 0, away = false, firstHome = nil, holdId = 0, holdAt = 0, fun = fun, random = random, over = false,
+		wall = 0, open = false, flungUntil = 0, safeUntil = 0, vipUntil = 0, vips = {}, vipTold = 0, swapAt = start, boostUntil = 0, husses = husses, hussSeconds = hussSeconds, hussUntil = 0, sprintUntil = 0, away = false, firstHome = nil, holdId = 0, holdAt = 0, fun = fun, random = random, over = false,
 	}
 	local roll = roller(race)
 	for i = 1, session.friends do
@@ -214,18 +216,14 @@ function Race.begin(session: Sessions.Session): boolean
 		race.pickups[one.id] = one
 		race.hus.busyUntil = math.huge -- jump() says when
 	end
-	-- Really rare, and somewhere they can hardly get to yet
+	-- Really rare, and as far as they can get
 	local surprise: Racers.Pickup? = nil
+	local wall, closed = Zones.closed(Economy.shown(Sessions.speed(session)), session.data.best)
+	race.wall = if wall then wall.from * Config.StudsPerMeter else math.huge
 	if not first and not glance then
-		local suits = 1
-		for i, zone in Zones.List do
-			if Sessions.speed(session) >= zone.power then
-				suits = i
-			end
-		end
 		for _, one in Config.Surprises do
-			if not surprise and (roll() < one.chance or session.sure == one.rarity) then
-				local index = math.clamp(suits + one.beyond, one.least, #Zones.List)
+			local index = closed - 1
+			if not surprise and ((index >= one.least and roll() < one.chance) or session.sure == one.rarity) then
 				local zone = Zones.List[index]
 				local new = spawnAt(race, (zone.from + 25 + roll() * 60) * Config.StudsPerMeter)
 				new.kind, new.gone, new.mine = Economy.rare(one.rarity, index), math.huge, true
@@ -585,6 +583,9 @@ function Race.grab(session: Sessions.Session, id: any)
 	if (pickup.d - race.guard.d) ^ 2 + (pickup.x - race.guard.x) ^ 2 > reach ^ 2 then
 		return
 	end
+	if not race.open and pickup.d > race.wall then -- not through the wall
+		return
+	end
 	if #race.carry >= Sessions.capacity(session) then
 		Remotes.Race:FireClient(session.player, "full")
 		return
@@ -742,6 +743,16 @@ local function step(race: Race, now: number, dt: number)
 				race.vipTold = now + 30
 				Remotes.Race:FireClient(session.player, "vipOnly")
 			end
+			-- The first valley they are too slow for is closed. Speed that comes in the race opens more.
+			if not race.open and not race.glance then
+				local zone = Zones.closed(Economy.shown(Sessions.speed(session)), session.data.best)
+				race.wall = math.max(race.wall, if zone then zone.from * Config.StudsPerMeter else math.huge)
+				if d > race.wall + 3 and now >= guard.trustUntil then
+					d = race.wall - 8
+					put(session.player, d, x)
+					Guard.moved(guard, d, x, now + 0.4)
+				end
+			end
 			local inside = d > -10 and d < Config.TrackMeters * Config.StudsPerMeter + 4 and math.abs(x) < within and root.Position.Y > -20 and root.Position.Y < 60
 			if inside and Guard.allow(guard, now, dt, d, x, speed) then
 				if d > race.best and not race.glance then
@@ -828,7 +839,7 @@ local function step(race: Race, now: number, dt: number)
 			local best: Racers.Pickup?, far = nil, Config.Powers.Pull
 			for _, pickup in race.pickups do
 				local gone = math.sqrt((pickup.d - guard.d) ^ 2 + (pickup.x - guard.x) ^ 2)
-				if gone < far and not pickup.mine then -- the really rare ones have to be earned
+				if gone < far and not pickup.mine and (race.open or pickup.d < race.wall) then -- the really rare ones have to be earned
 					best, far = pickup, gone
 				end
 			end
@@ -864,7 +875,7 @@ local function step(race: Race, now: number, dt: number)
 	local hus = race.hus
 	for _, bot in race.bots do
 		local chased = hus.mode == "chase" and bot.d > hus.d and bot.d - hus.d < 70 and math.abs(bot.x - hus.x) < 12
-		Racers.step(bot, now, dt, race.pickups, chased, roll, function(who, pickup)
+		Racers.step(bot, now, dt, race.pickups, chased, roll, if race.open or race.glance then math.huge else race.wall, function(who, pickup)
 			table.insert(who.carry, pickup.kind)
 			taken(race, pickup, who.index)
 		end)
@@ -950,6 +961,8 @@ function Race.jump(session: Sessions.Session, meters: number)
 	local race = session.race :: Race?
 	if race then
 		local d = meters * Config.StudsPerMeter
+		race.open = true
+		Remotes.Race:FireClient(session.player, "open")
 		Guard.moved(race.guard, d, 0, Workspace:GetServerTimeNow() + 1)
 		put(session.player, d, 0)
 	end

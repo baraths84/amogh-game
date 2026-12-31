@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Economy = require(Shared:WaitForChild("Economy"))
 local Eggs = require(Shared:WaitForChild("Eggs"))
 local Items = require(Shared:WaitForChild("Items"))
 local Stock = require(Shared:WaitForChild("Stock"))
@@ -125,8 +126,8 @@ function Store.start()
 				session.data.stock = { day = Stock.day(os.time()), bought = {} }
 			elseif bought.which then
 				local data = session.data :: any
-				data[bought.which] += 10
-				data.paid[bought.which] += 10
+				data[bought.which] = Economy.boosted(data[bought.which])
+				data.paid[bought.which] = Economy.boosted(data.paid[bought.which])
 			elseif bought.boosts or bought.helmets or bought.spins then
 				Sessions.boost(session, bought)
 			else

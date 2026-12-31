@@ -62,7 +62,7 @@ function Valleys.show(index: number)
 	end
 end
 
--- The recommended speed at each valley is green if you have it and red if you don't
+-- The speed at each valley is green if you have it, yellow if you get in without it, and red if it's closed
 local function signs()
 	local arches = Workspace:WaitForChild("Map"):WaitForChild("Track"):WaitForChild("Arches", 20)
 	for i, zone in Zones.List do
@@ -70,7 +70,7 @@ local function signs()
 		local words = board and board:FindFirstChild("Words", true) :: TextLabel?
 		if words then
 			State.watch(function(state)
-				words.TextColor3 = if state.speedShown >= zone.speed then Ui.Money else Color3.fromRGB(255, 120, 110)
+				words.TextColor3 = if state.speedShown >= zone.speed then Ui.Money elseif state.speedShown >= zone.needs then Ui.Yellow else Color3.fromRGB(255, 120, 110)
 			end)
 		end
 	end

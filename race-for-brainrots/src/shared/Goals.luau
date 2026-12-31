@@ -5,7 +5,7 @@ local Economy = require(script.Parent.Economy)
 local Zones = require(script.Parent.Zones)
 
 export type Goal = { words: string, detail: string, share: number }
-export type Standing = { speedShown: number, money: number, rebirths: number }
+export type Standing = { speedShown: number, money: number, rebirths: number, best: number }
 
 local Goals = {}
 
@@ -17,13 +17,17 @@ function Goals.next(now: Standing): Goal
 		share = math.clamp(now.money / price, 0, 1),
 	}
 	for _, zone in Zones.List do
-		if zone.speed > now.speedShown then
-			local share = now.speedShown / zone.speed
+		if zone.needs > now.speedShown then
+			local share = now.speedShown / zone.needs
 			if share > best.share then
-				best = { words = `Fast enough for {zone.name}`, detail = `Speed {Economy.short(now.speedShown)} / {Economy.short(zone.speed)}`, share = share }
+				best = { words = `Get into {zone.name}`, detail = `Speed {Economy.short(now.speedShown)} / {Economy.short(zone.needs)}`, share = share }
 			end
 			break
 		end
+	end
+	local shut = Zones.closed(now.speedShown, now.best)
+	if shut and shut.needs <= now.speedShown then -- fast enough, but the one before it comes first
+		best = { words = `Run to {Zones.at(shut.from - 50).name}`, detail = `It opens {shut.name}`, share = 0.95 }
 	end
 	return best
 end

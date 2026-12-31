@@ -5,6 +5,7 @@ export type Zone = {
 	from: number, -- meters
 	to: number,
 	power: number, -- the same in points, see Config.ShownTimes
+	needs: number, -- the speed you need to get in
 	speed: number, -- recommended: enough to outrun the Husatron here with two brainrots
 	color: Color3,
 	odds: { [string]: number }, -- out of 100
@@ -133,10 +134,26 @@ local LIST = {
 		odds = { Legendary = 39, ["Brainrot God"] = 48, Secret = 11, Fantastic = 2 },
 	},
 } :: { any }
-for _, zone in LIST do
+for i, zone in LIST do
+	local gate = Config.Gate
+	zone.needs = if i == 1 then 0 else zone.speed - math.min(if i >= gate.op then gate.opLess else gate.less, zone.speed * gate.share)
 	zone.power = if zone.speed <= Config.ShownLeast then Config.BaseSpeed else Config.BaseSpeed + zone.speed / Config.ShownTimes
 end
 Zones.List = LIST :: { Zone }
+
+-- The first valley that is closed for this speed (as the screen shows it), or because they haven't
+-- been far enough yet. best is how many meters they ever got. nil if every valley is open.
+function Zones.closed(shown: number, best: number): (Zone?, number)
+	if Config.Gate.on then
+		local _, been = Zones.at(best)
+		for i, zone in Zones.List do
+			if math.floor(shown) < zone.needs or i > been + (if been >= Config.Gate.op then Config.Gate.opNew else Config.Gate.new) then
+				return zone, i
+			end
+		end
+	end
+	return nil, #Zones.List + 1
+end
 
 function Zones.at(meters: number): (Zone, number)
 	for i = #Zones.List, 2, -1 do

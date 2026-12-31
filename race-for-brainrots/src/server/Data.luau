@@ -11,7 +11,7 @@ local Skins = require(Shared:WaitForChild("Skins"))
 local Stock = require(Shared:WaitForChild("Stock"))
 local Themes = require(Shared:WaitForChild("Themes"))
 
-export type Item = { id: number, kind: string, level: number, slot: number?, cash: number }
+export type Item = { id: number, kind: string, level: number, slot: number?, cash: number, fused: boolean? }
 export type Week = { id: number, money: number, home: number }
 export type Save = {
 	scale: number, -- how big the money numbers were when this was saved (Config.MoneyScale)
@@ -199,7 +199,7 @@ function Data.clean(raw: any): Save
 				else
 					taken[slot] = true
 				end
-				table.insert(data.items, { id = highest, kind = item.kind, level = math.max(1, math.floor(number(item.level, 500))), slot = slot, cash = cash(item.cash) })
+				table.insert(data.items, { id = highest, kind = item.kind, level = math.max(1, math.floor(number(item.level, 500))), slot = slot, cash = cash(item.cash), fused = if item.fused == true then true else nil })
 			end
 		end
 	end

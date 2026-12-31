@@ -1,5 +1,5 @@
 --!strict
--- The three tall leaderboards, shared by every server: Robux Spent, Top Money and Top Speed. The last
+-- The three tall leaderboards, shared by every server: Robux Spent, Money per Second and Top Speed. The last
 -- two take turns with the boards of this week, which have prizes (Weekly.luau).
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
@@ -31,10 +31,10 @@ end
 local money: (number) -> string
 local BOARDS: { Board } = {
 	-- Roblox can't store numbers this big in a list, so it keeps how many digits they have
-	board("Money", function(s)
-		return math.log10(1 + s.data.earned) * DIGITS
+	board("Income", function(s)
+		return math.log10(1 + Sessions.income(s, true)) * DIGITS
 	end, function(n)
-		return money(n)
+		return "$" .. Economy.rate(math.max(0, 10 ^ (n / DIGITS) - 1)) .. "/s"
 	end),
 	board("Speed", function(s)
 		return math.log10(1 + Economy.shown(Sessions.speed(s, true))) * DIGITS
@@ -97,7 +97,7 @@ local MEDALS = { Color3.fromRGB(255, 214, 64), Color3.fromRGB(214, 224, 240), Co
 type Place = { part: string, title: string, color: Color3, win: string? }
 local PLACES: { [string]: Place } = {
 	Robux = { part = "Robux", title = "Robux Spent", color = Color3.fromRGB(255, 210, 63) },
-	Money = { part = "Money", title = "Top Money", color = Color3.fromRGB(141, 242, 90) },
+	Income = { part = "Money", title = "Money / Second", color = Color3.fromRGB(141, 242, 90) },
 	Speed = { part = "Speed", title = "Top Speed", color = Color3.fromRGB(127, 224, 255) },
 	WeekMoney = { part = "Money", title = "Week Money", color = Color3.fromRGB(255, 226, 110), win = Brainrots.Top.money },
 	WeekHome = { part = "Speed", title = "Week Brainrots", color = Color3.fromRGB(255, 226, 110), win = Brainrots.Top.home },
