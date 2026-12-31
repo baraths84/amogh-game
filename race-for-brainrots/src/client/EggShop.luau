@@ -265,7 +265,7 @@ function EggShop.start()
 			Panels.close()
 		end
 		local time = os.clock()
-		if far < 150 then
+		if far < 150 and Rig.due(egg, place.Position) then
 			local flap = math.sin(time * 2.4) * 0.14
 			Rig.pose(egg, place * CFrame.new(0, 0.25 + math.sin(time * 1.6) * 0.25, 0), { armL = CFrame.Angles(0, 0, -flap), armR = CFrame.Angles(0, 0, flap) })
 		end

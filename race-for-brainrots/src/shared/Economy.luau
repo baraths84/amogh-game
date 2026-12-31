@@ -205,24 +205,42 @@ function Economy.prize(meters: number, place: number, bonus: number): number
 	return math.floor((4000 + meters * 100 * (1 + meters / 100) ^ 1.5) * share * bonus)
 end
 
+-- How lucky someone is in a race: 0 is the plain chances. boost is 1, 2 or 4.
+function Economy.luck(rebirths: number, boost: number): number
+	return (1 + Config.Rebirth.luck * math.min(rebirths, 10)) * boost - 1
+end
+
+-- The luck boost that counts right now
+function Economy.boost(boosts: { [string]: number }): number
+	return if (boosts.luck4 or 0) > 0 then 4 elseif (boosts.luck2 or 0) > 0 then 2 else 1
+end
+
+-- The chance of every rarity in a valley, out of 100 together. The race and the Luck window both use this.
+function Economy.chances(zone: Zones.Zone, luck: number): { { id: string, chance: number } }
+	local total = 0
+	local list: { { id: string, chance: number } } = {}
+	for _, rarity in Brainrots.Rarities do
+		local plain = zone.odds[rarity.id]
+		if plain then
+			local weight = plain * (1 + luck * (rarity.order - 1) / 3)
+			total += weight
+			table.insert(list, { id = rarity.id, chance = weight })
+		end
+	end
+	for _, one in list do
+		one.chance *= 100 / total
+	end
+	return list
+end
+
 -- Which brainrot turns up at this distance. roll is a function returning 0 to 1.
 function Economy.find(meters: number, luck: number, roll: () -> number): string
 	local zone, here = Zones.at(meters)
-	local odds = zone.odds
-	local total = 0
-	local entries: { { id: string, weight: number } } = {}
-	for _, rarity in Brainrots.Rarities do
-		local chance = odds[rarity.id]
-		if chance then
-			local weight = chance * (1 + luck * (rarity.order - 1) / 3)
-			total += weight
-			table.insert(entries, { id = rarity.id, weight = weight })
-		end
-	end
-	local at = roll() * total
+	local entries = Economy.chances(zone, luck)
+	local at = roll() * 100
 	local picked = entries[#entries].id
 	for _, entry in entries do
-		at -= entry.weight
+		at -= entry.chance
 		if at <= 0 then
 			picked = entry.id
 			break

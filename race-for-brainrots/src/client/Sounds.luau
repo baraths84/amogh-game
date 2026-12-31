@@ -25,6 +25,8 @@ local KITS: { [string]: { Layer } } = {
 	-- The Husatron: a hollow wooden log being drummed on
 	Tung = { layer("bass", "action_jump_land", 0.9, 1.12, 8, -16), layer("snap", "action_footsteps_plastic", 0.22, 0.42, 6, -14) },
 	Bonk = { layer("collide", "action_jump_land", 0.6, 0.8, 8, -6), layer("snap", "action_jump_land", 0.6, 0.55, 4, 0), layer("bass", "action_jump_land", 1, 0.7, 8, -10) },
+	-- One clear note. Sounds.rise plays a few of them, each higher than the last.
+	Note = { layer("electronicpingshort", "bass", 0.34, 1, 0, -2), layer("bass", "action_jump_land", 0.3, 1.6, 2, -10) },
 	Honk = { layer("electronicpingshort", "bass", 0.5, 0.42, 6, -8), layer("electronicpingshort", "bass", 0.45, 0.53, 6, -8) },
 	Whoosh = { layer("swordlunge", "action_falling", 0.5, 0.7, -8, -2) },
 	Land = { layer("collide", "action_jump_land", 0.6, 0.45, 10, -14), layer("bass", "action_jump_land", 0.9, 0.45, 8, -20) },
@@ -74,6 +76,15 @@ function Sounds.play(name: string, volume: number?, pitch: number?)
 		sound.Volume = one.volume * (volume or 1)
 		sound.PlaybackSpeed = one.speed * (pitch or 1) * (0.97 + math.random() * 0.06)
 		sound:Play()
+	end
+end
+
+-- Something good: the rarer it is (1 to 6), the more notes, up a happy scale
+local STEPS = { 0, 4, 7, 12, 16, 19, 24 }
+function Sounds.rise(order: number)
+	local notes = math.clamp(order + 1, 2, #STEPS)
+	for i = 1, notes do
+		task.delay((i - 1) * 0.1, Sounds.play, "Note", if i == notes then 1 else 0.7, 2 ^ (STEPS[i] / 12))
 	end
 end
 

@@ -47,7 +47,7 @@ function Store.ask(session: Sessions.Session, key: any)
 		return
 	end
 	if product and product.random and not session.maySpin then
-		Sessions.note(session.player, if key == "spin" then "You can spin for free once a day" else `Roblox doesn't allow {if product.eggs then "these eggs" else "lucky blocks"} where you live`, "info")
+		Sessions.note(session.player, if key == "spin" then "You can spin for free once a day" elseif product.luck then "Roblox doesn't allow luck boosts where you live" else `Roblox doesn't allow {if product.eggs then "these eggs" else "lucky blocks"} where you live`, "info")
 		return
 	end
 	if key == "restock" then

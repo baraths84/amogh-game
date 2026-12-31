@@ -20,6 +20,7 @@ export type Rig = {
 	shade: Part?,
 	line: Highlight?,
 	tint: Color3?, -- for a smooth one whose picture can't take a color itself
+	due: number?, -- when it moves next, see Rig.due
 	spot: Part, -- invisible and upright, at its feet. Name tags hang from it.
 }
 export type Pose = { [string]: CFrame }
@@ -123,6 +124,33 @@ function Rig.pose(rig: Rig, root: CFrame, pose: Pose)
 			part.CFrame = rig.out[i]
 		end
 	end
+end
+
+-- Should this one move in this frame? Near ones always do. Far ones move less often, and ones
+-- behind the camera only now and then, which nobody sees and saves a phone most of the work.
+local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+function Rig.due(rig: Rig, at: Vector3): boolean
+	local now = os.clock()
+	if now < (rig.due or 0) then
+		return false
+	end
+	local camera = Workspace.CurrentCamera
+	local wait = 0
+	if camera then
+		local way = at - camera.CFrame.Position
+		local far = way.Magnitude
+		if far > 30 and way:Dot(camera.CFrame.LookVector) < 0 then
+			wait = 0.25
+		elseif far > 160 then
+			wait = 0.1
+		elseif far > 80 then
+			wait = if phone then 0.05 else 0.03
+		elseif far > 40 and phone then
+			wait = 0.03
+		end
+	end
+	rig.due = now + wait
+	return true
 end
 
 -- Legs and arms swinging. phase goes up as it runs, power is 0 to 1.

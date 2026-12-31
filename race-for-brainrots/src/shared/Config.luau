@@ -13,7 +13,7 @@ local Config = {
 	Lanes = { 10, -10, 20, -20, 30 }, -- where the bots stand. You get the middle.
 	-- What a new player sees, once. The big egg falls first, at their base. After the first race,
 	-- once their brainrot is in the base: the rarest brainrot over their head, and the 7-day prizes.
-	Version = "FILE 20", -- shown in the TEST menu
+	Version = "FILE 21", -- shown in the TEST menu
 	-- egg, and then their first race. Back home: money and a first speed level, meteors that make
 	-- their new brainrot better, Don Voltino's free aura, a short look at a far valley (that's
 	-- the second race), the best brainrot there is, their basketball court, and the 7-day prizes.

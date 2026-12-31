@@ -52,10 +52,11 @@ function Sessions.boost(session: Session, item: any)
 	if item.luck then
 		local boosts = session.data.boosts
 		if item.luck == 4 then
-			boosts.luck4 += boosts.luck2 + item.duration
+			-- 2x that still runs becomes 4x, and counts as a whole one at least: 2x and then 4x is 30 minutes of 4x
+			boosts.luck4 += item.duration + (if boosts.luck2 > 0 then math.max(boosts.luck2, item.duration) else 0)
 			boosts.luck2 = 0
 		else
-			boosts.luck2 += item.duration
+			boosts.luck2 += item.duration -- while 4x runs it waits, and starts after it
 		end
 	end
 	for _, key in item.boosts or {} do

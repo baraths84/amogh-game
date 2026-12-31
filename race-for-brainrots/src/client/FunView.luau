@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Looks = require(Shared:WaitForChild("Looks"))
+local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Hud = require(script.Parent.Hud)
 local Rig = require(script.Parent.Rig)
 local Runner = require(script.Parent.Runner)
@@ -328,22 +329,22 @@ function FunView.snareEnd(id: number, hit: boolean)
 	end
 end
 
+local EGG_SLOTS = 6
+local EGG_KEYS = { Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five, Enum.KeyCode.Six, Enum.KeyCode.Seven, Enum.KeyCode.Eight }
 -- Tool slots use the same bat models that are held during the race.
 local function hotbar(player: Player)
 	local bar = Ui.group("RaceInventory", UDim2.new(0.5,0,1,-8), UDim2.fromOffset(238,68), Vector2.new(0.5,1), Hud.gui)
 	local scale = Instance.new("UIScale")
 	scale.Parent = bar
 	local function choose(name: string)
-		if name == "EggBag" then
+		local index = tonumber(string.match(name, "^Egg(%d)$") or "")
+		if index then
 			if Runner.racing then
 				Hud.toggleCarry()
 			elseif Hud.free() and not Hud.quieted() then
-				local state=State.now
-				if state and #state.holding>0 then
-					local i=(Hud.gui:GetAttribute("HeldEgg") or 0)+1
-					Hud.gui:SetAttribute("HeldEgg",if i>#state.holding then 0 else i)
-				else
-					require(script.Parent.Panels).show("EggBag")
+				local state = State.now
+				if state and state.holding[index] then -- in the hand, and away again
+					Hud.gui:SetAttribute("HeldEgg", if Hud.gui:GetAttribute("HeldEgg") == index then 0 else index)
 				end
 			end
 			return
@@ -380,11 +381,45 @@ local function hotbar(player: Player)
 		return button
 	end
 	local batSlot, trapSlot = slot("Bat",1), slot("Trap",2)
-	local eggSlot = slot("EggBag",3)
-	Ui.model("shell_egg", UDim2.fromOffset(12,0), UDim2.fromOffset(50,50),eggSlot)
-	local eggLabel = Ui.fit(Ui.text("EggCount","Eggs ×0",UDim2.fromOffset(2,48),UDim2.fromOffset(70,18),14,eggSlot,Ui.White),14)
-	local badge = Ui.box("Ready",UDim2.fromOffset(69,4),UDim2.fromOffset(23,23),Vector2.new(.5,.5),Ui.Red,eggSlot,12)
-	Ui.text("Alert","!",UDim2.new(),UDim2.fromScale(1,1),17,badge)
+	-- Every egg you have is in a slot of its own. Tap one to hold it.
+	type EggSlot = { button: TextButton, stroke: UIStroke, words: TextLabel, more: TextLabel, picture: Instance?, kind: string? }
+	local eggSlots: { EggSlot } = {}
+	for i = 1, EGG_SLOTS do
+		local name = `Egg{i}`
+		local button = slot(name, i + 2)
+		button.Visible = false
+		local stroke = borders[name]
+		borders[name] = nil
+		local words = Ui.fit(Ui.text("Rarity", "", UDim2.fromOffset(2, 48), UDim2.fromOffset(70, 18), 14, button), 14)
+		words.ZIndex = 3
+		local more = Ui.text("More", "", UDim2.fromOffset(38, 1), UDim2.fromOffset(34, 20), 17, button, Ui.Yellow)
+		more.ZIndex = 4
+		eggSlots[i] = { button = button, stroke = stroke, words = words, more = more }
+	end
+	local function eggs(list: { string }, held: number)
+		local most = if Hud.touch() then 4 else EGG_SLOTS -- a phone has less room
+		local shown = math.min(#list, most)
+		bar.Size = UDim2.fromOffset((shown + 2) * 82 - 8, 68)
+		for i, one in eggSlots do
+			local kind = if i <= shown then list[i] else nil
+			one.button.Visible = kind ~= nil
+			if kind ~= one.kind then
+				one.kind = kind
+				if one.picture then
+					one.picture:Destroy()
+					one.picture = nil
+				end
+				if kind then
+					local rarity = Brainrots.RarityById[Brainrots.ById[kind].rarity]
+					one.picture = Ui.model(Looks.eggKey(kind), UDim2.fromOffset(12, 0), UDim2.fromOffset(50, 50), one.button)
+					one.words.Text, one.words.TextColor3 = rarity.id, rarity.color
+					Ui.bounce(one.button)
+				end
+			end
+			one.more.Text = if i == most and #list > most then `+{#list - most}` else ""
+			one.stroke.Color = if held == i then Ui.Yellow else Color3.fromRGB(103, 118, 155)
+		end
+	end
 	local wood = Ui.model("woodbat", UDim2.fromOffset(11,0), UDim2.fromOffset(52,52), batSlot)
 	local gold = Ui.model("goldenbat", UDim2.fromOffset(11,0), UDim2.fromOffset(52,52), batSlot)
 	wood.Rotation, gold.Rotation = 38,38
@@ -405,18 +440,12 @@ local function hotbar(player: Player)
 		scale.Scale = math.clamp(factor,0.76,1) / factor
 		bar.Position = UDim2.new(0.5,0,1,-6/factor)
 		local state = State.now
-		local carried = if Runner.racing then Hud.gui:GetAttribute("RaceEggs") or 0 elseif state then #state.holding else 0
-		local total = carried + (if state then state.pendingEggs else 0)
-		local ready = false
-		if state then
-			for _,shell in state.shells do
-				if not shell.locked and shell.ready <= Workspace:GetServerTimeNow() then ready = true break end
-			end
+		if Runner.racing then
+			local carried = Hud.gui:GetAttribute("RaceEggs") or ""
+			eggs(if carried == "" then {} else string.split(carried, ","), 0)
+		else
+			eggs(if state then state.holding else {}, Hud.gui:GetAttribute("HeldEgg") or 0)
 		end
-		local index=Hud.gui:GetAttribute("HeldEgg") or 0
-		eggLabel.Text = if not Runner.racing and index>0 then `Held {index}/{carried}` else `Eggs ×{total}`
-		badge.Visible = ready
-		eggSlot.BackgroundColor3 = if ready then Color3.fromRGB(27,125,81) else Color3.fromRGB(32,36,55)
 		local boosted = goldNow()
 		wood.Visible, gold.Visible = not boosted, boosted
 		batName.Text = if boosted then "Gold Bat" else "Bat"
@@ -435,7 +464,9 @@ local function hotbar(player: Player)
 	end)
 	UserInputService.InputBegan:Connect(function(input, used)
 		if used or not bar.Visible then return end
-		if input.KeyCode == Enum.KeyCode.Three then choose("EggBag") end
+		for i, key in EGG_KEYS do
+			if input.KeyCode == key then choose(`Egg{i}`) end
+		end
 		if input.KeyCode == Enum.KeyCode.One or input.KeyCode == Enum.KeyCode.ButtonL1 then choose("Bat") end
 		if input.KeyCode == Enum.KeyCode.Two or input.KeyCode == Enum.KeyCode.ButtonR1 then choose("Trap") end
 	end)

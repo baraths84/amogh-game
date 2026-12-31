@@ -1,14 +1,27 @@
 # Huss Valley for Eggs: guide by stage
 
-Everything below is already in `huss-valley-for-eggs-20.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
+Everything below is already in `huss-valley-for-eggs-21.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
 
-**Before you start:** open the file in Roblox Studio and press **Play**. In Studio only, a purple **TEST** button at the top right gives money, levels, brainrots, a rebirth, +200 m in a race, "5 seconds left", the next disaster, a rare spawn or a special race next, a free Huss Pack, or the next huss sound. Under it stands which file you have open, such as FILE 20.
+**Before you start:** open the file in Roblox Studio and press **Play**. In Studio only, a purple **TEST** button at the top right gives money, levels, brainrots, a rebirth, +200 m in a race, "5 seconds left", the next disaster, a rare spawn or a special race next, a free Huss Pack, or the next huss sound. Under it stands which file you have open, such as FILE 21.
 
-## New in file 20: your eggs
+## New in file 21
+
+Where a line further down says something else, this part counts.
+
+- **Luck:** 2x and 4x Luck are on sale. 4x while 2x runs turns it into 4x for 30 minutes or more. 2x while 4x runs waits and starts after it. The Luck window shows the chance of every rarity in every valley before you buy (Client > LuckPanel, `Economy.chances`). Not sold where Roblox doesn't allow paid random items.
+- **Eggs in the inventory:** every egg has its own slot from number 3 on. Tap it to hold it. A new egg is in your hand right away.
+- **Open from anywhere:** E, or the big button on a phone, works in the whole safe zone. The first 10 eggs open at once. Later ones go into your base to grow, and E hatches them from anywhere when they're ready. Next to a shop, E is for the shop.
+- **The upgrade stand** is gone while you race, only on your own screen.
+- **Red bubbles:** eggs that are ready, an upgrade you can pay for, a full page of the index, a rebirth (Client > Nudges).
+- **Welcome back:** what your base made, eggs that are ready, the 7-day prize and the free spin.
+- **Next goal** shows how far you are, like Speed 1.2K / 3K. **Sounds:** the rarer the brainrot, the more notes.
+- **Less lag:** things far away or behind you move less often.
+
+## From file 20: your eggs
 
 This file is built from your own file. Where an older line below says something else, this part counts.
 
-- **Mystery eggs:** on the track you pick up eggs and don't see who's inside. Back home, walk into your pen and tap Place Egg, then Hatch Egg (E on a computer). The first 10 hatch at once. After that it takes 30 seconds, 2, 5 or 10 minutes, 1 hour or 5 hours, by rarity (`HatchSeconds` in Shared > Config).
+- **Mystery eggs:** on the track you pick up eggs and don't see who's inside. The first 10 hatch at once. After that it takes 30 seconds, 2, 5 or 10 minutes, 1 hour or 5 hours, by rarity (`HatchSeconds` in Shared > Config).
 - **The reveal:** a brainrot you never had fills the screen when it hatches. Secret and Fantastic ones always do.
 - **Your pen:** 10 places, and the sign in front of it adds one at a time up to 20 (`BasePrices`). Money goes straight into your wallet.
 - **Upgrades stand:** speed, strength and carrying, all in one window.
@@ -16,7 +29,6 @@ This file is built from your own file. Where an older line below says something 
 - **Rebirth:** needs 5,000 speed and gives 2.25x money. Each one costs 60 times more than the last, and 200 times more from the 9th on. That keeps the last valley far away: about 23 hours in a test run. Numbers: `Rebirth` in Shared > Config.
 - **Speed walls and Money / Second** from file 19 are back in.
 - **Servers:** set the server size to 4 in Roblox, because there are 4 pens and a 5th player is sent away.
-- **2x Luck and 4x Luck** say COMING SOON until they have Roblox numbers.
 - **Trading** is not in this file.
 
 ## The 100 smooth brainrots
@@ -29,7 +41,7 @@ They are already inside. You imported them once, and this file uses the numbers 
 | --- | --- |
 | ServerScriptService > Server (Script) | The rules. Everything that counts happens here. 26 ModuleScripts inside |
 | ReplicatedStorage > Shared (Folder) | Numbers, brainrots, valleys, looks. 25 ModuleScripts |
-| StarterPlayer > StarterPlayerScripts > Client (LocalScript) | What a player sees and hears. 43 ModuleScripts inside |
+| StarterPlayer > StarterPlayerScripts > Client (LocalScript) | What a player sees and hears. 45 ModuleScripts inside |
 | ReplicatedFirst > Loading (LocalScript) | The loading screen |
 | ReplicatedStorage > Remotes (Folder) | Ask, State, Note, Race, Trade, Snap: how screens and server talk |
 | Workspace > Map | The plaza, entrance, shops, leaderboards and track |
@@ -195,7 +207,7 @@ The 4 bases are built when the game starts, in Workspace > Bases, so you only se
 1. **File > Publish to Roblox As...** and make a **new** game. Don't pick Anime Aura Trainer, or it gets replaced.
 2. In the game's settings, set the **maximum players to 4**. There are 4 bases.
 3. Upload `art/icon.png`, and `art/thumbnail-main.png` (yours) as the first thumbnail. The other three can go after it.
-4. Fill in the content questionnaire in the [Creator Dashboard](https://create.roblox.com/dashboard/creations). Say **yes** to paid random items: wheel spins, lucky blocks and Jingle Eggs cost Robux and are random, and the Fuse Machine counts too, because its game money can be bought with Robux. Say that there is mild cartoon violence too, because of the bats. The chances of spins, blocks and eggs are shown before buying, and players in places where Roblox doesn't allow them can only use the free spin. You can see that with Studio's Test > Player Emulator. The rules are at https://create.roblox.com/docs/production/monetization/paid-random-items. Players can trade other brainrots with each other.
+4. Fill in the content questionnaire in the [Creator Dashboard](https://create.roblox.com/dashboard/creations). Say **yes** to paid random items: wheel spins, lucky blocks, luck boosts and Jingle Eggs cost Robux and are random, and the Fuse Machine counts too, because its game money can be bought with Robux. Say that there is mild cartoon violence too, because of the bats. The chances of spins, blocks and eggs are shown before buying, and players in places where Roblox doesn't allow them can only use the free spin. You can see that with Studio's Test > Player Emulator. The rules are at https://create.roblox.com/docs/production/monetization/paid-random-items. Players can trade other brainrots with each other.
 5. **Before the game goes public**, create these for Robux and put their numbers in Shared > Items, or send them to Claude. Until then the buttons show, but pressing one only says it isn't on sale yet and charges nothing.
 
 | Type | Name | Suggested price |

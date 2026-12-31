@@ -434,7 +434,7 @@ function TrainerView.start()
 		end
 	end)
 	RunService.PreRender:Connect(function(dt)
-		if not model then
+		if not model or player:GetAttribute("Racing") then -- nobody sees the courts from the track
 			return
 		end
 		fade(dt)

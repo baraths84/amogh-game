@@ -243,7 +243,9 @@ function VoltView.start()
 		local arm = CFrame.Angles(lift, 0, 0) * CFrame.Angles(0, 0, wide)
 		pose.armR = arm
 		local stand = CFrame.new(at) * CFrame.Angles(0, facing, 0)
-		Rig.pose(rig, stand, pose)
+		if throw or visiting or Rig.due(rig, at) then
+			Rig.pose(rig, stand, pose)
+		end
 		handAt = (stand * CFrame.new(rig.joints.armR) * arm * CFrame.new(0, -ARM, 0)).Position + Vector3.new(0, 1.1, 0)
 		-- None in it for a moment after a throw
 		hold(if throw or not state then nil else VoltView.offers(state))

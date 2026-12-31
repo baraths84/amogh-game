@@ -79,6 +79,6 @@ for _, slowness in { 1.5, 2.2 } do -- seconds before they do anything
 	check("the opening is over within 3 minutes", times["7-day prizes"] and times["7-day prizes"] < 180)
 	check("never more than two races", s.data.races == 2)
 	check("the court made the huss longer", s.data.trainer == 1 and (w.shared("Economy").huss(s.data.huss)) > C.Huss.seconds)
-	check("their first egg gets a reveal", times.reveal ~= nil and times.reveal - times["hatched it"] < 2)
+	check("their first egg gets a reveal", times.reveal ~= nil and times.reveal - times["placed it"] < 2)
 	check("they bought speed", s.data.speed >= 5)
 end

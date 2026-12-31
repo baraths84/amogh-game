@@ -462,6 +462,38 @@ function Hud.offer(what: ProximityPrompt?, words: string?)
 	hold.Visible = what ~= nil and touch
 end
 
+-- Is there something here to hold E for?
+function Hud.offering(): boolean
+	return offered ~= nil
+end
+
+-- A red bubble on one of the square buttons, with how many things wait there. nil or 0 takes it away.
+local bubbles: { [string]: Frame } = {}
+function Hud.bubble(name: string, words: string?)
+	local bubble = bubbles[name]
+	if not words then
+		if bubble then
+			bubble.Visible = false
+		end
+		return
+	end
+	if not bubble then
+		local button = go:FindFirstChild(name) or side:FindFirstChild(name)
+		if not button then
+			return
+		end
+		bubble = Ui.box("Bubble", UDim2.new(1, -4, 0, 4), UDim2.fromOffset(26, 26), Vector2.new(0.5, 0.5), Ui.Red, button, 13)
+		bubble.ZIndex = 6
+		Ui.fit(Ui.text("Count", "", UDim2.fromOffset(1, 0), UDim2.new(1, -2, 1, 0), 17, bubble), 17).ZIndex = 7
+		bubbles[name] = bubble
+	end
+	local label = bubble:FindFirstChild("Count") :: TextLabel
+	if label.Text ~= words or not bubble.Visible then
+		label.Text, bubble.Visible = words, true
+		Ui.bounce(bubble)
+	end
+end
+
 -- 950, 9500, 12.5K
 function Hud.number(value: number): string
 	value = math.floor(value + 0.5)
@@ -796,8 +828,11 @@ function Hud.start()
 		boosts.Visible = not race.Visible and not quiet and Hud.free()
 		local lines = {}
 		for _, key in { "juice", "bat", "luck2", "luck4" } do
-			local left = state.boosts[key] - (os.clock() - state.boostsAt)
-			if left > 0 then
+			local waits = key == "luck2" and state.boosts.luck4 > 0 -- it only starts to run after 4x
+			local left = state.boosts[key] - (if waits then 0 else os.clock() - state.boostsAt)
+			if waits and left > 0 then
+				table.insert(lines, `Then {Items.BoostNames[key]} {time(left)}`)
+			elseif left > 0 then
 				table.insert(lines, `{Items.BoostNames[key]} {time(left)}`)
 			end
 		end

@@ -137,7 +137,7 @@ function FusePanel.start()
 			table.clear(chosen)
 			Panels.close()
 			local one = Brainrots.ById[kind]
-			Sounds.play("Win", 1, 0.8)
+			Sounds.rise(Brainrots.RarityById[one.rarity].order)
 			Hud.alert(`{string.upper(one.name)}!\n${Economy.rate(one.income)} A SECOND`, Brainrots.RarityById[one.rarity].color)
 			task.delay(3, function()
 				Hud.alert(nil)

@@ -224,6 +224,7 @@ function Talk.start()
 	size = Instance.new("UIScale")
 	size.Parent = film
 	film.Parent = Hud.gui.Parent
+	local moves = 0
 	RunService.PreRender:Connect(function()
 		local now = os.clock()
 		if line and now > till then
@@ -256,6 +257,10 @@ function Talk.start()
 		local busy = letters < #words
 		label.MaxVisibleGraphemes = if busy then letters else -1
 		local wave = math.sin(now * (if busy then 13 else 2.5))
+		if now < moves then -- a picture inside the screen is a lot of work for a phone, and 30 times a second looks the same
+			return
+		end
+		moves = now + 0.028
 		Rig.pose(rig, CFrame.new(), {
 			body = CFrame.new(0, if busy then math.abs(wave) * 0.12 else 0, 0) * CFrame.Angles(0, 0, wave * (if busy then 0.03 else 0.015)),
 			armL = if busy then CFrame.Angles(1 + wave * 0.12, 0, -0.35 - wave * 0.12) else nil, -- one hand talks along

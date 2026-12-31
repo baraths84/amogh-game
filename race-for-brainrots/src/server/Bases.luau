@@ -459,18 +459,15 @@ function Bases.shortcut(session:Sessions.Session, at:Vector3):boolean
 	return math.abs(p.X)<6.5 and math.abs(p.Z+46)<3.1 and p.Y>0 and p.Y<7 and #session.data.holding==0 and session.data.egg~=1
 end
 
+-- The egg in their hand goes into their base, from anywhere in the safe zone: nobody has to walk there
 function Bases.placeEgg(session: Sessions.Session,index:any,count:any)
 	local data=session.data
 	if session.race or data.egg==1 or count~=#data.holding then return end
 	if type(index)~="number" or index%1~=0 or not data.holding[index] then return end
-	local char=session.player.Character
-	local root=char and char:FindFirstChild("HumanoidRootPart")
-	if not root or not root:IsA("BasePart") then return end
-	local pos=Plots.place(session.plot):PointToObjectSpace(root.Position)
-	if math.abs(pos.X)>=Plots.Width/2 or math.abs(pos.Z)>=Plots.Depth/2 or pos.Y<0 or pos.Y>11 then return end
 	local timed=Sessions.deposit(session,index)
 	Bases.show(session)
 	Remotes.Race:FireClient(session.player,"home",timed)
+	if timed==0 then Bases.hatch(session,data.nextNest-1) end -- one of the first 10: it opens right away
 end
 
 return Bases

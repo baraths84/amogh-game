@@ -239,7 +239,7 @@ local function themed(panel:Panel,title:string,color:Color3)
 	panel.studs = function() studs(f,w,h,38) studs(bar,w-4,59,34) end
 	return bar
 end
-Panels.themed = themed
+Panels.themed, Panels.label, Panels.btn, Panels.box = themed, label, btn, box
 local function scroll(p:Instance,x:number,y:number,w:number,h:number,canvas:number)
 	local s = Instance.new("ScrollingFrame")
 	s.Position,s.Size = at(x,y),at(w,h)
@@ -590,9 +590,9 @@ local function buildFeatured()
 		local row=box(list,10+(i-1)*477,451,461,133,if i==1 then rgb(30,107,78) else rgb(107,54,171))
 		Ui.model(item.icon,at(4,6),at(106,118),row)
 		label(row,item.name,110,7,178,42,31,Ui.Yellow)
-		label(row,`\u{E002} {item.robux}`,290,6,157,42,27)
+		label(row,"15 min",290,6,157,42,22)
 		label(row,item.about,102,52,352,31,19)
-		label(row,"COMING SOON",107,86,342,38,22,Ui.Money)
+		btn(row,"SEE CHANCES & BUY",112,85,334,42,lime,21).Activated:Connect(function() Panels.show("Luck") end)
 	end
 	heading("BASE SKINS",600)
 	local rack=scroll(list,5,660,950,249,0)
@@ -819,9 +819,9 @@ local function buildItems()
 	for _, key in {"luck2","luck4"} do
 		local item = (Items.Products :: any)[key]
 		local row = Front.card({id=key,name=item.name,about=item.about,icon=item.icon,tier="Boost"},list)
-		row.stock("COMING SOON",Ui.Yellow)
-		row.price(tostring(item.robux),Front.Silver,"robux")
-		row.buy.Active, row.buy.AutoButtonColor, row.buy.Selectable = false,false,false
+		row.stock("Better race eggs",Front.In)
+		row.price("OPEN",Front.Green)
+		row.buy.Activated:Connect(function() Panels.show("Luck") end)
 		table.insert(luckRows,row)
 	end
 	local rows: { [string]: Front.Row } = {}
@@ -1130,7 +1130,7 @@ local function buildEggBag()
 		Hud.toast("Grow All hatches ready, unlocked eggs.","info")
 	end)
 	panel.draw = function(state)
-		hint.Text = if #state.holding>0 then `{#state.holding} in bag • 3 to hold • E inside your plot` elseif state.instantUsed<10 then `{10-state.instantUsed} instant eggs left • Grow All opens ready eggs` else "Timers run offline • Grow All opens ready eggs"
+		hint.Text = if #state.holding>0 then `{#state.holding} in your inventory. Tap one to hold it!` elseif state.instantUsed<10 then `{10-state.instantUsed} instant eggs left • Grow All opens ready eggs` else "Timers run offline • Grow All opens ready eggs"
 		local parts = {}
 		for _,egg in state.shells do table.insert(parts,`{egg.id}/{egg.locked}`) end
 		local key = "eggs"..table.concat(parts,";")

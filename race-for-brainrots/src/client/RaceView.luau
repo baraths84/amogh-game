@@ -1424,6 +1424,9 @@ function EVENTS.finish(info: any)
 	end
 	stop()
 	Sounds.play(if info.place <= 3 then "Win" else "Go")
+	if info.place == 1 then
+		Sounds.rise(3)
+	end
 	RaceView.results(info, names)
 	Stack.clear(mine)
 	lookAhead()
@@ -1457,7 +1460,7 @@ local function celebrate(kind: string, slot: number?)
 	RaceView.closeResults()
 	Hud.quiet(true)
 	Hud.caption({ { words = `{string.upper(one.rarity)}!`, color = rarity.color, rainbow = rarity.order >= 5 }, { words = one.name, color = Ui.White }, { words = `+${Economy.short(one.income * state.bonus)}/s`, color = Ui.Money } })
-	Sounds.play("Win", 1, 0.8)
+	Sounds.rise(rarity.order)
 	Sounds.play("Land", 0.7)
 	local root = Runner.body()
 	local at = if root then root.Position + Vector3.new(0, 4, 0) else Vector3.zero
@@ -1500,9 +1503,10 @@ end
 function EVENTS.home(count: number)
 	Stack.clear(mine)
 	RaceView.closeResults()
-	if count == 0 then Hud.toast("Your egg is ready! Go and hatch it.","good") return end
 	Sounds.play("Pop")
-	Hud.toast(if count == 1 then "Egg timer started!" else `{count} egg timers started!`, "info")
+	if count > 0 then
+		Hud.toast("Your egg is growing in your base! You'll hear when it's ready.", "info")
+	end
 end
 
 local nextReveal = 0
@@ -1535,10 +1539,6 @@ function EVENTS.cash(_index: number, amount: number)
 			Sounds.play("Win", 0.7, 1.3)
 		end
 	end
-end
-
-function EVENTS.away(amount: number)
-	Hud.toast(`Your base made ${Economy.short(amount)} while you were away!`, "big")
 end
 
 -- The card after a race
@@ -1629,7 +1629,7 @@ function RaceView.begin()
 		local head = character and character:FindFirstChild("Head") :: BasePart?
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if character then
-			Hud.gui:SetAttribute("RaceEggs",#mine.kinds)
+			Hud.gui:SetAttribute("RaceEggs",table.concat(mine.kinds,","))
 			Hands.hold(character, #mine.rigs > 0)
 		end
 		if head and root and #mine.rigs > 0 then -- turned like the body, because heads nod
@@ -1669,7 +1669,7 @@ function RaceView.begin()
 	end
 	action.Activated:Connect(useEgg)
 	input.InputBegan:Connect(function(key,used)
-		if not used and (key.KeyCode==Enum.KeyCode.E or key.KeyCode==Enum.KeyCode.ButtonX) then useEgg() end
+		if not used and not Hud.offering() and (key.KeyCode==Enum.KeyCode.E or key.KeyCode==Enum.KeyCode.ButtonX) then useEgg() end -- at a shop, E is for the shop
 	end)
 	RunService.PreRender:Connect(function()
 		local state=State.now
@@ -1679,7 +1679,8 @@ function RaceView.begin()
 		local available=state and root and hand and not Runner.racing and not Players.LocalPlayer:GetAttribute("Racing")
 		local count=if available and state then #state.holding else 0
 		if count~=previous then
-			Hud.gui:SetAttribute("HeldEgg",if count>previous then previous+1 else 0)
+			-- A new egg goes into the hand. After opening one, the next one does.
+			Hud.gui:SetAttribute("HeldEgg",if count>previous then previous+1 else math.min(Hud.gui:GetAttribute("HeldEgg") or 0,count))
 			previous=count
 		end
 		local index=Hud.gui:GetAttribute("HeldEgg") or 0
@@ -1702,29 +1703,23 @@ function RaceView.begin()
 			Rig.pose(held,CFrame.new(at)*root.CFrame.Rotation,{})
 		end
 		if not Hud.free() or Hud.quieted() or state.egg==1 or os.clock()<cooldown then return end
-		local p=Plots.place(state.plot):PointToObjectSpace(root.Position)
-		if math.abs(p.X)>=Plots.Width/2 or math.abs(p.Z)>=Plots.Depth/2 or p.Y<0 or p.Y>11 then return end
-		if not held then
-			local bases=Workspace:FindFirstChild("Bases")
-			local base=bases and bases:FindFirstChild(`Base{state.plot}`)
-			local group=base and base:FindFirstChild("Incubating")
-			if not group then return end
+		if thumb and Hud.offering() then return end -- the round button of a shop is there now
+		local many=0
+		if not held then -- the ones in the base that are ready, from anywhere
+			if Players.LocalPlayer:GetAttribute("Trained") then return end
 			local now=Workspace:GetServerTimeNow()
-			local limit=9
-			for _,pad in group:GetChildren() do
-				if pad:IsA("BasePart") and not pad:GetAttribute("Locked") and (pad:GetAttribute("Ready") or math.huge)<=now then
-					local distance=(pad.Position-root.Position).Magnitude
-					if distance<limit then
-						limit=distance
-						nestId=tonumber(string.sub(pad.Name,5))
-					end
+			for _,egg in state.shells do
+				if not egg.locked and egg.ready<=now then
+					many+=1
+					nestId=nestId or egg.id
 				end
 			end
-			if not nestId then return end
+			if many==0 then return end
 		end
 		place()
 		local prefix=if thumb then "" elseif input.PreferredInput==Enum.PreferredInput.Gamepad then "[X] " else "[E] "
-		caption.Text=prefix..(if held then "Place Egg" else "Hatch Egg")
+		if Hud.offering() then prefix="" end
+		caption.Text=prefix..(if not held then (if many>1 then `Hatch Egg ({many})` else "Hatch Egg") elseif state.instantUsed<10 then "Open Egg" else "Place Egg")
 		action.Visible=true
 	end)
 end

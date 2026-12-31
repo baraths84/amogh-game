@@ -48,7 +48,7 @@ function LimitedView.start()
 	Rig.pose(rig, place, {})
 	RunService.Heartbeat:Connect(function()
 		local root = Runner.body()
-		if root and (root.Position - stand.Position).Magnitude < 150 then
+		if root and (root.Position - stand.Position).Magnitude < 150 and Rig.due(rig, stand.Position) then
 			local time = os.clock()
 			Rig.pose(rig, place * CFrame.Angles(0, math.sin(time * 0.8) * 0.3, 0), Acts.pose(rig, kind.id, time))
 		end

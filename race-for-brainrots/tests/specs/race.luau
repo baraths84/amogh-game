@@ -52,13 +52,13 @@ check("they brought brainrots back", #s.data.holding > 0)
 check("a prize was paid", s.data.money > 0)
 check("back in front of their base", (root.Position - w.server("Bases").front(1).Position).Magnitude < 1)
 check("the results are on screen", gui:FindFirstChild("Results") ~= nil)
-check("the arrow points at the COLLECT ZONE", w.workspace:FindFirstChild("Arrow") ~= nil)
+check("an egg is in their hand right away", gui:GetAttribute("HeldEgg") == 1 and gui.RaceInventory.Egg1.Visible)
 check("nothing is in the base yet", #s.data.items == 0)
 local won = #s.data.holding
 root.CFrame = w.shared("Plots").place(1) * CFrame.new(0, 3, 0)
 w.run(0.5)
 while #s.data.holding > 0 do w.ask(p, "placeEgg", 1, #s.data.holding) w.run(1.1) end
-check("they place the eggs in their base", #s.data.incubating == won)
+check("they open or place all of them", #s.data.incubating + #s.data.items == won)
 for _, egg in s.data.incubating do egg.ready = 0 end
 w.ask(p, "openEgg", 0) w.run(1.5)
 check("and all of them hatch", #s.data.items == won and #s.data.incubating == 0)

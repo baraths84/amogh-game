@@ -124,10 +124,16 @@ function Arrow.start(font: Font)
 		for i, pair in marks do
 			local along = (i - 1 + time * 1.4 % 1) * GAP + 3
 			local seen = along < far - 2
+			local clear = if seen then 0.1 else 1
+			if pair[1].Transparency ~= clear then
+				pair[1].Transparency, pair[2].Transparency = clear, clear
+			end
+			if not seen then -- past the end of the trail
+				continue
+			end
 			local at = way * CFrame.new(0, 0, -along)
 			for s, part in pair do
 				local side = if s == 1 then -1 else 1
-				part.Transparency = if seen then 0.1 else 1
 				part.CFrame = at * CFrame.new(side * 0.48, 0, 0) * CFrame.Angles(0, side * -0.7, 0)
 			end
 		end

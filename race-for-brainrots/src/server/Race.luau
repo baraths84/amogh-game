@@ -112,10 +112,9 @@ local function spawnAt(race: Race, d: number): Racers.Pickup
 			break
 		end
 	end
-	local luck = Config.Rebirth.luck * math.min(race.session.data.rebirths, 10)
-	local boosts = race.session.data.boosts
-	local factor = if boosts.luck4 > 0 then 4 elseif boosts.luck2 > 0 then 2 else 1
-	local kind = Economy.find(near / Config.StudsPerMeter, (1+luck)*factor-1, roller(race))
+	local data = race.session.data
+	local luck = Economy.luck(data.rebirths, Economy.boost(data.boosts))
+	local kind = Economy.find(near / Config.StudsPerMeter, luck, roller(race))
 	for _, storm in Race.storms do
 		if roller(race)() < 0.15 then
 			kind = Storms.turn(kind, storm) or kind

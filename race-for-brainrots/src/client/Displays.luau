@@ -364,6 +364,28 @@ function Displays.start()
 		local rig = Rig.new(Looks.racer(({ 5, 3, 1 })[i]), Workspace, 1.35)
 		table.insert(keepers, { rig = rig, at = spot.CFrame * CFrame.Angles(0, math.pi, 0) })
 	end
+	-- The upgrade stand is right at the start of the track, where the Husatron comes by. While you
+	-- race it's gone, only on your screen.
+	task.spawn(function()
+		local player, stand = Players.LocalPlayer, map:WaitForChild("Upgrades")
+		local away = false
+		local homes: { [BasePart]: CFrame } = {}
+		local function set()
+			local racing = player:GetAttribute("Racing") == true
+			if racing ~= away then
+				away = racing
+				for _, part in stand:GetDescendants() do
+					if part:IsA("BasePart") then
+						homes[part] = homes[part] or part.CFrame
+						part.CFrame = homes[part] + Vector3.new(if racing then 4000 else 0, 0, 0)
+					end
+				end
+				keepers[3].rig.folder.Parent = if racing then nil else Workspace
+			end
+		end
+		player:GetAttributeChangedSignal("Racing"):Connect(set)
+		set()
+	end)
 	local lookAt = 0
 	RunService.PreRender:Connect(function()
 		local camera = Workspace.CurrentCamera
@@ -378,12 +400,12 @@ function Displays.start()
 		for _, one in shown do
 			local far = (one.at.Position - from).Magnitude
 			Rig.outline(one.rig, far)
-			if far < MOVING then
+			if far < MOVING and Rig.due(one.rig, one.at.Position) then
 				walk(one,Workspace:GetServerTimeNow())
 			end
 		end
 		for i, keeper in keepers do
-			if (keeper.at.Position - from).Magnitude < 160 then
+			if (keeper.at.Position - from).Magnitude < 160 and Rig.due(keeper.rig, keeper.at.Position) then
 				local pose = Rig.idle(time * 0.7 + i)
 				pose.armR = CFrame.Angles(0, 0, 2.4 + math.sin(time * 6) * 0.3) -- waves at everyone
 				Rig.pose(keeper.rig, keeper.at, pose)

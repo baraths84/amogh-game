@@ -9,7 +9,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Plots = require(Shared:WaitForChild("Plots"))
-local Zones = require(Shared:WaitForChild("Zones"))
+local Goals = require(Shared:WaitForChild("Goals"))
 require(Shared:WaitForChild("Smooth")).start() -- before anything draws a brainrot
 local Arcade = require(script.Arcade)
 local Arrow = require(script.Arrow)
@@ -18,6 +18,8 @@ local CreatorPanel = require(script.CreatorPanel)
 local Displays = require(script.Displays)
 local EggShop = require(script.EggShop)
 local EggView = require(script.EggView)
+local LuckPanel = require(script.LuckPanel)
+local Nudges = require(script.Nudges)
 local MeadowView = require(script.MeadowView)
 local Friends = require(script.Friends)
 local FusePanel = require(script.FusePanel)
@@ -52,6 +54,8 @@ Hud.start()
 Panels.start()
 CreatorPanel.start()
 task.spawn(FusePanel.start)
+task.spawn(LuckPanel.start)
+task.spawn(Nudges.start)
 task.spawn(WallView.start)
 Runner.start()
 Arrow.start(Ui.Font)
@@ -192,6 +196,7 @@ local function towardGate(state:State.State, target:Vector3):Vector3
 	end
 	return target
 end
+local goalKey, goalWords = "", ""
 local function guide()
 	local state = State.now
 	if not state then
@@ -225,8 +230,9 @@ local function guide()
 		Hud.goal(nil)
 	elseif #state.holding > 0 then
 		local held=(Hud.gui:GetAttribute("HeldEgg") or 0)>0
-		teach(if held then "Walk into your plot and place your egg!" else "Tap Eggs to hold one, then place it in your plot!", if held then "Place your egg!" else "Hold an egg!")
-		Arrow.to((Plots.place(state.plot)*CFrame.new(0,1,-20)).Position)
+		local now=state.instantUsed<10
+		teach(if not held then "Tap your egg at the bottom to hold it!" elseif Hud.touch() then (if now then "Tap OPEN EGG to see who's inside!" else "Tap PLACE EGG and it grows in your base!") else (if now then "Press E to see who's inside your egg!" else "Press E and your egg grows in your base!"), if not held then "Hold your egg!" elseif now then "Open your egg!" else "Place your egg!")
+		Arrow.to(nil)
 	elseif state.pendingEggs > 0 and state.races == 1 and not state.tips.storm then
 		Arrow.to(nil)
 		teach(if Hud.touch() then "Tap HATCH EGG to see who's inside!" else "Press E to see who's inside your egg!", "Hatch your egg!")
@@ -257,9 +263,13 @@ local function guide()
 	else
 		Arrow.to(nil)
 		Talk.task(nil)
-		local _, reached = Zones.at(state.best)
-		local next = reached + 1
-		Hud.goal(if Zones.List[next] then `Reach {Zones.List[next].name}!` else "You reached every valley!")
+		-- What they're closest to, with how far they are. It comes back after every race and upgrade.
+		local goal = Goals.next(state)
+		local key = `{goal.words}/{state.races}/{state.speed}`
+		if key ~= goalKey then
+			goalKey, goalWords = key, `{goal.words}  •  {goal.detail}`
+		end
+		Hud.goal(goalWords)
 	end
 end
 local owed = true
