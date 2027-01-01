@@ -66,6 +66,9 @@ local function newWorld(records, options)
 	end
 	function methods:GetHumanoidDescriptionFromUserIdAsync() error("no avatars here") end
 	function methods:GetPolicyInfoForPlayerAsync() if options.policy == nil then error("no policy") end return { ArePaidRandomItemsRestricted = options.policy } end
+	function methods:GetAdAvailabilityNowAsync() options.looked = (options.looked or 0) + 1 if not options.ad then error("no ads here") end return { AdAvailabilityResult = Enum.AdAvailabilityResult[options.ad] } end
+	function methods:CreateAdRewardFromDevProductId(id) return { id = id } end
+	function methods:ShowRewardedVideoAdAsync(player, reward) return options.show(player, reward.id) end
 	function methods:Kick(why) self.kicked = why end
 	function methods:RegisterCollisionGroup() end
 	function methods:CollisionGroupSetCollidable() end

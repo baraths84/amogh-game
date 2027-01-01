@@ -325,9 +325,10 @@ local function catch(race: Race, who: number, now: number)
 	end
 	Husatron.celebrate(race.hus, now)
 	-- The brainrots are gone for good. Nobody gets it.
-	-- Only a Bonk Helmet saves them.
-	local saved = #race.carry > 0 and race.session.data.helmets > 0
-	if saved then
+	-- Only a Bonk Helmet saves them: one that lasts a while, or else one of those that they count.
+	local lasting = race.session.data.boosts.helm > 0
+	local saved = #race.carry > 0 and (lasting or race.session.data.helmets > 0)
+	if saved and not lasting then
 		race.session.data.helmets -= 1
 		race.session.dirty = true
 	end

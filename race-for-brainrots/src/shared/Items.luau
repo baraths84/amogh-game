@@ -26,6 +26,8 @@ return {
 		eggs50 = { id = 3756448744, name = "50 Jingle Eggs", about = "50 random animals", robux = 2099, random = true, eggs = 50, icon = "jingleegg", color = Color3.fromRGB(106, 34, 196) },
 		juice = { id = 3756449188, name = "Huss Juice", about = "1.5x speed, 10 min", robux = 49, boosts = { "juice" }, badge = "x1.5", icon = "juice", color = Color3.fromRGB(30, 104, 206) },
 		helmet = { id = 3756449526, name = "Bonk Helmet", about = "Survive 3 bonks", robux = 59, helmets = 3, badge = "x3", icon = "helmet", color = Color3.fromRGB(128, 48, 206) },
+		-- Also what a player gets for watching an ad (src/server/Ads.luau). Roblox wants the shop to sell it too.
+		helm = { id = 0, name = "5-Minute Helmet", about = "No bonk takes your eggs, 5 min", robux = 29, boosts = { "helm" }, seconds = 300, badge = "5m", icon = "helmet", color = Color3.fromRGB(128, 48, 206) },
 		bat = { id = 3756449813, name = "Golden Bat", about = "2x money and hits farther, 10 min", robux = 49, boosts = { "bat" }, badge = "x2", icon = "bat", color = Color3.fromRGB(206, 142, 22) },
 		pack = { id = 3756450255, name = "Huss Pack", about = "All 3, cheaper", robux = 119, boosts = { "juice", "bat" }, helmets = 3, badge = "3 in 1", icon = "pack", color = Color3.fromRGB(200, 34, 34) },
 		-- Fills today's item shop up again. The same things at the same prices, so nothing about it is random.
@@ -36,7 +38,7 @@ return {
 	},
 	-- Boosts only count down while you're in the game. Buying one again adds more time.
 	BoostSeconds = 600,
-	BoostNames = { luck2="2x Luck", luck4="4x Luck", juice = "Huss Juice", bat = "Golden Bat" } :: { [string]: string },
+	BoostNames = { luck2="2x Luck", luck4="4x Luck", juice = "Huss Juice", bat = "Golden Bat", helm = "Bonk Helmet" } :: { [string]: string },
 	JuiceTimes = 1.5,
 	BatTimes = 2,
 	SpeedTimes = 1.15,

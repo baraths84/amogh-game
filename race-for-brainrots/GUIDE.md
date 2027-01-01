@@ -1,8 +1,20 @@
 # Huss Valley for Eggs: guide by stage
 
-Everything below is already in `huss-valley-for-eggs-22.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
+Everything below is already in `huss-valley-for-eggs-23.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
 
-**Before you start:** open the file in Roblox Studio and press **Play**. In Studio only, a purple **TEST** button at the top right gives money, levels, brainrots, a rebirth, +200 m in a race, "5 seconds left", the next disaster, a rare spawn or a special race next, a free Huss Pack, or the next huss sound. Under it stands which file you have open, such as FILE 22.
+**Before you start:** open the file in Roblox Studio and press **Play**. In Studio only, a purple **TEST** button at the top right gives money, levels, brainrots, a rebirth, +200 m in a race, "5 seconds left", the next disaster, a rare spawn or a special race next, a free Huss Pack, or the next huss sound. Under it stands which file you have open, such as FILE 23.
+
+## New in file 23
+
+**Watch an ad, get a helmet.** After their third race, players see a purple button on the left in the safe zone: WATCH AN AD, Bonk Helmet for 5 min. While it lasts, no bonk takes their eggs. The Shop (More) sells the same helmet as the 5-Minute Helmet, because Roblox only allows an ad to give something the game also sells.
+
+To turn it on:
+
+1. Make the developer product **5-Minute Helmet** for 29 Robux and put its number in `ReplicatedStorage > Shared > Items`, at `helm`. Until then players don't see the button.
+2. On create.roblox.com: your game > Monetization > Ads > Settings > Rewarded Video > turn on **Serving enabled**, and pick the 5-Minute Helmet as the reward.
+3. Roblox only shows ads when the game is public, has an approved maturity questionnaire and about 2,000 different visitors a month, and its owner is 13 or older, ID verified, with 2-step verification on.
+
+The button only shows when Roblox has an ad for that player. In Studio it always shows and gives the helmet without an ad, so you can try it.
 
 ## New in file 22
 
@@ -229,6 +241,7 @@ The 4 bases are built when the game starts, in Workspace > Bases, so you only se
 | Developer product | 50 Jingle Eggs | 2,099 |
 | Developer product | Huss Juice (1.5x speed, 10 minutes) | 49 |
 | Developer product | Bonk Helmet (3 bonks) | 59 |
+| Developer product | 5-Minute Helmet (no bonk takes your eggs, also the reward for an ad) | 29 |
 | Developer product | Golden Bat (2x money, 10 minutes) | 49 |
 | Developer product | Huss Pack (all three) | 119 |
 | Developer product | Restock (fills up the item shop for that player) | 49 |

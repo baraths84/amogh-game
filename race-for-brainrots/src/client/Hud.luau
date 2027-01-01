@@ -557,8 +557,8 @@ function Hud.creator(press: () -> ())
 	local new = Ui.button("Creator", "CREATOR", UDim2.new(), UDim2.fromOffset(112, 40), Vector2.zero, Color3.fromRGB(206, 142, 22), top, 19)
 	local function place()
 		local at = gearButton.Position
-		-- On a phone it's under the gear, because next to it is the line with what to do next
-		new.Position = if touch then UDim2.fromOffset(at.X.Offset, at.Y.Offset + 50) else UDim2.fromOffset(at.X.Offset + 56, at.Y.Offset)
+		-- On a phone it's lower, because next to the gear is the line with what to do next
+		new.Position = if touch then UDim2.fromOffset(262, 72) else UDim2.fromOffset(at.X.Offset + 56, at.Y.Offset)
 	end
 	place()
 	gearButton:GetPropertyChangedSignal("Position"):Connect(place)
@@ -828,7 +828,7 @@ function Hud.start()
 		end
 		boosts.Visible = not race.Visible and not quiet and Hud.free()
 		local lines = {}
-		for _, key in { "juice", "bat", "luck2", "luck4" } do
+		for _, key in { "juice", "bat", "helm", "luck2", "luck4" } do
 			local waits = key == "luck2" and state.boosts.luck4 > 0 -- it only starts to run after 4x
 			local left = state.boosts[key] - (if waits then 0 else os.clock() - state.boostsAt)
 			if waits and left > 0 then

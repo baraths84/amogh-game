@@ -68,7 +68,7 @@ function Data.new(): Save
 		scale = Config.MoneyScale, money = 0, earned = 0, speed = 0, strength = 0, backpack = 0, rebirths = 0, baseLevel = 0,
 		skins = { classic = true, stealth = true }, skin = "classic", trails = {}, trail = "", auras = {}, aura = "", gift = Config.GiftAfter, gamesPaid = { day = 0, times = 0 }, moreHuss = 0, peak = 0, stock = { day = 0, bought = {} },
 		best = 0, races = 0, wins = 0, nextId = 1, items = {}, incubating = {}, nextNest = 1, instantUsed = 0, journey = 0, dailyDate = 0, dailyEggs = 0, holding = {}, found = {}, claimed = {}, tips = {}, seen = 0, receipts = {}, robux = 0,
-		paid = { speed = 0, strength = 0 }, boosts = { juice = 0, bat = 0, luck2 = 0, luck4 = 0 }, helmets = 0,
+		paid = { speed = 0, strength = 0 }, boosts = { juice = 0, bat = 0, luck2 = 0, luck4 = 0, helm = 0 }, helmets = 0,
 		trainer = 0, huss = 0, hussTrained = 0, egg = 1, prizeDay = 0, prizes = 0, games = {}, wheelDay = 0, spins = 0, blocks = {}, week = { id = 0, money = 0, home = 0 }, waiting = {},
 	}
 end

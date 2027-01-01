@@ -60,7 +60,7 @@ function Sessions.boost(session: Session, item: any)
 		end
 	end
 	for _, key in item.boosts or {} do
-		session.data.boosts[key] += Items.BoostSeconds
+		session.data.boosts[key] += item.seconds or Items.BoostSeconds
 	end
 	session.data.helmets += item.helmets or 0
 	session.data.spins += item.spins or 0
@@ -76,7 +76,7 @@ function Sessions.tick(session: Session, seconds: number)
 			boosts[key] = math.max(0, left - seconds)
 			if boosts[key] == 0 then
 				session.dirty = true
-				Sessions.note(session.player, `{Items.BoostNames[key]} is empty`, "info")
+				Sessions.note(session.player, `{Items.BoostNames[key]} ran out`, "info")
 			end
 		end
 	end

@@ -524,7 +524,7 @@ end
 
 -- THE ROBUX SHOP: everything on one page. The lucky block is on top, with all its chances.
 local STORE = {
-	{ "juice", "Boost" }, { "helmet", "Boost" }, { "bat", "Boost" }, { "pack", "Bundle" }, { "money", "Forever" }, { "speed", "Forever" }, { "bag", "Forever" },
+	{ "juice", "Boost" }, { "helmet", "Boost" }, { "helm", "Boost" }, { "bat", "Boost" }, { "pack", "Bundle" }, { "money", "Forever" }, { "speed", "Forever" }, { "bag", "Forever" },
 	{ "vip", "Forever" }, { "cash", "Money" }, { "speed10", "Upgrade" }, { "strength10", "Upgrade" }, -- the limited brainrot is only sold where it stands in the safe zone
 }
 local function buildFeatured()

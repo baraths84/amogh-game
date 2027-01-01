@@ -12,6 +12,7 @@ local Brainrots = require(Shared:WaitForChild("Brainrots"))
 local Config = require(Shared:WaitForChild("Config"))
 local Days = require(Shared:WaitForChild("Days"))
 local Smooth = require(Shared:WaitForChild("Smooth"))
+local Ads = require(script.Ads)
 local Bases = require(script.Bases)
 local Boards = require(script.Boards)
 local Creator = require(script.Creator)
@@ -368,6 +369,7 @@ local ACTIONS: { [string]: (Sessions.Session, any, any) -> () } = {
 	end,
 	sell = Shop.sell,
 	buy = Store.ask,
+	ad = Ads.watch,
 	creator = Creator.act,
 	spin = function(session)
 		if not session.race and not Wheel.spin(session) and session.data.spins == 0 and Days.today(os.time()) <= session.data.wheelDay then
