@@ -238,6 +238,13 @@ end
 
 -- Draws the ones that came near and takes away the ones that are far now
 local function look(from: Vector3)
+	local calm = not Hud.quieted() -- big words on the screen already say who it is
+	for _, one in shown do
+		local gui = one.rig.spot:FindFirstChild("Tag") :: BillboardGui?
+		if gui and gui.Enabled ~= calm then
+			gui.Enabled = calm
+		end
+	end
 	local near: { { slab: BasePart, far: number } } = {}
 	for slab in slabs do
 		local far = (slab.Position - from).Magnitude

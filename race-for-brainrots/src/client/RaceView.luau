@@ -1541,13 +1541,13 @@ function EVENTS.cash(_index: number, amount: number)
 	end
 end
 
--- The card after a race
+-- The card after a race. On a phone it leaves room for the button that opens an egg.
 function RaceView.results(info: any, names: { [number]: string })
 	if card then
 		card:Destroy()
 	end
 	local tall = 284 + #info.results * 27
-	local new = Ui.box("Results", UDim2.new(1, -172, 0.5, 0), UDim2.fromOffset(360, tall), Vector2.new(1, 0.5), Ui.Panel, Hud.gui, 18)
+	local new = Ui.box("Results", UDim2.new(1, if Hud.touch() then -374 else -172, 0.5, 0), UDim2.fromOffset(360, tall), Vector2.new(1, 0.5), Ui.Panel, Hud.gui, 18)
 	card = new
 	Ui.text("Place", `{PLACES[info.place] or info.place} PLACE!`, UDim2.fromOffset(0, 8), UDim2.new(1, 0, 0, 46), 42, new, if info.place == 1 then Ui.Yellow else Ui.White)
 	Ui.text("Prize", `+${Economy.short(info.prize)}`, UDim2.fromOffset(0, 54), UDim2.new(1, 0, 0, 34), 30, new, Ui.Money)

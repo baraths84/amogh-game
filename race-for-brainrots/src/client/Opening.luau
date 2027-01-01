@@ -121,7 +121,7 @@ local STEPS: { [string]: () -> () } = {
 		Hud.quiet(true)
 		Hud.caption({
 			{ words = kind.name, color = Storms.ById[id].color },
-			{ words = `${Economy.short(plain.income)}/s  >  ${Economy.short(kind.income)}/s`, color = Ui.Money },
+			{ words = `${Economy.short(plain.income * (State.now :: State.State).bonus)}/s  >  ${Economy.short(kind.income * (State.now :: State.State).bonus)}/s`, color = Ui.Money },
 		})
 		Sounds.play("Bonk", 1, 0.6)
 		Sounds.play("Win")

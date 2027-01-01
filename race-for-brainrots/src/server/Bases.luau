@@ -255,7 +255,7 @@ function Bases.build(session: Sessions.Session)
 	waypoint(model, frame)
 	local warp = part(model,frame,"ValleyShortcut",Vector3.new(0,.12,-46),Vector3.new(6,.24,13),rgb(18,120,230),false)
 	warp.CFrame *= READ
-	words(warp,Enum.NormalId.Top,"HUSS VALLEY ➜",WHITE)
+	words(warp,Enum.NormalId.Top,"HUSS VALLEY",WHITE)
 	for _,side in {-1,1} do
 		part(model,frame,"FastLane",Vector3.new(side*6.55,.15,-46),Vector3.new(.22,.23,6),rgb(72,251,255),false).Material = Enum.Material.Neon
 	end

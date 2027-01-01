@@ -1,8 +1,12 @@
 # Huss Valley for Eggs: guide by stage
 
-Everything below is already in `huss-valley-for-eggs-21.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
+Everything below is already in `huss-valley-for-eggs-22.rbxl`. You don't have to paste or place anything. This guide says what each part is, where it sits in Studio's Explorer, and how to test it.
 
-**Before you start:** open the file in Roblox Studio and press **Play**. In Studio only, a purple **TEST** button at the top right gives money, levels, brainrots, a rebirth, +200 m in a race, "5 seconds left", the next disaster, a rare spawn or a special race next, a free Huss Pack, or the next huss sound. Under it stands which file you have open, such as FILE 21.
+**Before you start:** open the file in Roblox Studio and press **Play**. In Studio only, a purple **TEST** button at the top right gives money, levels, brainrots, a rebirth, +200 m in a race, "5 seconds left", the next disaster, a rare spawn or a special race next, a free Huss Pack, or the next huss sound. Under it stands which file you have open, such as FILE 22.
+
+## New in file 22
+
+Fixes from a test in real Studio on a phone screen: the shop tabs land on their titles, the results window leaves room for the egg button, Don Voltino stands beside you and never in front of the camera, arrows that showed as empty boxes are gone, and the egg button, the disaster squares, the speed + and the CREATOR button no longer cover each other on a phone.
 
 ## New in file 21
 

@@ -557,7 +557,8 @@ function Hud.creator(press: () -> ())
 	local new = Ui.button("Creator", "CREATOR", UDim2.new(), UDim2.fromOffset(112, 40), Vector2.zero, Color3.fromRGB(206, 142, 22), top, 19)
 	local function place()
 		local at = gearButton.Position
-		new.Position = UDim2.fromOffset(at.X.Offset + 56, at.Y.Offset)
+		-- On a phone it's under the gear, because next to it is the line with what to do next
+		new.Position = if touch then UDim2.fromOffset(at.X.Offset, at.Y.Offset + 50) else UDim2.fromOffset(at.X.Offset + 56, at.Y.Offset)
 	end
 	place()
 	gearButton:GetPropertyChangedSignal("Position"):Connect(place)
@@ -1011,7 +1012,7 @@ function Hud.start()
 		go.Position = UDim2.new(1, -12, 0.5, if touch then -90 else 0)
 		bigger.Scale = if touch then 1.08 else 1
 		-- In the corner, or as near as it gets to Roblox's jump button
-		corner = if touch then UDim2.new(1, -146, 1, -226) else UDim2.new(1, -11, 1, -12)
+		corner = if touch then UDim2.new(1, -146, 1, -316) else UDim2.new(1, -11, 1, -12)
 		boosts.Position = UDim2.new(1, if touch then -336 else -270, 0, 8)
 		standings.Position = UDim2.new(0, 18, 0, if touch then 56 else 90)
 		for _, one in { sprint } do -- big and round for a thumb, or just a small reminder of the key

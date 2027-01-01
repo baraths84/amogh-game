@@ -22,6 +22,7 @@ local Ui = require(script.Parent.Ui)
 local Ask = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Ask") :: RemoteEvent
 local PACE = 7 -- studs a second
 local STOPS = 15 -- studs from someone
+local BESIDE = 9 -- studs to the side of a player he visits
 local WINDUP, CIRCLES, INTO = 0.5, 0.75, 0.2 -- seconds: before he throws, around you, and into you
 local ARM = 2.2 -- from his shoulder to his hand
 local FARTHEST = 70 -- studs a ball flies. From farther away it starts closer
@@ -196,16 +197,35 @@ function VoltView.start()
 			at += gap.Unit * (gap.Magnitude - 60)
 			gap = gap.Unit * 60
 		end
-		local busy = gap.Magnitude < (if visiting then 9 else STOPS)
+		-- He never stands between the camera and the player, where he'd fill a small screen. When he comes
+		-- over he stops beside them, and when he's in the way he steps aside.
+		local aside: Vector3? = nil
+		local spot = gap -- where he goes on a visit
+		local eye = camera.CFrame.Position
+		if root and camera.CameraType ~= Enum.CameraType.Scriptable then
+			local look = Vector3.new(root.Position.X - eye.X, 0, root.Position.Z - eye.Z)
+			if look.Magnitude > 1 then
+				local way = look.Unit
+				local right = Vector3.new(-way.Z, 0, way.X)
+				local from = Vector3.new(at.X - eye.X, 0, at.Z - eye.Z)
+				local side, deep = from:Dot(right), from:Dot(way)
+				spot = gap + right * (if side < 0 then -BESIDE else BESIDE) + way * 4
+				if deep > -6 and deep < look.Magnitude + 1 and math.abs(side) < BESIDE - 1 and look.Magnitude < 60 then
+					aside = right * (if side < 0 then -1 else 1)
+				end
+			end
+		end
+		local busy = if visiting then spot.Magnitude < 3 or (not aside and gap.Magnitude < BESIDE + 2) else gap.Magnitude < STOPS and not aside
 		VoltView.near = busy
 		prompt.Enabled = not visiting
-		local ahead = if busy or visiting then gap else WAY[next] - at
+		gui.Enabled = (eye - at).Magnitude > 12 -- up close his name would be bigger than he is
+		local ahead = if busy then gap elseif visiting then spot elseif aside then aside * 10 else WAY[next] - at
 		if not busy then
-			local step = (if visiting then 30 else PACE) * math.min(dt, 0.1)
-			if not visiting and ahead.Magnitude <= step + 0.5 then
+			local step = (if visiting then 30 elseif aside then PACE * 2 else PACE) * math.min(dt, 0.1)
+			if not visiting and not aside and ahead.Magnitude <= step + 0.5 then
 				next = next % #WAY + 1
 			else
-				at += ahead.Unit * step
+				at += ahead.Unit * math.min(step, ahead.Magnitude)
 			end
 			phase += dt * (if visiting then 14 else 6.5)
 		end

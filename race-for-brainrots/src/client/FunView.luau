@@ -397,7 +397,7 @@ local function hotbar(player: Player)
 		eggSlots[i] = { button = button, stroke = stroke, words = words, more = more }
 	end
 	local function eggs(list: { string }, held: number)
-		local most = if Hud.touch() then 4 else EGG_SLOTS -- a phone has less room
+		local most = if Hud.touch() then 3 else EGG_SLOTS -- a phone has less room
 		local shown = math.min(#list, most)
 		bar.Size = UDim2.fromOffset((shown + 2) * 82 - 8, 68)
 		for i, one in eggSlots do
