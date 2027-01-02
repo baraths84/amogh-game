@@ -557,11 +557,13 @@ function Hud.creator(press: () -> ())
 	local new = Ui.button("Creator", "CREATOR", UDim2.new(), UDim2.fromOffset(112, 40), Vector2.zero, Color3.fromRGB(206, 142, 22), top, 19)
 	local function place()
 		local at = gearButton.Position
-		-- On a phone it's lower, because next to the gear is the line with what to do next
+		-- On a phone it's lower, because next to the gear is the line with what to do next. There's no room
+		-- for it there with a window, big words or a race on the screen.
+		new.Visible = not touch or not (windowed or quiet or caption.Visible or race.Visible)
 		new.Position = if touch then UDim2.fromOffset(262, 72) else UDim2.fromOffset(at.X.Offset + 56, at.Y.Offset)
 	end
 	place()
-	gearButton:GetPropertyChangedSignal("Position"):Connect(place)
+	RunService.Heartbeat:Connect(place)
 	new.Activated:Connect(function()
 		press()
 	end)
